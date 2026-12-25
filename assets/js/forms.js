@@ -44,6 +44,18 @@ document.querySelectorAll('.form-field .field-error').forEach((error) => {
   mark();
 });
 
+// A message goes away as soon as its field is changed. This listener runs
+// before the page's own ones (capture), so they can still write a new message.
+document.addEventListener(
+  'input',
+  (event) => {
+    const field = event.target.closest('.form-field');
+    const error = field && field.querySelector('.field-error');
+    if (error) error.textContent = '';
+  },
+  true,
+);
+
 // Long forms: after pressing the button, go to the first mistake. It can be
 // far above the button, and then it looks as if nothing happened.
 document.addEventListener('submit', (event) => {

@@ -36,6 +36,9 @@ $requests = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 mysqli_stmt_close($stmt);
 mysqli_close($conn);
 
+// The way of a repair, in order. An open request shows how far it is.
+$steps = ['Pending', 'Accepted', 'In Progress', 'Ready for Collection', 'Completed'];
+
 // What an expert is allowed to move a request to, from its current status.
 $nextSteps = [
   'Pending'              => ['Accepted', 'Cancelled'],
@@ -56,7 +59,10 @@ $nextSteps = [
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manage Requests | Mendly</title>
+  <meta name="description" content="Review incoming requests and update their status as you work on them.">
   <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+  <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+  <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
   <link rel="stylesheet" href="<?php echo asset('assets/css/my-requests-expert.css'); ?>">
 </head>
 
@@ -64,73 +70,101 @@ $nextSteps = [
 
   <?php include __DIR__ . '/../includes/header.php'; ?>
 
-  <main class="requests-container">
+  <main>
 
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="index.php">Home</a>
-      <span>&rsaquo;</span>
-      <span class="breadcrumb-current">Manage Requests</span>
-    </nav>
-
-    <div class="requests-heading">
-      <h2>Repair Requests</h2>
-      <p>Review incoming requests and update their status as you work on them.</p>
+    <div class="page-head page-head-app">
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <ol>
+            <li><a href="index.php">Home</a></li>
+            <li aria-current="page">Manage Requests</li>
+          </ol>
+        </nav>
+        <h1>Repair Requests</h1>
+        <p class="page-lead">Review incoming requests and update their status as you work on them.</p>
+      </div>
     </div>
 
-    <?php if (!$requests): ?>
-      <p class="requests-empty">No repair requests yet.</p>
-    <?php endif; ?>
+    <div class="wrap requests">
 
-    <div class="requests-list">
+      <?php if (!$requests): ?>
+        <div class="empty-note">
+          <h2>No repair requests yet.</h2>
+        </div>
+      <?php endif; ?>
+
       <?php foreach ($requests as $req): ?>
-        <?php $options = $nextSteps[$req['status']] ?? []; ?>
-        <article class="request-card" data-request-id="<?php echo $req['request_id']; ?>">
+        <?php
+        $id      = (int) $req['request_id'];
+        $status  = $req['status'];
+        $options = $nextSteps[$status] ?? [];
+        $step    = array_search($status, $steps, true);
+        ?>
+        <article class="request-card <?php echo $options ? 'is-open' : ''; ?>" data-request-id="<?php echo $id; ?>">
 
           <img
-            class="request-thumb"
+            class="request-photo"
             src="<?php echo htmlspecialchars($req['thumbnail'] ?: 'assets/images/logo.png'); ?>"
-            alt="<?php echo htmlspecialchars($req['item_name']); ?>">
+            alt="<?php echo htmlspecialchars($req['item_name']); ?>"
+            loading="lazy">
 
-          <div class="request-body">
-            <div class="request-top">
-              <h3><?php echo htmlspecialchars($req['item_name']); ?><?php echo $req['brand'] ? ' (' . htmlspecialchars($req['brand']) . ')' : ''; ?></h3>
-              <span class="status-badge status-<?php echo strtolower(str_replace(' ', '-', $req['status'])); ?>">
-                <?php echo htmlspecialchars($req['status']); ?>
-              </span>
+          <div class="request-label <?php echo $options ? 'sewn' : ''; ?>">
+            <div class="request-words">
+              <h2>
+                <?php echo htmlspecialchars($req['item_name']); ?>
+                <?php if ($req['brand']): ?>
+                  <span>(<?php echo htmlspecialchars($req['brand']); ?>)</span>
+                <?php endif; ?>
+              </h2>
+              <p class="request-meta">
+                For <strong><?php echo htmlspecialchars($req['service_title']); ?></strong>
+                by <strong><?php echo htmlspecialchars($req['customer_name']); ?></strong><br>
+                <?php echo date('d M Y', strtotime($req['request_date'])); ?>
+              </p>
+
+              <p class="request-desc"><?php echo nl2br(htmlspecialchars($req['repair_description'])); ?></p>
+
+              <?php if ($req['additional_notes']): ?>
+                <p class="request-notes">Notes: <?php echo nl2br(htmlspecialchars($req['additional_notes'])); ?></p>
+              <?php endif; ?>
             </div>
 
-            <p class="request-meta">
-              For <?php echo htmlspecialchars($req['service_title']); ?>
-              &middot; by <?php echo htmlspecialchars($req['customer_name']); ?>
-              &middot; <?php echo date('d M Y', strtotime($req['request_date'])); ?>
+            <p class="request-status">
+              <span class="status-badge status-<?php echo strtolower(str_replace(' ', '-', $status)); ?>"><?php echo htmlspecialchars($status); ?></span>
             </p>
 
-            <p class="request-desc"><?php echo nl2br(htmlspecialchars($req['repair_description'])); ?></p>
-
-            <?php if ($req['additional_notes']): ?>
-              <p class="request-notes">Notes: <?php echo nl2br(htmlspecialchars($req['additional_notes'])); ?></p>
-            <?php endif; ?>
-
             <?php if ($options): ?>
-              <div class="request-actions">
-                <select class="status-select">
-                  <option value="">Update status&hellip;</option>
-                  <?php foreach ($options as $opt): ?>
-                    <option value="<?php echo htmlspecialchars($opt); ?>"><?php echo htmlspecialchars($opt); ?></option>
-                  <?php endforeach; ?>
-                </select>
-                <button type="button" class="btn-solid confirm-status-btn" disabled>Update</button>
+              <div class="form-field request-update">
+                <label class="field-label" for="status-<?php echo $id; ?>">Update status<span class="visually-hidden">&nbsp;of <?php echo htmlspecialchars($req['item_name']); ?></span></label>
+                <span class="select-wrap">
+                  <select class="field status-select" id="status-<?php echo $id; ?>" aria-describedby="status-error-<?php echo $id; ?>">
+                    <option value="">Choose a status</option>
+                    <?php foreach ($options as $opt): ?>
+                      <option value="<?php echo htmlspecialchars($opt); ?>"><?php echo htmlspecialchars($opt); ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </span>
+                <button type="button" class="btn btn-quiet confirm-status-btn" disabled>Update</button>
+                <span class="field-error" id="status-error-<?php echo $id; ?>" role="alert"></span>
               </div>
+
+              <ol class="progress" aria-label="Progress of this repair">
+                <?php foreach ($steps as $i => $name): ?>
+                  <li <?php echo $i < $step ? 'class="done"' : ($i === $step ? 'aria-current="step"' : ''); ?>><span><?php echo $name; ?></span></li>
+                <?php endforeach; ?>
+              </ol>
             <?php endif; ?>
           </div>
         </article>
       <?php endforeach; ?>
+
     </div>
 
   </main>
 
   <?php include __DIR__ . '/../includes/footer.php'; ?>
 
+  <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
   <script src="<?php echo asset('assets/js/my-requests-expert.js'); ?>"></script>
 
 </body>

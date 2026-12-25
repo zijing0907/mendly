@@ -305,15 +305,6 @@ select.field {
   object-fit: cover;
 }
 
-/* A button that looks like a link */
-.btn-link {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
 .field-ok {
   margin-top: var(--space-2xs);
   font-size: var(--text-xs);
