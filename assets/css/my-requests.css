@@ -92,6 +92,7 @@
 
 .card-body {
   display: flex;
+  flex-direction: column;
   padding: 20px;
   gap: 20px;
 }
@@ -112,7 +113,7 @@
 .service-title {
   font-size: 1.1rem;
   color: var(--color-dark, #4a3735);
-  margin: 0 0 6px 0;
+  margin: 0 0 8px 0;
 }
 
 .expert-meta {

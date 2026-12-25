@@ -1,27 +1,142 @@
-/* ===================================================
-   1. GLOBAL VARIABLES & RESET
-   =================================================== */
-:root {
-  /* Color Token Specifications (RGBA Format) */
-  --color-light: rgba(249, 246, 240, 1); /* Light Oat White (backgrounds) */
-  --color-medium: rgba(169, 136, 133, 1); /* Lotus Rose (brand / accent) */
-  --color-dark: rgba(74, 55, 53, 1); /* Caramel Dark Brown (main text / actions) */
-  --color-subtle-dark: rgba(122, 98, 96, 1); /* Muted Cocoa (secondary text) */
+/* Hallmark · shape: Patchwork, eight crafts sewn into one quilt · genre: editorial · theme: brand · redesign: full
+ * paper: oklch(97.4% 0.009 85) · accent: oklch(44% 0.1 8) · display: Besley · body: Public Sans · hero: Ledge · nav: edge-aligned, the logo hung as a garment tag · footer: maker's label sewn over the hem · job: find a repairer, the search in the hero · signature: hand stitches in the logo's thread, crossing each label's edge to hold it to its photo
+ * axes: oat/slab/rose · posture: committed · contrast: pass · fold: pass · copy: verbatim, but for the reworded lines below · v2.0.0
+ * hero-review: fix · 5 findings · 5 resolved · finish-review: subagent · 8 findings · 8 resolved · gap: none */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V5 · weakest: R, dashed boxes sat inside every patch and joined nothing; now a stitch appears only where two pieces meet */
+/* Hallmark · waive 83 · a gallery of the owner's own photos, the eight already on the page · the owner asked for big photos of hands at work, one for each craft in the quilt */
+/* Hallmark · waive 49b · a real phrase that cannot shorten, two lines at most · each link names its own group; at 320px the two longest wrap until the web font has loaded */
+/* Hallmark · dropped location.href · the eight craft cards are now real links to the same addresses, so a keyboard can reach them */
+/* Hallmark · dropped facebook.png, instagram.png, redNote.png, x.png · the footer draws the same four logos as SVG, in its own colour */
+/* Hallmark · reworded "Repair, don't replace." to "Repair, don’t replace." · F1 names the straight apostrophe */
+/* Hallmark · reworded "the things you love — from heirloom" to "the things you love, from heirloom" · 69 names the dash */
+/* Hallmark · reworded "More Services →" to "More textile and apparel services", "More toy and memorabilia services", "More leather services" · 63 names the arrow, and three links to three places now have three names */
+/* Hallmark · reworded "What needs fixing? e.g. bag, shoes, doll" to "What needs fixing?", "e.g. bag, shoes, doll" · the question is now a label that stays visible while typing */
+/* Hallmark · dismissed 77 · the quilt is counted as one section; with its three headed groups and the join band the page has six */
+/* Hallmark · dismissed 19 · "All rights reserved" is the owner's own footer line, kept */
+/* Hallmark · dismissed 40 · .initials-avatar is used only on Service Details, which keeps its old look until its turn */
+/* Hallmark · answered F4 · the other filled buttons are inside the chat window, a dialog that counts as its own page */
 
-  /* Translucent variants (dividers, dark backgrounds) */
-  --color-dark-80: rgba(74, 55, 53, 0.9); /* Footer background */
-  --color-dark-90: rgba(74, 55, 53, 0.98); /* Copyright bar background */
-  --color-light-80: rgba(249, 246, 240, 0.8); /* Secondary text on dark backgrounds */
+/* ==========================================================================
+   GLOBAL STYLES (loaded by every page)
+   1. Fonts and tokens   2. Reset   3. Stitches and buttons   4. Header and menu
+   5. Mobile drawer      6. Footer  7. Icons and avatars      8. Focus and forms
+   ========================================================================== */
 
-  --font-main: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  --transition-fast: all 0.3s ease;
-
-  /* One shape for every button on the site */
-  --radius-button: 999px;
+/* ==========================================================================
+   1. FONTS AND TOKENS
+   ========================================================================== */
+/* Both fonts are free (SIL Open Font License) and served from this site.
+   The licences sit next to the files in assets/fonts/. */
+@font-face {
+  font-family: "Besley";
+  src: url("../fonts/besley-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
 }
 
-/* CSS reset */
+@font-face {
+  font-family: "Public Sans";
+  src: url("../fonts/public-sans-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
+:root {
+  /* Brand palette. Every page's stylesheet uses these four names. */
+  --color-light: rgba(249, 246, 240, 1); /* Light Oat White (backgrounds) */
+  --color-medium: rgba(169, 136, 133, 1); /* Lotus Rose (brand) */
+  --color-dark: rgba(74, 55, 53, 1); /* Caramel Dark Brown (text, main buttons) */
+  --color-subtle-dark: rgba(122, 98, 96, 1); /* Muted Cocoa (secondary text) */
+
+  /* The same palette by job */
+  --color-paper: var(--color-light);
+  --color-paper-2: oklch(92.5% 0.02 75); /* oat cloth: the labels */
+  --color-paper-3: oklch(83% 0.038 20); /* dusty rose cloth: a tint of Lotus Rose */
+  --color-field: oklch(99% 0.004 85); /* inside a text field */
+  --color-ink: var(--color-dark);
+  --color-ink-deep: oklch(30% 0.03 25); /* footer */
+  --color-on-dark: var(--color-light);
+  --color-on-dark-2: oklch(84% 0.02 40); /* quieter text on brown */
+  --color-muted: var(--color-subtle-dark);
+  --color-rule: oklch(85% 0.025 40);
+  --color-accent: oklch(44% 0.1 8); /* the logo's rose, deepened until it reads as text */
+  --color-accent-ink: var(--color-light);
+  --color-focus: var(--color-accent);
+  --color-thread: oklch(66% 0.086 9); /* the logo's own rose */
+  --color-thread-light: oklch(80% 0.06 14); /* the same thread on dark cloth */
+  --color-shade: oklch(30% 0.03 25 / 0.55); /* behind the open drawer */
+  --color-error: rgb(143 52 47);
+  --color-error-edge: rgb(176 65 62 / 0.35);
+  --color-error-paper: rgb(176 65 62 / 0.08);
+  --color-star: rgb(201 162 39); /* rating stars */
+  --color-tick: oklch(74% 0.13 230); /* "message read" ticks in the chat */
+
+  /* Type */
+  --font-display: "Besley", Georgia, serif;
+  --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --font-main: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; /* pages not redesigned yet */
+  --tracking-display: -0.015em;
+  --text-xs: 0.875rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-lead: clamp(1.125rem, 0.3vw + 1rem, 1.25rem);
+  --text-title: clamp(1.25rem, 0.5vw + 1.0625rem, 1.5625rem);
+  --text-quote: clamp(1.5rem, 1.25vw + 1.125rem, 2.25rem);
+  --text-section: clamp(2rem, 2.6vw + 0.875rem, 3.25rem);
+  --text-statement: clamp(2.25rem, 4vw + 0.75rem, 4.75rem);
+
+  /* Space, on a 4px scale */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --container: 1520px;
+  --gutter: clamp(16px, 4.45vw, 64px);
+  --main-header-height: 88px;
+
+  /* Shape and motion */
+  --radius-card: 4px;
+  --radius-round: 50%;
+  --radius-button: 999px; /* pages not redesigned yet */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --dur-sew: 1100ms;
+  --transition-fast:
+    color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease,
+    box-shadow 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+
+  /* What sits on top of what */
+  --z-raised: 1;
+  --z-widget: 90; /* the help and chat panels tuck in under the header */
+  --z-sticky-nav: 100;
+  --z-overlay: 101;
+  --z-drawer: 102;
+
+  /* The thread, drawn as masks so it takes its colour from the element:
+     one running stitch from the logo, and the slanted hand stitch that holds
+     a label on (for its top and bottom edges, then for its sides) */
+  --stitch-run: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='3'%3E%3Cpath d='M4 1.5h11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --stitch-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16'%3E%3Cpath d='M7 13.5l6-11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --stitch-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='20'%3E%3Cpath d='M2.5 13l11-6' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --main-header-height: 80px;
+  }
+}
+
+/* ==========================================================================
+   2. RESET
+   ========================================================================== */
 /* Elements with the hidden attribute stay hidden, even if a class gives
    them display: inline-block (the photo "Remove" buttons did this) */
 [hidden] {
@@ -34,11 +149,16 @@
   box-sizing: border-box;
 }
 
+/* The closed drawer waits off-screen; clip stops it adding a sideways scroll */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-main);
   color: var(--color-dark);
   line-height: 1.6;
-  overflow-x: hidden; /* Stop the off-screen drawer from adding a horizontal scrollbar */
 }
 
 a {
@@ -50,84 +170,270 @@ ul {
   list-style: none;
 }
 
-/* ===================================================
-   2. HEADER & NAVIGATION LAYOUT
-   =================================================== */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   3. STITCHES AND BUTTONS
+   ========================================================================== */
+/* A label sewn onto whatever is behind it. The stitches cross its edge, half
+   on the label and half off. */
+.sewn {
+  position: relative;
+  z-index: var(--z-raised);
+}
+
+@supports (mask: linear-gradient(black, black)) {
+  .sewn::before,
+  .sewn::after {
+    content: "";
+    position: absolute;
+    background-color: var(--color-thread);
+    pointer-events: none;
+  }
+
+  /* Left and right edges */
+  .sewn::before {
+    inset: var(--space-xs) calc(var(--space-xs) * -1);
+    mask:
+      var(--stitch-v) 0 0 / 16px 20px no-repeat round,
+      var(--stitch-v) 100% 0 / 16px 20px no-repeat round;
+  }
+
+  /* Top and bottom edges */
+  .sewn::after {
+    inset: calc(var(--space-xs) * -1) var(--space-xs);
+    mask:
+      var(--stitch-h) 0 0 / 20px 16px round no-repeat,
+      var(--stitch-h) 0 100% / 20px 16px round no-repeat;
+  }
+}
+
+/* Buttons. .btn-main is the one thing a page is for (the home page search);
+   .btn-quiet is for the others. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+.btn-main {
+  border-color: transparent; /* the fill shows through */
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.btn-main:hover {
+  background-color: var(--color-ink);
+}
+
+.btn-main:active {
+  background-color: var(--color-ink-deep);
+}
+
+.btn-quiet {
+  background-color: transparent;
+  color: var(--color-ink);
+}
+
+.btn-quiet:hover {
+  background-color: var(--color-paper-2);
+}
+
+.btn-quiet:active {
+  background-color: var(--color-paper-3);
+}
+
+.btn:disabled {
+  border-color: var(--color-muted);
+  background-color: var(--color-paper-2);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   4. HEADER AND MENU
+   ========================================================================== */
 .main-header {
-  background-color: var(--color-light);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 2px 8px rgba(74, 55, 53, 0.06);
   position: sticky;
   top: 0;
-  z-index: 100; /* Keep the header above page content */
-  font-family: var(
-    --font-main
-  ); /* lock header font so it doesn't inherit each page's body font */
+  z-index: var(--z-sticky-nav);
+  border-bottom: 1px solid var(--color-rule);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  /* set here so the header looks the same whatever font the page uses */
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.5;
 }
 
 .header-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 15px 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-lg);
+  width: 100%;
+  max-width: var(--container);
+  min-height: var(--main-header-height);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
-/* Logo */
 #logo-group {
-  display: flex;
-  align-items: center;
+  flex-shrink: 0;
+}
+
+.logo-link {
+  display: block;
 }
 
 .logo {
-  width: 80px;
-  height: 70px;
-  object-fit: fill;
+  display: block;
+  width: auto;
+  height: calc(var(--main-header-height) - var(--space-xs));
+  /* the logo file has a clear margin; this lines its ink up with the page */
+  margin-left: calc(var(--main-header-height) * -0.07);
 }
 
-/* ---------------------------------------------------
-   Desktop only: user avatar and dropdown menu
-   --------------------------------------------------- */
+/* --- Page links --- */
+#primary-nav {
+  margin-left: auto;
+}
+
+.primary-nav-list {
+  display: flex;
+  align-items: center;
+  gap: clamp(var(--space-md), 1.9vw, var(--space-xl));
+}
+
+.primary-nav-list a {
+  position: relative;
+  display: block;
+  padding-block: var(--space-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The current page is marked with a line of stitches; hovering sews one in */
+.primary-nav-list a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 6px;
+  height: 3px;
+  background-color: var(--color-thread);
+  mask: var(--stitch-run) 0 0 / 20px 3px round no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-short) var(--ease-out);
+}
+
+.primary-nav-list a:hover::after,
+.primary-nav-list a:focus-visible::after,
+.primary-nav-list a.active::after {
+  clip-path: inset(0);
+}
+
+.primary-nav-list a:active {
+  color: var(--color-accent);
+}
+
+/* --- "Ask Mendly" (opens the panel in assistant-widget.php) --- */
+.assistant-launcher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+.assistant-launcher:hover,
+.assistant-launcher[aria-expanded="true"] {
+  background-color: var(--color-paper-3);
+}
+
+.assistant-launcher:active {
+  background-color: var(--color-paper-2);
+}
+
+/* --- Account area: login button, or the profile picture and its menu --- */
+.header-right {
+  flex-shrink: 0;
+}
+
 .profile-dropdown-wrapper {
   position: relative;
 }
 
 .avatar-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
+  display: block;
   padding: 0;
-  display: flex;
-  align-items: center;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+  cursor: pointer;
 }
 
 .user-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  display: block;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--color-thread);
+  border-radius: var(--radius-round);
   object-fit: cover;
-  border: 2px solid var(--color-medium, #a98885);
-  transition: var(--transition-fast);
+  transition: border-color var(--dur-short) var(--ease-out);
 }
 
-.avatar-btn:hover .user-avatar {
-  border-color: var(--color-dark);
+.avatar-btn:hover .user-avatar,
+.avatar-btn[aria-expanded="true"] .user-avatar {
+  border-color: var(--color-ink);
 }
 
-/* Dropdown shown when the avatar is clicked (desktop) */
+/* First letter of the name, when there is no profile photo */
+.user-avatar-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
+  font-weight: 600;
+}
+
 .profile-dropdown-menu {
-  display: none; /* Hidden until header.js adds .show */
+  display: none; /* until header.js adds .show */
   position: absolute;
+  top: calc(100% + var(--space-sm));
   right: 0;
-  top: 50px;
-  background-color: var(--color-light, #ffffff);
-  min-width: 180px;
-  box-shadow: 0 4px 15px rgba(74, 55, 53, 0.15);
-  border-radius: 8px;
-  padding: 10px 0;
-  z-index: 1001;
-  border: 1px solid rgba(169, 136, 133, 0.2);
+  min-width: 220px;
+  padding: var(--space-xs) 0;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background-color: var(--color-paper);
 }
 
 .profile-dropdown-menu.show {
@@ -135,812 +441,427 @@ ul {
 }
 
 .dropdown-header {
-  padding: 8px 20px;
-  font-size: 0.9rem;
-  color: var(--color-dark);
+  padding: var(--space-xs) var(--space-md);
 }
 
-.profile-dropdown-menu hr {
-  border: 0;
+.dropdown-header strong {
+  font-weight: 600;
+}
+
+.dropdown-role {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.profile-dropdown-menu hr,
+.drawer-divider {
   height: 1px;
-  background-color: rgba(169, 136, 133, 0.2);
-  margin: 6px 0;
+  margin: var(--space-xs) 0;
+  border: 0;
+  background-color: var(--color-rule);
 }
 
 .profile-dropdown-menu a {
   display: block;
-  padding: 10px 20px;
-  color: var(--color-dark);
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition:
-    background 0.2s,
-    color 0.2s;
+  padding: var(--space-sm) var(--space-md);
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .profile-dropdown-menu a:hover {
-  background-color: rgba(169, 136, 133, 0.1);
-  color: var(--color-medium);
+  background-color: var(--color-paper-2);
 }
 
-/* Login / Register button for guests */
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 15px;
+.profile-dropdown-menu a:active {
+  background-color: var(--color-paper-3);
 }
 
-.auth-btn {
-  padding: 8px 18px;
-  background-color: var(--color-medium);
-  color: var(--color-light);
-  border-radius: var(--radius-button);
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-decoration: none;
-  transition: var(--transition-fast);
-}
-
-.auth-btn:hover {
-  background-color: var(--color-dark);
-}
-
-/* ---------------------------------------------------
-   Mobile only: burger icon
-   --------------------------------------------------- */
+/* --- Menu button (tablet and phone) --- */
 #burger-menu {
-  background: none;
-  border: none;
-  cursor: pointer;
-  display: flex;
+  display: none;
   flex-direction: column;
-  justify-content: space-between;
-  width: 30px;
-  height: 22px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin-right: calc(var(--space-xs) * -1);
   padding: 0;
-  z-index: 102;
-  transition: transform 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+#burger-menu:hover {
+  background-color: var(--color-paper-2);
+}
+
+#burger-menu:active {
+  background-color: var(--color-paper-3);
 }
 
 .bar {
-  display: block !important;
-  width: 100%;
+  display: block;
+  width: 26px;
   height: 3px;
-  background-color: var(--color-dark);
-  border-radius: 3px;
-  transition: var(--transition-fast);
-}
-
-#burger-menu:hover .bar {
-  background-color: var(--color-medium);
-}
-
-#burger-menu.active {
-  transform: translateX(-200px);
-}
-
-/* ===================================================
-   3. PRIMARY HORIZONTAL NAV (desktop)
-   =================================================== */
-#primary-nav {
-  display: flex;
-  align-items: center;
-}
-
-.primary-nav-list {
-  display: flex;
-  align-items: center;
-  gap: 25px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.primary-nav-list li a {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--color-dark);
-  padding: 6px 0;
-  position: relative;
-  text-decoration: none;
-  transition: var(--transition-fast);
-}
-
-.primary-nav-list li a::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 0%;
-  height: 2px;
-  background-color: var(--color-medium);
-  transition: var(--transition-fast);
   border-radius: 2px;
+  background-color: currentColor;
 }
 
-.primary-nav-list li a:hover,
-.primary-nav-list li a.active {
-  color: var(--color-medium);
+@media (max-width: 1024px) {
+  #primary-nav,
+  .header-right {
+    display: none; /* the drawer has these instead */
+  }
+
+  .assistant-launcher {
+    margin-left: auto;
+  }
+
+  #burger-menu {
+    display: flex;
+  }
 }
 
-.primary-nav-list li a:hover::after,
-.primary-nav-list li a.active::after {
-  width: 100%;
+@media (max-width: 640px) {
+  .header-container {
+    gap: var(--space-md);
+  }
 }
 
-/* ===================================================
-   RIGHT DRAWER MENU (mobile / tablet)
-   =================================================== */
-
-/* Dimmed overlay behind the drawer */
+/* ==========================================================================
+   5. MOBILE DRAWER
+   ========================================================================== */
 .mobile-drawer-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.4);
+  inset: 0;
+  z-index: var(--z-overlay);
+  background-color: var(--color-shade);
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.3s ease,
-    visibility 0.3s ease;
-  z-index: 101;
+    opacity var(--dur-short) var(--ease-out),
+    visibility 0s var(--dur-short);
 }
 
 .mobile-drawer-overlay.active {
   opacity: 1;
   visibility: visible;
+  transition-delay: 0s;
 }
 
-/* The sliding drawer itself */
+/* visibility: hidden keeps the closed drawer's links out of reach of the
+   Tab key and of screen readers */
 .mobile-drawer {
   position: fixed;
-  top: 0;
-  right: -300px; /* Parked off-screen to the right by default */
-  width: 280px;
-  height: 100vh;
-  background-color: var(--color-light);
-  box-shadow: -5px 0 15px rgba(74, 55, 53, 0.12);
-  padding: 40px 25px 30px 25px;
-  transition: right 0.4s cubic-bezier(0.77, 0, 0.175, 1);
-  z-index: 102;
+  inset: 0 0 0 auto;
+  z-index: var(--z-drawer);
+  width: min(340px, 88%);
+  padding: var(--space-md) var(--space-lg) var(--space-xl);
+  background-color: var(--color-paper);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform var(--dur-long) var(--ease-out),
+    visibility 0s var(--dur-long);
 }
 
 .mobile-drawer.active {
-  right: 0; /* Slides in when header.js adds .active */
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
 }
 
-/* Drawer header and close button */
 .drawer-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid var(--color-medium);
+  justify-content: space-between;
+  margin-bottom: var(--space-xs);
 }
 
 .drawer-header h3 {
-  color: var(--color-dark);
-  font-size: 1.2rem;
-  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
 }
 
 .close-drawer-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: calc(var(--space-sm) * -1);
+  border: 0;
+  border-radius: var(--radius-card);
   background: none;
-  border: none;
-  font-size: 1.8rem;
-  color: var(--color-dark);
+  color: var(--color-ink);
+  font-size: var(--text-title);
   cursor: pointer;
-  line-height: 1;
-  padding: 0;
-  transition: var(--transition-fast);
 }
 
 .close-drawer-btn:hover {
-  color: var(--color-medium);
+  background-color: var(--color-paper-2);
 }
 
-/* Divider */
-.drawer-divider {
-  border: 0;
-  height: 1px;
-  background-color: rgba(169, 136, 133, 0.2);
-  margin: 15px 0;
+.close-drawer-btn:active {
+  background-color: var(--color-paper-3);
 }
 
-/* Drawer links */
-.drawer-links {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.drawer-links li a {
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--color-dark);
+.drawer-links a {
   display: block;
-  padding: 8px 0;
-  border-bottom: 1px solid rgba(169, 136, 133, 0.2);
-  text-decoration: none;
-  transition: var(--transition-fast);
+  padding-block: var(--space-sm);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.25;
 }
 
-.drawer-links li a:hover {
-  color: var(--color-medium);
-  padding-left: 8px; /* Subtle slide-right on hover */
+.drawer-links a:hover {
+  color: var(--color-accent);
 }
 
-/* Section label */
+.drawer-links a:active {
+  color: var(--color-ink);
+}
+
 .drawer-section-title {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--color-subtle-dark);
-  margin-top: 10px;
-  margin-bottom: 8px;
-  font-weight: 700;
   display: block;
+  padding-block: var(--space-xs);
+  color: var(--color-muted);
 }
 
-/* Login / Register button for guests */
 .btn-drawer-login {
-  display: block;
-  text-align: center;
-  padding: 10px 0;
-  background-color: var(--color-medium);
-  color: var(--color-light);
-  border-radius: var(--radius-button);
-  font-weight: 600;
-  text-decoration: none;
-  margin-top: 15px;
-  transition: var(--transition-fast);
-}
-
-.btn-drawer-login:hover {
-  background-color: var(--color-dark);
-}
-
-/* Log out link in red */
-.btn-logout {
-  color: #e74c3c !important;
-}
-/* ===================================================
-   5. RESPONSIVE BREAKPOINTS
-   =================================================== */
-
-/* Desktop (>= 1025px) */
-@media screen and (min-width: 1025px) {
-  #primary-nav {
-    display: flex;
-  }
-  .header-right {
-    display: flex;
-  }
-  #burger-menu {
-    display: none !important; /* No burger button on desktop */
-  }
-  #nav-menu {
-    display: none !important; /* No drawer on desktop */
-  }
-}
-
-/* Mobile & tablet (<= 1024px) */
-@media screen and (max-width: 1024px) {
-  #primary-nav {
-    display: none !important; /* Hide the horizontal nav */
-  }
-  .header-right {
-    display: none !important; /* Hide the top-right Login/avatar (the drawer has them instead) */
-  }
-  #burger-menu {
-    display: flex !important; /* Show the burger button */
-  }
-  #nav-menu {
-    display: block; /* Render the drawer so .active can slide it in */
-  }
-}
-/* ===================================================
-   HOMEPAGE MAIN STYLES
-   =================================================== */
-#main-content {
-  padding: 40px 0;
-}
-
-.main-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
-/* One block per category group */
-.category-section {
-  margin-bottom: 60px;
-}
-
-/* 1. Category group banner (label only, not clickable) */
-.category-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: var(--color-dark); /* Lotus Rose */
-  color: var(--color-light); /* Light Oat White */
-  padding: 24px 30px;
-  border-radius: 12px;
-  margin-bottom: 25px;
-  box-shadow: 0 4px 15px rgba(169, 136, 133, 0.15);
-  cursor: default; /* Normal cursor: this banner isn't a link */
-}
-
-.banner-content h2 {
-  font-size: 1.5rem;
-  margin-bottom: 6px;
-  font-weight: 700;
-}
-
-.banner-content p {
-  font-size: 0.95rem;
-  opacity: 0.9;
-}
-
-/* 2. Grid of 3 (or 2) cards per row */
-.cards-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 25px;
-}
-
-.cards-grid-two {
-  grid-template-columns: repeat(2, 1fr);
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-/* 3. Sub-category card */
-.service-card {
-  background-color: var(--color-light);
-  border: 1px solid rgba(169, 136, 133, 0.25);
-  border-radius: 12px;
-  overflow: hidden;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  display: flex;
-  flex-direction: column;
-}
-
-.service-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(74, 55, 53, 0.12);
-  border-color: var(--color-medium);
-}
-
-/* Image area */
-.card-img-wrapper {
-  position: relative;
   width: 100%;
-  height: 200px;
-  background-color: rgba(169, 136, 133, 0.1);
+  margin-top: var(--space-md);
 }
 
-.card-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.drawer-open {
+  overflow: hidden; /* the page behind stays put while the drawer is open */
 }
 
-/* Placeholder shown if the image fails to load */
-.img-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: var(--color-subtle-dark);
-  font-size: 0.9rem;
-  padding: 15px;
-  text-align: center;
-}
-
-/* Card text */
-.card-body {
-  padding: 18px;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.card-body h3 {
-  font-size: 1.1rem;
-  color: var(--color-dark);
-  margin-bottom: 8px;
-}
-
-.card-desc {
-  font-size: 0.88rem;
-  color: var(--color-subtle-dark);
-  line-height: 1.5;
-}
-
-/* 4. "More Services" link, bottom right */
-.more-link-wrapper {
-  text-align: right;
-  margin-top: 18px;
-}
-
-.more-link {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--color-dark);
-  text-decoration: none;
-  transition: var(--transition-fast);
-}
-
-.more-link:hover {
-  color: var(--color-medium);
-  padding-right: 4px;
-}
-
-/* Responsive */
-@media screen and (max-width: 900px) {
-  .cards-grid,
-  .cards-grid-two {
-    grid-template-columns: 1fr;
-    max-width: 100%;
-  }
-}
-/* ===================================================
-   MODAL NOTIFICATION
-   =================================================== */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(74, 55, 53, 0.5); /* Overlay */
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  opacity: 1;
-  transition: opacity 0.3s ease;
-}
-
-.modal-overlay.hidden {
-  display: none;
-}
-
-.modal-box {
-  background: var(--color-light);
-  padding: 30px 40px;
-  border-radius: 12px;
-  position: relative;
-  max-width: 400px;
-  width: 90%;
-  text-align: center;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-}
-
-.modal-close {
-  position: absolute;
-  top: 10px;
-  right: 15px;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: var(--color-dark);
-}
-
-#modal-message {
-  font-size: 1rem;
-  color: var(--color-dark);
-  margin-bottom: 20px;
-}
-
-.btn-modal-login {
-  display: inline-block;
-  padding: 8px 20px;
-  background-color: var(--color-medium);
-  color: var(--color-light);
-  border-radius: var(--radius-button);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.btn-modal-login.hidden {
-  display: none;
-}
-
-/* Responsive */
-@media screen and (max-width: 900px) {
-  .cards-grid {
-    grid-template-columns: 1fr; /* Single column on phones */
-  }
-}
-@media screen and (max-width: 900px) {
-  .cards-grid-two {
-    grid-template-columns: 1fr;
-    max-width: 100%;
-  }
-}
-
-/* ===================================================
-   GLOBAL FOOTER
-   =================================================== */
+/* ==========================================================================
+   6. FOOTER
+   ========================================================================== */
 #main-footer {
-  background-color: var(--color-dark-80); /* Softened Caramel Dark Brown */
-  color: var(--color-light); /* Light Oat White */
-  padding-top: 50px;
-}
-
-.footer-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px 40px 20px;
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 40px;
-}
-
-/* Left: brand and address */
-.footer-logo-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 15px;
-}
-
-.footer-logo {
-  width: 80px;
-  object-fit: contain;
-}
-
-.footer-logo-text {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-light);
-  letter-spacing: 1px;
-}
-
-.footer-tagline {
-  font-size: 0.9rem;
-  color: var(--color-light-80);
-  margin-bottom: 15px;
-  max-width: 350px;
-  line-height: 1.5;
-}
-
-.footer-address {
-  font-size: 0.85rem;
-  color: var(--color-light-80);
+  --color-focus: var(--color-thread-light);
+  margin-top: calc(var(--space-3xl) + var(--space-xl));
+  background-color: var(--color-ink-deep);
+  color: var(--color-on-dark);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
   line-height: 1.6;
 }
 
-/* Column headings */
+.footer-container {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-2xl) var(--space-xl);
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: 0 var(--gutter) var(--space-2xl);
+}
+
+/* The maker's label, sewn over the footer's top edge */
+.footer-label {
+  grid-column: 1 / span 3;
+  align-self: start;
+  margin-top: calc(var(--space-2xl) * -1);
+  padding: var(--space-xl) var(--space-xl) var(--space-lg);
+  background-color: var(--color-paper-2); /* darker than the page, so its edge shows */
+}
+
+.footer-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.footer-tagline {
+  grid-column: 5 / -1;
+  align-self: end;
+  max-width: 18em;
+  padding-top: var(--space-2xl);
+  font-family: var(--font-display);
+  font-size: var(--text-quote);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.footer-address {
+  grid-column: 1 / span 4;
+  color: var(--color-on-dark-2);
+}
+
+.footer-address strong,
 .footer-heading {
-  font-size: 1.1rem;
-  color: var(--color-light);
-  margin-bottom: 20px;
-  position: relative;
-  padding-bottom: 8px;
+  color: var(--color-on-dark);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.6;
 }
 
-.footer-heading::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 30px;
-  height: 2px;
-  background-color: var(--color-medium); /* Lotus Rose underline */
+.footer-links {
+  grid-column: 5 / span 5;
 }
 
-/* Middle: quick links */
 .footer-links ul {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  column-gap: var(--space-lg);
 }
 
-.footer-links ul li a {
-  font-size: 0.9rem;
-  color: var(--color-light-80);
-  transition: var(--transition-fast);
+.footer-links a {
+  display: block;
+  padding-block: var(--space-xs);
+  color: var(--color-on-dark-2);
+  white-space: nowrap;
+  text-decoration: underline transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--dur-short) var(--ease-out);
 }
 
-.footer-links ul li a:hover {
-  color: var(--color-medium); /* Lotus Rose on hover */
-  padding-left: 5px;
+.footer-links a:hover {
+  text-decoration-color: var(--color-thread-light);
 }
 
-/* Right: social icons */
+.footer-links a:active {
+  color: var(--color-on-dark);
+}
+
+.footer-social {
+  grid-column: 10 / -1;
+}
+
 .social-icons {
   display: flex;
-  align-items: center;
-  gap: 15px;
+  gap: var(--space-2xs);
+  margin-left: calc(var(--space-sm) * -1);
 }
 
-.social-icon {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
-  opacity: 0.85;
-  transition: var(--transition-fast);
-  cursor: pointer;
-}
-
-.social-icon:hover {
-  opacity: 1;
-  transform: translateY(-3px);
-}
-
-/* Copyright bar */
-.footer-bottom {
-  background-color: var(--color-dark-90);
-  text-align: center;
-  padding: 18px 20px;
-  font-size: 0.8rem;
-  color: var(--color-light-80);
-  border-top: 1px solid rgba(249, 246, 240, 0.1); /* Faint divider line */
-}
-
-/* Responsive */
-@media screen and (max-width: 768px) {
-  .footer-container {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
-}
-
-/* Initial-letter avatar shown in the header when a user has no photo */
-.user-avatar-initial {
-  display: inline-flex;
+.social-icons a {
+  display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-medium);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1rem;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-card);
+  color: var(--color-on-dark-2);
+  font-size: var(--text-title);
+  transition: color var(--dur-short) var(--ease-out);
 }
 
-.dropdown-role {
-  display: block;
-  color: #777;
-  font-size: 12px;
+.social-icons a:hover {
+  color: var(--color-thread-light);
 }
 
-/* ==========================================================================
-   HOME HERO
-   ========================================================================== */
-.home-hero {
-  margin: 0 0 50px;
-  padding: 56px 48px;
-  border-radius: 20px;
-  background:
-    linear-gradient(120deg, rgba(74, 55, 53, 0.92), rgba(74, 55, 53, 0.72)),
-    url("../images/services/bag-refurbishment.jpg") center / cover no-repeat;
-  color: var(--color-light);
+.social-icons a:active {
+  color: var(--color-on-dark);
 }
 
-.hero-copy {
-  max-width: 640px;
+/* Red Note's logo is its name written out, so it needs more room to be read */
+.social-icons .icon-xiaohongshu {
+  width: 1.65em;
+  height: 1.65em;
 }
 
-.hero-eyebrow {
-  margin-bottom: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--color-light-80);
+.footer-bottom {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: 0 var(--gutter) var(--space-xl);
+  color: var(--color-on-dark-2);
+  font-size: var(--text-sm);
 }
 
-.home-hero h1 {
-  margin-bottom: 14px;
-  font-family: Georgia, serif;
-  font-size: 46px;
-  line-height: 1.1;
+/* On the same columns as the links above. This also keeps the last line clear
+   of the round chat button in the corner. */
+.footer-bottom p {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-2xs) var(--space-xl);
 }
 
-.hero-lead {
-  margin-bottom: 26px;
-  font-size: 17px;
-  color: var(--color-light-80);
+.footer-bottom span {
+  grid-column: 1 / span 4;
 }
 
-.hero-search {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 18px;
+.footer-bottom span:last-child {
+  grid-column: 5 / -1;
 }
 
-.hero-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 13px 18px;
-  border: none;
-  border-radius: 30px;
-  font: inherit;
-  font-size: 15px;
-}
-
-.hero-search button {
-  padding: 13px 26px;
-  border: none;
-  border-radius: var(--radius-button);
-  background-color: var(--color-medium);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition-fast);
-}
-
-.hero-search button:hover {
-  background-color: #8e6e6b;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.hero-btn {
-  padding: 10px 20px;
-  border-radius: var(--radius-button);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: var(--transition-fast);
-}
-
-.hero-btn-solid {
-  background-color: var(--color-light);
-  color: var(--color-dark);
-}
-
-.hero-btn-outline {
-  border: 1px solid var(--color-light-80);
-  color: var(--color-light);
-}
-
-.hero-btn:hover {
-  opacity: 0.85;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-@media screen and (max-width: 768px) {
-  .home-hero {
-    margin: 0 0 36px;
-    padding: 36px 22px;
+@media (max-width: 1024px) {
+  /* Two columns: the label over the address, everything else beside them */
+  .footer-container {
+    row-gap: var(--space-xl);
   }
 
-  .home-hero h1 {
-    font-size: 34px;
+  .footer-label {
+    grid-column: 1 / span 4;
   }
 
-  .hero-search {
-    flex-direction: column;
+  .footer-address {
+    grid-row: span 2;
+  }
+
+  .footer-links,
+  .footer-social {
+    grid-column: 5 / -1;
+  }
+
+  .footer-bottom p {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .footer-container {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: var(--space-xl);
+  }
+
+  .footer-label,
+  .footer-tagline,
+  .footer-address,
+  .footer-links,
+  .footer-social {
+    grid-column: 1;
+  }
+
+  .footer-label {
+    width: 200px;
+    padding: var(--space-lg) var(--space-lg) var(--space-md);
+  }
+
+  .footer-tagline {
+    padding-top: 0;
+  }
+
+  .footer-address {
+    grid-row: auto;
+  }
+
+  /* Room under the last line for the round chat button (logged-in users) */
+  body:has(#launcher) .footer-bottom {
+    padding-bottom: var(--space-3xl);
   }
 }
 
 /* ==========================================================================
-   ICONS (inline SVG from includes/icons.php)
+   7. ICONS AND AVATARS (inline SVG from includes/icons.php)
    ========================================================================== */
 .icon {
   display: inline-block;
@@ -959,8 +880,14 @@ ul {
   fill: currentColor;
 }
 
+/* Company logos are solid shapes, not lines */
+.icon-brand {
+  fill: currentColor;
+  stroke: none;
+}
+
 .icon-star.icon-fill {
-  color: #c9a227;   /* gold rating star */
+  color: var(--color-star);
 }
 
 /* Initials shown when someone has no profile photo */
@@ -968,15 +895,15 @@ ul {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background-color: var(--color-medium);
-  color: #fff;
+  color: var(--color-light);
   font-weight: 700;
   letter-spacing: 0.5px;
 }
 
 /* ==========================================================================
-   KEYBOARD FOCUS
+   8. FOCUS AND FORMS
    ========================================================================== */
 /* A clear outline when moving around with the keyboard (not on mouse clicks) */
 a:focus-visible,
@@ -984,23 +911,29 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--color-medium);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
-/* ==========================================================================
-   FORM ERROR BANNER (login, sign-up, forgot / reset password)
-   ========================================================================== */
+/* Error box (login, sign-up, forgot / reset password) */
 .form-error-banner {
-    margin: 0 0 20px;
-    padding: 12px 16px;
+  margin: 0 0 20px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-error-edge);
+  border-radius: 10px;
+  background-color: var(--color-error-paper);
+  color: var(--color-error);
+  font-size: 14px;
+  line-height: 1.4;
+}
 
-    border: 1px solid rgba(176, 65, 62, 0.35);
-    border-radius: 10px;
-
-    background-color: rgba(176, 65, 62, 0.08);
-    color: #8f342f;
-
-    font-size: 14px;
-    line-height: 1.4;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 }

@@ -21,30 +21,50 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeDrawerBtn = document.getElementById("closeDrawerBtn");
 
   // Show/hide the drawer and its overlay together
-  function toggleDrawer() {
-    if (mobileDrawer && drawerOverlay) {
-      mobileDrawer.classList.toggle("active");
-      drawerOverlay.classList.toggle("active");
-    }
+  function setDrawer(open) {
+    if (!burgerMenu || !mobileDrawer || !drawerOverlay) return;
+    mobileDrawer.classList.toggle("active", open);
+    drawerOverlay.classList.toggle("active", open);
+    document.documentElement.classList.toggle("drawer-open", open);
+    burgerMenu.setAttribute("aria-expanded", String(open));
+    // Keyboard users go into the drawer, then back to where they were
+    if (open) closeDrawerBtn?.focus();
+    else burgerMenu.focus();
   }
+
+  const drawerIsOpen = () => mobileDrawer?.classList.contains("active");
 
   // Burger button toggles the drawer
-  if (burgerMenu) {
-    burgerMenu.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleDrawer();
-    });
-  }
+  burgerMenu?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setDrawer(!drawerIsOpen());
+  });
 
-  // The drawer's X button closes it
-  if (closeDrawerBtn) {
-    closeDrawerBtn.addEventListener("click", toggleDrawer);
-  }
+  // The drawer's X button and the dark overlay close it
+  closeDrawerBtn?.addEventListener("click", () => setDrawer(false));
+  drawerOverlay?.addEventListener("click", () => setDrawer(false));
 
-  // Clicking the dark overlay closes it too
-  if (drawerOverlay) {
-    drawerOverlay.addEventListener("click", toggleDrawer);
-  }
+  // Tab stays inside the drawer while it is open: after the last link it
+  // goes back to the first button, and the other way round
+  mobileDrawer?.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const stops = mobileDrawer.querySelectorAll("a, button");
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  // Turning a tablet can bring the desktop menu back; don't leave the
+  // drawer open on top of it
+  window.matchMedia("(min-width: 1025px)").addEventListener("change", (e) => {
+    if (e.matches && drawerIsOpen()) setDrawer(false);
+  });
 
   // ----------------------------------------------------------------------
   // 2. DESKTOP PROFILE DROPDOWN LOGIC (desktop)
@@ -52,23 +72,35 @@ document.addEventListener("DOMContentLoaded", () => {
   const avatarBtn = document.getElementById("avatarBtn");
   const profileDropdown = document.getElementById("profileDropdown");
 
-  if (avatarBtn && profileDropdown) {
-    // Clicking the avatar opens/closes the menu
-    avatarBtn.addEventListener("click", (e) => {
-      e.stopPropagation(); // Don't let the window listener below close it straight away
-      profileDropdown.classList.toggle("show");
-    });
+  function setDropdown(open) {
+    if (!avatarBtn || !profileDropdown) return;
+    profileDropdown.classList.toggle("show", open);
+    avatarBtn.setAttribute("aria-expanded", String(open));
   }
 
+  const dropdownIsOpen = () => profileDropdown?.classList.contains("show");
+
+  // Clicking the avatar opens/closes the menu
+  avatarBtn?.addEventListener("click", (e) => {
+    e.stopPropagation(); // Don't let the window listener below close it straight away
+    setDropdown(!dropdownIsOpen());
+  });
+
   // ----------------------------------------------------------------------
-  // 3. GLOBAL CLICK LISTENER (click outside closes the dropdown)
+  // 3. CLOSING THEM FROM ANYWHERE
   // ----------------------------------------------------------------------
+  // Clicking anywhere outside the dropdown closes it
   window.addEventListener("click", (e) => {
-    // Close the dropdown when clicking anywhere outside it
-    if (profileDropdown && profileDropdown.classList.contains("show")) {
-      if (!profileDropdown.contains(e.target) && e.target !== avatarBtn) {
-        profileDropdown.classList.remove("show");
-      }
+    if (dropdownIsOpen() && !profileDropdown.contains(e.target)) setDropdown(false);
+  });
+
+  // Escape closes whichever one is open
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (drawerIsOpen()) setDrawer(false);
+    if (dropdownIsOpen()) {
+      setDropdown(false);
+      avatarBtn.focus();
     }
   });
 });

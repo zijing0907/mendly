@@ -128,6 +128,8 @@ body {
 
 .service-card {
     position: relative;
+    display: flex;
+    flex-direction: column;
 
     border: 1px solid rgba(169, 136, 133, 0.25);
     border-radius: 18px;
@@ -135,11 +137,13 @@ body {
 
     background-color: var(--color-light);
     box-shadow: 0 10px 26px rgba(74, 55, 53, 0.06);
+    cursor: pointer;
 
     transition: var(--transition-fast);
 }
 
 .service-card:hover {
+    border-color: var(--color-medium);
     transform: translateY(-3px);
     box-shadow: 0 16px 32px rgba(74, 55, 53, 0.12);
 }

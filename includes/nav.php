@@ -6,7 +6,12 @@ require_once __DIR__ . '/helpers.php';
 
 $isLoggedIn = isset($_SESSION['user_id']);
 $role       = currentRole();
-$navActive  = fn(string $page): string => (isset($currentPage) && $currentPage === $page) ? 'active' : '';
+
+// Attributes for a menu link: marks the page we are on, for the eye
+// (.active) and for screen readers (aria-current)
+$navActive = fn(string $page): string => (isset($currentPage) && $currentPage === $page)
+    ? ' class="active" aria-current="page"'
+    : '';
 
 if ($role === 'expert') {
     $mainLinks = [
@@ -37,22 +42,26 @@ $displayName = $_SESSION['full_name'] ?? 'User';
 ?>
 
 <!-- 1. Desktop primary navigation -->
-<nav id="primary-nav">
+<nav id="primary-nav" aria-label="Main">
     <ul class="primary-nav-list">
-        <li><a href="index.php" class="<?php echo $navActive('home'); ?>">Home</a></li>
+        <li><a href="index.php"<?php echo $navActive('home'); ?>>Home</a></li>
         <?php foreach ($mainLinks as [$href, $label, $key]): ?>
-            <li><a href="<?php echo $href; ?>" class="<?php echo $navActive($key); ?>"><?php echo $label; ?></a></li>
+            <li><a href="<?php echo $href; ?>"<?php echo $navActive($key); ?>><?php echo $label; ?></a></li>
         <?php endforeach; ?>
-        <li><a href="pages/about.php" class="<?php echo $navActive('about'); ?>">About Us</a></li>
-        <li><a href="pages/contact.php" class="<?php echo $navActive('contact'); ?>">Contact</a></li>
+        <li><a href="pages/about.php"<?php echo $navActive('about'); ?>>About Us</a></li>
+        <li><a href="pages/contact.php"<?php echo $navActive('contact'); ?>>Contact</a></li>
     </ul>
 </nav>
 
-<!-- 2. Desktop account area (top right) -->
+<!-- 2. "Ask Mendly" button, on every screen size. It opens the help panel in
+     includes/assistant-widget.php; assets/js/assistant.js connects the two. -->
+<button id="assistantLauncher" class="assistant-launcher" type="button" aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('message'); ?> Ask Mendly</button>
+
+<!-- 3. Desktop account area (top right) -->
 <div class="header-right">
     <?php if ($isLoggedIn): ?>
         <div class="profile-dropdown-wrapper">
-            <button class="avatar-btn" id="avatarBtn" aria-label="User Menu" aria-haspopup="true">
+            <button type="button" class="avatar-btn" id="avatarBtn" aria-label="User Menu" aria-controls="profileDropdown" aria-expanded="false">
                 <?php if (!empty($_SESSION['avatar'])): ?>
                     <img src="<?php echo e($_SESSION['avatar']); ?>" alt="User Avatar" class="user-avatar">
                 <?php else: ?>
@@ -74,24 +83,25 @@ $displayName = $_SESSION['full_name'] ?? 'User';
             </div>
         </div>
     <?php else: ?>
-        <a href="pages/login.php" class="auth-btn">Login / Register</a>
+        <a href="pages/login.php" class="btn btn-quiet">Login / Register</a>
     <?php endif; ?>
 </div>
 
-<!-- 3. Burger button (tablet / mobile only) -->
-<button id="burger-menu" aria-label="Toggle Menu" aria-controls="mobileDrawer">
+<!-- 4. Burger button (tablet / mobile only) -->
+<button type="button" id="burger-menu" aria-label="Toggle Menu" aria-controls="mobileDrawer" aria-expanded="false">
     <span class="bar"></span>
     <span class="bar"></span>
     <span class="bar"></span>
 </button>
 
-<!-- 4. Slide-out drawer (tablet / mobile only). Clicking the overlay closes it. -->
+<!-- 5. Slide-out drawer (tablet / mobile only). Clicking the overlay or
+     pressing Escape closes it. -->
 <div class="mobile-drawer-overlay" id="drawerOverlay"></div>
 
-<div class="mobile-drawer" id="mobileDrawer">
+<div class="mobile-drawer" id="mobileDrawer" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="drawer-header">
         <h3>Menu</h3>
-        <button class="close-drawer-btn" id="closeDrawerBtn" aria-label="Close Menu">&times;</button>
+        <button type="button" class="close-drawer-btn" id="closeDrawerBtn" aria-label="Close Menu"><?php echo icon('close'); ?></button>
     </div>
 
     <ul class="drawer-links">
@@ -107,7 +117,7 @@ $displayName = $_SESSION['full_name'] ?? 'User';
 
     <div class="drawer-account-section">
         <?php if ($isLoggedIn): ?>
-            <span class="drawer-section-title">MY ACCOUNT (<?php echo e(strtoupper($role)); ?>)</span>
+            <span class="drawer-section-title">My account (<?php echo e($role); ?>)</span>
             <ul class="drawer-links">
                 <?php foreach ($accountLinks as [$href, $label]): ?>
                     <li><a href="<?php echo e($href); ?>"><?php echo $label; ?></a></li>
@@ -115,7 +125,7 @@ $displayName = $_SESSION['full_name'] ?? 'User';
                 <li><a href="actions/logout.php" class="btn-logout">Log Out</a></li>
             </ul>
         <?php else: ?>
-            <a href="pages/login.php" class="btn-drawer-login">Login / Register</a>
+            <a href="pages/login.php" class="btn btn-quiet btn-drawer-login">Login / Register</a>
         <?php endif; ?>
     </div>
 </div>

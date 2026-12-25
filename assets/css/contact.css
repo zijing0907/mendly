@@ -112,9 +112,19 @@
 }
 
 .social-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  opacity: 0.85;
   font-weight: 600;
   color: var(--color-primary, #3498db);
   font-size: 0.9rem;
+  transition: var(--transition-fast);
+}
+
+.social-icon:hover {
+  opacity: 1;
+  transform: translateY(-3px);
 }
 
 .social-name {

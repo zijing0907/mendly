@@ -1,0 +1,147 @@
+/* ==========================================================================
+   BASE STYLES for pages on the new design
+   Load after global.css and before the page's own stylesheet. Pages still on
+   the old design do not load this file, so nothing here can change them.
+   ========================================================================== */
+html {
+  scrollbar-color: var(--color-muted) var(--color-paper);
+  scroll-padding-top: calc(var(--main-header-height) + var(--space-lg));
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.55;
+  caret-color: var(--color-accent);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--color-paper-3);
+  color: var(--color-ink);
+}
+
+/* On wide screens the logo hangs over the header's edge, like the tag on a
+   garment, so it can be big enough to read without a taller header. The page
+   needs a clear top left corner for it, which older pages do not have; there
+   the logo stays inside the header. */
+@media (min-width: 1025px) {
+  html {
+    scroll-padding-top: calc(var(--main-header-height) + var(--space-2xl));
+  }
+
+  #logo-group {
+    align-self: flex-start;
+    margin-bottom: calc(var(--space-xl) * -1);
+    padding: var(--space-2xs) var(--space-sm) var(--space-sm);
+    background-color: var(--color-paper);
+  }
+
+  .logo {
+    height: calc(var(--main-header-height) + var(--space-lg));
+    margin-left: 0;
+  }
+}
+
+h1,
+h2,
+h3 {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-synthesis: none;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.05;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: var(--text-section);
+}
+
+h3 {
+  font-size: var(--text-title);
+  line-height: 1.15;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* A link that stands on its own line below text */
+.text-link {
+  position: relative;
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--dur-short) var(--ease-out);
+}
+
+/* A taller target for fingers, without moving the text */
+.text-link::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-sm) * -1) 0;
+}
+
+.text-link:hover {
+  text-decoration-color: var(--color-thread);
+}
+
+.text-link:active {
+  color: var(--color-ink);
+}
+
+/* A text field: same height as the button beside it */
+.field {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0 var(--space-md);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background-color: var(--color-field);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  text-overflow: ellipsis;
+}
+
+.field::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.field:hover {
+  background-color: var(--color-paper);
+}
+
+.field:disabled {
+  border-color: var(--color-muted);
+  background-color: var(--color-paper-2);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: var(--space-xs);
+  font-weight: 600;
+}

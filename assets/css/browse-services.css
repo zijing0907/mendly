@@ -400,6 +400,8 @@
 
 .service-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
 
   padding: 16px;
 
@@ -408,11 +410,14 @@
 
   background-color: var(--color-light);
   box-shadow: 0 10px 26px rgba(74, 55, 53, 0.06);
+  overflow: hidden;
+  cursor: pointer;
 
   transition: var(--transition-fast);
 }
 
 .service-card:hover {
+  border-color: var(--color-medium);
   transform: translateY(-3px);
   box-shadow: 0 16px 32px rgba(74, 55, 53, 0.12);
 }
