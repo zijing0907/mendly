@@ -172,6 +172,9 @@ expect "$G" "pages/service-details.php?id=$farah_service" 302 browse-services.ph
 checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php")
 [[ "$page" == *Farah* || "$page" == *Songket* ]] && fail "a pending expert is visible on the Experts or Browse pages"
+checks=$((checks + 1))
+page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1" "$BASE/pages/my-services.php?msg=activated")
+[[ "$page" == *'is now live'* || "$page" == *'is live again'* ]] && fail "a pending expert is told that a service is live"
 
 # The admin approves her through the review page...
 expect "$A" admin/experts.php 200
@@ -182,6 +185,9 @@ curl -s -b "$A" -c "$A" -o /dev/null -d expert_id="$farah_id" -d decision=approv
 checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/experts.php")
 [[ "$page" == *Farah* ]] || fail "an approved expert doesn't appear on the Experts page"
+checks=$((checks + 1))
+page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1")
+[[ "$page" == *'is now live'* ]] || fail "an approved expert isn't told that a new service is live"
 expect "$G" "pages/service-details.php?id=$farah_service" 200
 
 echo "== Login protection"

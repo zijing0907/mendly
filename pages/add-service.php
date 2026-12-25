@@ -65,6 +65,14 @@ $formError = isset($_GET['error'])
     ? ($errorMessages[$_GET['error']] ?? 'Something went wrong. Please try again.')
     : null;
 
+// What the expert reads after adding a service, by approval status
+$addedNotes = [
+    'approved' => 'Your service is now live and customers can find it on Browse Services.',
+    'pending'  => 'Your service is saved. Customers will see it once the Mendly team approves your account, usually within 1-2 working days.',
+    'rejected' => 'Your service is saved, but it stays hidden from customers because your expert application wasn’t approved.',
+];
+$addedNote = $added ? $addedNotes[expertApproval($conn, $expertId)['approval_status']] : '';
+
 // Categories for the dropdown - same query used on Browse Services
 $categoryResult = mysqli_query($conn, 'SELECT category_id, category_name FROM categories ORDER BY category_name');
 
@@ -110,7 +118,7 @@ $intro    = $isEdit
 
             <?php if ($added): ?>
                 <h1>Service Added</h1>
-                <p class="page-lead">Your service is now live and customers can find it on Browse Services.</p>
+                <p class="page-lead"><?php echo $addedNote; ?></p>
             <?php else: ?>
                 <h1><?php echo $pageName; ?></h1>
                 <p class="page-lead"><?php echo $intro; ?></p>
