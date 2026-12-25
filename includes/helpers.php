@@ -64,6 +64,24 @@ function redirect(string $path): never
     exit;
 }
 
+// Redirect without stopping: the visitor is already on the next page while
+// this script finishes something slow.
+function redirectAndContinue(string $path): void
+{
+    session_write_close();   // or the next page would wait for this script
+    ignore_user_abort(true);
+    header('Location: ' . url($path));
+    header('Content-Length: 0');
+    header('Connection: close');
+    while (ob_get_level() > 0) {
+        ob_end_flush();
+    }
+    flush();
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    }
+}
+
 // Escape a value for HTML output. Accepts NULL (common for optional DB
 // columns) so pages don't trigger "passing null to htmlspecialchars"
 // deprecation warnings on PHP 8.1+.

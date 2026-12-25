@@ -58,7 +58,7 @@ if (!$account || !password_verify($currentPassword, $account['password'])) {
 }
 
 // Never store plain-text passwords — hash it first
-$hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+$hashedPassword = hashPassword($newPassword);
 
 if ($role === 'expert') {
     $updateStmt = mysqli_prepare($conn, "UPDATE experts SET password = ? WHERE expert_id = ?");

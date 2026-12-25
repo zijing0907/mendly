@@ -117,7 +117,7 @@ if (isset($_FILES['avatar']) && $_FILES['avatar']['error'] !== UPLOAD_ERR_NO_FIL
 }
 
 // Never store plain-text passwords — hash it first
-$hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+$hashedPassword = hashPassword($password);
 
 // Insert the new customer account
 $insertStmt = mysqli_prepare(

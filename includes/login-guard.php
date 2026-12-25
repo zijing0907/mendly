@@ -10,10 +10,12 @@
 //   password reset requests    3 per email, 10 per IP, in 15 minutes (every request counts)
 //
 // Attempts are counted even for emails that don't exist, so the limits
-// behave the same either way and can't be used to find real accounts.
+// behave the same either way and can't be used to find real accounts. The
+// same goes for the time a login takes (passwordMatches).
 // All times use MySQL's clock (NOW()) to avoid PHP/MySQL timezone mismatches.
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/passwords.php';   // hashPassword()
 
 const LOGIN_GUARD_RULES = [
     'login' => ['per_identifier' => 5, 'per_ip' => 25, 'minutes' => 15, 'failures_only' => true],
@@ -72,6 +74,19 @@ function loginLockedMinutes(string $scope, string $identifier): int
         }
     }
     return $wait;
+}
+
+// Check a password. $hash is null when the account doesn't exist: the same
+// slow work is then done for nothing, because a quicker "no" would tell a
+// stranger which emails are registered. An error for one of the two would
+// too, so something that isn't text ("password[]=x") is simply wrong.
+function passwordMatches($password, ?string $hash): bool
+{
+    if ($hash === null || !is_string($password)) {
+        hashPassword('nobody');
+        return false;
+    }
+    return password_verify($password, $hash);
 }
 
 // Record one attempt. A successful login wipes that account's earlier

@@ -345,6 +345,37 @@ where=$(curl -s -c "$L" -b "$L" -o /dev/null -w '%{redirect_url}' --data-urlenco
   --data-urlencode "password=$PASSWORD" --data-urlencode "csrf_token=$(token "$L" pages/login.php)" "$BASE/actions/process-login.php")
 [[ "$where" == *"error=locked"* ]] || fail "6th login after 5 wrong passwords wasn't locked (went to $where)"
 
+# Nobody may find out who has an account: a wrong password gets the same answer
+# after about the same time (less than twice as long), whether or not the
+# account exists. So does something that isn't a password ("password[]=...").
+# wrong_login <script> <name field> <name> <password field>: prints the answer
+# and the time of the quickest of three tries, in microseconds
+wrong_login() {
+  local answer took best=999999999
+  for _ in 1 2 3; do
+    answer=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url} %{time_total}' -b "$G" -d "csrf_token=$GT" \
+      --data-urlencode "$2=$3" -d "$4=wrong" "$BASE/$1")
+    took=${answer##* }
+    took=$((10#${took/[.,]/}))
+    if (( took < best )); then best=$took; fi
+  done
+  echo "${answer% *} $best"
+}
+while read -r script field known unknown password; do
+  checks=$((checks + 1))
+  with=$(wrong_login "$script" "$field" "$known" "$password")
+  without=$(wrong_login "$script" "$field" "$unknown" "$password")
+  a=${with##* }
+  b=${without##* }
+  if [[ "${with% *}" != "${without% *}" ]] || (( a > 2 * b || b > 2 * a )); then
+    fail "$script gives away who has an account ($password for $known: $with, for $unknown: $without)"
+  fi
+done <<'LOGINS'
+actions/process-login.php email siti@gmail.com nobody1@example.com password
+actions/process-login.php email jason@mendly.com nobody2@example.com password[]
+admin/login.php username admin nobody password
+LOGINS
+
 echo "== Links"
 # Every page sets <base href> to the project root, so relative links are
 # resolved from there. Collect the links, form actions, scripts, styles and

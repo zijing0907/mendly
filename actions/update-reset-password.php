@@ -47,7 +47,7 @@ if (!$resetRequest) {
     exit;
 }
 
-$hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+$hashedPassword = hashPassword($newPassword);
 
 if ($resetRequest['role'] === 'expert') {
     $updateStmt = mysqli_prepare($conn, "UPDATE experts SET password = ? WHERE email = ?");

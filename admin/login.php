@@ -29,9 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $admin = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
     }
 
-    $passwordOk = $waitMinutes === 0 && $admin && password_verify($password, $admin['password']);
+    $passwordOk = $waitMinutes === 0 && passwordMatches($password, $admin['password'] ?? null);
     if ($waitMinutes === 0) {
-        recordLoginAttempt('admin', $username, (bool) $passwordOk);
+        recordLoginAttempt('admin', $username, $passwordOk);
     }
 
     if ($passwordOk) {

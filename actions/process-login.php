@@ -25,11 +25,9 @@ if ($waitMinutes > 0) {
 }
 
 // Look up the account by email — check customers first, then experts,
-// since accounts now live in two separate tables instead of one.
-$stmt = mysqli_prepare(
-    $conn,
-    "SELECT customer_id AS id, full_name, password, avatar, avatar_mime FROM customers WHERE email = ?"
-);
+// since accounts now live in two separate tables instead of one. Only what
+// the check needs: loginUser() loads the rest once the password is right.
+$stmt = mysqli_prepare($conn, "SELECT customer_id AS id, password FROM customers WHERE email = ?");
 
 mysqli_stmt_bind_param($stmt, 's', $email);
 mysqli_stmt_execute($stmt);
@@ -41,10 +39,7 @@ $role    = 'customer';
 mysqli_stmt_close($stmt);
 
 if (!$account) {
-    $stmt = mysqli_prepare(
-        $conn,
-        "SELECT expert_id AS id, full_name, password, avatar, avatar_mime, first_login_done FROM experts WHERE email = ?"
-    );
+    $stmt = mysqli_prepare($conn, "SELECT expert_id AS id, password, first_login_done FROM experts WHERE email = ?");
 
     mysqli_stmt_bind_param($stmt, 's', $email);
     mysqli_stmt_execute($stmt);
@@ -56,8 +51,8 @@ if (!$account) {
     mysqli_stmt_close($stmt);
 }
 
-// password_verify() checks the submitted password against the stored hash
-$passwordOk = $account && password_verify($password, $account['password']);
+// Checks the submitted password against the stored hash (includes/login-guard.php)
+$passwordOk = passwordMatches($password, $account['password'] ?? null);
 recordLoginAttempt('login', $email, $passwordOk);
 
 if ($passwordOk) {

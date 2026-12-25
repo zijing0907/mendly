@@ -1,7 +1,7 @@
 <?php
-// The rules for a new password, in one place: sign-up, the profile page and
-// password resets all ask here. Logging in doesn't, so a password from before
-// a rule keeps working.
+// Everything about a new password, in one place: sign-up, the profile page
+// and password resets all ask here. Logging in doesn't ask for the rules, so a
+// password from before a rule keeps working.
 
 const PASSWORD_MIN_LENGTH = 8;
 
@@ -44,4 +44,15 @@ const PASSWORD_ERROR_MESSAGES = [
 function newPasswordRules(): string
 {
     return 'minlength="' . PASSWORD_MIN_LENGTH . '" data-common="' . e(implode(' ', COMMON_PASSWORDS)) . '"';
+}
+
+// How a password is stored: slowly on purpose, so that nobody can try millions
+// of guesses if the database ever leaks. The cost is fixed because PHP's own
+// default depends on its version (12 instead of 10 from PHP 8.4 on), and then
+// checking a password would not take equally long for every account.
+const PASSWORD_COST = 10;
+
+function hashPassword(string $password): string
+{
+    return password_hash($password, PASSWORD_BCRYPT, ['cost' => PASSWORD_COST]);
 }

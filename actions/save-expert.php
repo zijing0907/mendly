@@ -123,7 +123,7 @@ if (isset($_FILES['businessPhoto']) && $_FILES['businessPhoto']['error'] !== UPL
 }
 
 // Never store plain-text passwords — hash it first
-$hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+$hashedPassword = hashPassword($password);
 
 // Insert the expert account (base details + business details in one row).
 // first_login_done starts FALSE so their very first login redirects to
