@@ -208,6 +208,34 @@ page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1")
 [[ "$page" == *'is now live'* ]] || fail "an approved expert isn't told that a new service is live"
 expect "$G" "pages/service-details.php?id=$farah_service" 200
 
+echo "== Request photos"
+# A customer sends five photos: the expert must get every one, in that order,
+# and other experts none
+photos=(x facebook instagram facebook-colored instagram-colored)
+form=(--form-string "csrf_token=$CT" --form-string "item_name=Smoke test bag"
+      --form-string "repair_description=The strap is torn.")
+for name in "${photos[@]}"; do
+  curl -s -o "$WORK/$name.png" "$BASE/assets/images/$name.png"
+  cat "$WORK/$name.png" >> "$WORK/photos-sent"
+  form+=(-F "reference_images[]=@$WORK/$name.png")
+done
+checks=$((checks + 1))
+where=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$C" "${form[@]}" "$BASE/pages/submit-request.php?service=1")
+[[ "$where" == *"my-requests.php?success=1"* ]] || fail "a request with five photos wasn't accepted (went to '$where')"
+checks=$((checks + 1))
+page=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")
+for path in $(grep -oE 'uploads/request-images/[^"]+' <<< "$page"); do
+  curl -s "$BASE/$path" >> "$WORK/photos-shown"
+done
+cmp -s "$WORK/photos-sent" "$WORK/photos-shown" \
+  || fail "the expert doesn't see the five photos of a request, in the customer's order"
+checks=$((checks + 1))
+O="$WORK/other-expert"
+login "$O" sarah@mendly.com
+page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
+[[ "$page" == *request-card* && "$page" != *uploads/request-images/* ]] \
+  || fail "an expert sees photos that were sent to someone else"
+
 echo "== Login protection"
 L="$WORK/lockout"
 for i in 1 2 3 4 5; do
