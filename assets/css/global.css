@@ -805,20 +805,23 @@ ul {
 @media (max-width: 1024px) {
   /* Two columns: the label over the address, everything else beside them */
   .footer-container {
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); /* 15rem fits the address */
     row-gap: var(--space-xl);
   }
 
-  .footer-label {
-    grid-column: 1 / span 4;
+  .footer-label,
+  .footer-address {
+    grid-column: 1;
   }
 
   .footer-address {
     grid-row: span 2;
   }
 
+  .footer-tagline,
   .footer-links,
   .footer-social {
-    grid-column: 5 / -1;
+    grid-column: 2;
   }
 
   .footer-bottom p {
