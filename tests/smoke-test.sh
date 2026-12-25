@@ -207,6 +207,13 @@ checks=$((checks + 1))
 page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1")
 [[ "$page" == *'is now live'* ]] || fail "an approved expert isn't told that a new service is live"
 expect "$G" "pages/service-details.php?id=$farah_service" 200
+# The About page must count the experts and services that customers can see now
+checks=$((checks + 1))
+experts=$(curl -s "$BASE/pages/experts.php" | grep -c '<article class="expert-card"')
+services=$(curl -s "$BASE/pages/browse-services.php" | grep -oE 'Showing <strong>[0-9]+' | grep -oE '[0-9]+$')
+figures=$(curl -s "$BASE/pages/about.php" | grep -oE 'class="figure">[^<]+' | head -2 | sed 's/.*>//' | tr '\n' ' ')
+[[ "$figures" == "$experts $services " ]] \
+  || fail "the About page counts '$figures', but customers can see $experts experts and $services services"
 
 echo "== Request photos"
 # A customer sends five photos: the expert must get every one, in that order,
