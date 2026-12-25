@@ -129,8 +129,7 @@
    3. SMALL SCREENS
    ========================================================================== */
 @media (max-width: 1024px) {
-  .expert-tabs {
-    column-gap: var(--space-lg);
+  .experts-head .tabs {
     margin-top: var(--space-lg);
   }
 }

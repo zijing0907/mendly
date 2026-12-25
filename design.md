@@ -8,7 +8,7 @@ The locked look. Every page shares it, and every page has its own layout. Change
 - Shape of the first page: Patchwork, eight crafts sewn into one quilt
 - Theme: brand (vibe: "warm workshop, hands at work, sturdy type")
 - Axes: oat / slab / rose. Posture: committed
-- Signature: the hand stitch in the logo's thread. It appears **only where two pieces meet** (a label on a photo, a label on cloth) or to show progress. Never as a border around a single box.
+- Signature: the hand stitch in the logo's thread. It appears **only where two pieces meet** (a label on a photo, a label on cloth) or to show progress: how far a repair is, and which tab is chosen. Never as a border around a box that lies on nothing.
 
 ## Tokens
 
@@ -29,15 +29,27 @@ Space is a 4px scale (`--space-2xs` to `--space-3xl`). Type is `--text-xs` to `-
 
 ## Page parts
 
-- `base.css`: page head, breadcrumb, stars, status, messages, empty state. `forms.css`: every field. `service-card.css`: the service card.
+- `base.css`: page head, breadcrumb, tabs, stars, status, the progress thread, tables, messages, empty state. `forms.css`: every field, and a choice joined to its button. `service-card.css`: the service card.
+- Things to compare (an expert's services, inquiries, decisions) are a `.table`. Below 1024px each row becomes a block, and every value shows its column's name.
 - Every page opens on cloth or a photo, because the logo hangs over the header's edge like a garment tag and needs something under it.
 - Photos are the owner's own, shown big. A person without a photo gets their initials.
 
 ## Controls
 
-- Primary: wine fill, 4px corners, 44px (52px beside a search field). One a page.
-- Secondary: ink outline or an underlined link, same corners and height. Delete and cancel are outlined in the error colour and ask first.
-- Fields: 2px ink edge that never changes width, a label above, one line below for help or the error.
+- Primary: wine fill, 4px corners, 44px (52px beside a search field). One a page; in a list, one an item.
+- Secondary: ink outline or an underlined link, same corners and height. Delete, cancel and reject use the error colour and ask first: a button (`.btn-danger`), or a link in a list (`.text-link-danger`).
+- Fields: 2px ink edge that never changes width, a label above, one line below for help or the error. An error goes away once its field is changed. Results are told on the page, never in a pop-up.
+
+## Shapes in use
+
+A new page takes the parts above and a shape of its own.
+
+- Home: a quilt of photos and labels. About: a headline in four patches, then an index of values. Contact: the address sewn to the map.
+- Browse: a filter column beside sewn cards. Service: one label between photo and cloth. Experts: one craftsperson to a row. Reviews: the customers' words, large.
+- Login and passwords: one label across photo and cloth. Account type: two photo doors. Customer registration: a tall photo beside the form. Expert registration: a wide label over a brown band.
+- My Requests: a ledger with the progress thread. Submit Request: a job card beside the order form. Wishlist: the count and filter in the band, cards below. Write a Review: one sheet per finished repair. My Account: settings in one column, the person's label beside them.
+- My Services: a table. Add a Service: words on the left, photos on the right. Repair Requests: job tickets.
+- Admin: a dark bar over plain tables.
 
 ## Words
 

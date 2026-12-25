@@ -45,7 +45,7 @@
 }
 
 :root {
-  /* Brand palette. Every page's stylesheet uses these four names. */
+  /* Brand palette */
   --color-light: rgba(249, 246, 240, 1); /* Light Oat White (backgrounds) */
   --color-medium: rgba(169, 136, 133, 1); /* Lotus Rose (brand) */
   --color-dark: rgba(74, 55, 53, 1); /* Caramel Dark Brown (text, main buttons) */
@@ -71,7 +71,6 @@
   --color-thread-light: oklch(80% 0.06 14); /* the same thread on dark cloth */
   --color-shade: oklch(30% 0.03 25 / 0.55); /* behind the open drawer */
   --color-error: rgb(143 52 47);
-  --color-error-edge: rgb(176 65 62 / 0.35);
   --color-error-paper: rgb(176 65 62 / 0.08);
   --color-star: oklch(55% 0.11 70); /* rating stars, the brass of pins and thimbles */
   --color-star-off: oklch(80% 0.025 60); /* the stars not reached */
@@ -80,7 +79,6 @@
   /* Type */
   --font-display: "Besley", Georgia, serif;
   --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
-  --font-main: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; /* pages not redesigned yet */
   --tracking-display: -0.015em;
   --text-xs: 0.875rem;
   --text-sm: 0.9375rem;
@@ -111,14 +109,10 @@
   /* Shape and motion */
   --radius-card: 4px;
   --radius-round: 50%;
-  --radius-button: 999px; /* pages not redesigned yet */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-short: 220ms;
   --dur-long: 420ms;
   --dur-sew: 1100ms;
-  --transition-fast:
-    color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease,
-    box-shadow 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
 
   /* What sits on top of what */
   --z-raised: 1;
@@ -167,8 +161,8 @@ body {
 }
 
 body {
-  font-family: var(--font-main);
-  color: var(--color-dark);
+  font-family: var(--font-body);
+  color: var(--color-ink);
   line-height: 1.6;
 }
 
@@ -945,18 +939,6 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
-}
-
-/* Error box (login, sign-up, forgot / reset password) */
-.form-error-banner {
-  margin: 0 0 20px;
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--color-error-edge);
-  border-radius: 10px;
-  background-color: var(--color-error-paper);
-  color: var(--color-error);
-  font-size: 14px;
-  line-height: 1.4;
 }
 
 @media (prefers-reduced-motion: reduce) {

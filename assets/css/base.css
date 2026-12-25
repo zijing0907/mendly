@@ -277,6 +277,12 @@ textarea {
   color: var(--color-accent);
 }
 
+@media (max-width: 1024px) {
+  .tabs {
+    column-gap: var(--space-lg);
+  }
+}
+
 /* The same on dark cloth */
 .tabs-light a::after {
   background-color: var(--color-thread-light);
