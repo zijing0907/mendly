@@ -81,7 +81,7 @@ $profileErrorMessages = [
     'duplicate_email'     => 'That email address is already used by another account.',
     'photo_invalid_type'  => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
     'photo_too_large'     => 'Your photo must be smaller than 5MB.',
-    'photo_rejected'      => "That photo didn't pass our safety check (no blood, violence, nudity or other disturbing content). Please choose a different photo.",
+    'photo_rejected'      => "That photo didn’t pass our safety check (no blood, violence, nudity or other disturbing content). Please choose a different photo.",
     'photo_upload_failed' => 'We could not save your photo. Please try a different file.',
     'photo_folder_error'  => 'The server could not access the photo upload folder. Please tell your dev team (this usually means assets/uploads/ needs to be created or made writable).',
     'server_error'        => 'Something went wrong saving your details. Please try again.',
@@ -98,7 +98,7 @@ $passwordErrorMessages = [
 $deleteErrorMessages = [
     'missing_password' => 'Please enter your password to confirm.',
     'wrong_password'    => 'That password is incorrect.',
-    'has_requests'       => 'Your account has repair request history linked to it, so it can\'t be deleted. Please contact support if you need help with this.',
+    'has_requests'       => 'Your account has repair request history linked to it, so it can’t be deleted. Please contact support if you need help with this.',
     'server_error'       => 'Something went wrong deleting your account. Please try again.',
 ];
 
@@ -129,8 +129,11 @@ $passwordError   = isset($_GET['password_error'])
     >
 
     <title>My Account | Mendly</title>
+    <meta name="description" content="View and update the details linked to your Mendly account.">
 
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/profile.css'); ?>">
 </head>
 
@@ -138,332 +141,321 @@ $passwordError   = isset($_GET['password_error'])
 
 <?php include __DIR__ . '/../includes/header.php'; ?>
 
-<main class="profile-container">
+<main>
 
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="index.php">Home</a>
-        <span>&rsaquo;</span>
-        <span class="breadcrumb-current">My Account</span>
-    </nav>
+    <div class="page-head page-head-app account-head">
+        <div class="wrap">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <ol>
+                    <li><a href="index.php">Home</a></li>
+                    <li aria-current="page">My Account</li>
+                </ol>
+            </nav>
 
-    <div class="profile-heading">
-        <h2>My Account <span class="heading-leaf">🌿</span></h2>
-        <p>View and update the details linked to your Mendly account.</p>
+            <h1>My Account</h1>
+            <p class="page-lead">View and update the details linked to your Mendly account.</p>
+        </div>
     </div>
 
-    <div class="profile-card">
+    <div class="wrap account">
 
-        <div class="profile-summary">
-            <div class="profile-avatar" id="profileSummaryAvatar">
+        <!-- Whose account this is -->
+        <aside class="person sewn">
+            <span class="avatar initials-avatar person-photo" id="profileSummaryAvatar" aria-hidden="true">
                 <?php if (!empty($user['avatar'])): ?>
                     <img src="<?php echo htmlspecialchars($user['avatar']); ?>" alt="Profile photo">
                 <?php else: ?>
-                    <?php echo htmlspecialchars(strtoupper(substr($user['full_name'], 0, 1))); ?>
+                    <?php echo htmlspecialchars(mb_strtoupper(mb_substr($user['full_name'], 0, 1))); ?>
                 <?php endif; ?>
+            </span>
+
+            <div class="person-words">
+                <h2><?php echo htmlspecialchars($user['full_name']); ?></h2>
+                <p><?php echo $user['role'] === 'expert' ? 'Repair Expert' : 'Customer'; ?></p>
+                <p>Member since <?php echo date('d M Y', strtotime($user['created_at'])); ?></p>
             </div>
 
-            <div>
-                <h3 class="profile-name"><?php echo htmlspecialchars($user['full_name']); ?></h3>
+            <a href="actions/logout.php" class="btn btn-quiet">Log Out</a>
+        </aside>
 
-                <span class="role-badge">
-                    <?php echo $user['role'] === 'expert' ? 'Repair Expert' : 'Customer'; ?>
-                </span>
-            </div>
-        </div>
+        <div class="account-sections">
 
-        <p class="detail-value member-since">
-            Member since <?php echo date('d M Y', strtotime($user['created_at'])); ?>
-        </p>
+            <section id="accountDetailsView" <?php echo $profileError ? 'hidden' : ''; ?>>
 
-       <div id="accountDetailsView" <?php echo $profileError ? 'style="display:none"' : ''; ?>>
+                <h2>Account Details</h2>
 
-            <div class="section-divider">
-                <h4>Account Details</h4>
-            </div>
-
-            <?php if ($profileUpdated): ?>
-                <p class="success-message">Your account details were updated successfully.</p>
-            <?php endif; ?>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <span class="detail-label">Full Name</span>
-                    <p class="detail-value"><?php echo htmlspecialchars($user['full_name']); ?></p>
-                </div>
-
-                <div class="form-group">
-                    <span class="detail-label">Email Address</span>
-                    <p class="detail-value"><?php echo htmlspecialchars($user['email']); ?></p>
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <span class="detail-label">Phone Number</span>
-                    <p class="detail-value"><?php echo htmlspecialchars($user['phone']); ?></p>
-                </div>
-
-                <div class="form-group">
-                    <span class="detail-label"><?php echo $expert ? 'Business Location' : 'Location'; ?></span>
-                    <p class="detail-value"><?php echo htmlspecialchars($user['location']); ?></p>
-                </div>
-            </div>
-
-            <?php if ($expert): ?>
-                <div class="section-divider">
-                    <h4>Business Details</h4>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <span class="detail-label">Business / Workshop Name</span>
-                        <p class="detail-value"><?php echo htmlspecialchars($expert['business_name']); ?></p>
-                    </div>
-
-                    <div class="form-group">
-                        <span class="detail-label">Years of Experience</span>
-                        <p class="detail-value"><?php echo htmlspecialchars($experienceLabels[$expert['experience']] ?? $expert['experience']); ?></p>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <span class="detail-label">Business Photo</span>
-                    <div class="photo-preview">
-                        <?php if (!empty($expert['photo_path'])): ?>
-                            <img src="<?php echo htmlspecialchars($expert['photo_path']); ?>" alt="Current business photo">
-                        <?php else: ?>
-                            🏢
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <span class="detail-label">Professional Description</span>
-                    <p class="detail-value"><?php echo nl2br(htmlspecialchars($expert['description'] ?? '')); ?></p>
-                </div>
-            <?php endif; ?>
-
-            <div class="profile-actions">
-                <button type="button" id="editDetailsBtn" class="btn-save-solid">Edit Details</button>
-            </div>
-
-        </div>
-
-        <form id="accountDetailsForm" action="actions/update-profile.php" method="post" enctype="multipart/form-data" novalidate <?php echo $profileError ? '' : 'style="display:none"'; ?>
-            <?php echo csrfField(); ?>>
-
-            <div class="section-divider">
-                <h4>Account Details</h4>
-            </div>
-
-            <?php if ($profileError): ?>
-                <p class="error-message banner-error"><?php echo htmlspecialchars($profileError); ?></p>
-            <?php endif; ?>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="fullName">Full Name</label>
-                    <input type="text" id="fullName" name="fullName" value="<?php echo htmlspecialchars($user['full_name']); ?>">
-                    <span class="error-message" id="fullNameError"></span>
-                </div>
-
-                <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($user['email']); ?>">
-                    <span class="error-message" id="emailError"></span>
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="phone">Phone Number</label>
-                    <input type="text" id="phone" name="phone" value="<?php echo htmlspecialchars($user['phone']); ?>">
-                    <span class="error-message" id="phoneError"></span>
-                </div>
-
-                <div class="form-group">
-                    <label for="location"><?php echo $expert ? 'Business Location' : 'Location'; ?></label>
-                    <input type="text" id="location" name="location" value="<?php echo htmlspecialchars($user['location']); ?>">
-                    <span class="error-message" id="locationError"></span>
-                </div>
-            </div>
-
-            <?php if ($expert): ?>
-                <div class="section-divider">
-                    <h4>Business Details</h4>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="businessName">Business / Workshop Name</label>
-                        <input type="text" id="businessName" name="businessName" value="<?php echo htmlspecialchars($expert['business_name']); ?>">
-                        <span class="error-message" id="businessNameError"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="experience">Years of Experience</label>
-                        <select id="experience" name="experience">
-                            <?php foreach ($experienceLabels as $value => $label): ?>
-                                <option value="<?php echo htmlspecialchars($value); ?>"
-                                    <?php echo $expert['experience'] === $value ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars($label); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="businessPhoto">Business Photo</label>
-
-                    <div class="photo-upload">
-                        <div class="photo-preview" id="businessPhotoPreview">
-                            <?php if (!empty($expert['photo_path'])): ?>
-                                <img src="<?php echo htmlspecialchars($expert['photo_path']); ?>" alt="Current business photo">
-                            <?php else: ?>
-                                🏢
-                            <?php endif; ?>
-                        </div>
-
-                        <div class="photo-upload-info">
-                            <label for="businessPhoto" class="upload-button">Replace Photo</label>
-                            <input type="file" id="businessPhoto" name="businessPhoto" accept="image/png, image/jpeg" hidden>
-                            <span class="photo-hint">JPG, PNG up to 5MB. Leave empty to keep your current photo.</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="description">Professional Description</label>
-                    <textarea id="description" name="description" rows="4"><?php echo htmlspecialchars($expert['description'] ?? ''); ?></textarea>
-                </div>
-            <?php else: ?>
-                <div class="form-group">
-                    <label for="avatar">Profile Photo</label>
-
-                    <div class="photo-upload">
-                        <div class="photo-preview" id="avatarPreview">
-                            <?php if (!empty($user['avatar'])): ?>
-                                <img src="<?php echo htmlspecialchars($user['avatar']); ?>" alt="Current profile photo">
-                            <?php else: ?>
-                                🙂
-                            <?php endif; ?>
-                        </div>
-
-                        <div class="photo-upload-info">
-                            <label for="avatar" class="upload-button">Replace Photo</label>
-                            <input type="file" id="avatar" name="avatar" accept="image/png, image/jpeg" hidden>
-                            <span class="photo-hint">JPG, PNG up to 5MB. Leave empty to keep your current photo.</span>
-                        </div>
-                    </div>
-                </div>
-            <?php endif; ?>
-
-            <div class="profile-actions">
-                <button type="submit" class="btn-save-solid">Save Changes</button>
-                <button type="button" id="cancelEditBtn" class="btn-save-outline">Cancel</button>
-            </div>
-
-        </form>
-
-        <form id="changePasswordForm" action="actions/update-password.php" method="post" novalidate>
-            <?php echo csrfField(); ?>
-
-            <div class="section-divider">
-                <h4>Change Password</h4>
-            </div>
-
-            <?php if ($passwordUpdated): ?>
-                <p class="success-message">Your password was updated successfully.</p>
-            <?php elseif ($passwordError): ?>
-                <p class="error-message banner-error"><?php echo htmlspecialchars($passwordError); ?></p>
-            <?php endif; ?>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="currentPassword">Current Password</label>
-                    <div class="password-container">
-                        <input type="password" id="currentPassword" name="currentPassword">
-                        <button type="button" id="toggleCurrentPassword">Show</button>
-                    </div>
-                    <span class="error-message" id="currentPasswordError"></span>
-                </div>
-
-                <div class="form-group"></div>
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="newPassword">New Password</label>
-                    <div class="password-container">
-                        <input type="password" id="newPassword" name="newPassword">
-                        <button type="button" id="toggleNewPassword">Show</button>
-                    </div>
-                    <span class="error-message" id="newPasswordError"></span>
-                </div>
-
-                <div class="form-group">
-                    <label for="confirmNewPassword">Confirm New Password</label>
-                    <div class="password-container">
-                        <input type="password" id="confirmNewPassword" name="confirmNewPassword">
-                        <button type="button" id="toggleConfirmNewPassword">Show</button>
-                    </div>
-                    <span class="error-message" id="confirmNewPasswordError"></span>
-                </div>
-            </div>
-
-            <div class="profile-actions">
-                <button type="submit" class="btn-save-outline">Update Password</button>
-            </div>
-
-        </form>
-
-        <div class="profile-actions logout-actions">
-            <a href="actions/logout.php" class="btn-logout-solid">Log Out</a>
-        </div>
-
-        <div class="danger-zone">
-
-            <div class="section-divider">
-                <h4>Delete Account</h4>
-            </div>
-
-            <div id="deleteAccountView" <?php echo $deleteError ? 'style="display:none"' : ''; ?>>
-
-                <p class="danger-zone-warning">
-                    Deleting your account is permanent and cannot be undone.
-                    All your saved details<?php echo $role === 'customer' ? ' and wishlist' : ' and services'; ?>
-                    will be removed.
-                </p>
-
-                <div class="profile-actions">
-                    <button type="button" id="deleteAccountBtn" class="btn-delete-solid">Delete Account</button>
-                </div>
-
-            </div>
-
-            <form id="deleteAccountForm" action="actions/delete-account.php" method="post" novalidate <?php echo $deleteError ? '' : 'style="display:none"'; ?>
-                <?php echo csrfField(); ?>>
-
-                <?php if ($deleteError): ?>
-                    <p class="error-message banner-error"><?php echo htmlspecialchars($deleteError); ?></p>
+                <?php if ($profileUpdated): ?>
+                    <p class="message" role="status">Your account details were updated successfully.</p>
                 <?php endif; ?>
 
-                <div class="form-group">
-                    <label for="deletePassword">Enter your password to confirm</label>
-                    <div class="password-container">
-                        <input type="password" id="deletePassword" name="deletePassword">
-                        <button type="button" id="toggleDeletePassword">Show</button>
+                <dl class="details">
+                    <div>
+                        <dt>Full Name</dt>
+                        <dd><?php echo htmlspecialchars($user['full_name']); ?></dd>
                     </div>
-                    <span class="error-message" id="deletePasswordError"></span>
+                    <div>
+                        <dt>Email Address</dt>
+                        <dd><?php echo htmlspecialchars($user['email']); ?></dd>
+                    </div>
+                    <div>
+                        <dt>Phone Number</dt>
+                        <dd><?php echo htmlspecialchars($user['phone']); ?></dd>
+                    </div>
+                    <div>
+                        <dt><?php echo $expert ? 'Business Location' : 'Location'; ?></dt>
+                        <dd><?php echo htmlspecialchars($user['location']); ?></dd>
+                    </div>
+                </dl>
+
+                <?php if ($expert): ?>
+                    <h2>Business Details</h2>
+
+                    <dl class="details">
+                        <div>
+                            <dt>Business / Workshop Name</dt>
+                            <dd><?php echo htmlspecialchars($expert['business_name']); ?></dd>
+                        </div>
+                        <div>
+                            <dt>Years of Experience</dt>
+                            <dd><?php echo htmlspecialchars($experienceLabels[$expert['experience']] ?? $expert['experience']); ?></dd>
+                        </div>
+                        <div>
+                            <dt>Business Photo</dt>
+                            <dd class="business-photo">
+                                <?php if (!empty($expert['photo_path'])): ?>
+                                    <img src="<?php echo htmlspecialchars($expert['photo_path']); ?>" alt="Current business photo">
+                                <?php else: ?>
+                                    <?php echo icon('image'); ?>
+                                <?php endif; ?>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Professional Description</dt>
+                            <dd><?php echo nl2br(htmlspecialchars($expert['description'] ?? '')); ?></dd>
+                        </div>
+                    </dl>
+                <?php endif; ?>
+
+                <div class="form-actions">
+                    <button type="button" id="editDetailsBtn" class="btn btn-main">Edit Details</button>
                 </div>
 
-                <div class="profile-actions">
-                    <button type="submit" class="btn-delete-solid">Permanently Delete Account</button>
-                    <button type="button" id="cancelDeleteBtn" class="btn-save-outline">Cancel</button>
+            </section>
+
+            <form id="accountDetailsForm" action="actions/update-profile.php" method="post" enctype="multipart/form-data" novalidate <?php echo $profileError ? '' : 'hidden'; ?>>
+                <?php echo csrfField(); ?>
+
+                <h2>Account Details</h2>
+
+                <?php if ($profileError): ?>
+                    <p class="message message-error" role="alert"><?php echo htmlspecialchars($profileError); ?></p>
+                <?php endif; ?>
+
+                <div class="form-fields">
+
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label class="field-label" for="fullName">Full Name</label>
+                            <input type="text" id="fullName" name="fullName" class="field" autocomplete="name" required aria-describedby="fullNameError" value="<?php echo htmlspecialchars($user['full_name']); ?>">
+                            <span class="field-error" id="fullNameError"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="email">Email Address</label>
+                            <input type="email" id="email" name="email" class="field" autocomplete="email" required aria-describedby="emailError" value="<?php echo htmlspecialchars($user['email']); ?>">
+                            <span class="field-error" id="emailError"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label class="field-label" for="phone">Phone Number</label>
+                            <input type="text" inputmode="tel" id="phone" name="phone" class="field" autocomplete="tel" required aria-describedby="phoneError" value="<?php echo htmlspecialchars($user['phone']); ?>">
+                            <span class="field-error" id="phoneError"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="location"><?php echo $expert ? 'Business Location' : 'Location'; ?></label>
+                            <input type="text" id="location" name="location" class="field" autocomplete="address-level2" required aria-describedby="locationError" value="<?php echo htmlspecialchars($user['location']); ?>">
+                            <span class="field-error" id="locationError"></span>
+                        </div>
+                    </div>
+
+                    <?php if ($expert): ?>
+
+                        <h2>Business Details</h2>
+
+                        <div class="form-row">
+                            <div class="form-field">
+                                <label class="field-label" for="businessName">Business / Workshop Name</label>
+                                <input type="text" id="businessName" name="businessName" class="field" autocomplete="organization" required aria-describedby="businessNameError" value="<?php echo htmlspecialchars($expert['business_name']); ?>">
+                                <span class="field-error" id="businessNameError"></span>
+                            </div>
+
+                            <div class="form-field">
+                                <label class="field-label" for="experience">Years of Experience</label>
+                                <span class="select-wrap">
+                                    <select id="experience" name="experience" class="field">
+                                        <?php foreach ($experienceLabels as $value => $label): ?>
+                                            <option value="<?php echo htmlspecialchars($value); ?>"
+                                                <?php echo $expert['experience'] === $value ? 'selected' : ''; ?>>
+                                                <?php echo htmlspecialchars($label); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="form-field">
+                            <span class="field-label" id="businessPhotoTitle">Business Photo</span>
+
+                            <div class="photo-field">
+                                <label for="businessPhoto" class="photo-preview" id="businessPhotoPreview">
+                                    <?php if (!empty($expert['photo_path'])): ?>
+                                        <img src="<?php echo htmlspecialchars($expert['photo_path']); ?>" alt="Current business photo">
+                                    <?php else: ?>
+                                        <?php echo icon('image'); ?>
+                                    <?php endif; ?>
+                                </label>
+
+                                <div>
+                                    <input type="file" id="businessPhoto" name="businessPhoto" class="file-input" accept="image/png, image/jpeg" aria-labelledby="businessPhotoTitle businessPhotoButton" aria-describedby="businessPhotoNote">
+                                    <label for="businessPhoto" class="btn btn-quiet" id="businessPhotoButton">Replace Photo</label>
+                                    <span class="field-note" id="businessPhotoNote">JPG, PNG up to 5MB. Leave empty to keep your current photo.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="description">Professional Description</label>
+                            <textarea id="description" name="description" class="field" rows="4"><?php echo htmlspecialchars($expert['description'] ?? ''); ?></textarea>
+                        </div>
+
+                    <?php else: ?>
+
+                        <div class="form-field">
+                            <span class="field-label" id="avatarTitle">Profile Photo</span>
+
+                            <div class="photo-field">
+                                <label for="avatar" class="photo-preview photo-round" id="avatarPreview">
+                                    <?php if (!empty($user['avatar'])): ?>
+                                        <img src="<?php echo htmlspecialchars($user['avatar']); ?>" alt="Current profile photo">
+                                    <?php else: ?>
+                                        <?php echo icon('user'); ?>
+                                    <?php endif; ?>
+                                </label>
+
+                                <div>
+                                    <input type="file" id="avatar" name="avatar" class="file-input" accept="image/png, image/jpeg" aria-labelledby="avatarTitle avatarButton" aria-describedby="avatarNote">
+                                    <label for="avatar" class="btn btn-quiet" id="avatarButton">Replace Photo</label>
+                                    <span class="field-note" id="avatarNote">JPG, PNG up to 5MB. Leave empty to keep your current photo.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    <?php endif; ?>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-main">Save Changes</button>
+                    <button type="button" id="cancelEditBtn" class="btn btn-quiet">Cancel</button>
                 </div>
 
             </form>
+
+            <form id="changePasswordForm" action="actions/update-password.php" method="post" novalidate>
+                <?php echo csrfField(); ?>
+
+                <h2>Change Password</h2>
+
+                <?php if ($passwordUpdated): ?>
+                    <p class="message" role="status">Your password was updated successfully.</p>
+                <?php elseif ($passwordError): ?>
+                    <p class="message message-error" role="alert"><?php echo htmlspecialchars($passwordError); ?></p>
+                <?php endif; ?>
+
+                <div class="password-fields">
+                    <div class="form-field">
+                        <label class="field-label" for="currentPassword">Current Password</label>
+                        <div class="password-wrap">
+                            <input type="password" id="currentPassword" name="currentPassword" class="field" autocomplete="current-password" required aria-describedby="currentPasswordError">
+                            <button type="button" id="toggleCurrentPassword" aria-label="Show current password">Show</button>
+                        </div>
+                        <span class="field-error" id="currentPasswordError"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label class="field-label" for="newPassword">New Password</label>
+                        <div class="password-wrap">
+                            <input type="password" id="newPassword" name="newPassword" class="field" autocomplete="new-password" required aria-describedby="newPasswordNote newPasswordError">
+                            <button type="button" id="toggleNewPassword" aria-label="Show new password">Show</button>
+                        </div>
+                        <span class="field-note" id="newPasswordNote">At least 6 characters</span>
+                        <span class="field-error" id="newPasswordError"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label class="field-label" for="confirmNewPassword">Confirm New Password</label>
+                        <div class="password-wrap">
+                            <input type="password" id="confirmNewPassword" name="confirmNewPassword" class="field" autocomplete="new-password" required aria-describedby="confirmNewPasswordError">
+                            <button type="button" id="toggleConfirmNewPassword" aria-label="Show confirmed new password">Show</button>
+                        </div>
+                        <span class="field-error" id="confirmNewPasswordError"></span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-quiet">Update Password</button>
+                </div>
+
+            </form>
+
+            <section>
+
+                <h2>Delete Account</h2>
+
+                <div id="deleteAccountView" <?php echo $deleteError ? 'hidden' : ''; ?>>
+
+                    <p>
+                        Deleting your account is permanent and cannot be undone.
+                        All your saved details<?php echo $role === 'customer' ? ' and wishlist' : ' and services'; ?>
+                        will be removed.
+                    </p>
+
+                    <div class="form-actions">
+                        <button type="button" id="deleteAccountBtn" class="btn btn-danger">Delete Account</button>
+                    </div>
+
+                </div>
+
+                <form id="deleteAccountForm" action="actions/delete-account.php" method="post" novalidate <?php echo $deleteError ? '' : 'hidden'; ?>>
+                    <?php echo csrfField(); ?>
+
+                    <?php if ($deleteError): ?>
+                        <p class="message message-error" role="alert"><?php echo htmlspecialchars($deleteError); ?></p>
+                    <?php endif; ?>
+
+                    <div class="password-fields">
+                        <div class="form-field">
+                            <label class="field-label" for="deletePassword">Enter your password to confirm</label>
+                            <div class="password-wrap">
+                                <input type="password" id="deletePassword" name="deletePassword" class="field" autocomplete="current-password" required aria-describedby="deletePasswordError">
+                                <button type="button" id="toggleDeletePassword" aria-label="Show password">Show</button>
+                            </div>
+                            <span class="field-error" id="deletePasswordError"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-danger">Permanently Delete Account</button>
+                        <button type="button" id="cancelDeleteBtn" class="btn btn-quiet">Cancel</button>
+                    </div>
+
+                </form>
+
+            </section>
 
         </div>
 
@@ -473,7 +465,7 @@ $passwordError   = isset($_GET['password_error'])
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 
-<script src="<?php echo asset('assets/js/main.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/profile.js'); ?>"></script>
 
 </body>

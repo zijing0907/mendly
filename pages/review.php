@@ -1,14 +1,9 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 // Write A Review page.
-// Previously this rendered a hardcoded $artisans list and review.js kept
-// everything client-side only, so nothing survived a page reload. Now:
-//   - the "awaiting feedback" list is real: every one of this customer's
-//     COMPLETED repair requests that doesn't have a review yet.
-//   - requests that already have a review render straight into the
-//     locked "submitted" view, pulling the saved rating/tags/text/media.
+//   - every COMPLETED repair request of this customer is listed; the ones
+//     without a review yet get a form, the others show what was written.
 //   - review.js posts new reviews to api/submit-review.php (see that file).
-
 
 if (!isset($_SESSION['user_id'])) {
   header('Location: ' . url('pages/login.php'));
@@ -70,15 +65,6 @@ if ($reviewIds) {
 mysqli_close($conn);
 
 $tags = ["Craftsmanship", "Communication", "Packaging", "Value", "Shipping speed"];
-
-// Only use the first 2 words of the name for the avatar initials,
-// so unusually long names don't blow up the profile picture.
-function initials(string $name): string
-{
-  $parts = preg_split('/\s+/', trim($name));
-  $parts = array_slice($parts, 0, 2);
-  return implode('', array_map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)), $parts));
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -89,9 +75,11 @@ function initials(string $name): string
   <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Write A Review</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <title>Write A Review | Mendly</title>
+  <meta name="description" content="Review the artisan to help others.">
   <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+  <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+  <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
   <link rel="stylesheet" href="<?php echo asset('assets/css/review.css'); ?>">
 </head>
 
@@ -99,121 +87,142 @@ function initials(string $name): string
 
   <?php include __DIR__ . '/../includes/header.php'; ?>
 
-  <div class="page">
-    <div class="header" id="header">
-      <h1>Write A Review</h1>
-      <p id="subcount"></p>
+  <main>
+
+    <div class="page-head page-head-app">
+      <div class="wrap">
+        <h1>Write A Review</h1>
+        <p class="page-lead" id="subcount" role="status"></p>
+      </div>
     </div>
 
-    <div class="list" id="list">
+    <div class="wrap review-list" id="list">
 
       <?php if (!$requests): ?>
-        <p class="review-empty">
-          You don't have any completed repairs yet. Once a repair request
-          is marked <strong>Completed</strong>, you'll be able to leave a
-          review for it here.
-        </p>
+        <div class="empty-note">
+          <h2>You don’t have any completed repairs yet.</h2>
+          <p>
+            Once a repair request is marked <strong>Completed</strong>,
+            you’ll be able to leave a review for it here.
+          </p>
+        </div>
       <?php endif; ?>
 
       <?php foreach ($requests as $req): ?>
         <?php
+        $id          = (int) $req['request_id'];
         $isSubmitted = $req['review_id'] !== null;
         $reviewTags  = $isSubmitted ? ($tagsByReview[$req['review_id']] ?? []) : [];
         $reviewMedia = $isSubmitted ? ($mediaByReview[$req['review_id']] ?? []) : [];
         ?>
-        <div
-          class="card"
-          data-request-id="<?= $req['request_id'] ?>"
+        <article
+          class="review-card"
+          data-request-id="<?= $id ?>"
           <?= $isSubmitted ? 'data-submitted="1"' : '' ?>>
+
+          <!-- Who did the work, and on what -->
           <div class="artisan">
-            <div class="pfp"><?= htmlspecialchars(initials($req['expert_name'])) ?></div>
-            <div class="artisan-name"><?= htmlspecialchars($req['expert_name']) ?></div>
+            <span class="avatar initials-avatar" aria-hidden="true"><?= e(nameInitials($req['expert_name'])) ?></span>
+            <div>
+              <h2><?= htmlspecialchars($req['expert_name']) ?></h2>
+              <p><?= htmlspecialchars($req['item_name']) ?></p>
+            </div>
           </div>
 
-          <div class="content">
+          <!-- Editable review form. Hidden once a review has been submitted. -->
+          <form class="review-form" novalidate <?= $isSubmitted ? 'hidden' : '' ?>>
 
-            <!-- Editable review form. Hidden once a review has been submitted. -->
-            <div class="editable" <?= $isSubmitted ? 'hidden' : '' ?>>
-              <div class="rating-row">
-                <p class="label">Overall rating:</p>
-                <div class="stars" data-rating="0">
+            <div class="review-column">
+              <fieldset class="form-field">
+                <legend class="form-legend">Overall rating</legend>
+                <div class="rating-input">
                   <?php for ($n = 1; $n <= 5; $n++): ?>
-                    <span class="star" data-value="<?= $n ?>">&#9733;</span>
+                    <label>
+                      <input type="radio" name="rating" value="<?= $n ?>" aria-describedby="ratingError<?= $id ?>">
+                      <?php echo icon('star'); ?>
+                      <span class="visually-hidden"><?= $n ?> out of 5</span>
+                    </label>
                   <?php endfor; ?>
                 </div>
-              </div>
-              <p class="error-msg rating-error">Select a rating before submitting.</p>
+                <span class="field-error rating-error" id="ratingError<?= $id ?>"></span>
+              </fieldset>
 
-              <p class="label">Content:</p>
-              <div class="tags-row">Description tags:
+              <div role="group" aria-labelledby="tagsLabel<?= $id ?>">
+                <p class="form-legend" id="tagsLabel<?= $id ?>">Description tags</p>
                 <div class="tags">
                   <?php foreach ($tags as $tag): ?>
-                    <button type="button" class="tag"><?= htmlspecialchars($tag) ?></button>
-                  <?php endforeach; ?>
-                </div>
-              </div>
-
-              <textarea class="review-box" placeholder="Review the artisan to help others"></textarea>
-              <p class="error-msg">Enter a review before submitting.</p>
-
-              <div class="media-row">
-                <button type="button" class="upload-btn" aria-label="Upload media">+</button>
-                <input type="file" class="media-file-input" accept="image/*,video/*" multiple hidden>
-                <div class="media-thumbs"></div>
-                <span class="media-count">0/3 upload media</span>
-              </div>
-              <p class="error-msg media-error">Files must be 15MB or smaller.</p>
-
-              <div class="submit-row"><button class="submit-btn">Submit review</button></div>
-            </div>
-
-            <!-- Read-only view shown once a review is submitted (or already exists in the DB). -->
-            <div class="submitted-view" <?= $isSubmitted ? '' : 'hidden' ?>>
-              <p class="thank-you show"><span class="check">&#10003;</span>Thanks for reviewing <?= htmlspecialchars($req['expert_name']) ?>!</p>
-              <p class="review-date">
-                <?= $isSubmitted ? 'Reviewed on ' . date('d M Y', strtotime($req['review_date'])) : '' ?>
-              </p>
-              <button type="button" class="see-review-btn">See your review</button>
-
-              <div class="summary" hidden>
-                <p class="summary-label">Overall rating:</p>
-                <div class="summary-stars">
-                  <?php for ($n = 1; $n <= 5; $n++): ?>
-                    <span class="star <?= ($isSubmitted && $n <= $req['rating']) ? 'filled' : '' ?>">&#9733;</span>
-                  <?php endfor; ?>
-                </div>
-                <div class="summary-tags">
-                  <?php foreach ($reviewTags as $t): ?>
-                    <span class="tag active"><?= htmlspecialchars($t) ?></span>
-                  <?php endforeach; ?>
-                </div>
-                <p class="summary-text"><?= nl2br(htmlspecialchars($req['comment'] ?? '')) ?></p>
-                <div class="summary-media">
-                  <?php foreach ($reviewMedia as $m): ?>
-                    <div class="thumb">
-                      <div class="thumb-media">
-                        <?php if ($m['media_type'] === 'video'): ?>
-                          <video src="<?= htmlspecialchars($m['media_path']) ?>" muted></video>
-                          <span class="play-icon">&#9658;</span>
-                        <?php else: ?>
-                          <img src="<?= htmlspecialchars($m['media_path']) ?>" alt="">
-                        <?php endif; ?>
-                      </div>
-                    </div>
+                    <button type="button" class="tag" aria-pressed="false"><?= htmlspecialchars($tag) ?></button>
                   <?php endforeach; ?>
                 </div>
               </div>
             </div>
 
+            <div class="review-column">
+              <div class="form-field">
+                <label class="field-label" for="content<?= $id ?>">Content</label>
+                <textarea class="field review-box" id="content<?= $id ?>" rows="4" aria-describedby="contentNote<?= $id ?> contentError<?= $id ?>"></textarea>
+                <span class="field-note" id="contentNote<?= $id ?>">Review the artisan to help others</span>
+                <span class="field-error content-error" id="contentError<?= $id ?>"></span>
+              </div>
+
+              <div>
+                <div class="media-row">
+                  <button type="button" class="btn btn-quiet upload-btn"><?php echo icon('plus'); ?> Upload media</button>
+                  <span class="media-count" role="status">0/3</span>
+                  <input type="file" class="media-file-input" accept="image/*,video/*" multiple hidden>
+                </div>
+                <div class="photo-row media-thumbs"></div>
+                <p class="field-error media-error" role="alert"></p>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-quiet submit-btn">Submit review</button>
+                <p class="field-error submit-error" role="alert"></p>
+              </div>
+            </div>
+
+          </form>
+
+          <!-- Read-only view shown once a review is submitted (or already exists in the DB). -->
+          <div class="submitted-view" <?= $isSubmitted ? '' : 'hidden' ?>>
+            <div>
+              <p class="with-icon thank-you"><?php echo icon('check-circle'); ?> Thanks for reviewing <?= htmlspecialchars($req['expert_name']) ?>!</p>
+              <p class="review-date"><?= $isSubmitted ? 'Reviewed on ' . date('d M Y', strtotime($req['review_date'])) : '' ?></p>
+            </div>
+
+            <button type="button" class="btn btn-quiet see-review-btn" aria-expanded="false" aria-controls="summary<?= $id ?>">See your review</button>
+
+            <div class="summary" id="summary<?= $id ?>" hidden>
+              <p class="summary-rating"><span>Overall rating</span> <?php echo starRating((float) $req['rating']); ?></p>
+
+              <ul class="summary-tags" aria-label="Description tags"><?php foreach ($reviewTags as $t): ?>
+                <li><?= htmlspecialchars($t) ?></li>
+              <?php endforeach; ?></ul>
+
+              <p class="summary-text"><?= htmlspecialchars($req['comment'] ?? '') ?></p>
+
+              <div class="photo-row summary-media"><?php foreach ($reviewMedia as $m): ?>
+                <div class="thumb">
+                  <?php if ($m['media_type'] === 'video'): ?>
+                    <video src="<?= htmlspecialchars($m['media_path']) ?>" muted controls></video>
+                  <?php else: ?>
+                    <img src="<?= htmlspecialchars($m['media_path']) ?>" alt="">
+                  <?php endif; ?>
+                </div>
+              <?php endforeach; ?></div>
+            </div>
           </div>
-        </div>
+
+        </article>
       <?php endforeach; ?>
     </div>
-  </div>
 
-  <script src="<?php echo asset('assets/js/review.js'); ?>"></script>
+  </main>
 
   <?php include __DIR__ . '/../includes/footer.php'; ?>
+
+  <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
+  <script src="<?php echo asset('assets/js/review.js'); ?>"></script>
 </body>
 
 </html>

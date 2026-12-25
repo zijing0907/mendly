@@ -133,6 +133,7 @@
   --stitch-run: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='3'%3E%3Cpath d='M4 1.5h11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   --stitch-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16'%3E%3Cpath d='M7 13.5l6-11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   --stitch-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='20'%3E%3Cpath d='M2.5 13l11-6' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --stitch-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='20'%3E%3Cpath d='M1.5 4v11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   /* Two more shapes drawn the same way: a rating star, a select's arrow */
   --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z'/%3E%3C/svg%3E");
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -270,6 +271,22 @@ ul {
 
 .btn-quiet:active {
   background-color: var(--color-paper-3);
+}
+
+/* Deleting and cancelling; the page always asks first */
+.btn-danger {
+  border-color: var(--color-error);
+  background-color: transparent;
+  color: var(--color-error);
+}
+
+.btn-danger:hover {
+  background-color: var(--color-error-paper);
+}
+
+.btn-danger:active {
+  background-color: var(--color-error);
+  color: var(--color-paper);
 }
 
 .btn:disabled {

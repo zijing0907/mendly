@@ -1,53 +1,52 @@
 document.addEventListener('DOMContentLoaded', () => {
   const fileInput = document.getElementById('reference_images');
   const previewContainer = document.getElementById('image-preview');
-  const uploadBox = document.getElementById('upload-box');
   const counter = document.getElementById('image-count');
+  const error = document.getElementById('image-error');
 
-  if (!fileInput || !previewContainer || !uploadBox) return;
+  if (!fileInput || !previewContainer || !counter || !error) return;
 
+  // The same limits as pages/submit-request.php
   const MAX_FILES = 5;
-  uploadBox.addEventListener('click', () => {
-    fileInput.click();
-  });
+  const MAX_BYTES = 5 * 1024 * 1024;
   const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-  fileInput.addEventListener('change', () => {
-    previewContainer.innerHTML = '';
-
-    const files = Array.from(fileInput.files);
-
+  // What is wrong with the chosen photos ('' when nothing is)
+  function findProblem(files) {
     if (files.length > MAX_FILES) {
-      alert('You can upload a maximum of 5 images.');
-      fileInput.value = '';
-      previewContainer.innerHTML = '';
-      if (counter) {
-        counter.textContent = '0 / 5 images selected';
-      }
-      return;
+      return 'You can upload a maximum of 5 images.';
     }
 
-    files.forEach((file) => {
-      if (!ALLOWED_TYPES.includes(file.type)) {
-        alert(file.name + ' is not a supported image.');
-        fileInput.value = '';
-        previewContainer.innerHTML = '';
-        if (counter) {
-          counter.textContent = `${files.length} / 5 images selected`;
-        }
-        return;
-      }
+    const unsupported = files.find(
+      (file) => !ALLOWED_TYPES.includes(file.type),
+    );
+    if (unsupported) return unsupported.name + ' is not a supported image.';
 
-      const reader = new FileReader();
+    if (files.some((file) => file.size > MAX_BYTES)) {
+      return 'Each image must not exceed 5MB.';
+    }
 
-      reader.onload = function (e) {
+    return '';
+  }
+
+  fileInput.addEventListener('change', () => {
+    const problem = findProblem([...fileInput.files]);
+
+    error.textContent = problem;
+    if (problem) fileInput.value = '';
+
+    const files = [...fileInput.files];
+
+    counter.textContent = `${files.length} / ${MAX_FILES} images selected`;
+
+    previewContainer.replaceChildren(
+      ...files.map((file) => {
         const image = document.createElement('img');
-        image.src = e.target.result;
-        image.className = 'preview-image';
-        previewContainer.appendChild(image);
-      };
-
-      reader.readAsDataURL(file);
-    });
+        image.src = URL.createObjectURL(file);
+        image.alt = file.name;
+        image.onload = () => URL.revokeObjectURL(image.src);
+        return image;
+      }),
+    );
   });
 });

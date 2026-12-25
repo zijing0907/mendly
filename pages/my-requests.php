@@ -56,28 +56,9 @@ while ($row = mysqli_fetch_assoc($result)) {
     $requests[] = $row;
 }
 
-// Map a request status to its badge label + CSS class
-function getStatusBadge($status = 'Pending')
-{
-    $currentStatus = trim($status ?? 'Pending');
-    switch ($currentStatus) {
-        case 'Accepted':
-            return ['label' => 'Accepted', 'class' => 'badge-accepted'];
-        case 'In Progress':
-            return ['label' => 'In Progress', 'class' => 'badge-progress'];
-        case 'Ready for Collection':
-            return ['label' => 'Ready for Collection', 'class' => 'badge-ready'];
-        case 'Completed':
-            return ['label' => 'Completed', 'class' => 'badge-completed'];
-        case 'Cancelled':
-            return ['label' => 'Cancelled', 'class' => 'badge-cancelled'];
-        case 'Pending':
-        default:
-            return ['label' => 'Pending', 'class' => 'badge-pending'];
-    }
-}
+// The five steps of a repair, in order. A cancelled request is on none of them.
+$steps = ['Pending', 'Accepted', 'In Progress', 'Ready for Collection', 'Completed'];
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -87,8 +68,10 @@ function getStatusBadge($status = 'Pending')
     <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageTitle; ?></title>
+    <title><?php echo $pageTitle; ?> | Mendly</title>
+    <meta name="description" content="Track and manage your submitted repair service requests.">
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/my-requests.css'); ?>">
 </head>
 
@@ -96,96 +79,128 @@ function getStatusBadge($status = 'Pending')
 
     <?php include __DIR__ . '/../includes/header.php'; ?>
 
-    <main class="my-requests-container">
+    <main>
 
-        <div class="page-header">
-            <h1>My Repair Requests</h1>
-            <p>Track and manage your submitted repair service requests.</p>
+        <div class="page-head page-head-app">
+            <div class="wrap">
+                <h1>My Repair Requests</h1>
+                <p class="page-lead">Track and manage your submitted repair service requests.</p>
+            </div>
         </div>
 
-        <?php if (isset($_GET['success']) && $_GET['success'] == 1): ?>
-            <div class="alert-success">
-                🎉 <strong>Success!</strong> Your repair request has been submitted. The expert will review it shortly.
-            </div>
-        <?php elseif (isset($_GET['cancelled'])): ?>
-            <div class="alert-success">Your request has been cancelled.</div>
-        <?php elseif (isset($_GET['cancel_error'])): ?>
-            <div class="alert-error">That request can no longer be cancelled — the expert has already started on it.</div>
-        <?php endif; ?>
+        <div class="wrap requests">
 
-        <?php if (!empty($requests)): ?>
-            <?php foreach ($requests as $req): ?>
-                <?php
-                $badge = getStatusBadge($req['status']);
-                $thumbnail = !empty($req['service_thumbnail']) ? $req['service_thumbnail'] : 'assets/images/logo.png';
-                $createdDate = date('M d, Y', strtotime($req['request_date']));
-                ?>
-                <div class="request-card">
-                    <div class="card-header">
-                        <div class="request-info">
-                            <strong><?php echo htmlspecialchars($req['item_name']); ?></strong>
-                            <?php if (!empty($req['brand'])): ?>
-                                <span>(<?php echo htmlspecialchars($req['brand']); ?>)</span>
-                            <?php endif; ?>
-                            &bull; <small>Submitted on <?php echo $createdDate; ?></small>
-                        </div>
-                        <span class="status-badge <?php echo $badge['class']; ?>">
-                            <?php echo $badge['label']; ?>
-                        </span>
-                    </div>
+            <?php if (isset($_GET['success']) && $_GET['success'] == 1): ?>
+                <div class="message" role="status">
+                    <?php echo icon('check-circle'); ?>
+                    <p><strong>Success!</strong> Your repair request has been submitted. The expert will review it shortly.</p>
+                </div>
+            <?php elseif (isset($_GET['cancelled'])): ?>
+                <div class="message" role="status">
+                    <?php echo icon('check-circle'); ?>
+                    <p>Your request has been cancelled.</p>
+                </div>
+            <?php elseif (isset($_GET['cancel_error'])): ?>
+                <div class="message message-error" role="alert">
+                    <?php echo icon('alert-circle'); ?>
+                    <p>That request can no longer be cancelled: the expert has already started on it.</p>
+                </div>
+            <?php endif; ?>
 
-                    <div class="card-body">
+            <?php if (!empty($requests)): ?>
+                <?php foreach ($requests as $req): ?>
+                    <?php
+                    $status      = trim($req['status'] ?? '') ?: 'Pending';
+                    $statusClass = 'status-' . strtolower(str_replace(' ', '-', $status));
+                    $step        = array_search($status, $steps, true);
+                    $isOpen      = $step !== false && $status !== 'Completed';
+                    $thumbnail   = !empty($req['service_thumbnail']) ? $req['service_thumbnail'] : 'assets/images/logo.png';
+                    $createdDate = date('M d, Y', strtotime($req['request_date']));
+                    ?>
+                    <article class="request">
                         <img
                             src="<?php echo htmlspecialchars($thumbnail); ?>"
                             alt="<?php echo htmlspecialchars($req['service_title']); ?>"
-                            class="service-img"
+                            class="request-photo"
+                            loading="lazy"
                             onerror="this.src='assets/images/logo.png';">
-                        <div class="details-wrapper">
-                            <h3 class="service-title"><?php echo htmlspecialchars($req['service_title']); ?></h3>
-                            <div class="expert-meta">
-                                Handled by <strong><?php echo htmlspecialchars($req['expert_name']); ?></strong> &bull;
-                                Starting Price: <strong>RM <?php echo number_format($req['starting_price'], 2); ?></strong>
-                                <?php if ($req['quoted_price'] !== null): ?>
-                                    &bull; Quoted: <strong>RM <?php echo number_format($req['quoted_price'], 2); ?></strong>
+
+                        <div class="request-head">
+                            <h2>
+                                <?php echo htmlspecialchars($req['item_name']); ?>
+                                <?php if (!empty($req['brand'])): ?>
+                                    <span>(<?php echo htmlspecialchars($req['brand']); ?>)</span>
                                 <?php endif; ?>
+                            </h2>
+                            <p>Submitted on <?php echo $createdDate; ?></p>
+                        </div>
+
+                        <p class="request-status">
+                            <span class="status-badge <?php echo $statusClass; ?>"><?php echo htmlspecialchars($status); ?></span>
+                        </p>
+
+                        <div class="request-body">
+                            <?php if ($isOpen): ?>
+                                <ol class="progress" aria-label="Progress of this repair">
+                                    <?php foreach ($steps as $i => $name): ?>
+                                        <li <?php echo $i < $step ? 'class="done"' : ($i === $step ? 'aria-current="step"' : ''); ?>><span><?php echo $name; ?></span></li>
+                                    <?php endforeach; ?>
+                                </ol>
+                            <?php endif; ?>
+
+                            <div class="request-job">
+                                <h3><?php echo htmlspecialchars($req['service_title']); ?></h3>
+                                <p>Handled by <strong><?php echo htmlspecialchars($req['expert_name']); ?></strong></p>
+
+                                <dl class="request-prices">
+                                    <div>
+                                        <dt>Starting Price</dt>
+                                        <dd>RM <?php echo number_format($req['starting_price'], 2); ?></dd>
+                                    </div>
+                                    <?php if ($req['quoted_price'] !== null): ?>
+                                        <div>
+                                            <dt>Quoted</dt>
+                                            <dd>RM <?php echo number_format($req['quoted_price'], 2); ?></dd>
+                                        </div>
+                                    <?php endif; ?>
+                                </dl>
                             </div>
 
-                            <div class="desc-box">
-                                <strong>Problem Description:</strong><br>
-                                <?php echo nl2br(htmlspecialchars($req['repair_description'])); ?>
+                            <dl class="request-words">
+                                <dt>Problem Description</dt>
+                                <dd><?php echo nl2br(htmlspecialchars($req['repair_description'])); ?></dd>
 
                                 <?php if (!empty($req['additional_notes'])): ?>
-                                    <br><br><strong>Additional Notes:</strong><br>
-                                    <?php echo nl2br(htmlspecialchars($req['additional_notes'])); ?>
+                                    <dt>Additional Notes</dt>
+                                    <dd><?php echo nl2br(htmlspecialchars($req['additional_notes'])); ?></dd>
                                 <?php endif; ?>
-                            </div>
-
-                            <div class="request-actions">
-                                <a href="pages/service-details.php?id=<?php echo (int) $req['service_id']; ?>" class="btn-link">View service</a>
-
-                                <?php if ($req['status'] === 'Completed'): ?>
-                                    <a href="pages/review.php" class="btn-link btn-link-solid">
-                                        <?php echo $req['review_id'] ? 'View your review' : 'Write a review'; ?>
-                                    </a>
-                                <?php elseif ($req['status'] === 'Pending'): ?>
-                                    <form method="post" action="actions/cancel-request.php" onsubmit="return confirm('Cancel this repair request?');">
-                                        <?php echo csrfField(); ?>
-                                        <input type="hidden" name="request_id" value="<?php echo (int) $req['request_id']; ?>">
-                                        <button type="submit" class="btn-link btn-link-danger">Cancel request</button>
-                                    </form>
-                                <?php endif; ?>
-                            </div>
+                            </dl>
                         </div>
-                    </div>
+
+                        <div class="request-actions">
+                            <?php if ($status === 'Completed'): ?>
+                                <a href="pages/review.php" class="btn btn-quiet"><?php echo $req['review_id'] ? 'View your review' : 'Write a review'; ?></a>
+                            <?php elseif ($status === 'Pending'): ?>
+                                <form method="post" action="actions/cancel-request.php" onsubmit="return confirm('Cancel this repair request?');">
+                                    <?php echo csrfField(); ?>
+                                    <input type="hidden" name="request_id" value="<?php echo (int) $req['request_id']; ?>">
+                                    <button type="submit" class="btn btn-danger">Cancel request</button>
+                                </form>
+                            <?php endif; ?>
+
+                            <a href="pages/service-details.php?id=<?php echo (int) $req['service_id']; ?>" class="text-link">View service<span class="visually-hidden">: <?php echo htmlspecialchars($req['service_title']); ?></span></a>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div class="empty-note">
+                    <h2>No Repair Requests Found</h2>
+                    <p>You haven’t submitted any repair requests yet.</p>
+                    <a href="pages/browse-services.php" class="btn btn-main">Browse Repair Services</a>
                 </div>
-            <?php endforeach; ?>
-        <?php else: ?>
-            <div class="empty-state">
-                <h3>No Repair Requests Found</h3>
-                <p>You haven't submitted any repair requests yet.</p>
-                <a href="pages/browse-services.php" class="btn-browse">Browse Repair Services</a>
-            </div>
-        <?php endif; ?>
+            <?php endif; ?>
+
+        </div>
 
     </main>
 

@@ -1,32 +1,11 @@
 document.addEventListener("DOMContentLoaded", () => {
 
     /* ==========================================================
-       Show / hide toggles for the three password fields
+       After saving, the page loads again at the top. Go to the
+       message, which can be further down.
        ========================================================== */
 
-    const passwordToggles = [
-        { buttonId: "toggleCurrentPassword", inputId: "currentPassword" },
-        { buttonId: "toggleNewPassword", inputId: "newPassword" },
-        { buttonId: "toggleConfirmNewPassword", inputId: "confirmNewPassword" },
-        { buttonId: "toggleDeletePassword", inputId: "deletePassword" },
-    ];
-
-    passwordToggles.forEach(({ buttonId, inputId }) => {
-        const button = document.getElementById(buttonId);
-        const input  = document.getElementById(inputId);
-
-        if (!button || !input) return;
-
-        button.addEventListener("click", () => {
-            if (input.type === "password") {
-                input.type = "text";
-                button.textContent = "Hide";
-            } else {
-                input.type = "password";
-                button.textContent = "Show";
-            }
-        });
-    });
+    document.querySelector(".account .message")?.scrollIntoView({ block: "center" });
 
     /* ==========================================================
        Live preview when a new photo is selected — updates both the
@@ -95,15 +74,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (editDetailsBtn && accountDetailsView && accountDetailsFormEl) {
         editDetailsBtn.addEventListener("click", () => {
-            accountDetailsView.style.display = "none";
-            accountDetailsFormEl.style.display = "";
+            accountDetailsView.hidden = true;
+            accountDetailsFormEl.hidden = false;
+            document.getElementById("fullName").focus();
         });
     }
 
     if (cancelEditBtn && accountDetailsView && accountDetailsFormEl) {
         cancelEditBtn.addEventListener("click", () => {
-            accountDetailsFormEl.style.display = "none";
-            accountDetailsView.style.display = "";
+            accountDetailsFormEl.hidden = true;
+            accountDetailsView.hidden = false;
+            editDetailsBtn.focus();
 
             // Undo any unsaved photo selection — put the previews back to
             // what was actually saved, and clear the file inputs so a
@@ -272,15 +253,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (deleteAccountBtn && deleteAccountView && deleteAccountForm) {
         deleteAccountBtn.addEventListener("click", () => {
-            deleteAccountView.style.display = "none";
-            deleteAccountForm.style.display = "";
+            deleteAccountView.hidden = true;
+            deleteAccountForm.hidden = false;
+            document.getElementById("deletePassword").focus();
         });
     }
 
     if (cancelDeleteBtn && deleteAccountView && deleteAccountForm) {
         cancelDeleteBtn.addEventListener("click", () => {
-            deleteAccountForm.style.display = "none";
-            deleteAccountView.style.display = "";
+            deleteAccountForm.hidden = true;
+            deleteAccountView.hidden = false;
+            deleteAccountBtn.focus();
         });
     }
 
