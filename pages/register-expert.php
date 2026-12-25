@@ -53,7 +53,7 @@ $formError = isset($_GET['error'])
         <img src="assets/images/services/book-restoration.jpg" alt="" width="1600" height="893">
     </div>
 
-    <div class="wrap expert-layout">
+    <div class="expert-layout">
 
         <section class="expert-form sewn">
 

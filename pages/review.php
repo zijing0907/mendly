@@ -176,7 +176,7 @@ $tags = ["Craftsmanship", "Communication", "Packaging", "Value", "Shipping speed
               </div>
 
               <div class="form-actions">
-                <button type="submit" class="btn btn-quiet submit-btn">Submit review</button>
+                <button type="submit" class="btn btn-main submit-btn">Submit review</button>
                 <p class="field-error submit-error" role="alert"></p>
               </div>
             </div>

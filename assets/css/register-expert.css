@@ -1,4 +1,4 @@
-/* Hallmark · page: Repair Expert Registration · shape: a wide form label over a brown band and photo, the reasons beside it, four patches below · redesign: full · system: design.md */
+/* Hallmark · page: Repair Expert Registration · shape: a wide form label over a brown band and oat cloth, the reasons beside it, four patches below · redesign: full · system: design.md */
 /* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
 /* Hallmark · dropped photoPreviewImage · 76 names the empty picture; the script now makes it when a photo is chosen */
 /* Hallmark · reworded "← Back to Account Type", "Create Repair Expert Account →" to "Back to Account Type", "Create Repair Expert Account" · 63 names the arrow */
@@ -14,9 +14,15 @@
 /* ==========================================================================
    1. THE BAND: brown cloth with the words, and a workbench beside it
    ========================================================================== */
+/* Both cloths run from one side of the screen to the other; what is on them
+   keeps to the page's width */
+.expert-head,
+.expert-layout {
+  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+}
+
 .expert-head {
   --color-focus: var(--color-on-dark);
-  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
   display: grid;
   grid-template-columns: var(--edge) minmax(0, 7fr) minmax(0, 5fr) var(--edge);
   min-height: 360px;
@@ -34,6 +40,7 @@
   max-width: 11em;
   margin-top: var(--space-md);
   font-size: var(--text-section);
+  line-height: 1.12;
 }
 
 .expert-head > img {
@@ -45,13 +52,15 @@
 }
 
 /* ==========================================================================
-   2. FORM: a label sewn over the band's edge
+   2. FORM: a label sewn over the line between the brown and the oat cloth
    ========================================================================== */
 .expert-layout {
   display: grid;
   grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
   align-items: start;
   column-gap: var(--space-2xl);
+  padding: 0 var(--edge) var(--space-2xl);
+  background-color: var(--color-paper-2);
 }
 
 .expert-form {
@@ -118,7 +127,7 @@
 .trust-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: var(--space-3xl);
+  margin-top: var(--space-2xl);
 }
 
 .trust-item {
@@ -154,7 +163,6 @@
 
   .trust-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: var(--space-2xl);
   }
 
   /* two by two: the cloths still alternate, and each row starts unsewn */
@@ -187,8 +195,11 @@
   }
 
   .expert-form {
-    margin-inline: calc(var(--space-xs) * -1);
     padding: var(--space-lg) var(--space-md);
+  }
+
+  .expert-form .btn-main {
+    width: 100%;
   }
 
   .trust-strip {

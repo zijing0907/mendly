@@ -39,6 +39,10 @@
   line-height: 1.45;
 }
 
+.field-required {
+  color: var(--color-error);
+}
+
 .field-note {
   color: var(--color-muted);
 }

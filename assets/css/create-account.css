@@ -72,8 +72,7 @@
   line-height: 1.05;
 }
 
-/* The name is the link, underlined with a running stitch like "Join as a
-   repair expert" on the home page. Its target is the whole door. */
+/* The name is the link. Its target is the whole door. */
 .door-link::after {
   content: "";
   position: absolute;
@@ -81,23 +80,18 @@
 }
 
 .door-link span {
-  position: relative;
-  display: inline-block;
-  padding-bottom: 0.32em;
-}
-
-.door-link span::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 0.08em;
-  background-color: var(--color-thread);
-  mask: var(--stitch-run) 0 0 / 0.54em 0.08em round no-repeat;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
 }
 
 .door:hover h3,
 .door-link:focus-visible {
   color: var(--color-accent);
+}
+
+.door:hover .door-link span {
+  text-decoration-thickness: 4px;
 }
 
 .door:active h3 {
@@ -139,6 +133,7 @@
 
 .door-label > p {
   max-width: 26em;
+  min-height: 2lh; /* both lists start on one line */
   margin-top: var(--space-md);
   font-size: var(--text-lead);
 }

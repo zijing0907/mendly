@@ -72,6 +72,7 @@
 
 .expert-who h2 {
   font-size: clamp(1.625rem, 1.4vw + 1.0625rem, 2.375rem);
+  line-height: 1.15;
 }
 
 .expert-by {
@@ -80,6 +81,10 @@
   gap: 0 var(--space-lg);
   margin-top: var(--space-xs);
   color: var(--color-muted);
+}
+
+.expert-by p {
+  min-width: 0;
 }
 
 .verified {

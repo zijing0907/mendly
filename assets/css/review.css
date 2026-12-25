@@ -124,12 +124,11 @@
 .tag {
   min-height: 44px;
   padding: 0 var(--space-md);
-  border: 2px solid var(--color-ink);
+  border: 1px solid var(--color-ink); /* lighter than a button */
   border-radius: var(--radius-card);
   background-color: transparent;
   color: var(--color-ink);
   font-size: var(--text-sm);
-  font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-short) var(--ease-out);
 }
@@ -206,17 +205,6 @@
 
 .review-form .form-actions {
   margin-top: 0;
-}
-
-/* The button fills in on the review that is being written */
-.review-form:has(:checked) .submit-btn:enabled {
-  border-color: transparent;
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
-}
-
-.review-form:has(:checked) .submit-btn:enabled:hover {
-  background-color: var(--color-ink);
 }
 
 /* ==========================================================================
@@ -307,5 +295,11 @@
 @media (max-width: 720px) {
   .review-form {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .review-form .submit-btn {
+    width: 100%;
   }
 }

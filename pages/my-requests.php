@@ -179,7 +179,7 @@ $steps = ['Pending', 'Accepted', 'In Progress', 'Ready for Collection', 'Complet
 
                         <div class="request-actions">
                             <?php if ($status === 'Completed'): ?>
-                                <a href="pages/review.php" class="btn btn-quiet"><?php echo $req['review_id'] ? 'View your review' : 'Write a review'; ?></a>
+                                <a href="pages/review.php" class="btn <?php echo $req['review_id'] ? 'btn-quiet' : 'btn-main'; ?>"><?php echo $req['review_id'] ? 'View your review' : 'Write a review'; ?></a>
                             <?php elseif ($status === 'Pending'): ?>
                                 <form method="post" action="actions/cancel-request.php" onsubmit="return confirm('Cancel this repair request?');">
                                     <?php echo csrfField(); ?>

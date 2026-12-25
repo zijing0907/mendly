@@ -183,6 +183,7 @@
 
 .values h2 {
   font-size: var(--text-statement);
+  line-height: 1.15; /* closer, and "experts" runs into "skills" */
 }
 
 .values h2 span {

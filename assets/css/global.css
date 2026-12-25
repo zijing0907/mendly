@@ -1,7 +1,8 @@
 /* Hallmark · shape: Patchwork, eight crafts sewn into one quilt · genre: editorial · theme: brand · redesign: full
  * paper: oklch(97.4% 0.009 85) · accent: oklch(44% 0.1 8) · display: Besley · body: Public Sans · hero: Ledge · nav: edge-aligned, the logo hung as a garment tag · footer: maker's label sewn over the hem · job: find a repairer, the search in the hero · signature: hand stitches in the logo's thread, crossing each label's edge to hold it to its photo
  * axes: oat/slab/rose · posture: committed · contrast: pass · fold: pass · copy: verbatim, but for the reworded lines below · v2.0.0
- * hero-review: fix · 5 findings · 5 resolved · finish-review: subagent · 8 findings · 8 resolved · gap: none */
+ * hero-review: fix · 5 findings · 5 resolved · finish-review: subagent · 8 findings · 8 resolved · gap: none
+ * the other 23 pages · finish-review: subagent · fix · 11 findings · 11 resolved · gap: two stitched frames lay on nothing; every sewn edge now lies on cloth or a photo */
 /* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V5 · weakest: R, dashed boxes sat inside every patch and joined nothing; now a stitch appears only where two pieces meet */
 /* Hallmark · waive 83 · a gallery of the owner's own photos, the eight already on the page · the owner asked for big photos of hands at work, one for each craft in the quilt */
 /* Hallmark · waive 49b · a real phrase that cannot shorten, two lines at most · each link names its own group; at 320px the two longest wrap until the web font has loaded */
@@ -164,6 +165,7 @@ body {
   font-family: var(--font-body);
   color: var(--color-ink);
   line-height: 1.6;
+  overflow-wrap: break-word; /* a pasted web address stays inside its box */
 }
 
 a {

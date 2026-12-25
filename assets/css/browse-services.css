@@ -11,12 +11,10 @@
 
 /* ==========================================================================
    1. TITLE AND SEARCH
-   The search is a label sewn half on the rose cloth and half on the page.
+   The search is a label sewn on the rose cloth.
    ========================================================================== */
 .browse-head {
-  --overlap: var(--space-2xl);
-  margin-bottom: calc(var(--overlap) + var(--space-2xl));
-  padding-bottom: 0;
+  margin-bottom: var(--space-2xl);
 }
 
 .browse-head .wrap {
@@ -26,12 +24,7 @@
   gap: var(--space-xl) var(--space-2xl);
 }
 
-.browse-title {
-  padding-bottom: var(--space-2xl);
-}
-
 .search-form {
-  margin-bottom: calc(var(--overlap) * -1);
   padding: var(--space-lg) var(--space-xl) var(--space-xl);
   background-color: var(--color-paper);
 }
@@ -163,11 +156,6 @@
 @media (max-width: 1024px) {
   .browse-head .wrap {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-
-  .browse-title {
-    padding-bottom: var(--space-lg);
   }
 
   .browse-layout {
@@ -229,7 +217,11 @@
 
 @media (max-width: 640px) {
   .browse-head {
-    margin-bottom: calc(var(--overlap) + var(--space-xl));
+    margin-bottom: var(--space-xl);
+  }
+
+  .browse-head .wrap {
+    row-gap: var(--space-lg);
   }
 
   .search-form {

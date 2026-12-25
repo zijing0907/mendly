@@ -213,6 +213,10 @@ ORDER BY r.review_date DESC
                     <p class="with-icon"><?php echo icon('clock'); ?> <?php echo htmlspecialchars($service['estimated_duration']); ?></p>
                     <p class="with-icon"><?php echo icon('user'); ?> <?php echo htmlspecialchars($service['full_name']); ?></p>
                     <p class="with-icon"><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars($service['location']); ?></p>
+                    <?php if ($service['verified']): ?>
+                        <p class="with-icon"><?php echo icon('check-circle'); ?> Verified Expert</p>
+                    <?php endif; ?>
+                    <p class="with-icon"><?php echo icon('tool'); ?> <?php echo (int) $service['completed_repairs']; ?> repairs completed</p>
                 </div>
 
                 <div class="price">

@@ -1,11 +1,11 @@
 /* ==========================================================================
-   BASE STYLES for pages on the new design
-   Load after global.css and before the page's own stylesheet. Pages still on
-   the old design do not load this file, so nothing here can change them.
+   BASE STYLES: the parts pages share
+   Load after global.css and before the page's own stylesheet.
    ========================================================================== */
 html {
   scrollbar-color: var(--color-muted) var(--color-paper);
   scroll-padding-top: calc(var(--main-header-height) + var(--space-lg));
+  scroll-padding-bottom: var(--space-3xl); /* clear of the chat button */
 }
 
 body {
@@ -24,9 +24,8 @@ body {
 }
 
 /* On wide screens the logo hangs over the header's edge, like the tag on a
-   garment, so it can be big enough to read without a taller header. The page
-   needs a clear top left corner for it, which older pages do not have; there
-   the logo stays inside the header. */
+   garment, so it can be big enough to read without a taller header. A page
+   needs a clear top left corner for it. */
 @media (min-width: 1025px) {
   html {
     scroll-padding-top: calc(var(--main-header-height) + var(--space-2xl));
@@ -94,6 +93,7 @@ textarea {
 /* A link that stands on its own line below text */
 .text-link {
   position: relative;
+  max-width: 100%;
   color: var(--color-accent);
   font-weight: 600;
   text-decoration: underline;
@@ -363,6 +363,7 @@ textarea {
   display: flex;
   align-items: baseline;
   gap: var(--space-xs);
+  overflow-wrap: anywhere;
 }
 
 .with-icon .icon {
@@ -392,8 +393,7 @@ textarea {
 
 .status-ready-for-collection {
   border-color: var(--color-accent);
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
+  color: var(--color-accent);
 }
 
 .status-completed,
@@ -541,7 +541,7 @@ textarea {
   }
 
   .table tbody tr:first-child {
-    border-top: 2px solid var(--color-ink);
+    padding-top: 0;
   }
 
   .table td {
@@ -655,6 +655,11 @@ textarea {
   border-radius: var(--radius-round);
   font-size: calc(var(--avatar-size, 56px) * 0.34);
   object-fit: cover;
+}
+
+/* The words beside a photo may be one very long name */
+.avatar + * {
+  min-width: 0;
 }
 
 /* A text field: same height as the button beside it */

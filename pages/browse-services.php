@@ -173,7 +173,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     <div class="page-head page-head-rose browse-head">
         <div class="wrap">
 
-            <div class="browse-title">
+            <div>
                 <nav class="breadcrumb" aria-label="Breadcrumb">
                     <ol>
                         <li><a href="index.php">Home</a></li>

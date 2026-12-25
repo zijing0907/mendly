@@ -134,10 +134,6 @@
   margin-bottom: 0;
 }
 
-.field-required {
-  color: var(--color-error);
-}
-
 .social {
   grid-area: social;
 }

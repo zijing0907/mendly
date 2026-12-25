@@ -43,6 +43,7 @@
   left: var(--gutter);
   display: flex;
   gap: var(--space-2xs);
+  max-width: calc(100% - var(--space-3xl) - 2 * var(--gutter)); /* clear of the label */
   padding: var(--space-2xs);
   background-color: var(--color-paper);
 }
@@ -62,8 +63,15 @@
   cursor: pointer;
 }
 
+.gallery-control {
+  flex-shrink: 0;
+}
+
+/* With many photos on a small screen the pictures get narrower, so both
+   arrows stay on the screen */
 .thumbnail-button {
   width: 64px;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -101,6 +109,7 @@
 
 .service-hero h1 {
   font-size: clamp(2rem, 9.6cqi, 3rem);
+  line-height: 1.12;
 }
 
 .service-category {
@@ -372,6 +381,7 @@
 
   .gallery-bar {
     bottom: calc(var(--space-2xl) + var(--space-md));
+    max-width: calc(100% - 2 * var(--gutter));
   }
 
   .service-label {

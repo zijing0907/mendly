@@ -304,6 +304,7 @@ $passwordError   = isset($_GET['password_error'])
                                         <?php endforeach; ?>
                                     </select>
                                 </span>
+                                <span class="field-error"></span>
                             </div>
                         </div>
 
