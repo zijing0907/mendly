@@ -237,7 +237,9 @@ Also: `password_resets` (one-time reset tokens), `remember_tokens` (Remember me)
 ## Post-submission improvements
 
 After the course ended I audited the codebase and fixed the problems that only show up when all the pages run
-together. The full list is in the [commit history](https://github.com/zijing0907/mendly/commits/main). Highlights:
+together. I used [Claude Code](https://claude.com/claude-code), an AI coding tool, for these improvements and for
+the redesign of every page. The full list is in the
+[commit history](https://github.com/zijing0907/mendly/commits/main). Highlights:
 
 - **Fake login:** a leftover debug file logged *every* visitor in as a demo customer. It loaded because of how
   PHP resolves relative `include` paths.
