@@ -62,7 +62,7 @@ recordLoginAttempt('login', $email, $passwordOk);
 
 if ($passwordOk) {
     // Fresh session ID + user details in the session (includes/auth.php)
-    loginUser($role, $account);
+    loginUser($conn, $role, (int) $account['id']);
 
     // "Remember me" ticked: keep this browser logged in for 30 days
     if (!empty($_POST['remember'])) {

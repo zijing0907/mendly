@@ -41,9 +41,9 @@ if ($newPassword !== $confirmNewPassword) {
 // Look up the stored password hash for this account, from the correct
 // table for this role (customers vs experts each store their own password)
 if ($role === 'expert') {
-    $stmt = mysqli_prepare($conn, "SELECT password FROM experts WHERE expert_id = ?");
+    $stmt = mysqli_prepare($conn, "SELECT email, password FROM experts WHERE expert_id = ?");
 } else {
-    $stmt = mysqli_prepare($conn, "SELECT password FROM customers WHERE customer_id = ?");
+    $stmt = mysqli_prepare($conn, "SELECT email, password FROM customers WHERE customer_id = ?");
 }
 
 mysqli_stmt_bind_param($stmt, 'i', $userId);
@@ -71,9 +71,12 @@ mysqli_stmt_bind_param($updateStmt, 'si', $hashedPassword, $userId);
 if (mysqli_stmt_execute($updateStmt)) {
     mysqli_stmt_close($updateStmt);
 
-    // New password: any "Remember me" logins on other devices stop working
+    // New password: every other browser is logged out, "Remember me" and
+    // waiting reset links included. Only this one stays in (includes/auth.php).
     forgetAllLogins($conn, $role, $userId);
     forgetLogin($conn);
+    cancelResetLinks($conn, $role, $account['email']);
+    renewLogin($hashedPassword);
     mysqli_close($conn);
 
     header('Location: ' . url('pages/profile.php?password_updated=1'));

@@ -1,5 +1,9 @@
 <?php
-// Logging in, and "Remember me".
+// Logging in, ending logins, and "Remember me".
+//
+// The session remembers which password it was opened with (loginKey). Every
+// request compares that with the stored one, so a new password logs out every
+// other browser at once, including one that a stranger is using.
 //
 // Remember me uses the selector/validator pattern:
 //   - the cookie holds "selector:validator", two random values
@@ -14,18 +18,78 @@ require_once __DIR__ . '/helpers.php';
 const REMEMBER_COOKIE = 'mendly_remember';
 const REMEMBER_DAYS   = 30;
 
-// Put a customer or expert into the session. $account needs id, full_name,
-// avatar and avatar_mime.
-function loginUser(string $role, array $account): void
+// Put a customer or expert into the session. Returns false if the account
+// doesn't exist any more.
+function loginUser(mysqli $conn, string $role, int $userId): bool
 {
+    $table = $role === 'expert' ? 'experts' : 'customers';
+    $idCol = $role === 'expert' ? 'expert_id' : 'customer_id';
+
+    $stmt = mysqli_prepare($conn, "SELECT full_name, password, avatar, avatar_mime FROM $table WHERE $idCol = ?");
+    mysqli_stmt_bind_param($stmt, 'i', $userId);
+    mysqli_stmt_execute($stmt);
+    $account = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    if (!$account) {
+        return false;
+    }
+
     // New session ID on login, so a session ID planted beforehand
     // (session fixation) is worthless.
     session_regenerate_id(true);
 
-    $_SESSION['user_id']   = (int) $account['id'];
+    $_SESSION['user_id']   = $userId;
     $_SESSION['role']      = $role;
     $_SESSION['full_name'] = $account['full_name'];
-    $_SESSION['avatar']    = imageDataUri($account['avatar'] ?? null, $account['avatar_mime'] ?? null);
+    $_SESSION['avatar']    = imageDataUri($account['avatar'], $account['avatar_mime']);
+    $_SESSION['login_key'] = loginKey($account['password']);
+    return true;
+}
+
+// Which password a session belongs to: a fingerprint of the stored hash, not
+// the password and not the hash itself.
+function loginKey(string $passwordHash): string
+{
+    return hash('sha256', $passwordHash);
+}
+
+// Does this login still fit the account's password? $type is customer,
+// expert or admin.
+function loginStillValid(string $type, int $id, string $key): bool
+{
+    [$table, $idCol] = [
+        'customer' => ['customers', 'customer_id'],
+        'expert'   => ['experts', 'expert_id'],
+        'admin'    => ['admins', 'admin_id'],
+    ][$type];
+
+    require_once __DIR__ . '/db.php';
+    $stmt = prepareOrFail($GLOBALS['conn'], "SELECT password FROM $table WHERE $idCol = ?");
+    mysqli_stmt_bind_param($stmt, 'i', $id);
+    mysqli_stmt_execute($stmt);
+    $account = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+    return $account && hash_equals(loginKey($account['password']), $key);
+}
+
+// Called by helpers.php on every request of somebody who is logged in.
+function endOutdatedLogins(): void
+{
+    if (isset($_SESSION['user_id'])
+        && !loginStillValid($_SESSION['role'], $_SESSION['user_id'], $_SESSION['login_key'] ?? '')) {
+        unset($_SESSION['user_id'], $_SESSION['role'], $_SESSION['full_name'], $_SESSION['avatar'], $_SESSION['login_key']);
+    }
+    if (isset($_SESSION['admin_id'])
+        && !loginStillValid('admin', $_SESSION['admin_id'], $_SESSION['admin_key'] ?? '')) {
+        unset($_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_key']);
+    }
+}
+
+// The one browser that stays logged in after a password change: the one that
+// made it. It moves to a new session, in case somebody copied its cookie.
+function renewLogin(string $passwordHash): void
+{
+    session_regenerate_id();
+    $_SESSION['login_key'] = loginKey($passwordHash);
 }
 
 function setRememberCookie(string $value, int $expires): void
@@ -86,12 +150,21 @@ function forgetLogin(mysqli $conn): void
     }
 }
 
-// Log the user out everywhere: used after a password change/reset or
+// End "Remember me" on every device: used after a password change/reset or
 // account deletion.
 function forgetAllLogins(mysqli $conn, string $role, int $userId): void
 {
     $stmt = mysqli_prepare($conn, "DELETE FROM remember_tokens WHERE user_type = ? AND user_id = ?");
     mysqli_stmt_bind_param($stmt, 'si', $role, $userId);
+    mysqli_stmt_execute($stmt);
+}
+
+// Once an account has a new password, none of its reset links work any more:
+// not only the one that was used, also those still waiting in an inbox.
+function cancelResetLinks(mysqli $conn, string $role, string $email): void
+{
+    $stmt = mysqli_prepare($conn, "UPDATE password_resets SET used = TRUE WHERE role = ? AND email = ?");
+    mysqli_stmt_bind_param($stmt, 'ss', $role, $email);
     mysqli_stmt_execute($stmt);
 }
 
@@ -124,25 +197,16 @@ function restoreRememberedLogin(): void
     }
 
     $role   = $token['user_type'] === 'expert' ? 'expert' : 'customer';
-    $table  = $role === 'expert' ? 'experts' : 'customers';
-    $idCol  = $role === 'expert' ? 'expert_id' : 'customer_id';
     $userId = (int) $token['user_id'];
-
-    $accountStmt = mysqli_prepare($conn, "SELECT $idCol AS id, full_name, avatar, avatar_mime FROM $table WHERE $idCol = ?");
-    mysqli_stmt_bind_param($accountStmt, 'i', $userId);
-    mysqli_stmt_execute($accountStmt);
-    $account = mysqli_fetch_assoc(mysqli_stmt_get_result($accountStmt));
 
     // Each token works once: delete it and hand out a fresh one
     $deleteStmt = mysqli_prepare($conn, "DELETE FROM remember_tokens WHERE token_id = ?");
     mysqli_stmt_bind_param($deleteStmt, 'i', $token['token_id']);
     mysqli_stmt_execute($deleteStmt);
 
-    if (!$account) {
+    if (!loginUser($conn, $role, $userId)) {
         setRememberCookie('', time() - 3600);
         return;
     }
-
-    loginUser($role, $account);
     rememberLogin($conn, $role, $userId);
 }

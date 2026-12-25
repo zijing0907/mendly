@@ -2,8 +2,9 @@
 // Sign-in page for the admin area. Admin accounts live in their own
 // `admins` table and are tracked with $_SESSION['admin_id'], separate from
 // customer/expert logins.
-session_start();
+require_once __DIR__ . '/../includes/helpers.php';   // starts the session
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/login-guard.php';
 
 if (isset($_SESSION['admin_id'])) {
@@ -39,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         session_regenerate_id(true);
         $_SESSION['admin_id']       = (int) $admin['admin_id'];
         $_SESSION['admin_username'] = $admin['username'];
+        $_SESSION['admin_key']      = loginKey($admin['password']);
         header('Location: inquiries.php');
         exit;
     }

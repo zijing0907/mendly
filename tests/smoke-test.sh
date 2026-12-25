@@ -62,10 +62,11 @@ token() {
     | grep -oE '[a-f0-9]{64}' | head -1
 }
 
+# login <jar> <email> [password] [1 for "Remember me"]
 login() {
-  local jar="$1" email="$2"
+  local jar="$1" email="$2" password="${3:-$PASSWORD}" remember="${4:-}"
   curl -s -c "$jar" -b "$jar" -o /dev/null \
-    --data-urlencode "email=$email" --data-urlencode "password=$PASSWORD" \
+    --data-urlencode "email=$email" --data-urlencode "password=$password" -d "remember=$remember" \
     --data-urlencode "csrf_token=$(token "$jar" pages/login.php)" \
     "$BASE/actions/process-login.php"
 }
@@ -268,7 +269,7 @@ page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
 [[ "$page" == *request-card* && "$page" != *uploads/request-images/* ]] \
   || fail "an expert sees photos that were sent to someone else"
 
-echo "== Sign-up"
+echo "== Sign-up, passwords and open logins"
 # sign_up <customer|expert> <email> <password>: prints where the form goes
 sign_up() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" \
@@ -281,6 +282,56 @@ for kind in customer expert; do
   where="$where $(sign_up $kind notanemail 'First-Pass 1') $(sign_up $kind new-$kind@example.com 'First-Pass 1')"
   [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*login.php?registered=* ]] \
     || fail "sign-up as a new $kind went wrong (went to $where)"
+done
+
+# One account, open in two browsers. Changing the password in the first must
+# throw out the second, "Remember me" included.
+B1="$WORK/browser1"
+B2="$WORK/browser2"
+login "$B1" new-customer@example.com 'First-Pass 1'
+login "$B2" new-customer@example.com 'First-Pass 1' 1
+expect "$B1" pages/profile.php 200
+expect "$B2" pages/profile.php 200
+change_password() {
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
+    --data-urlencode 'currentPassword=First-Pass 1' --data-urlencode "newPassword=$1" \
+    --data-urlencode "confirmNewPassword=$1" "$BASE/actions/update-password.php"
+}
+checks=$((checks + 1))
+where="$(change_password 1234567) $(change_password Password123) $(change_password 'Second-Pass 2')"
+[[ "$where" == *error=weak_password*error=common_password*password_updated=1 ]] \
+  || fail "changing a password went wrong (went to $where)"
+expect "$B1" pages/profile.php 200
+expect "$B2" pages/profile.php 302 login.php
+
+# Two reset links are waiting (shown on the page, because there are no email
+# settings here). Using one must switch off the other, and end open logins.
+reset_token() {
+  curl -s -o /dev/null -b "$G" -c "$G" -d "csrf_token=$GT" -d email=new-customer@example.com "$BASE/actions/send-reset-link.php"
+  curl -s -b "$G" -c "$G" "$BASE/pages/forgot-password.php?sent=1" | grep -oE 'token=[a-f0-9]{64}' | head -1 | cut -d= -f2
+}
+use_token() {
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d "token=$1" \
+    --data-urlencode "newPassword=$2" --data-urlencode "confirmNewPassword=$2" "$BASE/actions/update-reset-password.php"
+}
+first=$(reset_token)
+second=$(reset_token)
+checks=$((checks + 1))
+where="$(use_token "$second" 1234567) $(use_token "$second" Password123) $(use_token "$second" 'Third-Pass 3')"
+[[ "$where" == *error=weak_password*error=common_password*login.php?reset=1 ]] \
+  || fail "resetting a password went wrong (went to $where)"
+checks=$((checks + 1))
+where=$(use_token "$first" 'Fourth-Pass 4')
+[[ -n "$first" && "$where" == *error=invalid_token ]] || fail "an older reset link still works after a reset (went to $where)"
+expect "$B1" pages/profile.php 302 login.php
+
+# "Remember me" logs in a browser whose session has ended, whichever page it
+# opens first
+R="$WORK/remembered"
+for path in admin/login.php pages/my-requests.php; do
+  login "$R" emily@gmail.com "$PASSWORD" 1
+  grep mendly_remember "$R" > "$R.cookie"
+  expect "$R.cookie" "$path" 200
 done
 
 echo "== Login protection"

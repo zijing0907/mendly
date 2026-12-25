@@ -82,8 +82,9 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - **SQL injection:** every query that takes user input uses `mysqli` prepared statements, including the
   dynamic filter query on Browse Services.
 - **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. New ones need at
-  least 8 characters, and the most common ones (like `password123`) are refused. The session ID is regenerated
-  on login.
+  least 8 characters, and the most common ones (like `password123`) are refused.
+- **Login sessions:** the session ID is regenerated on login, and each session remembers which password it was
+  opened with. A new password logs out every other browser at once, so someone who got in can't stay in.
 - **Brute-force protection:** every login, admin login and password-reset request is recorded. Five wrong
   passwords for one email (or 25 from one IP) in 15 minutes pause that email (or IP) for 15 minutes, using
   a sliding window. It's checked *before* the password, counts unknown emails the same way so it can't
@@ -102,8 +103,9 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - **Remember me:** the cookie holds a random selector and validator, and only a SHA-256 hash of the validator
   is stored. Tokens are single-use (replaced on every visit) and are revoked on logout, password change or
   reset, and account deletion.
-- **Password reset:** one-time tokens that expire after 30 minutes. The response is the same whether or not
-  the email has an account, so it can't be used to find out who is registered.
+- **Password reset:** one-time links that expire after 30 minutes. As soon as the password changes, all older
+  links stop working too. The response is the same whether or not the email has an account, so it can't be used
+  to find out who is registered.
 - **AI:** visitors' messages are passed to the model as conversation, never as instructions, and replies are
   shown as plain text. The widget turns only `[name](service:ID)` into links, so a reply can't inject HTML.
   The API key is sent in a header, never in a URL. Each visitor gets 20 questions an hour and the site has a
@@ -250,6 +252,7 @@ the redesign of every page. The full list is in the
   appended and named `.php` could be uploaded and run.
 - **No admin auth:** the admin inbox, with every user's name and email, was public.
 - **Stored XSS:** chat messages were inserted into the page as HTML.
+- **Logins that never ended:** changing a password didn't log out anyone who was already in the account.
 - **Open chat:** an expert could write to any customer, even before an admin had approved them.
 - **Crashes:** four pages queried tables or columns that didn't exist. The chat only worked through the fake
   login, because it read a session key the real login never set.

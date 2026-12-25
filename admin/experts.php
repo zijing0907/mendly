@@ -6,7 +6,7 @@
 // helper until an admin approves them here. Approving also gives them the
 // Verified badge; rejecting records a reason that the expert sees on their
 // My Services page. If email is configured, the expert is emailed either way.
-session_start();
+require_once __DIR__ . '/../includes/helpers.php';   // starts the session
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/mailer.php';
 

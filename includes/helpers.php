@@ -205,6 +205,13 @@ function verifyCsrf(): void
 // Runs on every request (every page, action and API file loads this first)
 // ---------------------------------------------------------------------
 
+// A login ends when its password changes or its account is deleted, also in
+// browsers that are in the middle of it (see includes/auth.php).
+if (isset($_SESSION['user_id']) || isset($_SESSION['admin_id'])) {
+    require_once __DIR__ . '/auth.php';
+    endOutdatedLogins();
+}
+
 // "Remember me": the session has ended but the browser still has a
 // remember cookie, so log the user back in (see includes/auth.php).
 if (!isset($_SESSION['user_id']) && isset($_COOKIE['mendly_remember'])) {
