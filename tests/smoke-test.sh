@@ -194,6 +194,31 @@ checks=$((checks + 1))
 page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1" "$BASE/pages/my-services.php?msg=activated")
 [[ "$page" == *'is now live'* || "$page" == *'is live again'* ]] && fail "a pending expert is told that a service is live"
 
+# Starting a chat: an expert only with customers who sent them a request, a
+# customer only with approved experts. A refusal is the same whether or not
+# the account exists, so nobody can collect names this way.
+start_chat() {
+  curl -s -w ' HTTP %{http_code}' -b "$1" -H "X-CSRF-Token: $(token "$1" index.php)" \
+    -H 'Content-Type: application/json' -d "{\"target_id\":$2,\"text\":\"Smoke test hello\"}" "$BASE/api/chat-send.php"
+}
+checks=$((checks + 1))
+reply="$(start_chat "$F" 1) $(curl -s -b "$F" "$BASE/api/chat-fetch.php?action=list")"
+[[ "$reply" == *'HTTP 403 []' ]] || fail "a pending expert can write to a customer: $reply"
+checks=$((checks + 1))
+reply=$(start_chat "$E" 2)
+[[ "$reply" == *'HTTP 403' && "$reply" == "$(start_chat "$E" 99999)" ]] \
+  || fail "an expert can write to a customer who never sent them a request: $reply"
+checks=$((checks + 1))
+reply=$(start_chat "$C" 7)
+[[ "$reply" == *'HTTP 403' && "$reply" == "$(start_chat "$C" 99999)" ]] \
+  || fail "a customer can write to an expert who isn't approved: $reply"
+checks=$((checks + 1))
+S="$WORK/sarah"
+login "$S" sarah@mendly.com
+reply="$(start_chat "$S" 1) $(start_chat "$C" 5)"
+[[ "$reply" == *'"message_id"'*'HTTP 200'*'"message_id"'*'HTTP 200' ]] \
+  || fail "a chat between a customer and their expert can't be started: $reply"
+
 # The admin approves her through the review page...
 expect "$A" admin/experts.php 200
 farah_id=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'name="expert_id" value="[0-9]+"' | head -1 | grep -oE '[0-9]+')

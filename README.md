@@ -94,7 +94,8 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - **File uploads:** the type is detected from the file's bytes, not its name. Files are stored under random
   names with an extension the server picks, and `uploads/.htaccess` refuses to serve scripts.
 - **Access control:** every page and endpoint checks the role, and every write is scoped to the owner
-  (`WHERE ... AND expert_id = ?`), so changing an ID in a request can't touch someone else's data.
+  (`WHERE ... AND expert_id = ?`), so changing an ID in a request can't touch someone else's data. Customers
+  can start a chat with any approved expert, experts only with customers who sent them a repair request.
 - **CSRF:** every form and `fetch()` call carries a per-session secret token. One check in `helpers.php`,
   which every PHP file loads first, rejects any POST without it, so new forms are protected automatically.
 - **Remember me:** the cookie holds a random selector and validator, and only a SHA-256 hash of the validator
@@ -247,6 +248,7 @@ the redesign of every page. The full list is in the
   appended and named `.php` could be uploaded and run.
 - **No admin auth:** the admin inbox, with every user's name and email, was public.
 - **Stored XSS:** chat messages were inserted into the page as HTML.
+- **Open chat:** an expert could write to any customer, even before an admin had approved them.
 - **Crashes:** four pages queried tables or columns that didn't exist. The chat only worked through the fake
   login, because it read a session key the real login never set.
 - **Performance:** the home page went from ~25 MB of images to ~2.7 MB.

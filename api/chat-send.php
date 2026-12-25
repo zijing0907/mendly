@@ -38,7 +38,10 @@ if ($conversationId) {
     exit;
   }
 } else {
-  // Starting a new conversation (e.g. "message this expert" from a service page).
+  // Starting a new conversation. A customer can write to any approved expert
+  // (e.g. "message this expert" from a service page), an expert only to a
+  // customer who sent them a repair request: otherwise anybody who signs up
+  // as an expert could write to every customer and see their names.
   if (!$targetId) {
     http_response_code(400);
     echo json_encode(['error' => 'conversation_id or target_id required']);
@@ -47,15 +50,22 @@ if ($conversationId) {
   $customerId = $role === 'customer' ? $userId : $targetId;
   $expertId   = $role === 'expert'   ? $userId : $targetId;
 
-  // Make sure the other person actually exists before opening a thread
-  $otherTable = $role === 'customer' ? 'experts' : 'customers';
-  $otherCol   = $role === 'customer' ? 'expert_id' : 'customer_id';
-  $targetStmt = prepareOrFail($conn, "SELECT $otherCol FROM $otherTable WHERE $otherCol = ?");
-  mysqli_stmt_bind_param($targetStmt, 'i', $targetId);
-  mysqli_stmt_execute($targetStmt);
-  if (!mysqli_fetch_assoc(mysqli_stmt_get_result($targetStmt))) {
-    http_response_code(404);
-    echo json_encode(['error' => 'That account no longer exists']);
+  if ($role === 'customer') {
+    $allowedStmt = prepareOrFail($conn, "SELECT expert_id FROM experts WHERE expert_id = ? AND approval_status = 'approved'");
+    mysqli_stmt_bind_param($allowedStmt, 'i', $expertId);
+  } else {
+    $allowedStmt = prepareOrFail($conn, "SELECT rq.request_id FROM repair_requests rq
+                                           JOIN services s ON s.service_id = rq.service_id
+                                          WHERE rq.customer_id = ? AND s.expert_id = ? LIMIT 1");
+    mysqli_stmt_bind_param($allowedStmt, 'ii', $customerId, $expertId);
+  }
+  mysqli_stmt_execute($allowedStmt);
+  if (!mysqli_fetch_assoc(mysqli_stmt_get_result($allowedStmt))) {
+    // The same answer for an account that doesn't exist, so it says nothing about who does
+    http_response_code(403);
+    echo json_encode(['error' => $role === 'customer'
+      ? 'This expert is not available'
+      : 'You can only write to customers who sent you a request']);
     exit;
   }
 
