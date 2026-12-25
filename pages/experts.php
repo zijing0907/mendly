@@ -97,7 +97,7 @@ if ($result) {
                 <h1>Meet Our Experts</h1>
                 <p class="page-lead">Connect with master craftspeople dedicated to restoring your cherished possessions.</p>
 
-                <nav class="expert-tabs" aria-label="Expert categories">
+                <nav class="tabs tabs-light" aria-label="Expert categories">
                     <?php foreach ($categories as $key => $label): ?>
                         <a
                             href="pages/experts.php?category=<?php echo $key; ?>"

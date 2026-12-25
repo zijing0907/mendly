@@ -118,6 +118,27 @@ select.field {
   pointer-events: none;
 }
 
+/* A choice and the button that saves it, joined into one control */
+.choice-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+}
+
+.choice-row :is(.field-label, .field-error) {
+  grid-column: 1 / -1;
+}
+
+.choice-row .field {
+  border-right: 0;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+
+.choice-row .btn {
+  min-height: 48px;
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+}
+
 /* A password and its Show button share one edge */
 .password-wrap {
   position: relative;

@@ -241,6 +241,51 @@ textarea {
   }
 }
 
+/* Tabs along the bottom of the band. The chosen one is underlined with
+   stitches, like the page links in the header. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-xl);
+}
+
+.tabs a {
+  position: relative;
+  padding-block: var(--space-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tabs a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 6px;
+  height: 3px;
+  background-color: var(--color-thread);
+  mask: var(--stitch-run) 0 0 / 20px 3px round no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-short) var(--ease-out);
+}
+
+.tabs a:hover::after,
+.tabs a:focus-visible::after,
+.tabs a.active::after {
+  clip-path: inset(0);
+}
+
+.tabs a:active {
+  color: var(--color-accent);
+}
+
+/* The same on dark cloth */
+.tabs-light a::after {
+  background-color: var(--color-thread-light);
+}
+
+.tabs-light a:active {
+  color: var(--color-on-dark-2);
+}
+
 /* Where you are: Home / Browse Services / this page */
 .breadcrumb ol {
   display: flex;
@@ -346,13 +391,16 @@ textarea {
 }
 
 .status-completed,
-.status-active {
+.status-active,
+.status-resolved,
+.status-approved {
   background-color: var(--color-ink);
   color: var(--color-on-dark);
 }
 
 .status-cancelled,
-.status-inactive {
+.status-inactive,
+.status-rejected {
   border-color: var(--color-muted);
   color: var(--color-muted);
 }

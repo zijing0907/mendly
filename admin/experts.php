@@ -109,99 +109,127 @@ $experienceLabels = ['0-1' => 'Less than 1 year', '1-3' => '1-3 years', '3-5' =>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin - Experts to Review</title>
+    <title>Experts to Review | Mendly Admin</title>
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/base.css'); ?>">
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/forms.css'); ?>">
     <link rel="stylesheet" href="../<?php echo asset('assets/css/admin.css'); ?>">
 </head>
 
 <body>
-    <div class="container">
-        <?php $adminPage = 'experts'; include __DIR__ . '/../includes/admin-nav.php'; ?>
 
-        <h2>Experts to Review</h2>
-        <p class="expert-review-meta">New experts stay hidden from customers until they're approved here.</p>
+    <?php $adminPage = 'experts'; include __DIR__ . '/../includes/admin-nav.php'; ?>
 
-        <?php if (isset($_GET['done'])): ?>
-            <p class="notice">Expert <?php echo $_GET['done'] === 'approved' ? 'approved: their services are now live.' : 'rejected.'; ?></p>
-        <?php endif; ?>
+    <main>
+        <div class="page-head page-head-app admin-head">
+            <div class="wrap">
+                <h1>Experts to Review</h1>
+                <p class="page-lead">New experts stay hidden from customers until they’re approved here.</p>
+            </div>
+        </div>
 
-        <?php if (!$pending): ?>
-            <p class="empty-state">No experts are waiting for review.</p>
-        <?php endif; ?>
+        <div class="wrap admin-body">
+            <?php if (isset($_GET['done'])): ?>
+                <div class="message" role="status">
+                    <?php echo icon('check-circle'); ?>
+                    <p>Expert <?php echo $_GET['done'] === 'approved' ? 'approved: their services are now live.' : 'rejected.'; ?></p>
+                </div>
+            <?php endif; ?>
 
-        <?php foreach ($pending as $expert): ?>
-            <?php $photo = imageDataUri($expert['photo_path'], $expert['photo_path_mime']); ?>
-            <article class="expert-review-card">
-                <?php if ($photo): ?>
-                    <img class="expert-review-photo" src="<?php echo e($photo); ?>" alt="Business photo">
-                <?php else: ?>
-                    <div class="expert-review-photo expert-review-initials"><?php echo e(nameInitials($expert['full_name'])); ?></div>
-                <?php endif; ?>
+            <?php if (!$pending): ?>
+                <p class="empty-note">No experts are waiting for review.</p>
+            <?php endif; ?>
 
-                <div>
-                    <h3><?php echo e($expert['business_name']); ?></h3>
-                    <p class="expert-review-meta">
-                        <?php echo e($expert['full_name']); ?> &middot; <?php echo e($expert['location']); ?>
-                        &middot; <?php echo e($experienceLabels[$expert['experience']] ?? $expert['experience']); ?> experience
-                        <br>
-                        <?php echo e($expert['email']); ?> &middot; <?php echo e($expert['phone']); ?>
-                        &middot; signed up <?php echo date('d M Y', strtotime($expert['created_at'])); ?>
-                    </p>
-
-                    <?php if ($expert['description']): ?>
-                        <p><?php echo nl2br(e($expert['description'])); ?></p>
-                    <?php endif; ?>
-
-                    <?php $services = $servicesByExpert[$expert['expert_id']] ?? []; ?>
-                    <?php if ($services): ?>
-                        <strong>Services set up so far:</strong>
-                        <ul class="expert-review-services">
-                            <?php foreach ($services as $service): ?>
-                                <li><?php echo e($service['title']); ?> (<?php echo e($service['category_name']); ?>), from RM<?php echo number_format((float) $service['starting_price'], 0); ?></li>
-                            <?php endforeach; ?>
-                        </ul>
+            <?php foreach ($pending as $expert): ?>
+                <?php
+                $id       = (int) $expert['expert_id'];
+                $photo    = imageDataUri($expert['photo_path'], $expert['photo_path_mime']);
+                $services = $servicesByExpert[$id] ?? [];
+                ?>
+                <article class="applicant">
+                    <?php if ($photo): ?>
+                        <img class="avatar" src="<?php echo e($photo); ?>" alt="Business photo">
                     <?php else: ?>
-                        <p class="expert-review-meta">No services set up yet.</p>
+                        <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($expert['full_name'])); ?></span>
                     <?php endif; ?>
 
-                    <div class="expert-review-actions">
+                    <div class="applicant-words">
+                        <h2><?php echo e($expert['business_name']); ?></h2>
+
+                        <ul class="applicant-facts">
+                            <li class="with-icon"><?php echo icon('user'); ?> <?php echo e($expert['full_name']); ?></li>
+                            <li class="with-icon"><?php echo icon('mail'); ?> <?php echo e($expert['email']); ?></li>
+                            <li class="with-icon"><?php echo icon('map-pin'); ?> <?php echo e($expert['location']); ?></li>
+                            <li class="with-icon"><?php echo icon('phone'); ?> <?php echo e($expert['phone']); ?></li>
+                            <li class="with-icon"><?php echo icon('award'); ?> <?php echo e($experienceLabels[$expert['experience']] ?? $expert['experience']); ?> experience</li>
+                            <li class="with-icon"><?php echo icon('clock'); ?> Signed up <?php echo date('d M Y', strtotime($expert['created_at'])); ?></li>
+                        </ul>
+
+                        <?php if ($expert['description']): ?>
+                            <p><?php echo nl2br(e($expert['description'])); ?></p>
+                        <?php endif; ?>
+
+                        <?php if ($services): ?>
+                            <h3>Services set up so far</h3>
+                            <ul class="applicant-services">
+                                <?php foreach ($services as $service): ?>
+                                    <li><?php echo e($service['title']); ?> (<?php echo e($service['category_name']); ?>), from RM<?php echo number_format((float) $service['starting_price'], 0); ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php else: ?>
+                            <p>No services set up yet.</p>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="applicant-decision">
                         <form method="post" action="experts.php">
                             <?php echo csrfField(); ?>
-                            <input type="hidden" name="expert_id" value="<?php echo (int) $expert['expert_id']; ?>">
+                            <input type="hidden" name="expert_id" value="<?php echo $id; ?>">
                             <input type="hidden" name="decision" value="approve">
-                            <button type="submit" class="btn-approve">Approve</button>
+                            <button type="submit" class="btn btn-main">Approve</button>
                         </form>
 
                         <form method="post" action="experts.php" onsubmit="return confirm('Reject this expert?');">
                             <?php echo csrfField(); ?>
-                            <input type="hidden" name="expert_id" value="<?php echo (int) $expert['expert_id']; ?>">
+                            <input type="hidden" name="expert_id" value="<?php echo $id; ?>">
                             <input type="hidden" name="decision" value="reject">
-                            <input type="text" name="reason" maxlength="255" placeholder="Reason (shown to the expert)" aria-label="Reason for rejecting">
-                            <button type="submit" class="btn-reject">Reject</button>
+                            <div class="form-field">
+                                <label class="field-label" for="reason<?php echo $id; ?>">Reason for rejecting</label>
+                                <input class="field" type="text" id="reason<?php echo $id; ?>" name="reason" maxlength="255" aria-describedby="reasonNote<?php echo $id; ?>">
+                                <span class="field-note" id="reasonNote<?php echo $id; ?>">Shown to the expert</span>
+                            </div>
+                            <button type="submit" class="btn btn-danger">Reject</button>
                         </form>
                     </div>
-                </div>
-            </article>
-        <?php endforeach; ?>
+                </article>
+            <?php endforeach; ?>
 
-        <?php if ($recent): ?>
-            <h3>Recent decisions</h3>
-            <table>
-                <thead>
-                    <tr><th>Expert</th><th>Decision</th><th>Reason</th><th>When</th></tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($recent as $row): ?>
-                        <tr>
-                            <td><strong><?php echo e($row['business_name']); ?></strong><br><small><?php echo e($row['full_name']); ?></small></td>
-                            <td><span class="decision-badge decision-<?php echo e($row['approval_status']); ?>"><?php echo e(ucfirst($row['approval_status'])); ?></span></td>
-                            <td><?php echo e($row['rejection_reason'] ?: '-'); ?></td>
-                            <td><?php echo date('d M Y, H:i', strtotime($row['reviewed_at'])); ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        <?php endif; ?>
-    </div>
+            <?php if ($recent): ?>
+                <section class="decisions">
+                    <h2>Recent decisions</h2>
+                    <table class="table decision-table">
+                        <thead>
+                            <tr><th>Expert</th><th>Decision</th><th>Reason</th><th>When</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($recent as $row): ?>
+                                <tr>
+                                    <td class="decision-expert">
+                                        <strong><?php echo e($row['business_name']); ?></strong>
+                                        <span><?php echo e($row['full_name']); ?></span>
+                                    </td>
+                                    <td class="decision-made"><span class="status-badge status-<?php echo e($row['approval_status']); ?>"><?php echo e(ucfirst($row['approval_status'])); ?></span></td>
+                                    <td class="decision-reason" data-label="Reason"><?php echo e($row['rejection_reason'] ?: '-'); ?></td>
+                                    <td class="decision-when" data-label="When"><?php echo date('d M Y, H:i', strtotime($row['reviewed_at'])); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </section>
+            <?php endif; ?>
+        </div>
+    </main>
+
 </body>
 
 </html>

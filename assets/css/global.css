@@ -53,7 +53,7 @@
 
   /* The same palette by job */
   --color-paper: var(--color-light);
-  --color-paper-2: oklch(92.5% 0.02 75); /* oat cloth: the labels */
+  --color-paper-2: oklch(93% 0.02 75); /* oat cloth: the labels */
   --color-paper-3: oklch(83% 0.038 20); /* dusty rose cloth: a tint of Lotus Rose */
   --color-field: oklch(99% 0.004 85); /* inside a text field */
   --color-ink: var(--color-dark);

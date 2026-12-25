@@ -134,7 +134,7 @@ $nextSteps = [
             </p>
 
             <?php if ($options): ?>
-              <div class="form-field request-update">
+              <div class="form-field request-update choice-row">
                 <label class="field-label" for="status-<?php echo $id; ?>">Update status<span class="visually-hidden">&nbsp;of <?php echo htmlspecialchars($req['item_name']); ?></span></label>
                 <span class="select-wrap">
                   <select class="field status-select" id="status-<?php echo $id; ?>" aria-describedby="status-error-<?php echo $id; ?>">

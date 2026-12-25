@@ -88,23 +88,6 @@
 /* The choice and its button, joined like the search field */
 .request-update {
   grid-area: update;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-}
-
-.request-update :is(.field-label, .field-error) {
-  grid-column: 1 / -1;
-}
-
-.request-update .field {
-  border-right: 0;
-  border-radius: var(--radius-card) 0 0 var(--radius-card);
-}
-
-.request-update .btn {
-  min-height: 48px;
-  border-radius: 0 var(--radius-card) var(--radius-card) 0;
 }
 
 /* Filled once there is something to update */

@@ -1,312 +1,337 @@
+/* Hallmark · page: Admin Login, Inquiries, Experts to Review · shape: a brown bar over plain working tables, one file per applicant with the decision beside it, and a login label sewn on brown cloth · redesign: full · system: design.md */
+/* Hallmark · reworded "← Back to Mendly" to "Back to Mendly" · 63 names the arrow in the link */
+/* Hallmark · reworded "Admin - Inquiry Management", "Admin - Experts to Review" to "Inquiry Management | Mendly Admin", "Experts to Review | Mendly Admin" · every page title now has the same form */
+/* Hallmark · reworded "Reason (shown to the expert)" to "Reason for rejecting", "Shown to the expert" · the label and its note stay visible while typing */
+/* Hallmark · reworded "Services set up so far:" to "Services set up so far" · it is the heading of the list now */
+/* Hallmark · reworded "signed up 25 Dec 2026" to "Signed up 25 Dec 2026" · 63 names the dots between the facts about an expert; each fact now has its own line and icon */
+/* Hallmark · answered F23 · these pages are behind a login, so nobody shares them or finds them through a search */
+
 /* ==========================================================================
-   Admin area (admin/*.php)
+   ADMIN AREA (admin/*.php)
+   1. The bar and the page head   2. Inquiries   3. Experts to review
+   4. Login                       5. Small screens
    ========================================================================== */
-body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    margin: 30px;
-    background: #f4f6f9;
-    color: #333;
-}
 
-.container {
-    background: #fff;
-    padding: 25px;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-}
-
-h2 {
-    margin-top: 0;
-    color: #2c3e50;
-}
-
-.filters {
-    margin-bottom: 20px;
-}
-
-.filter-btn {
-    padding: 8px 16px;
-    text-decoration: none;
-    background: #e9ecef;
-    color: #495057;
-    border-radius: 4px;
-    margin-right: 8px;
-    font-weight: 500;
-}
-
-.filter-btn.active {
-    background: #4a69bd;
-    color: #fff;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
-}
-
-th,
-td {
-    padding: 12px 15px;
-    border-bottom: 1px solid #e9ecef;
-    text-align: left;
-}
-
-th {
-    background: #f8f9fa;
-    color: #6c757d;
-    font-size: 14px;
-    text-transform: uppercase;
-}
-
-.badge {
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: bold;
-}
-
-.role-customer {
-    background: #e3f2fd;
-    color: #1976d2;
-}
-
-.role-expert {
-    background: #f3e5f5;
-    color: #7b1fa2;
-}
-
-.role-guest {
-    background: #eee;
-    color: #616161;
-}
-
-.status-Pending {
-    background: #fff3cd;
-    color: #856404;
-}
-
-.status-In-Progress {
-    background: #cce5ff;
-    color: #004085;
-}
-
-.status-Resolved {
-    background: #d4edda;
-    color: #155724;
-}
-
-select {
-    padding: 4px 8px;
-    border-radius: 4px;
-    border: 1px solid #ccc;
-}
-
-.btn-update {
-    padding: 4px 10px;
-    background: #2ed573;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
+/* ==========================================================================
+   1. THE BAR AND THE PAGE HEAD
+   ========================================================================== */
 .admin-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 10px;
+  --color-focus: var(--color-on-dark);
+  background-color: var(--color-ink-deep);
+  color: var(--color-on-dark);
 }
 
-.admin-bar a {
-    color: #4a69bd;
+.admin-bar .wrap {
+  display: grid;
+  grid-template: "name menu user" 72px / auto minmax(0, 1fr) auto;
+  gap: 0 var(--space-xl);
+  align-items: center;
 }
 
-.notice {
-    padding: 10px 14px;
-    border-radius: 4px;
-    background: #e6f6ec;
-    color: #1e7b40;
+.admin-name {
+  grid-area: name;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
 }
 
-@media (max-width: 760px) {
-    body {
-        margin: 12px;
-    }
-
-    table {
-        display: block;
-        overflow-x: auto;
-    }
+.admin-bar .tabs {
+  grid-area: menu;
 }
 
-/* Admin menu shared by every admin page (includes/admin-nav.php) */
-.admin-nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 24px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #e3e7ee;
+.admin-count {
+  display: inline-block;
+  min-width: 24px;
+  margin-left: var(--space-2xs);
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-round);
+  background-color: var(--color-thread-light);
+  color: var(--color-ink-deep);
+  font-size: var(--text-sm);
+  line-height: 24px;
+  text-align: center;
 }
 
-.admin-nav-links {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
+.admin-user {
+  display: flex;
+  align-items: center;
+  grid-area: user;
+  gap: var(--space-lg);
+  color: var(--color-on-dark-2);
 }
 
-.admin-nav-links strong {
-    margin-right: 10px;
-    color: #2c3e50;
+.admin-user strong {
+  color: var(--color-on-dark);
+  font-weight: 600;
 }
 
-.admin-nav-links a {
-    padding: 7px 14px;
-    border-radius: 6px;
-    color: #495057;
-    text-decoration: none;
-    font-weight: 500;
+.admin-head {
+  padding-top: var(--space-xl);
 }
 
-.admin-nav-links a.active {
-    background: #4a69bd;
-    color: #fff;
+.has-tabs {
+  padding-bottom: var(--space-md);
 }
 
-.admin-nav-count {
-    display: inline-block;
-    min-width: 20px;
-    margin-left: 4px;
-    padding: 1px 6px;
-    border-radius: 10px;
-    background: #e74c3c;
-    color: #fff;
-    font-size: 12px;
-    text-align: center;
+.has-tabs .tabs {
+  align-items: center;
+  margin-top: var(--space-md);
 }
 
-.admin-nav-user a {
-    color: #4a69bd;
+.admin-body {
+  padding-block: var(--space-xl) var(--space-3xl);
 }
 
-/* Experts to review */
-.expert-review-card {
+/* ==========================================================================
+   2. INQUIRIES (the table itself is .table in base.css)
+   ========================================================================== */
+.inquiry-id {
+  color: var(--color-muted);
+}
+
+:is(.inquiry-user, .decision-expert) :is(strong, span) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+:is(.inquiry-user, .decision-expert) strong {
+  font-weight: 600;
+}
+
+:is(.inquiry-user, .decision-expert) span {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.inquiry-message {
+  overflow-wrap: anywhere;
+}
+
+.inquiry-action .field {
+  height: 44px;
+  padding-inline: var(--space-sm);
+  font-size: var(--text-md);
+}
+
+.inquiry-action .btn {
+  min-height: 44px;
+}
+
+/* ==========================================================================
+   3. EXPERTS TO REVIEW
+   ========================================================================== */
+.applicant {
+  --avatar-size: 96px;
+  display: grid;
+  grid-template-columns: var(--avatar-size) minmax(0, 1fr) 336px;
+  gap: var(--space-xl);
+}
+
+.applicant + .applicant {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-xl);
+  border-top: 1px solid var(--color-rule);
+}
+
+.applicant-words {
+  display: grid;
+  gap: var(--space-md);
+  align-content: start;
+}
+
+.applicant h2 {
+  font-size: var(--text-subhead);
+  line-height: 1.2;
+}
+
+.applicant h3 {
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+
+.applicant-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--space-2xs) var(--space-lg);
+}
+
+.applicant-facts li {
+  overflow-wrap: anywhere;
+}
+
+.applicant-services {
+  margin-top: calc(var(--space-sm) * -1);
+}
+
+/* The two answers, on a piece of cloth of their own */
+.applicant-decision {
+  display: grid;
+  gap: var(--space-lg);
+  align-content: start;
+  align-self: start;
+  padding: var(--space-lg);
+  background-color: var(--color-paper-2);
+}
+
+.applicant-decision .btn {
+  width: 100%;
+}
+
+.applicant-decision .btn-danger {
+  margin-top: var(--space-md);
+}
+
+.decisions {
+  margin-top: var(--space-2xl);
+}
+
+.decisions h2 {
+  margin-bottom: var(--space-lg);
+  font-size: var(--text-subhead);
+  line-height: 1.2;
+}
+
+/* ==========================================================================
+   4. LOGIN: one label, sewn on brown cloth
+   ========================================================================== */
+.admin-login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-xl) var(--gutter);
+  background-color: var(--color-ink);
+}
+
+.admin-login form {
+  display: grid;
+  gap: var(--space-md);
+  width: min(100%, 420px);
+  padding: var(--space-xl);
+  background-color: var(--color-paper);
+}
+
+.admin-login h1 {
+  margin-bottom: var(--space-xs);
+  font-size: var(--text-head);
+}
+
+.admin-login .message {
+  margin: 0;
+  padding: var(--space-md);
+}
+
+.admin-login .btn {
+  min-height: 48px;
+  margin-top: var(--space-xs);
+}
+
+.admin-login .text-link {
+  justify-self: start;
+  margin-top: var(--space-xs);
+}
+
+/* ==========================================================================
+   5. SMALL SCREENS
+   ========================================================================== */
+@media (min-width: 1025px) {
+  .inquiry-table th {
+    white-space: nowrap;
+  }
+
+  .inquiry-user {
+    width: 19%;
+  }
+
+  /* Less room above the field, so its words stand level with the rest */
+  .inquiry-table .inquiry-action {
+    width: 216px;
+    padding-block: var(--space-md);
+  }
+}
+
+@media (max-width: 1024px) {
+  .inquiry-table tr {
+    grid-template:
+      "id id status" auto
+      "user user action" auto
+      "identity subject action" auto
+      "message message message" auto / minmax(0, 1fr) minmax(0, 1fr) 216px;
+  }
+
+  .inquiry-id { grid-area: id; }
+  .inquiry-user { grid-area: user; }
+  .inquiry-identity { grid-area: identity; }
+  .inquiry-subject { grid-area: subject; }
+  .inquiry-message { grid-area: message; }
+  .inquiry-status { grid-area: status; }
+  .inquiry-action { grid-area: action; }
+
+  .decision-table tr {
+    grid-template:
+      "expert decision" auto
+      "reason when" auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .decision-expert { grid-area: expert; }
+  .decision-made { grid-area: decision; }
+  .decision-reason { grid-area: reason; }
+  .decision-when { grid-area: when; }
+
+  .applicant {
+    --avatar-size: 72px;
+    grid-template-columns: var(--avatar-size) minmax(0, 1fr);
+    column-gap: var(--space-lg);
+  }
+
+  .applicant-decision {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .applicant-decision {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .admin-bar .wrap {
+    grid-template:
+      "name user" auto
+      "menu menu" auto / minmax(0, 1fr) auto;
+    padding-top: var(--space-sm);
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-user {
     display: grid;
-    grid-template-columns: 120px 1fr;
-    gap: 20px;
-    padding: 20px;
-    margin-bottom: 16px;
-    border: 1px solid #e3e7ee;
-    border-radius: 8px;
-    background: #fff;
-}
+    gap: 0;
+    justify-items: end;
+    font-size: var(--text-sm);
+  }
 
-.expert-review-photo {
-    width: 120px;
-    height: 120px;
-    border-radius: 8px;
-    object-fit: cover;
-    background: #e9ecef;
-}
+  .inquiry-table tr {
+    grid-template:
+      "id status" auto
+      "user user" auto
+      "identity subject" auto
+      "message message" auto
+      "action action" auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
 
-.expert-review-initials {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #6c757d;
-    font-size: 32px;
-    font-weight: 700;
-}
+  .inquiry-status {
+    justify-self: end;
+  }
 
-.expert-review-card h3 {
-    margin: 0 0 4px;
-    color: #2c3e50;
-}
+  .applicant {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.expert-review-meta {
-    margin: 0 0 10px;
-    color: #6c757d;
-    font-size: 14px;
-}
-
-.expert-review-services {
-    margin: 8px 0 14px;
-    padding-left: 18px;
-    font-size: 14px;
-}
-
-.expert-review-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-}
-
-.expert-review-actions form {
-    display: flex;
-    gap: 8px;
-    margin: 0;
-}
-
-.expert-review-actions input[type="text"] {
-    width: 260px;
-    max-width: 100%;
-    padding: 7px 10px;
-    border: 1px solid #ced4da;
-    border-radius: 4px;
-}
-
-.btn-approve,
-.btn-reject {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 4px;
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn-approve {
-    background: #2ed573;
-}
-
-.btn-reject {
-    background: #e74c3c;
-}
-
-.decision-badge {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.decision-approved {
-    background: #e6f6ec;
-    color: #1e7b40;
-}
-
-.decision-rejected {
-    background: #fdecea;
-    color: #b3261e;
-}
-
-.empty-state {
-    padding: 30px;
-    text-align: center;
-    color: #6c757d;
-    border: 1px dashed #ced4da;
-    border-radius: 8px;
-}
-
-@media (max-width: 600px) {
-    .expert-review-card {
-        grid-template-columns: 1fr;
-    }
+  .admin-login form {
+    padding: var(--space-lg);
+  }
 }

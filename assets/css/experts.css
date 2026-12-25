@@ -15,40 +15,8 @@
   padding-bottom: var(--space-md);
 }
 
-.expert-tabs {
-  display: flex;
-  flex-wrap: wrap;
+.experts-head .tabs {
   grid-column: 1 / -1;
-  column-gap: var(--space-xl);
-}
-
-/* The chosen group is underlined with stitches, like the page links above */
-.expert-tabs a {
-  position: relative;
-  padding-block: var(--space-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.expert-tabs a::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 6px;
-  height: 3px;
-  background-color: var(--color-thread-light);
-  mask: var(--stitch-run) 0 0 / 20px 3px round no-repeat;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path var(--dur-short) var(--ease-out);
-}
-
-.expert-tabs a:hover::after,
-.expert-tabs a:focus-visible::after,
-.expert-tabs a.active::after {
-  clip-path: inset(0);
-}
-
-.expert-tabs a:active {
-  color: var(--color-on-dark-2);
 }
 
 /* ==========================================================================
