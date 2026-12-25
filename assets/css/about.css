@@ -1,218 +1,307 @@
-:root{
-  /* Derived from global.css*/
-  --paper: var(--color-light);
-  --ink: var(--color-dark);
-  --ink-soft: var(--color-subtle-dark);
-  --accent: var(--color-medium);
-  --card: color-mix(in srgb, var(--color-light) 96%, white 4%);
-  --line: rgba(74,55,53,0.14);
-}
+/* Hallmark · page: About Us · shape: a four-patch opening, each half of the headline sewn to its own photo, then the story and an index of four values on brown cloth · redesign: full · system: design.md */
+/* Hallmark · dropped assets/js/about.js · it looked for a menu button the header no longer has; header.js opens the menu */
+/* Hallmark · dropped .eyebrow, .index, .label · 54 names the small label above a heading; the four names now stand beside their headings */
+/* Hallmark · dropped fonts.googleapis.com · the page now uses the site's own two fonts */
+/* Hallmark · reworded "01 / MISSION", "02 / VISION", "03 / COMMUNITY", "04 / TRUST" to "Mission", "Vision", "Community", "Trust" · 67 names the capitals, and the numbers counted nothing */
+/* Hallmark · reworded "EXPERTS JOINED", "SERVICES OFFERED", "SERVICE DISCOVERY" to "Experts joined", "Services offered", "Service discovery" · 67 names the capitals */
+/* Hallmark · reworded "Our story" to "Our story" · same words, now the section's heading */
 
-*{ box-sizing: border-box; }
+/* ==========================================================================
+   ABOUT US
+   1. The opening   2. Our story   3. Mission and vision   4. Small screens
+   ========================================================================== */
 
-html{ scroll-behavior: smooth; }
-
-body{
-  margin:0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: 'Inter', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  position: relative;
-}
-
-a{ color: inherit; }
-
-.eyebrow{
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 20px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.eyebrow::before{
-  content:"";
-  width: 6px; height: 6px;
-  background: var(--accent);
-  border-radius: 50%;
-  display: inline-block;
-}
-
-/* Make header stand out from page background*/
-#main-header {
-  background-color: #ffffff;
-  box-shadow: 0 2px 8px rgba(74, 55, 53, 0.06);
-}
-
-/* ---------- HERO ---------- */
-.hero{
-  padding: 3vw 6vw 4vw;
-  max-width: 1280px;
-  margin: 0 auto;
-}
-.hero h1{
-  font-family:'Fraunces', serif;
-  font-weight: 600;
-  font-size: clamp(48px, 8.6vw, 118px);
-  line-height: 0.96;
-  letter-spacing: -0.02em;
-  margin: 22px 0 0;
-}
-.hero h1 em{
-  font-style: italic;
-  font-weight: 500;
-  position: relative;
-  white-space: nowrap;
-}
-.hero-grid{
-  margin-top: 46px;
+/* ==========================================================================
+   1. THE OPENING: four patches, the seams staggered like bricks
+      The two pieces of cloth are ::before and ::after. The heading covers both
+      rows (subgrid), so its halves can lie on two pieces and still be one
+      heading.
+   ========================================================================== */
+.opening {
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 64px;
-  align-items: end;
-}
-.hero-desc p{
-  font-size: 19px;
-  line-height: 1.55;
-  color: var(--ink-soft);
-  max-width: 46ch;
-  margin: 0;
-}
-.hero-meta{
-  display:flex;
-  gap: 46px;
-  justify-content: flex-end;
-}
-.hero-meta .stat{
-  font-family:'IBM Plex Mono', monospace;
-}
-.hero-meta .stat .n{
-  font-size: 26px;
-  color: var(--ink);
-  font-weight:500;
-}
-.hero-meta .stat .l{
-  font-size: 11px;
-  color: var(--ink-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-top: 4px;
+  grid-template:
+    "hands-text hands-text hands" minmax(clamp(220px, 22cqw, 380px), auto)
+    "work work-text work-text" auto
+    "work intro intro" 1fr / minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
 }
 
-.body-copy{
-  max-width: 1280px;
-  margin: 4.5vw auto 0;
-  padding: 0 6vw;
-  display:grid;
-  grid-template-columns: 220px 1fr;
-  gap: 64px;
+.opening::before,
+.opening::after {
+  content: "";
+  z-index: -1;
 }
 
-/* --Our Story Title */
-.body-copy .label{
-  font-family:'IBM Plex Mono', monospace;
-  font-size: 24px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--ink-soft);
-  padding-top: 6px;
-}
-.body-copy .text{
-  font-size: 17px;
-  line-height: 1.7;
-  color: var(--ink);
-  max-width: 70ch;
-  text-align: justify;
-}
-.body-copy .text p{ margin: 0 0 18px; }
-.body-copy .text p:last-child{ margin-bottom: 0; }
-.body-copy .text strong{ font-weight: 600; }
-
-/* ---------- VALUES SECTION ---------- */
-.values{
-  margin-top: 9vw;
-  background: var(--ink);
-  color: var(--paper);
-  padding: 6vw 6vw 8vw;
-}
-.values .eyebrow{ color: var(--accent); }
-.values-head{
-  display:grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px;
-  max-width: 1280px;
-  margin: 0 auto;
-  align-items: end;
-  padding-bottom: 4.5vw;
-  border-bottom: 1px solid rgba(237,231,218,0.16);
-}
-.values-head h2{
-  font-family:'Fraunces', serif;
-  font-weight: 600;
-  font-size: clamp(34px, 4.4vw, 58px);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-  margin: 18px 0 0;
-}
-.values-head .vision{
-  font-size: 17px;
-  line-height: 1.65;
-  color: rgba(237,231,218,0.72);
-  margin: 0;
+.opening::before {
+  grid-area: hands-text;
+  background-color: var(--color-paper-3);
 }
 
-.value-grid{
-  max-width: 1280px;
-  margin: 5vw auto 0;
+.opening::after {
+  grid-area: work-text / work-text / intro / intro;
+  background-color: var(--color-paper-2);
+}
+
+.opening h1 {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 34px 30px;
-}
-.value-card{
-  background: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 34px 32px 30px;
-  position: relative;
-}
-.value-card .index{
-  font-family:'IBM Plex Mono', monospace;
-  font-size: 16px;
-  color: var(--accent);
-  letter-spacing: 0.06em;
-}
-.value-card h3{
-  font-family:'Fraunces', serif;
-  font-weight: 600;
-  font-size: 30px;
-  margin: 16px 0 10px;
-  letter-spacing: -0.01em;
-}
-.value-card p{
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ink-soft);
-  margin: 0;
-  text-align: justify;
+  grid-area: 1 / 1 / 3 / -1;
+  grid-template: subgrid / subgrid;
+  font-size: clamp(2rem, 5.3cqw, 5.75rem);
+  line-height: 1;
+  text-wrap: nowrap;
 }
 
-@media (max-width: 860px){
-  .hero-grid{ grid-template-columns: 1fr; gap: 30px; }
-  .hero-meta{ justify-content: flex-start; gap: 34px; }
-  .body-copy{ grid-template-columns: 1fr; gap: 18px; }
-  .values-head{ grid-template-columns: 1fr; gap: 22px; }
-  .value-grid{ grid-template-columns: 1fr; }
+.opening h1 span:first-child {
+  display: flex;
+  align-items: flex-end;
+  grid-area: 1 / 1 / 2 / 3;
+  padding: var(--space-xl) 0 var(--space-xl) var(--edge);
 }
 
-@media (prefers-reduced-motion: reduce){
-  html{ scroll-behavior:auto; }
+.opening h1 span:last-child {
+  grid-area: 2 / 2 / 3 / 4;
+  padding: var(--space-xl) 0 var(--space-lg) var(--space-xl);
 }
 
-:focus-visible{
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.opening-intro {
+  grid-area: intro;
+  padding: 0 var(--edge) var(--space-2xl) var(--space-xl);
+  font-size: var(--text-lead);
+}
+
+.opening-hands {
+  grid-area: hands;
+}
+
+.opening-work {
+  grid-area: work;
+}
+
+/* The photo fills its patch; the words decide how tall the row is */
+.opening .sewn {
+  min-height: 0;
+}
+
+.opening img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Only the edge that meets the words is sewn */
+.opening .sewn::before {
+  z-index: var(--z-raised);
+}
+
+.opening .sewn::after {
+  content: none;
+}
+
+.opening-hands::before {
+  right: 0;
+  clip-path: inset(0 calc(100% - 16px) 0 0);
+}
+
+.opening-work::before {
+  left: 0;
+  clip-path: inset(0 0 0 calc(100% - 16px));
+}
+
+/* ==========================================================================
+   2. OUR STORY
+   ========================================================================== */
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--space-xl) var(--space-2xl);
+  padding-block: calc(var(--space-3xl) + var(--space-lg));
+}
+
+.figures {
+  display: grid;
+  gap: var(--space-lg);
+  margin-top: var(--space-xl);
+}
+
+/* The figure first, what it counts below it */
+.figures div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.figures dd {
+  font-size: var(--text-quote);
+}
+
+.story-text {
+  display: grid;
+  gap: var(--space-lg);
+  max-width: 46em;
+  font-size: var(--text-lead);
+}
+
+.story-text strong {
+  display: block;
+  margin-bottom: var(--space-lg);
+  font-family: var(--font-display);
+  font-size: var(--text-quote);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* ==========================================================================
+   3. MISSION AND VISION: the brown cloth is sewn to the photo above it
+   ========================================================================== */
+.values-photo {
+  height: clamp(260px, 36vw, 640px);
+}
+
+.values-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.values-photo::before {
+  content: none;
+}
+
+.values-photo::after {
+  clip-path: inset(calc(100% - 16px) 0 0 0);
+}
+
+.values {
+  --color-focus: var(--color-on-dark);
+  padding-block: var(--space-3xl);
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.values h2 {
+  font-size: var(--text-statement);
+}
+
+.values h2 span {
+  display: block;
+}
+
+.value-list {
+  margin-top: var(--space-2xl);
+}
+
+/* The name on the left, what it means in the middle, the words on the right */
+.value-list li {
+  display: grid;
+  grid-template: "name head words" / minmax(0, 2fr) minmax(0, 5fr) minmax(0, 5fr);
+  gap: var(--space-xl);
+  align-items: baseline;
+  padding-block: var(--space-lg);
+  border-top: 1px solid var(--color-seam-dark);
+}
+
+.value-list h3 {
+  grid-area: head;
+}
+
+.value-name {
+  grid-area: name;
+  color: var(--color-on-dark-2);
+}
+
+/* ==========================================================================
+   4. SMALL SCREENS
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .value-list li {
+    grid-template: "name head" "name words" / minmax(0, 3fr) minmax(0, 9fr);
+    gap: var(--space-xs) var(--space-xl);
+  }
+
+  .story {
+    column-gap: var(--space-xl);
+    padding-block: var(--space-3xl);
+  }
+}
+
+/* One column: words, their photo, words, their photo */
+@media (max-width: 640px) {
+  .opening {
+    grid-template:
+      "hands-text" auto
+      "hands" 52cqw
+      "work-text" auto
+      "intro" auto
+      "work" 52cqw / minmax(0, 1fr);
+  }
+
+  .opening h1 {
+    grid-area: 1 / 1 / 4 / 2;
+    font-size: 9.6cqw;
+  }
+
+  .opening h1 span:first-child {
+    grid-area: 1 / 1;
+    padding: var(--space-lg) var(--gutter);
+  }
+
+  .opening h1 span:last-child {
+    grid-area: 3 / 1;
+    padding: var(--space-lg) var(--gutter) var(--space-sm);
+  }
+
+  .opening-intro {
+    padding: 0 var(--gutter) var(--space-lg);
+  }
+
+  .opening .sewn::before {
+    content: none;
+  }
+
+  .opening .sewn::after {
+    content: "";
+    z-index: var(--z-raised);
+    clip-path: inset(0 0 calc(100% - 16px) 0);
+  }
+
+  .story {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-2xl);
+  }
+
+  /* The story comes first, then the figures side by side */
+  .story-side {
+    display: contents;
+  }
+
+  .figures {
+    order: 1;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    margin-top: 0;
+  }
+
+  .values {
+    padding-block: var(--space-2xl);
+  }
+
+  /* Small enough to keep each sentence on one line */
+  .values h2 {
+    font-size: clamp(1.25rem, 7.2vw, 2.5rem);
+  }
+
+  .value-list {
+    margin-top: var(--space-xl);
+  }
+
+  .value-list li {
+    grid-template: "head" "name" "words" / minmax(0, 1fr);
+    gap: var(--space-2xs);
+  }
+
+  .value-name {
+    margin-bottom: var(--space-2xs);
+  }
 }

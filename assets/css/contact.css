@@ -1,314 +1,225 @@
+/* Hallmark · page: Contact Us · shape: the address on brown cloth sewn to the map that fills the other half, the letter form below · redesign: full · system: design.md */
+/* Hallmark · dropped facebook-colored.png, instagram-colored.png, redNote-colored.png, x.png · the same four logos are drawn as SVG, in the page's own colour */
+/* Hallmark · dropped John Doe, johndoe@example.com · 19 names the stock names; the labels already say what to fill in */
+/* Hallmark · reworded "Address:", "Phone & WhatsApp:", "Email:", "Operating Hours:" to "Address", "Phone & WhatsApp", "Email", "Operating Hours" · each now stands on its own line above its value */
+/* Hallmark · reworded "Please describe your enquiry or concern in detail..." to "Please describe your enquiry or concern in detail" · now under the field, so it stays visible while typing */
+
 /* ==========================================================================
-   CONTACT PAGE STYLES
+   CONTACT US
+   1. The place   2. The inquiry form   3. Small screens
    ========================================================================== */
 
-#contact-main {
-  padding: 40px 20px 40px;
-  background-color: var(--color-bg, #f9f9f9);
-  min-height: calc(100vh - 200px);
-}
-
-.contact-page-container {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-/* Centred page title */
-.page-header {
-  text-align: center;
-  margin-bottom: 40px;
-}
-
-.page-header h1 {
-  font-size: 2.5rem;
-  color: var(--color-dark, #2c3e50);
-  margin-bottom: 10px;
-}
-
-/* Two-column layout */
-.contact-info-container {
-  display: flex;
-  background-color: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-}
-
-/* Left: address and social media */
-.contact-details {
-  flex: 1;
-  padding: 40px;
-}
-
-.info-group h2 {
-  font-size: 1.5rem;
-  color: var(--color-dark, #2c3e50);
-  margin-bottom: 24px;
-}
-
-.contact-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 15px;
-  margin-bottom: 20px;
-}
-
-.info-icon {
-  font-size: 1.3rem;
-  line-height: 1.4;
-}
-
-.contact-item strong {
-  display: block;
-  color: var(--color-dark, #2c3e50);
-  margin-bottom: 4px;
-}
-
-.contact-item p {
-  color: var(--color-medium, #555);
-  margin: 0;
-  line-height: 1.6;
-}
-
-.info-divider {
-  border: 0;
-  height: 1px;
-  background-color: #eee;
-  margin: 30px 0;
-}
-
-/* Social media */
-.social-media-group h3 {
-  font-size: 1.2rem;
-  color: var(--color-dark, #2c3e50);
-  margin-bottom: 16px;
-}
-
-.social-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+/* ==========================================================================
+   1. THE PLACE: the details, and the map sewn to them
+   ========================================================================== */
+.place {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.social-list a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  background-color: #f5f7fa;
-  border-radius: 8px;
-  text-decoration: none;
-  transition:
-    background-color 0.2s ease,
-    transform 0.2s ease;
+.place-details {
+  --color-focus: var(--color-on-dark);
+  padding: calc(var(--space-2xl) + var(--space-xs)) var(--space-xl) var(--space-2xl) var(--edge);
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
 }
 
-.social-list a:hover {
-  background-color: #eef2f7;
-  transform: translateY(-2px);
+.place h1 {
+  font-size: var(--text-statement);
 }
 
-.social-icon {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
-  opacity: 0.85;
+.place h2 {
+  margin-top: var(--space-xl);
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+  gap: var(--space-lg) var(--space-xl);
+  margin-top: var(--space-lg);
+}
+
+.details dt {
   font-weight: 600;
-  color: var(--color-primary, #3498db);
-  font-size: 0.9rem;
-  transition: var(--transition-fast);
 }
 
-.social-icon:hover {
-  opacity: 1;
-  transform: translateY(-3px);
+.details dt .icon {
+  color: var(--color-thread-light);
 }
 
-.social-name {
-  color: var(--color-dark, #333);
-  font-size: 0.9rem;
+.details dd {
+  margin-top: var(--space-2xs);
+  color: var(--color-on-dark-2);
+  text-wrap: pretty;
 }
 
-/* Right: Google Map */
-.contact-map {
-  flex: 1;
-  min-height: 450px;
-  background-color: #e5e3df;
+.details dd a {
+  display: block;
+  width: fit-content;
+  color: var(--color-on-dark);
+  line-height: 44px; /* room for a finger */
+  text-decoration: underline;
+  text-decoration-color: var(--color-thread-light);
+  text-underline-offset: 0.25em;
 }
 
-.contact-map iframe {
+/* The extra room above the first link is taken back, so it sits as close to
+   its label as plain text does */
+.details dd a:first-child {
+  margin-top: calc(var(--space-sm) * -1);
+}
+
+.details dd a:hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+
+.place-map {
+  min-height: 100%;
+  background-color: var(--color-paper-2);
+}
+
+.place-map iframe {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
+  border: 0;
+}
+
+/* Only the edge that meets the brown cloth is sewn */
+.place-map::before {
+  right: 0;
+  z-index: var(--z-raised);
+  clip-path: inset(0 calc(100% - 16px) 0 0);
+}
+
+.place-map::after {
+  content: none;
 }
 
 /* ==========================================================================
-   USER INQUIRY FORM STYLES
+   2. THE INQUIRY FORM: the form on the right, the accounts under the heading
    ========================================================================== */
-.user-inquiry-form-wrapper {
-  text-align: center;
-  margin: 40px 0;
-}
-.user-inquiry-form-wrapper h1 {
-  font-size: 2.5rem;
-  color: var(--color-dark, #2c3e50);
-  margin: 20px;
-}
-
-.user-inquiry-form-wrapper p {
-  font-size: 1.1rem;
-  color: var(--color-medium, #666);
-  margin-bottom: 30px;
-}
-/* Submit feedback message */
-.form-alert {
-  padding: 14px 20px;
-  border-radius: 8px;
-  margin-bottom: 24px;
-  font-size: 0.95rem;
-  font-weight: 500;
+.inquiry {
+  display: grid;
+  grid-template:
+    "head form" auto
+    "social form" 1fr / minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-xl) var(--space-2xl);
+  padding-top: calc(var(--space-3xl) + var(--space-lg));
 }
 
-.alert-success {
-  background-color: #e8f8f5;
-  color: #27ae60;
-  border: 1px solid #a3e4d7;
-}
-
-.alert-error {
-  background-color: #fadbd8;
-  color: #c0392b;
-  border: 1px solid #f5b7b1;
+.inquiry-head {
+  grid-area: head;
 }
 
 .inquiry-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  grid-area: form;
+  display: grid;
+  gap: var(--space-lg);
 }
 
-/* Side-by-side fields */
-.form-row {
-  display: flex;
-  gap: 20px;
+.inquiry-form .form-row {
+  row-gap: var(--space-lg);
 }
 
-.form-group {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+.inquiry-form .form-actions {
+  margin-top: 0;
 }
 
-.form-group.full-width {
-  width: 100%;
+.inquiry-form .message {
+  margin-bottom: 0;
 }
 
-.form-group label {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--color-dark, #2c3e50);
-  margin-bottom: 8px;
-  text-align: left;
+.field-required {
+  color: var(--color-error);
 }
 
-.required {
-  color: #e74c3c;
-  margin-left: 2px;
+.social {
+  grid-area: social;
 }
 
-/* Form inputs */
-.form-group input,
-.form-group select,
-.form-group textarea {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1px solid #dcdcdc;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  color: #333;
-  background-color: #fff;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-  box-sizing: border-box;
+/* Two by two, or one below the other where two don't fit */
+.social ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 40%), 1fr));
+  margin-top: var(--space-xs);
 }
 
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-  outline: none;
-  border-color: var(--color-medium, #3498db);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+.social a {
+  display: grid;
+  grid-template-columns: 40px auto;
+  gap: var(--space-xs);
+  align-items: center;
+  width: fit-content;
+  min-height: 48px;
 }
 
-.form-group textarea {
-  resize: vertical;
-  min-height: 120px;
-  font-family: inherit;
+.social .icon {
+  width: 24px;
+  height: 24px;
 }
 
-/* Submit button */
-.form-submit-wrapper {
-  text-align: center;
-  margin-top: 10px;
+/* Red Note's logo is its name written out, so it needs more room to be read */
+.social .icon-xiaohongshu {
+  width: 40px;
+  height: 40px;
 }
 
-.btn-submit {
-  background-color: var(--color-medium, #3498db);
-  color: #ffffff;
-  border: none;
-  padding: 14px 32px;
-  font-size: 1rem;
-  font-weight: 600;
-  border-radius: var(--radius-button);
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    transform 0.1s ease;
+.social a:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
-.btn-submit:hover {
-  background-color: var(--color-dark, #2980b9);
-  transform: translateY(-1px);
-}
-
-.btn-submit:active {
-  transform: translateY(0);
+.social a:active {
+  color: var(--color-accent);
 }
 
 /* ==========================================================================
-   RESPONSIVE DESIGN
+   3. SMALL SCREENS
    ========================================================================== */
-
-@media screen and (max-width: 900px) {
-  .contact-info-container {
-    flex-direction: column;
+@media (max-width: 1024px) {
+  .place {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .contact-map {
-    height: 350px;
-    min-height: 350px;
+  .place-details {
+    padding: var(--space-xl) var(--gutter);
   }
 
-  .social-list {
-    grid-template-columns: 1fr;
+  .place-map {
+    min-height: clamp(280px, 48vw, 420px);
+  }
+
+  .place-map::before {
+    content: none;
+  }
+
+  .place-map::after {
+    content: "";
+    z-index: var(--z-raised);
+    clip-path: inset(0 0 calc(100% - 16px) 0);
+  }
+
+  .inquiry {
+    grid-template: "head" "form" "social" / minmax(0, 1fr);
+    padding-top: var(--space-3xl);
   }
 }
 
-@media screen and (max-width: 768px) {
-  .form-row {
-    flex-direction: column;
-    gap: 20px;
+@media (max-width: 640px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .inquiry-form-wrapper {
-    padding: 24px;
+  .inquiry {
+    padding-top: var(--space-2xl);
   }
 
-  .btn-submit {
+  .inquiry-form .btn {
     width: 100%;
   }
 }

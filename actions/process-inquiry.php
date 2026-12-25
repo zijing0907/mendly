@@ -14,7 +14,7 @@ $subjectType = trim($_POST['subject_type'] ?? '');
 $message     = trim($_POST['message'] ?? '');
 
 if (empty($fullName) || empty($email) || empty($subjectType) || empty($message)) {
-    header('Location: ' . url('pages/contact.php?status=empty'));
+    header('Location: ' . url('pages/contact.php?status=empty#inquiry'));
     exit;
 }
 
@@ -55,11 +55,11 @@ mysqli_stmt_bind_param($insertStmt, "sssss", $fullName, $email, $userType, $subj
 if (mysqli_stmt_execute($insertStmt)) {
     mysqli_stmt_close($insertStmt);
     mysqli_close($conn);
-    header('Location: ' . url('pages/contact.php?status=success'));
+    header('Location: ' . url('pages/contact.php?status=success#inquiry'));
     exit;
 } else {
     mysqli_stmt_close($insertStmt);
     mysqli_close($conn);
-    header('Location: ' . url('pages/contact.php?status=error'));
+    header('Location: ' . url('pages/contact.php?status=error#inquiry'));
     exit;
 }

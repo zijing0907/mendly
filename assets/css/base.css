@@ -156,6 +156,19 @@ textarea {
   padding-inline: var(--gutter);
 }
 
+/* Cloth and photos that run to the edge of the window. --edge is where the
+   header's logo starts, so the words inside can line up with it. */
+.bleed {
+  container-type: inline-size;
+}
+
+.bleed > * {
+  --edge: max(
+    var(--gutter),
+    (100cqw - var(--container)) / 2 + var(--gutter)
+  );
+}
+
 /* The band of cloth a page opens on. The logo hangs over its top left corner,
    so on wide screens the words start lower. */
 .page-head {
@@ -172,6 +185,7 @@ textarea {
   margin-top: var(--space-md);
   font-size: var(--text-lead);
   line-height: 1.5;
+  text-wrap: balance;
 }
 
 .page-head-rose {
