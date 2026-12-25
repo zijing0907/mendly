@@ -15,13 +15,12 @@ $sql = "SELECT rq.request_id, rq.item_name, rq.brand, rq.repair_description,
                rq.additional_notes, rq.status, rq.request_date,
                c.full_name AS customer_name, s.title AS service_title,
                rq.quoted_price,
-               -- The customer's own photo of the item if they uploaded one,
-               -- otherwise the service / category photo
+               -- Shown when the customer sent no photos of the item: the
+               -- service photo, or else the category photo
                COALESCE(
-                 (SELECT image_path FROM request_images WHERE request_id = rq.request_id ORDER BY display_order LIMIT 1),
                  (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order LIMIT 1),
                  cat.image_path
-               ) AS thumbnail
+               ) AS fallback_photo
         FROM repair_requests rq
         INNER JOIN services s ON rq.service_id = s.service_id
         INNER JOIN categories cat ON s.category_id = cat.category_id
@@ -34,6 +33,27 @@ mysqli_stmt_bind_param($stmt, 'i', $expertId);
 mysqli_stmt_execute($stmt);
 $requests = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 mysqli_stmt_close($stmt);
+
+// The customers' own photos, for every request on the page in one query. It
+// checks the owner of the service again, so an expert only gets the photos
+// that were sent to them.
+$photoStmt = mysqli_prepare(
+  $conn,
+  "SELECT ri.request_id, ri.image_path
+   FROM request_images ri
+   INNER JOIN repair_requests rq ON ri.request_id = rq.request_id
+   INNER JOIN services s ON rq.service_id = s.service_id
+   WHERE s.expert_id = ?
+   ORDER BY ri.display_order, ri.image_id"
+);
+mysqli_stmt_bind_param($photoStmt, 'i', $expertId);
+mysqli_stmt_execute($photoStmt);
+
+$photosByRequest = [];
+foreach (mysqli_fetch_all(mysqli_stmt_get_result($photoStmt), MYSQLI_ASSOC) as $row) {
+  $photosByRequest[$row['request_id']][] = $row['image_path'];
+}
+mysqli_stmt_close($photoStmt);
 mysqli_close($conn);
 
 // The way of a repair, in order. An open request shows how far it is.
@@ -99,14 +119,34 @@ $nextSteps = [
         $status  = $req['status'];
         $options = $nextSteps[$status] ?? [];
         $step    = array_search($status, $steps, true);
+        $photos  = $photosByRequest[$id] ?? [];
+        $total   = count($photos);
+        // Where there is room, two photos share one row. With more, the first
+        // has a row of its own and the others share the one below it.
+        $columns = $total > 2 ? $total - 1 : $total;
         ?>
         <article class="request-card <?php echo $options ? 'is-open' : ''; ?>" data-request-id="<?php echo $id; ?>">
 
-          <img
-            class="request-photo"
-            src="<?php echo htmlspecialchars($req['thumbnail'] ?: 'assets/images/logo.png'); ?>"
-            alt="<?php echo htmlspecialchars($req['item_name']); ?>"
-            loading="lazy">
+          <?php if ($photos): ?>
+            <ul class="request-photos" style="--columns: <?php echo $columns; ?>">
+              <?php foreach ($photos as $i => $path): ?>
+                <li>
+                  <button type="button" class="photo-button" aria-haspopup="dialog">
+                    <img
+                      src="<?php echo e($path); ?>"
+                      alt="<?php echo e($req['item_name']); ?>, photo <?php echo $i + 1; ?> of <?php echo $total; ?>"
+                      loading="lazy">
+                  </button>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+          <?php else: ?>
+            <img
+              class="request-photo"
+              src="<?php echo e($req['fallback_photo'] ?: 'assets/images/logo.png'); ?>"
+              alt="Service photo: <?php echo e($req['service_title']); ?>"
+              loading="lazy">
+          <?php endif; ?>
 
           <div class="request-label <?php echo $options ? 'sewn' : ''; ?>">
             <div class="request-words">
@@ -159,6 +199,24 @@ $nextSteps = [
       <?php endforeach; ?>
 
     </div>
+
+    <?php if ($photosByRequest): ?>
+      <!-- One photo, large. my-requests-expert.js fills it in and opens it. -->
+      <dialog class="photo-viewer" aria-labelledby="viewer-title">
+        <div class="viewer-photo"></div>
+
+        <div class="viewer-label sewn">
+          <div class="viewer-words">
+            <h2 id="viewer-title"></h2>
+            <p class="viewer-count" role="status"></p>
+          </div>
+
+          <button type="button" class="viewer-button viewer-previous" aria-label="Previous photo"><?php echo icon('chevron-left'); ?></button>
+          <button type="button" class="viewer-button viewer-next" aria-label="Next photo"><?php echo icon('chevron-right'); ?></button>
+          <button type="button" class="viewer-button viewer-close" aria-label="Close photo"><?php echo icon('close'); ?></button>
+        </div>
+      </dialog>
+    <?php endif; ?>
 
   </main>
 

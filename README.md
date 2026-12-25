@@ -33,7 +33,8 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - **Admin approval:** new experts can set up services straight away, but customers only see them once an
   admin approves the account. Until then they see a "being reviewed" banner, or the reason if rejected.
 - **My Services** dashboard: create, edit, deactivate and delete listings, with up to 6 photos each
-- Manage incoming requests; each status change posts an automatic chat message to the customer
+- Manage incoming requests and open every photo the customer sent; each status change posts an automatic chat
+  message to the customer
 - Public reviews page
 
 **Everyone / admin**

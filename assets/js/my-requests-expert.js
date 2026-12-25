@@ -1,4 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
+  // ----------------------------------------------------------------------
+  // 1. MOVING A REQUEST ON
+  // ----------------------------------------------------------------------
   document.querySelectorAll('.request-card').forEach((card) => {
     const select = card.querySelector('.status-select');
     const button = card.querySelector('.confirm-status-btn');
@@ -62,5 +65,65 @@ document.addEventListener('DOMContentLoaded', () => {
         button.textContent = originalLabel;
       }
     });
+  });
+
+  // ----------------------------------------------------------------------
+  // 2. A PHOTO, LARGE
+  // ----------------------------------------------------------------------
+  // One <dialog> for the whole page. The browser keeps the keyboard inside
+  // it, closes it with Escape and then goes back to the photo that opened it.
+  const viewer = document.querySelector('.photo-viewer');
+
+  if (!viewer) return; // no request on this page has photos
+
+  const frame = viewer.querySelector('.viewer-photo');
+  const title = viewer.querySelector('#viewer-title');
+  const count = viewer.querySelector('.viewer-count');
+  const previousButton = viewer.querySelector('.viewer-previous');
+  const nextButton = viewer.querySelector('.viewer-next');
+  const closeButton = viewer.querySelector('.viewer-close');
+
+  let photos = []; // the small photos of the request that is open
+  let current = 0;
+
+  function showPhoto(index) {
+    current = (index + photos.length) % photos.length; // after the last, the first
+
+    frame.replaceChildren(photos[current].cloneNode());
+    count.textContent = `Photo ${current + 1} of ${photos.length}`;
+  }
+
+  document.querySelectorAll('.request-photos').forEach((list) => {
+    const listPhotos = [...list.querySelectorAll('img')];
+
+    listPhotos.forEach((photo, index) => {
+      photo.closest('button').addEventListener('click', () => {
+        photos = listPhotos;
+        title.textContent = list
+          .closest('.request-card')
+          .querySelector('h2').textContent;
+        previousButton.hidden = photos.length < 2;
+        nextButton.hidden = photos.length < 2;
+
+        showPhoto(index);
+        viewer.showModal();
+        closeButton.focus();
+      });
+    });
+  });
+
+  previousButton.addEventListener('click', () => showPhoto(current - 1));
+  nextButton.addEventListener('click', () => showPhoto(current + 1));
+  closeButton.addEventListener('click', () => viewer.close());
+
+  viewer.addEventListener('keydown', (event) => {
+    if (photos.length < 2) return;
+    if (event.key === 'ArrowLeft') showPhoto(current - 1);
+    if (event.key === 'ArrowRight') showPhoto(current + 1);
+  });
+
+  // The dark part beside the photo closes it too, like the one beside the menu
+  frame.addEventListener('click', (event) => {
+    if (event.target === frame) viewer.close();
   });
 });

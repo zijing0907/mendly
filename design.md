@@ -48,7 +48,7 @@ A new page takes the parts above and a shape of its own.
 - Browse: the search sewn on rose cloth, then a filter column beside sewn cards. Service: one label between photo and cloth. Experts: one craftsperson to a row. Reviews: the customers' words, large.
 - Login and passwords: one label across photo and cloth. Account type: two photo doors. Customer registration: a tall photo beside the form. Expert registration: a wide label over brown and oat cloth.
 - My Requests: a ledger with the progress thread. Submit Request: a job card beside the order form. Wishlist: the count and filter in the band, cards below. Write a Review: one sheet per finished repair. My Account: settings in one column, the person's label beside them.
-- My Services: a table. Add a Service: words on the left, photos on the right. Repair Requests: job tickets.
+- My Services: a table. Add a Service: words on the left, photos on the right. Repair Requests: job tickets, with all photos of the item in one patch. A photo opens large on brown cloth, its label sewn on below it.
 - Admin: a dark bar over plain tables.
 
 ## Words
