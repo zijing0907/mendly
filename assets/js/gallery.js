@@ -26,7 +26,10 @@ document.addEventListener('DOMContentLoaded', () => {
     mainImage.alt = images[currentIndex].alt;
 
     thumbnails.forEach((thumbnail, thumbnailIndex) => {
-      thumbnail.classList.toggle('active', thumbnailIndex === currentIndex);
+      const isShown = thumbnailIndex === currentIndex;
+
+      thumbnail.classList.toggle('active', isShown);
+      thumbnail.closest('button').setAttribute('aria-current', String(isShown));
     });
   }
 
@@ -38,8 +41,9 @@ document.addEventListener('DOMContentLoaded', () => {
     showImage(currentIndex + 1);
   });
 
+  // Each small photo sits in a button, so the keyboard can reach it too
   thumbnails.forEach((thumbnail, index) => {
-    thumbnail.addEventListener('click', () => {
+    thumbnail.closest('button').addEventListener('click', () => {
       showImage(index);
     });
   });

@@ -1,0 +1,204 @@
+/* ==========================================================================
+   FORMS (every page with fields, after base.css)
+   1. One field   2. Kinds of field   3. Photos   4. Buttons under a form
+   ========================================================================== */
+
+/* ==========================================================================
+   1. ONE FIELD
+   A label, the control, and one line below for help or an error. The line is
+   always there, so nothing jumps when an error appears.
+   ========================================================================== */
+.form-field {
+  min-width: 0;
+}
+
+.form-field .field-label,
+.form-legend {
+  margin-bottom: var(--space-2xs);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.field-optional {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.form-field .field {
+  display: block;
+  height: 48px;
+  font-size: var(--text-md);
+}
+
+.field-note,
+.field-error {
+  display: block;
+  margin-top: var(--space-2xs);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.field-note {
+  color: var(--color-muted);
+}
+
+.field-error {
+  min-height: 1.45em;
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+/* The scripts write the message; the edge follows it */
+.form-field:has(.field-error:not(:empty)) .field,
+.field[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+/* Help and error share the one line: an error takes the help's place */
+.form-field:has(.field-error:not(:empty)) .field-note {
+  display: none;
+}
+
+.form-field:has(.field-note):not(:has(.field-error:not(:empty))) .field-error {
+  display: none;
+}
+
+/* Two or more fields side by side when there is room */
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-xs) var(--space-lg);
+}
+
+.form-fields {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+/* ==========================================================================
+   2. KINDS OF FIELD
+   ========================================================================== */
+textarea.field,
+.form-field textarea.field {
+  height: auto;
+  min-height: 7.5rem;
+  padding-block: var(--space-sm);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+select.field {
+  appearance: none;
+  padding-right: calc(var(--space-xl) + var(--space-2xs));
+  cursor: pointer;
+}
+
+/* Every select sits in a .select-wrap, which draws its arrow */
+.select-wrap {
+  position: relative;
+  display: block;
+}
+
+.select-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--space-sm);
+  width: 20px;
+  height: 20px;
+  background-color: var(--color-ink);
+  mask: var(--chevron) center / contain no-repeat;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* A password and its Show button share one edge */
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap .field {
+  padding-right: 76px;
+}
+
+.password-wrap button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: 68px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-wrap button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.password-wrap button:active {
+  color: var(--color-ink);
+}
+
+.password-wrap button:focus-visible {
+  outline-offset: -5px;
+}
+
+/* A tick box or a round choice, with its words. The row is the target. */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding-block: var(--space-xs);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.check input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 0.125em;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   3. PHOTOS
+   ========================================================================== */
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+/* The label is the button; the hidden input keeps the keyboard */
+.file-input:focus-visible + .btn,
+.file-input:focus-visible + .file-drop {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   4. BUTTONS UNDER A FORM
+   ========================================================================== */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-md);
+}
+
+.form-actions .btn {
+  min-height: 48px;
+  padding-inline: var(--space-lg);
+}

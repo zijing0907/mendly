@@ -14,7 +14,7 @@
         </p>
 
         <div class="footer-links">
-            <h4 class="footer-heading">Quick Links</h4>
+            <h2 class="footer-heading">Quick Links</h2>
             <ul>
                 <li><a href="index.php">Home</a></li>
                 <li><a href="pages/browse-services.php">Repair Services</a></li>
@@ -25,7 +25,7 @@
         </div>
 
         <div class="footer-social">
-            <h4 class="footer-heading">Follow Us</h4>
+            <h2 class="footer-heading">Follow Us</h2>
             <div class="social-icons">
                 <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><?php echo icon('facebook'); ?></a>
                 <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><?php echo icon('instagram'); ?></a>

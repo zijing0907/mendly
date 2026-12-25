@@ -75,14 +75,7 @@ $averageRating = $totalReviews > 0 ? array_sum(array_column($reviews, 'rating'))
 
 mysqli_close($conn);
 
-// Only use the first 2 words of the name for the avatar initials,
-// so unusually long names don't blow up the profile picture.
-function initials(string $name): string
-{
-  $parts = preg_split('/\s+/', trim($name));
-  $parts = array_slice($parts, 0, 2);
-  return implode('', array_map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)), $parts));
-}
+$expertName = $expert['business_name'] ?: $expert['full_name'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -93,10 +86,10 @@ function initials(string $name): string
   <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?php echo htmlspecialchars($expert['business_name'] ?: $expert['full_name']); ?> — Reviews | Mendly</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <title><?php echo e($expertName); ?> reviews | Mendly</title>
+  <meta name="description" content="What customers say about repairs by <?php echo e($expertName); ?> on Mendly.">
   <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
-  <link rel="stylesheet" href="<?php echo asset('assets/css/review.css'); ?>">
+  <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
   <link rel="stylesheet" href="<?php echo asset('assets/css/expert-reviews.css'); ?>">
 </head>
 
@@ -104,81 +97,75 @@ function initials(string $name): string
 
   <?php include __DIR__ . '/../includes/header.php'; ?>
 
-  <div class="page">
-    <div class="header" id="header">
-      <h1><?php echo htmlspecialchars($expert['business_name'] ?: $expert['full_name']); ?></h1>
-      <p id="subcount">
-        <?php if ($totalReviews > 0): ?>
-          <span class="avg-rating">★ <?php echo number_format($averageRating, 1); ?></span>
-          from <?php echo $totalReviews; ?> review<?php echo $totalReviews === 1 ? '' : 's'; ?>
-        <?php else: ?>
-          No reviews yet
-        <?php endif; ?>
-      </p>
+  <main>
+    <div class="page-head page-head-wine page-head-split" id="header">
+      <div class="wrap">
+        <h1><?php echo e($expertName); ?></h1>
+        <div class="score" id="subcount">
+          <?php if ($totalReviews > 0): ?>
+            <strong class="figure"><?php echo number_format($averageRating, 1); ?></strong>
+            <p><?php echo starRating($averageRating); ?><br>from <?php echo $totalReviews; ?> review<?php echo $totalReviews === 1 ? '' : 's'; ?></p>
+          <?php else: ?>
+            <p>No reviews yet</p>
+          <?php endif; ?>
+        </div>
+      </div>
     </div>
 
-    <div class="list" id="list">
+    <div class="wrap review-list" id="list">
 
       <?php if (!$reviews): ?>
-        <p class="review-empty">
-          <?php echo htmlspecialchars($expert['full_name']); ?> hasn't received any reviews yet.
+        <p class="empty-note">
+          <?php echo htmlspecialchars($expert['full_name']); ?> hasn’t received any reviews yet.
         </p>
       <?php endif; ?>
 
+      <!-- Who and what on the left, their words large on the right -->
       <?php foreach ($reviews as $rev): ?>
         <?php
         $reviewTags  = $tagsByReview[$rev['review_id']] ?? [];
         $reviewMedia = $mediaByReview[$rev['review_id']] ?? [];
         ?>
-        <div class="card expert-review-card">
-          <div class="artisan">
-            <div class="pfp"><?php echo htmlspecialchars(initials($rev['reviewer_name'])); ?></div>
-            <div class="artisan-name"><?php echo htmlspecialchars($rev['reviewer_name']); ?></div>
+        <article class="review">
+          <div class="reviewer">
+            <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($rev['reviewer_name'])); ?></span>
+            <div>
+              <h2><?php echo htmlspecialchars($rev['reviewer_name']); ?></h2>
+              <p><?php echo htmlspecialchars($rev['item_name'] ?: 'Repair'); ?></p>
+              <p>Reviewed on <?php echo date('d M Y', strtotime($rev['review_date'])); ?></p>
+            </div>
           </div>
 
-          <div class="content">
-            <p class="review-date">
-              <?php echo htmlspecialchars($rev['item_name'] ?: 'Repair'); ?>
-              &middot; Reviewed on <?php echo date('d M Y', strtotime($rev['review_date'])); ?>
-            </p>
+          <div class="review-body">
+            <?php echo starRating((float) $rev['rating']); ?>
 
-            <div class="summary-stars">
-              <?php for ($n = 1; $n <= 5; $n++): ?>
-                <span class="star <?php echo $n <= $rev['rating'] ? 'filled' : ''; ?>">&#9733;</span>
-              <?php endfor; ?>
-            </div>
+            <p class="review-words"><?php echo nl2br(htmlspecialchars($rev['comment'] ?? '')); ?></p>
 
             <?php if ($reviewTags): ?>
-              <div class="summary-tags">
+              <ul class="review-tags">
                 <?php foreach ($reviewTags as $t): ?>
-                  <span class="tag active"><?php echo htmlspecialchars($t); ?></span>
+                  <li><?php echo htmlspecialchars($t); ?></li>
                 <?php endforeach; ?>
-              </div>
+              </ul>
             <?php endif; ?>
 
-            <p class="summary-text"><?php echo nl2br(htmlspecialchars($rev['comment'] ?? '')); ?></p>
-
             <?php if ($reviewMedia): ?>
-              <div class="summary-media">
+              <div class="review-media">
                 <?php foreach ($reviewMedia as $m): ?>
-                  <div class="thumb">
-                    <div class="thumb-media">
-                      <?php if ($m['media_type'] === 'video'): ?>
-                        <video src="<?php echo htmlspecialchars($m['media_path']); ?>" muted controls></video>
-                      <?php else: ?>
-                        <img src="<?php echo htmlspecialchars($m['media_path']); ?>" alt="">
-                      <?php endif; ?>
-                    </div>
-                  </div>
+                  <?php if ($m['media_type'] === 'video'): ?>
+                    <video src="<?php echo htmlspecialchars($m['media_path']); ?>" muted controls></video>
+                  <?php else: ?>
+                    <img src="<?php echo htmlspecialchars($m['media_path']); ?>" alt="Photo from <?php echo e($rev['reviewer_name']); ?>" width="320" height="240" loading="lazy">
+                  <?php endif; ?>
                 <?php endforeach; ?>
               </div>
             <?php endif; ?>
           </div>
-        </div>
+        </article>
       <?php endforeach; ?>
 
     </div>
-  </div>
+  </main>
 
   <?php include __DIR__ . '/../includes/footer.php'; ?>
 

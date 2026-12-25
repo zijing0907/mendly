@@ -13,6 +13,19 @@ function csrfHeaders(extra = {}) {
 
 document.addEventListener("DOMContentLoaded", () => {
   // ----------------------------------------------------------------------
+  // 0. THE HANGING LOGO (wide screens, see base.css)
+  // ----------------------------------------------------------------------
+  // It tucks into the header once the page is scrolled, so it never covers
+  // the words that pass under it
+  const header = document.querySelector(".main-header");
+
+  if (header) {
+    const tuckLogo = () => header.classList.toggle("scrolled", window.scrollY > 24);
+    window.addEventListener("scroll", tuckLogo, { passive: true });
+    tuckLogo();
+  }
+
+  // ----------------------------------------------------------------------
   // 1. MOBILE DRAWER MENU INTERACTION (mobile / tablet)
   // ----------------------------------------------------------------------
   const burgerMenu = document.getElementById("burger-menu");

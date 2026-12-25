@@ -11,10 +11,10 @@ $selectedCategory = $_GET['category'] ?? 'all';
 // The three groups shown on the home page; categories.category_group
 // stores which group each repair category belongs to.
 $categories = [
-    'all'      => 'ALL',
-    'textiles' => 'TEXTILES & APPAREL',
-    'toys'     => 'TOYS & MEMORABILIA',
-    'leather'  => 'LEATHER & ACCESSORIES'
+    'all'      => 'All',
+    'textiles' => 'Textiles & Apparel',
+    'toys'     => 'Toys & Memorabilia',
+    'leather'  => 'Leather & Accessories'
 ];
 
 if (!isset($categories[$selectedCategory])) {
@@ -69,7 +69,6 @@ if ($result) {
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -80,7 +79,9 @@ if ($result) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo $pageTitle; ?> | Mendly</title>
+    <meta name="description" content="Connect with master craftspeople dedicated to restoring your cherished possessions.">
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/experts.css'); ?>">
 </head>
 
@@ -88,28 +89,29 @@ if ($result) {
 
     <?php include __DIR__ . '/../includes/header.php'; ?>
 
-    <main class="experts-page-container">
+    <main>
 
-        <!-- Page title -->
-        <div class="page-header">
-            <h1>Meet Our Experts</h1>
-            <p>Connect with master craftspeople dedicated to restoring your cherished possessions.</p>
+        <!-- Page title, with the category tabs along the bottom of the band -->
+        <div class="page-head page-head-ink page-head-split experts-head">
+            <div class="wrap">
+                <h1>Meet Our Experts</h1>
+                <p class="page-lead">Connect with master craftspeople dedicated to restoring your cherished possessions.</p>
+
+                <nav class="expert-tabs" aria-label="Expert categories">
+                    <?php foreach ($categories as $key => $label): ?>
+                        <a
+                            href="pages/experts.php?category=<?php echo $key; ?>"
+                            <?php echo ($selectedCategory === $key) ? 'class="active" aria-current="page"' : ''; ?>>
+                            <?php echo htmlspecialchars($label); ?>
+                        </a>
+                    <?php endforeach; ?>
+                </nav>
+            </div>
         </div>
 
-        <!-- Category tabs -->
-        <div class="expert-category-nav">
-            <?php foreach ($categories as $key => $label): ?>
-                <a
-                    href="pages/experts.php?category=<?php echo $key; ?>"
-                    class="cat-btn <?php echo ($selectedCategory === $key) ? 'active' : ''; ?>">
-                    <?php echo htmlspecialchars($label); ?>
-                </a>
-            <?php endforeach; ?>
-        </div>
-
-        <!-- Expert cards -->
-        <div class="experts-list">
-            <?php foreach ($experts as $expert):
+        <!-- One expert to a row: a photo of the work, and who does it -->
+        <div class="wrap experts-list">
+            <?php foreach ($experts as $number => $expert):
                 // Business photo, then personal photo, then a photo of their
                 // work; experts with none of those get their initials
                 $photo = imageDataUri($expert['photo_path'], $expert['photo_path_mime'])
@@ -117,42 +119,28 @@ if ($result) {
                     ?? $expert['work_photo'];
                 $years = (int) ($expert['years_experience'] ?? 0);
             ?>
-                <div class="expert-card">
-                    <div class="expert-img-wrapper">
+                <article class="expert-card">
+                    <div class="expert-photo">
                         <?php if ($photo): ?>
                             <img
                                 src="<?php echo e($photo); ?>"
                                 alt="<?php echo e($expert['business_name']); ?>"
-                                class="expert-img">
+                                width="1600" height="893"
+                                <?php echo $number > 1 ? 'loading="lazy"' : ''; ?>>
                         <?php else: ?>
-                            <div class="expert-img expert-initials" aria-hidden="true"><?php echo e(nameInitials($expert['full_name'])); ?></div>
-                        <?php endif; ?>
-                        <?php if (!empty($expert['verified'])): ?>
-                            <span class="verified-badge"><?php echo icon('check-circle'); ?> Verified</span>
+                            <span aria-hidden="true"><?php echo e(nameInitials($expert['full_name'])); ?></span>
                         <?php endif; ?>
                     </div>
 
-                    <div class="expert-content">
-                        <div>
-                            <div class="expert-header">
-                                <div class="expert-title-area">
-                                    <h2><?php echo htmlspecialchars($expert['business_name'] ?: $expert['full_name']); ?></h2>
-                                    <p class="expert-name">By <?php echo htmlspecialchars($expert['full_name']); ?></p>
-                                </div>
-                                <?php if (!empty($expert['specialisation'])): ?>
-                                    <span class="specialisation-tag"><?php echo e($expert['specialisation']); ?></span>
+                    <div class="expert-label sewn">
+                        <div class="expert-who">
+                            <h2><?php echo htmlspecialchars($expert['business_name'] ?: $expert['full_name']); ?></h2>
+                            <div class="expert-by">
+                                <p>By <?php echo htmlspecialchars($expert['full_name']); ?></p>
+                                <?php if (!empty($expert['verified'])): ?>
+                                    <p class="with-icon verified"><?php echo icon('check-circle'); ?> Verified</p>
                                 <?php endif; ?>
                             </div>
-
-                            <div class="expert-stats">
-                                <span class="stat-item">
-                                    <?php echo icon('award'); ?> <strong><?php echo $years > 0 ? $years : e($expert['experience']); ?></strong> Years Experience
-                                </span>
-                                <span class="stat-item">
-                                    <?php echo icon('tool'); ?> <strong><?php echo (int)($expert['completed_repairs'] ?? 0); ?></strong> Repairs Completed
-                                </span>
-                            </div>
-
                             <p class="expert-bio">
                                 <?php
                                 $bioText = $expert['bio'] ?: ($expert['description'] ?: 'No bio provided yet.');
@@ -160,23 +148,37 @@ if ($result) {
                                 echo htmlspecialchars(mb_strimwidth($bioText, 0, 120, '...'));
                                 ?>
                             </p>
+                            <?php if (!empty($expert['specialisation'])): ?>
+                                <p class="specialisation"><?php echo e($expert['specialisation']); ?></p>
+                            <?php endif; ?>
                         </div>
 
-                        <div class="card-footer">
-                            <a href="pages/expert-review.php?expert_id=<?php echo $expert['expert_id']; ?>" class="btn-view-reviews">
-                                Read reviews
+                        <dl class="expert-figures">
+                            <div>
+                                <dt>Years Experience</dt>
+                                <dd class="figure"><?php echo $years > 0 ? $years : e($expert['experience']); ?></dd>
+                            </div>
+                            <div>
+                                <dt>Repairs Completed</dt>
+                                <dd class="figure"><?php echo (int)($expert['completed_repairs'] ?? 0); ?></dd>
+                            </div>
+                        </dl>
+
+                        <div class="expert-links">
+                            <a href="pages/browse-services.php?expert=<?php echo $expert['expert_id']; ?>" class="btn btn-quiet">
+                                View Expert’s Services<span class="visually-hidden">: <?php echo e($expert['business_name'] ?: $expert['full_name']); ?></span>
                             </a>
-                            <a href="pages/browse-services.php?expert=<?php echo $expert['expert_id']; ?>" class="btn-view-services">
-                                View Expert's Services &rarr;
+                            <a href="pages/expert-review.php?expert_id=<?php echo $expert['expert_id']; ?>" class="text-link">
+                                Read reviews<span class="visually-hidden"> of <?php echo e($expert['business_name'] ?: $expert['full_name']); ?></span>
                             </a>
                         </div>
                     </div>
-                </div>
+                </article>
             <?php endforeach; ?>
 
             <?php if (!$experts): ?>
-                <div class="empty-experts">
-                    <h3>No experts found in this category.</h3>
+                <div class="empty-note">
+                    <h2>No experts found in this category.</h2>
                     <p>Try switching to another category to view our artisans.</p>
                 </div>
             <?php endif; ?>

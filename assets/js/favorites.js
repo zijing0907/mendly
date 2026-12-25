@@ -37,32 +37,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const isFavorited = Boolean(data.favorited);
 
-        if (button.classList.contains('wishlist-heart')) {
-          button.classList.toggle('active', isFavorited);
+        // The heart fills in (service-card.css, service-details.css) and the
+        // Service Details button also changes its words
+        button.classList.toggle('active', isFavorited);
+        button.setAttribute('aria-pressed', isFavorited ? 'true' : 'false');
+        button.setAttribute('aria-label', isFavorited ? 'Remove from favorites' : 'Save to favorites');
 
-          button.textContent = isFavorited ? '♥' : '♡';
+        const words = button.querySelector('.favorite-text');
 
-          button.setAttribute('aria-pressed', isFavorited ? 'true' : 'false');
-
-          button.setAttribute(
-            'aria-label',
-            isFavorited ? 'Remove from favorites' : 'Save to favorites'
-          );
-        }
-
-        if (button.classList.contains('favorite-btn')) {
-          button.classList.toggle('active', isFavorited);
-
-          button.innerHTML = isFavorited
-            ? '&#9829; Saved to Favorites'
-            : '&#9825; Save to Favorites';
-
-          button.setAttribute('aria-pressed', isFavorited ? 'true' : 'false');
-
-          button.setAttribute(
-            'aria-label',
-            isFavorited ? 'Remove from favorites' : 'Save to favorites'
-          );
+        if (words) {
+          words.textContent = isFavorited ? 'Saved to Favorites' : 'Save to Favorites';
         }
       } catch (error) {
         console.error('Favorite error:', error);

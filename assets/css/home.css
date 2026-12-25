@@ -67,22 +67,8 @@
   font-weight: 600;
 }
 
-.search-row {
-  display: flex;
+.hero .search-row {
   margin-bottom: var(--space-sm);
-}
-
-.search-row .field {
-  border-right: 0;
-  border-radius: var(--radius-card) 0 0 var(--radius-card);
-}
-
-.search-row .btn {
-  flex-shrink: 0;
-  height: 52px;
-  padding-inline: var(--space-lg);
-  border-radius: 0 var(--radius-card) var(--radius-card) 0;
-  font-size: var(--text-lg);
 }
 
 .hero-links {
@@ -452,17 +438,6 @@
   .hero-copy {
     column-gap: var(--space-xl);
   }
-
-  /* Room for the whole example text in the narrower search field */
-  .search-row .field,
-  .search-row .btn {
-    padding-inline: var(--space-md);
-    font-size: var(--text-md);
-  }
-
-  .search-row .field {
-    padding-right: 0;
-  }
 }
 
 /* --- Tablet: the quilt on two columns, photos and labels like a checkerboard --- */
@@ -637,24 +612,5 @@
   .craft-books h3,
   .craft-shoes h3 {
     font-size: var(--text-title);
-  }
-}
-
-/* The smallest phones: the button moves below the search field, so the
-   example text is not cut off */
-@media (max-width: 350px) {
-  .search-row {
-    flex-wrap: wrap;
-    gap: var(--space-xs);
-  }
-
-  .search-row .field {
-    border-right: 2px solid var(--color-ink);
-    border-radius: var(--radius-card);
-  }
-
-  .search-row .btn {
-    width: 100%;
-    border-radius: var(--radius-card);
   }
 }

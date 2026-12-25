@@ -29,6 +29,11 @@ function icon(string $name, string $extraClass = ''): string
         'close'        => '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>',
         'send'         => '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
         'chevron-down' => '<path d="M6 9l6 6 6-6"/>',
+        'chevron-left' => '<polyline points="15 18 9 12 15 6"/>',
+        'chevron-right' => '<polyline points="9 18 15 12 9 6"/>',
+        'alert-circle' => '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+        'image'        => '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+        'plus'         => '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
     ];
     static $logos = [
         'facebook'     => '<path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/>',
@@ -53,6 +58,14 @@ function icon(string $name, string $extraClass = ''): string
         . ' fill="' . $fill . '" stroke="' . $stroke . '" stroke-width="2"'
         . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
         . ($isLogo ? $logos[$name] : $shapes[$name]) . '</svg>';
+}
+
+// Five stars, filled up to the rating: starRating(4.5) fills four and a half.
+// Drawn by .stars in base.css; screen readers get "4.5 out of 5".
+function starRating(float $rating): string
+{
+    $rating = number_format(max(0, min(5, $rating)), 1);
+    return '<span class="stars" role="img" aria-label="' . $rating . ' out of 5" style="--rating: ' . $rating . '"></span>';
 }
 
 // "Alex Tan" -> "AT". Used for profile pictures when someone hasn't

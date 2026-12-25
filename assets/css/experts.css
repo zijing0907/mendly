@@ -1,258 +1,209 @@
-.experts-page-container {
-  max-width: 1050px;
-  margin: 40px auto;
-  padding: 0 20px;
+/* Hallmark · page: Experts · shape: roster, one craftsperson to a row · redesign: full · system: design.md */
+/* Hallmark · waive 78 · each second-level head is one expert's name in a list of six · at 38px it is a row's title; a section size would push the photo off a phone */
+/* Hallmark · reworded "ALL", "TEXTILES & APPAREL", "TOYS & MEMORABILIA", "LEATHER & ACCESSORIES" to "All", "Textiles & Apparel", "Toys & Memorabilia", "Leather & Accessories" · 67 names the capitals */
+/* Hallmark · reworded "View Expert's Services →" to "View Expert’s Services" · 63 names the arrow in the link */
+
+/* ==========================================================================
+   EXPERTS: a roster, one craftsperson to a row
+   1. Title and tabs   2. One expert   3. Small screens
+   ========================================================================== */
+
+/* ==========================================================================
+   1. TITLE AND TABS
+   ========================================================================== */
+.experts-head {
+  padding-bottom: var(--space-md);
 }
 
-/* Page header */
-.page-header {
-  text-align: center;
-  margin-bottom: 35px;
-}
-
-.page-header h1 {
-  font-size: 2.2rem;
-  color: var(--color-dark, #4a3735);
-  margin-bottom: 8px;
-  font-weight: 700;
-}
-
-.page-header p {
-  color: #666;
-  font-size: 1rem;
-}
-
-/* Category tabs */
-.expert-category-nav {
+.expert-tabs {
   display: flex;
-  justify-content: center;
-  gap: 15px;
-  margin-bottom: 40px;
   flex-wrap: wrap;
+  grid-column: 1 / -1;
+  column-gap: var(--space-xl);
 }
 
-.cat-btn {
-  padding: 10px 22px;
-  border-radius: var(--radius-button);
-  border: 1.5px solid rgba(169, 136, 133, 0.4);
-  background-color: #fff;
-  color: var(--color-dark, #4a3735);
-  text-decoration: none;
-  font-size: 0.88rem;
+/* The chosen group is underlined with stitches, like the page links above */
+.expert-tabs a {
+  position: relative;
+  padding-block: var(--space-sm);
   font-weight: 600;
-  letter-spacing: 0.5px;
-  transition: all 0.25s ease;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
-.cat-btn:hover,
-.cat-btn.active {
-  background-color: var(--color-dark, #4a3735);
-  color: #fff;
-  border-color: var(--color-dark, #4a3735);
-  box-shadow: 0 4px 12px rgba(74, 55, 53, 0.15);
+.expert-tabs a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 6px;
+  height: 3px;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-run) 0 0 / 20px 3px round no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-short) var(--ease-out);
 }
 
-/* Expert cards */
+.expert-tabs a:hover::after,
+.expert-tabs a:focus-visible::after,
+.expert-tabs a.active::after {
+  clip-path: inset(0);
+}
+
+.expert-tabs a:active {
+  color: var(--color-on-dark-2);
+}
+
+/* ==========================================================================
+   2. ONE EXPERT
+   ========================================================================== */
 .experts-list {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
+  display: grid;
+  gap: var(--space-xl);
+  margin-top: var(--space-2xl);
 }
 
 .expert-card {
-  display: flex;
-  background-color: #fff;
-  border: 1px solid rgba(169, 136, 133, 0.2);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: 330px;
 }
 
-.expert-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
-}
-
-.expert-img-wrapper {
-  width: 240px;
-  min-width: 240px;
-  height: 100%;
+.expert-photo {
   position: relative;
-  background-color: #f8f8f8;
+  display: grid;
+  place-items: center;
+  background-color: var(--color-paper-3);
+  font-family: var(--font-display);
+  font-size: var(--text-statement);
+  font-weight: 700;
 }
 
-.expert-img {
+.expert-photo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 220px;
   object-fit: cover;
-  display: block;
 }
 
-.verified-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  background-color: #10b981;
-  color: #fff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.expert-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  gap: var(--space-lg) var(--space-xl);
+  padding: var(--space-xl);
+  background-color: var(--color-paper-2);
 }
 
-.expert-content {
-  padding: 24px 28px;
-  flex-grow: 1;
+/* Sewn to the photo along the side where they meet */
+.expert-label::before {
+  clip-path: inset(0 calc(100% - 16px) 0 0);
+}
+
+.expert-label::after {
+  content: none;
+}
+
+.expert-who h2 {
+  font-size: clamp(1.625rem, 1.4vw + 1.0625rem, 2.375rem);
+}
+
+.expert-by {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+  margin-top: var(--space-xs);
+  color: var(--color-muted);
 }
 
-.expert-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 8px;
-}
-
-.expert-title-area h2 {
-  font-size: 1.35rem;
-  color: var(--color-dark, #4a3735);
-  margin: 0 0 4px 0;
-}
-
-.expert-name {
-  font-size: 0.92rem;
-  color: #777;
-  margin: 0;
-}
-
-.specialisation-tag {
-  background-color: rgba(169, 136, 133, 0.12);
-  color: var(--color-dark, #4a3735);
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 5px 12px;
-  border-radius: 6px;
-  text-transform: uppercase;
-}
-
-.expert-stats {
-  display: flex;
-  gap: 20px;
-  margin: 12px 0;
-  font-size: 0.88rem;
-  color: #555;
-}
-
-.stat-item strong {
-  color: var(--color-dark, #4a3735);
+.verified {
+  color: var(--color-ink);
+  font-weight: 600;
 }
 
 .expert-bio {
-  font-size: 0.92rem;
-  color: #555;
-  line-height: 1.5;
-  margin-bottom: 18px;
+  max-width: 34em;
+  margin-top: var(--space-md);
+  font-size: var(--text-lg);
 }
 
-.card-footer {
+.specialisation {
+  margin-top: var(--space-2xs);
+}
+
+.expert-figures {
+  display: grid;
+  align-content: start;
+  gap: var(--space-md);
+}
+
+.expert-figures div {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column-reverse;
+}
+
+.expert-figures dd {
+  font-size: var(--text-section);
+}
+
+.expert-figures dt {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.expert-links {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md) var(--space-lg);
 }
 
-.btn-view-reviews {
-  padding: 10px 18px;
-  border: 1px solid var(--color-dark, #4a3735);
-  border-radius: var(--radius-button);
-  color: var(--color-dark, #4a3735);
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 600;
+/* ==========================================================================
+   3. SMALL SCREENS
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .expert-tabs {
+    column-gap: var(--space-lg);
+    margin-top: var(--space-lg);
+  }
 }
 
-.btn-view-reviews:hover {
-  background-color: var(--color-light, #f9f6f0);
-}
-
-.btn-view-services {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 22px;
-  background-color: var(--color-dark, #4a3735);
-  color: #fff;
-  text-decoration: none;
-  border-radius: var(--radius-button);
-  font-size: 0.9rem;
-  font-weight: 600;
-  transition: background-color 0.2s ease;
-}
-
-.btn-view-services:hover {
-  background-color: #362826;
-}
-
-.empty-experts {
-  text-align: center;
-  padding: 50px 20px;
-  background: #fff;
-  border-radius: 12px;
-  color: #777;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
+  /* The photo above the label, so the seam moves to the label's top edge */
   .expert-card {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
   }
 
-  .expert-img-wrapper {
-    width: 100%;
-    min-width: 100%;
-    height: 200px;
+  .expert-photo {
+    aspect-ratio: 16 / 9;
   }
 
-  .expert-header {
-    flex-direction: column;
-    gap: 10px;
+  .expert-label {
+    padding: var(--space-lg);
   }
 
-  .card-footer {
-    flex-direction: column;
-    align-items: stretch;
+  .expert-label::before {
+    content: none;
   }
 
-  .btn-view-services,
-  .btn-view-reviews {
-    width: 100%;
-    justify-content: center;
-    text-align: center;
+  .expert-label::after {
+    content: "";
+    clip-path: inset(0 0 calc(100% - 16px) 0);
   }
 }
 
-/* Experts with no photo at all: their initials on a brand-coloured block */
-.expert-initials {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--color-medium, #a98885), var(--color-dark, #4a3735));
-  color: #fff;
-  font-size: 3rem;
-  font-weight: 700;
-  letter-spacing: 2px;
-}
+@media (max-width: 640px) {
+  .experts-list {
+    margin-top: var(--space-xl);
+  }
 
-.verified-badge .icon,
-.stat-item .icon {
-  color: inherit;
+  .expert-label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+
+  /* Figure and words on one line, two figures side by side */
+  .expert-figures {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
 }

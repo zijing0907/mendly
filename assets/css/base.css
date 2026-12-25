@@ -37,6 +37,13 @@ body {
     margin-bottom: calc(var(--space-xl) * -1);
     padding: var(--space-2xs) var(--space-sm) var(--space-sm);
     background-color: var(--color-paper);
+    transform-origin: 0 0;
+    transition: transform var(--dur-short) var(--ease-out);
+  }
+
+  /* Tucked in while the page is scrolled (header.js) */
+  .scrolled #logo-group {
+    transform: scale(0.68);
   }
 
   .logo {
@@ -110,6 +117,271 @@ textarea {
   color: var(--color-ink);
 }
 
+/* ==========================================================================
+   PAGE PARTS (used by more than one page)
+   ========================================================================== */
+/* Lines a section up with the header: same width, same edges */
+.wrap {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* The band of cloth a page opens on. The logo hangs over its top left corner,
+   so on wide screens the words start lower. */
+.page-head {
+  padding-block: var(--space-xl);
+  background-color: var(--color-paper-2);
+}
+
+.page-head h1 {
+  font-size: var(--text-statement);
+}
+
+.page-lead {
+  max-width: 36em;
+  margin-top: var(--space-md);
+  font-size: var(--text-lead);
+  line-height: 1.5;
+}
+
+.page-head-rose {
+  background-color: var(--color-paper-3);
+}
+
+.page-head-ink,
+.page-head-wine {
+  --color-focus: var(--color-on-dark);
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.page-head-wine {
+  background-color: var(--color-accent);
+}
+
+/* Working screens (accounts, forms, admin): a quieter band */
+.page-head-app {
+  padding-block: var(--space-lg) var(--space-xl);
+}
+
+.page-head-app h1 {
+  font-size: var(--text-head);
+}
+
+.page-head-app .page-lead {
+  margin-top: var(--space-xs);
+  font-size: var(--text-md);
+}
+
+/* The heading on the left, its line or its score on the right */
+@media (min-width: 1025px) {
+  .page-head-split .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+    gap: var(--space-xl) var(--space-2xl);
+  }
+
+  .page-head-split .page-lead {
+    margin: 0 0 var(--space-xs);
+  }
+}
+
+@media (min-width: 1025px) {
+  .page-head {
+    padding-block: var(--space-2xl);
+  }
+
+  .page-head-app {
+    padding-block: calc(var(--space-2xl) + var(--space-xs)) var(--space-xl);
+  }
+}
+
+/* Where you are: Home / Browse Services / this page */
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-xs);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  list-style: none;
+}
+
+.breadcrumb li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px; /* room for a finger */
+}
+
+.breadcrumb a {
+  padding-block: var(--space-sm);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.breadcrumb a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.breadcrumb a:active {
+  color: var(--color-accent);
+}
+
+.breadcrumb li:not(:last-child)::after {
+  content: "/";
+  content: "/" / ""; /* the slash is not read out */
+  margin-inline: var(--space-xs);
+}
+
+/* On a phone the page's own name is dropped: the heading right below says it */
+@media (max-width: 640px) {
+  .breadcrumb li:last-child,
+  .breadcrumb li:nth-last-child(2)::after {
+    display: none;
+  }
+}
+
+/* --- Ratings: five stars, filled up to --rating (see starRating()) --- */
+.stars {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 5.6em;
+  height: 1em;
+  vertical-align: -0.1em;
+  background: linear-gradient(90deg, var(--color-star) calc(var(--rating, 0) * 20%), var(--color-star-off) 0);
+  mask: var(--star) 0 0 / 1em 1em space;
+}
+
+/* --- A figure set large: prices, years, scores. No tabular-nums here:
+       Besley's even-width zero ignores the weight and comes out thin. --- */
+.figure {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+}
+
+/* --- Icon and words on one line --- */
+.with-icon {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+}
+
+.with-icon .icon {
+  position: relative;
+  top: 0.15em; /* sits on the words' line, also when they wrap */
+}
+
+/* --- Status: always a word, on cloth --- */
+.status-badge {
+  display: inline-block;
+  padding: var(--space-2xs) var(--space-sm);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.status-accepted,
+.status-in-progress {
+  border-color: var(--color-paper-3);
+  background-color: var(--color-paper-3);
+}
+
+.status-ready-for-collection {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.status-completed,
+.status-active {
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.status-cancelled,
+.status-inactive {
+  border-color: var(--color-muted);
+  color: var(--color-muted);
+}
+
+/* --- Messages: something worked, or did not --- */
+.message {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-card);
+  background-color: var(--color-paper-2);
+}
+
+.message .icon {
+  position: relative;
+  top: 0.15em;
+  color: var(--color-accent);
+}
+
+.message-error {
+  background-color: var(--color-error-paper);
+  color: var(--color-error);
+}
+
+.message-error .icon {
+  color: inherit;
+}
+
+.message p + p,
+.message ul {
+  margin-top: var(--space-2xs);
+}
+
+.message ul {
+  padding-left: 1.25em;
+  list-style: disc;
+}
+
+/* --- Nothing here yet: what belongs here, and the way to it --- */
+.empty-note {
+  padding: var(--space-2xl) var(--space-lg);
+  background-color: var(--color-paper-2);
+  text-align: center;
+}
+
+.empty-note :is(h2, h3) {
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+
+.empty-note p {
+  max-width: 34em;
+  margin: var(--space-xs) auto 0;
+}
+
+.empty-note .btn {
+  margin-top: var(--space-lg);
+}
+
+/* --- A person's photo, or their initials --- */
+.avatar {
+  flex-shrink: 0;
+  width: var(--avatar-size, 56px);
+  height: var(--avatar-size, 56px);
+  border-radius: var(--radius-round);
+  font-size: calc(var(--avatar-size, 56px) * 0.34);
+  object-fit: cover;
+}
+
 /* A text field: same height as the button beside it */
 .field {
   width: 100%;
@@ -144,4 +416,54 @@ textarea {
   display: block;
   margin-bottom: var(--space-xs);
   font-weight: 600;
+}
+
+/* A search field and its button, joined. The button keeps the page's height. */
+.search-row {
+  display: flex;
+}
+
+.search-row .field {
+  border-right: 0;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+
+.search-row .btn {
+  flex-shrink: 0;
+  height: 52px;
+  padding-inline: var(--space-lg);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  font-size: var(--text-lg);
+}
+
+/* Room for the whole example text in the narrower search field */
+@media (max-width: 640px) {
+  .search-row .field,
+  .search-row .btn {
+    padding-inline: var(--space-md);
+    font-size: var(--text-md);
+  }
+
+  .search-row .field {
+    padding-right: 0;
+  }
+}
+
+/* The smallest phones: the button moves below the search field, so the
+   example text is not cut off */
+@media (max-width: 350px) {
+  .search-row {
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .search-row .field {
+    border-right: 2px solid var(--color-ink);
+    border-radius: var(--radius-card);
+  }
+
+  .search-row .btn {
+    width: 100%;
+    border-radius: var(--radius-card);
+  }
 }

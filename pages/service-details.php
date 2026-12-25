@@ -135,11 +135,9 @@ ORDER BY r.review_date DESC
     $expertAvatar = imageDataUri($service['avatar'], $service['avatar_mime']);
     $viewerRole   = currentRole();
     $averageRating = (float) ($service['average_rating'] ?? 0);
-    $filledStars   = max(0, min(5, (int) round($averageRating)));
-    $emptyStars    = 5 - $filledStars;
+    $totalReviews  = (int) $service['total_reviews'];
 
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -149,8 +147,10 @@ ORDER BY r.review_date DESC
     <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($service['title']); ?></title>
+    <title><?php echo htmlspecialchars($service['title']); ?> | Mendly</title>
+    <meta name="description" content="<?php echo e($service['description']); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/service-details.css'); ?>">
 </head>
 
@@ -158,242 +158,185 @@ ORDER BY r.review_date DESC
 
 <?php include __DIR__ . '/../includes/header.php'; ?>
 
-<main class="service-details-page">
+<main>
 
-    <section class="breadcrumb">
-        <div class="container">
-            <a href="index.php">Home</a>
-            /
-            <a href="pages/browse-services.php">Browse Services</a>
-            /
-            <span><?php echo htmlspecialchars($service['title']); ?></span>
+    <!-- The work, with the service's label sewn over the photo's edge -->
+    <section class="service-hero">
+
+        <div class="gallery">
+            <?php if (! empty($imageList)): ?>
+
+            <img class="main-image" src="<?php echo htmlspecialchars($imageList[0]['image_path']); ?>"
+                alt="<?php echo htmlspecialchars($imageList[0]['caption'] ?? 'Service Image'); ?>"
+                width="1600" height="1067" fetchpriority="high">
+
+            <!-- Only shown when there is more than one photo to look through -->
+            <div class="gallery-bar" <?php echo count($imageList) < 2 ? 'hidden' : ''; ?>>
+                <button class="gallery-control previous" type="button" aria-label="Previous image"><?php echo icon('chevron-left'); ?></button>
+                <?php foreach ($imageList as $number => $image): ?>
+                    <button class="thumbnail-button" type="button" aria-label="Show image <?php echo $number + 1; ?>">
+                        <img class="thumbnail" src="<?php echo htmlspecialchars($image['image_path']); ?>" alt="<?php echo htmlspecialchars($image['caption'] ?? 'Thumbnail'); ?>" width="64" height="48">
+                    </button>
+                <?php endforeach; ?>
+                <button class="gallery-control next" type="button" aria-label="Next image"><?php echo icon('chevron-right'); ?></button>
+            </div>
+
+            <?php endif; ?>
+        </div>
+
+        <div class="service-label sewn">
+            <div class="service-label-inner">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="index.php">Home</a></li>
+                        <li><a href="pages/browse-services.php">Browse Services</a></li>
+                        <li aria-current="page"><?php echo htmlspecialchars($service['title']); ?></li>
+                    </ol>
+                </nav>
+
+                <h1><?php echo htmlspecialchars($service['title']); ?></h1>
+                <p class="service-category"><?php echo htmlspecialchars($service['category_name']); ?></p>
+
+                <p class="service-tagline">Careful repair by a trusted local specialist.</p>
+                <p><?php echo nl2br(htmlspecialchars($service['description'])); ?></p>
+
+                <div class="service-facts">
+                    <p class="with-icon">
+                        <?php if ($totalReviews === 0): ?>
+                            <?php echo icon('star'); ?> New: no reviews yet
+                        <?php else: ?>
+                            <?php echo icon('star', 'icon-fill'); ?>
+                            <?php echo number_format($averageRating, 1); ?>
+                            (<?php echo $totalReviews; ?> <?php echo $totalReviews === 1 ? 'Review' : 'Reviews'; ?>)
+                        <?php endif; ?>
+                    </p>
+                    <p class="with-icon"><?php echo icon('clock'); ?> <?php echo htmlspecialchars($service['estimated_duration']); ?></p>
+                    <p class="with-icon"><?php echo icon('user'); ?> <?php echo htmlspecialchars($service['full_name']); ?></p>
+                    <p class="with-icon"><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars($service['location']); ?></p>
+                </div>
+
+                <div class="price">
+                    <h2>Starting Price</h2>
+                    <p class="price-figure">From <strong class="figure">RM <?php echo number_format($service['starting_price'], 2); ?>+</strong></p>
+                    <p class="price-note">Final price may vary after inspection.</p>
+                </div>
+
+                <?php if ($viewerRole === 'expert'): ?>
+                    <p class="expert-note">You’re signed in as an expert. Log in with a customer account to request this repair.</p>
+                <?php else: ?>
+                <div class="service-actions">
+                    <a href="pages/submit-request.php?service=<?php echo $serviceID; ?>" class="btn btn-main">Submit Repair Request</a>
+                    <button
+                        class="btn btn-quiet favorite-btn <?php echo $isFavorite ? 'active' : ''; ?>"
+                        type="button"
+                        data-service-id="<?php echo $serviceID; ?>"
+                        aria-pressed="<?php echo $isFavorite ? 'true' : 'false'; ?>"
+                    >
+                        <?php echo icon('heart'); ?>
+                        <span class="favorite-text"><?php echo $isFavorite ? 'Saved to Favorites' : 'Save to Favorites'; ?></span>
+                    </button>
+                </div>
+                <?php endif; ?>
+
+                <p class="with-icon trust"><?php echo icon('shield'); ?> <span><strong>Secure &amp; trusted</strong> Your item is handled with care by experienced specialists.</span></p>
+            </div>
         </div>
     </section>
 
-    <section class="service-overview">
+    <!-- What the price covers: two patches of cloth joined by a seam -->
+    <section class="wrap about-service">
+        <h2>About This Service</h2>
 
-        <div class="container">
-            <div class="overview-grid">
+        <div class="about-patches">
+            <div class="patch-included">
+                <h3>What is included</h3>
+                <ul>
+                    <li>Initial assessment of your item</li>
+                    <li>Repair and restoration by a specialist</li>
+                    <li>Care advice after collection</li>
+                </ul>
+            </div>
 
-                <div class="gallery">
-
-                    <?php if (! empty($imageList)): ?>
-
-                    <div class="gallery-stage">
-                        <img class="main-image" src="<?php echo htmlspecialchars($imageList[0]['image_path']); ?>"
-                            alt="<?php echo htmlspecialchars($imageList[0]['caption'] ?? 'Service Image'); ?>">
-                        <button class="gallery-control previous" type="button" aria-label="Previous image">&#8249;</button>
-                        <button class="gallery-control next" type="button" aria-label="Next image">&#8250;</button>
-                    </div>
-
-                    <div class="thumbnail-list">
-                        <?php foreach ($imageList as $image): ?>
-                            <img class="thumbnail" src="<?php echo htmlspecialchars($image['image_path']); ?>" alt="<?php echo htmlspecialchars($image['caption'] ?? 'Thumbnail'); ?>">
-                        <?php endforeach; ?>
-                    </div>
-                    <?php endif; ?>
-
-                </div>
-
-                <div class="service-info">
-
-                    <span class="category"><?php echo htmlspecialchars($service['category_name']); ?></span>
-                    <h1><?php echo htmlspecialchars($service['title']); ?></h1>
-                    <p class="service-tagline">Careful repair by a trusted local specialist.</p>
-                    <div class="rating">
-                        <?php echo icon('star', 'icon-fill'); ?>
-                        <?php if ((int) $service['total_reviews'] === 0): ?>
-                            New: no reviews yet
-                        <?php else: ?>
-                            <?php echo number_format($service['average_rating'], 1); ?>
-                            (<?php echo (int) $service['total_reviews']; ?> <?php echo (int) $service['total_reviews'] === 1 ? 'Review' : 'Reviews'; ?>)
-                        <?php endif; ?>
-                    </div>
-                    <p><?php echo nl2br(htmlspecialchars($service['description'])); ?></p>
-
-                    <div class="info-list">
-                        <p><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars($service['location']); ?></p>
-                        <p><?php echo icon('clock'); ?> <?php echo htmlspecialchars($service['estimated_duration']); ?></p>
-                        <p><?php echo icon('user'); ?> <?php echo htmlspecialchars($service['full_name']); ?></p>
-                    </div>
-
-                </div>
-
-                <div class="price-card">
-
-                    <h2>Starting Price</h2>
-
-                    <div class="price">
-                        <small>From</small>
-                        <strong>RM <?php echo number_format($service['starting_price'], 2); ?>+</strong>
-                        <span>Final price may vary after inspection.</span>
-                    </div>
-
-                    <div class="price-rating">
-                        <?php if ((int) $service['total_reviews'] === 0): ?>
-                            <strong>New service</strong>
-                            <span>Be the first to leave a review</span>
-                        <?php else: ?>
-                            <strong><?php echo number_format($averageRating, 1); ?> / 5</strong>
-                            <span>Customer rating from <?php echo (int) $service['total_reviews']; ?> <?php echo (int) $service['total_reviews'] === 1 ? 'review' : 'reviews'; ?></span>
-                        <?php endif; ?>
-                    </div>
-
-                    <?php if ($viewerRole === 'expert'): ?>
-                        <p class="expert-note">You're signed in as an expert. Log in with a customer account to request this repair.</p>
-                    <?php else: ?>
-                    <a href="pages/submit-request.php?service=<?php echo $serviceID; ?>" class="request-btn">Submit Repair Request</a>
-                    <button
-                        class="favorite-btn <?php echo $isFavorite ? 'active' : ''; ?>"
-                        type="button"
-                        data-service-id="<?php echo $serviceID; ?>"
-                        aria-label="<?php echo $isFavorite ? 'Remove from favorites' : 'Save to favorites'; ?>"
-                        aria-pressed="<?php echo $isFavorite ? 'true' : 'false'; ?>"
-                    >
-                        <?php echo $isFavorite ? '&#9829; Saved to Favorites' : '&#9825; Save to Favorites'; ?>
-                    </button>
-                    <?php endif; ?>
-
-                    <div class="expert-summary">
-
-                        <?php
-                            if ($service['verified']) {
-                            ?>
-                            <p class="verified-line"><?php echo icon('check-circle'); ?> Verified Expert</p>
-                        <?php
-                            }
-                        ?>
-
-                        <p><?php echo icon('award'); ?> <?php echo (int) $service['years_experience']; ?> years experience</p>
-                        <p><?php echo icon('tool'); ?> <?php echo (int) $service['completed_repairs']; ?> repairs completed</p>
-                        <p><?php echo icon('message'); ?> <?php echo e($service['response_rate']); ?>% response rate</p>
-
-                        <div class="trust-box">
-                            <p><strong>Secure &amp; trusted</strong></p>
-                            <p>Your item is handled with care by experienced specialists.</p>
-                        </div>
-
-                    </div>
-                </div>
+            <div class="patch-note sewn">
+                <h3>Please note</h3>
+                <ul>
+                    <li>Final price may vary after inspection.</li>
+                    <li>Turnaround time depends on the item’s condition.</li>
+                    <li>Collection or shipping is arranged with the expert.</li>
+                </ul>
             </div>
         </div>
     </section>
 
     <section class="expert-section">
+        <div class="wrap">
+            <div class="expert-intro">
+                <h2>Meet Your Repair Expert</h2>
 
-        <div class="container">
-
-            <h2>Meet Your Repair Expert</h2>
-
-            <div class="expert-card">
-                <div class="expert-avatar">
+                <div class="expert-person">
                     <?php if ($expertAvatar): ?>
-                        <img src="<?php echo e($expertAvatar); ?>" alt="<?php echo e($service['full_name']); ?>">
+                        <img class="avatar" src="<?php echo e($expertAvatar); ?>" alt="<?php echo e($service['full_name']); ?>" width="96" height="96">
                     <?php else: ?>
-                        <span class="initials-avatar expert-avatar-initials" aria-hidden="true"><?php echo e(nameInitials($service['full_name'])); ?></span>
+                        <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($service['full_name'])); ?></span>
                     <?php endif; ?>
-                </div>
-
-                <div class="expert-details">
-                    <h3><?php echo htmlspecialchars($service['full_name']); ?></h3>
-
-                    <p><?php echo nl2br(e($service['bio'])); ?></p>
-
-                    <div class="expert-stats">
-
-                        <div>
-                            <strong><?php echo $service['years_experience']; ?></strong>
-                            <span>Years Experience</span>
-                        </div>
-
-                        <div>
-                            <strong><?php echo $service['completed_repairs']; ?></strong>
-                            <span>Repairs</span>
-                        </div>
-
-                        <div>
-                            <strong><?php echo $service['response_rate']; ?>%</strong>
-                            <span>Response Rate</span>
-                        </div>
-
+                    <div>
+                        <h3><?php echo htmlspecialchars($service['full_name']); ?></h3>
+                        <?php if ($service['verified']): ?>
+                            <p class="with-icon"><?php echo icon('check-circle'); ?> Verified Expert</p>
+                        <?php endif; ?>
                     </div>
                 </div>
 
-                <a class="profile-btn" href="pages/browse-services.php?expert=<?php echo (int) $service['expert_id']; ?>">All Services by <?php echo e(strtok($service['full_name'], ' ')); ?></a>
-
+                <p class="expert-bio"><?php echo nl2br(e($service['bio'])); ?></p>
+                <a class="text-link" href="pages/browse-services.php?expert=<?php echo (int) $service['expert_id']; ?>">All Services by <?php echo e(strtok($service['full_name'], ' ')); ?></a>
             </div>
-        </div>
-    </section>
 
-    <section class="about-section">
-        <div class="container">
-
-            <h2>About This Service</h2>
-
-            <div class="about-card">
-
-                <div class="about-copy">
-
-                    <h3>What is included</h3>
-
-                    <p><?php echo nl2br(htmlspecialchars($service['description'])); ?></p>
-
-                    <ul>
-                        <li>Initial assessment of your item</li>
-                        <li>Repair and restoration by a specialist</li>
-                        <li>Care advice after collection</li>
-                    </ul>
-
+            <dl class="expert-figures">
+                <div>
+                    <dt>Years Experience</dt>
+                    <dd class="figure"><?php echo (int) $service['years_experience']; ?></dd>
                 </div>
-
-                <aside class="service-note">
-
-                    <h3>Please note</h3>
-
-                    <ul>
-                        <li>Final price may vary after inspection.</li>
-                        <li>Turnaround time depends on the item's condition.</li>
-                        <li>Collection or shipping is arranged with the expert.</li>
-                    </ul>
-
-                </aside>
-            </div>
+                <div>
+                    <dt>Repairs</dt>
+                    <dd class="figure"><?php echo (int) $service['completed_repairs']; ?></dd>
+                </div>
+                <div>
+                    <dt>Response Rate</dt>
+                    <dd class="figure"><?php echo e($service['response_rate']); ?>%</dd>
+                </div>
+            </dl>
         </div>
     </section>
 
-    <section class="review-section">
-        <div class="container">
+    <section class="wrap review-section">
+        <div class="review-summary">
             <h2>Customer Reviews</h2>
-            <p class="all-reviews-link">
-                <a href="pages/expert-review.php?expert_id=<?php echo (int) $service['expert_id']; ?>">See all reviews for <?php echo e($service['full_name']); ?> &rarr;</a>
-            </p>
 
-            <?php
-                if (mysqli_num_rows($reviews) == 0) {
-                ?>
-                <p>No reviews yet.</p>
-                <?php
-                    } else {
-                        while ($review = mysqli_fetch_assoc($reviews)) {
-                        ?>
-                    <div class="review-card">
+            <?php if ($totalReviews === 0): ?>
+                <p><strong>New service</strong><br>Be the first to leave a review</p>
+            <?php else: ?>
+                <p class="review-average"><?php echo starRating($averageRating); ?> <strong class="figure"><?php echo number_format($averageRating, 1); ?> / 5</strong></p>
+                <p>Customer rating from <?php echo $totalReviews; ?> <?php echo $totalReviews === 1 ? 'review' : 'reviews'; ?></p>
+            <?php endif; ?>
 
-                        <h4><?php echo htmlspecialchars($review['full_name']); ?></h4>
+            <a class="text-link" href="pages/expert-review.php?expert_id=<?php echo (int) $service['expert_id']; ?>">See all reviews for <?php echo e($service['full_name']); ?></a>
+        </div>
 
-                        <div>
-                            <?php echo icon('star', 'icon-fill'); ?>
-                            <?php echo $review['rating']; ?>/5
-                        </div>
+        <div class="review-list">
+            <?php if (mysqli_num_rows($reviews) === 0): ?>
+                <p class="review-none">No reviews yet.</p>
+            <?php endif; ?>
 
-                        <p><?php echo nl2br(htmlspecialchars($review['comment'])); ?></p>
-
-                        <small><?php echo date("d M Y", strtotime($review['review_date'])); ?></small>
-
+            <?php while ($review = mysqli_fetch_assoc($reviews)): ?>
+                <article class="review">
+                    <div class="review-by">
+                        <h3><?php echo htmlspecialchars($review['full_name']); ?></h3>
+                        <p><?php echo starRating((float) $review['rating']); ?> <?php echo $review['rating']; ?>/5</p>
+                        <p><?php echo date("d M Y", strtotime($review['review_date'])); ?></p>
                     </div>
-                <?php
-                    }
-                    }
-                ?>
+                    <p class="review-words"><?php echo nl2br(htmlspecialchars($review['comment'])); ?></p>
+                </article>
+            <?php endwhile; ?>
         </div>
     </section>
 </main>
