@@ -64,12 +64,6 @@ const termsError =
 const successMessage =
     document.getElementById("successMessage");
 
-const showPasswordButton =
-    document.getElementById("showPassword");
-
-const showConfirmPasswordButton =
-    document.getElementById("showConfirmPassword");
-
 const characterCount =
     document.getElementById("characterCount");
 
@@ -88,11 +82,14 @@ const businessPhotoUploadLabel =
 const removeBusinessPhotoBtn =
     document.getElementById("removeBusinessPhotoBtn");
 
-const photoPreviewImage =
-    document.getElementById("photoPreviewImage");
-
 const photoPlaceholder =
     document.getElementById("photoPlaceholder");
+
+// Shows the chosen photo in place of the icon
+const photoPreviewImage = new Image();
+photoPreviewImage.alt = "";
+photoPreviewImage.hidden = true;
+photoPlaceholder.after(photoPreviewImage);
 
 /* Preview uploaded business photo */
 
@@ -122,7 +119,7 @@ businessPhotoInput.addEventListener("change", function () {
         photoPreviewImage.hidden = false;
         photoPlaceholder.hidden = true;
 
-        businessPhotoSuccess.textContent = "✓ Photo added successfully!";
+        businessPhotoSuccess.textContent = "Photo added successfully!";
         businessPhotoUploadLabel.textContent = "Change Photo";
         removeBusinessPhotoBtn.hidden = false;
     };
@@ -138,37 +135,15 @@ removeBusinessPhotoBtn.addEventListener("click", function () {
     businessPhotoSuccess.textContent = "";
 
     photoPreviewImage.hidden = true;
-    photoPreviewImage.src = "";
+    photoPreviewImage.removeAttribute("src");
     photoPlaceholder.hidden = false;
 
     businessPhotoUploadLabel.textContent = "Upload Photo";
     removeBusinessPhotoBtn.hidden = true;
+
+    // This button is gone now; keep the keyboard at the upload button
+    businessPhotoInput.focus();
 });
-
-/* Show or hide password */
-
-showPasswordButton.addEventListener("click", function () {
-    if (passwordInput.type === "password") {
-        passwordInput.type = "text";
-        showPasswordButton.textContent = "Hide";
-    } else {
-        passwordInput.type = "password";
-        showPasswordButton.textContent = "Show";
-    }
-});
-
-showConfirmPasswordButton.addEventListener(
-    "click",
-    function () {
-        if (confirmPasswordInput.type === "password") {
-            confirmPasswordInput.type = "text";
-            showConfirmPasswordButton.textContent = "Hide";
-        } else {
-            confirmPasswordInput.type = "password";
-            showConfirmPasswordButton.textContent = "Show";
-        }
-    }
-);
 
 /* Count description characters */
 
@@ -317,38 +292,8 @@ expertRegistrationForm.addEventListener(
             // (actions/save-expert.php) to validate, hash the password, store the
             // photo upload and insert the user + expert rows.
             expertRegistrationForm.submit();
-        } else {
-            // This is a long form — if the first problem field is above
-            // the person's current scroll position (e.g. they clicked
-            // submit while still down near the button), the error
-            // messages can end up completely out of view, making it look
-            // like nothing happened at all. Scroll straight to the first
-            // one so it's impossible to miss.
-            const fieldOrder = [
-                { input: fullNameInput, error: fullNameError },
-                { input: businessNameInput, error: businessNameError },
-                { input: emailInput, error: emailError },
-                { input: phoneInput, error: phoneError },
-                { input: experienceInput, error: experienceError },
-                { input: locationInput, error: locationError },
-                { input: descriptionInput, error: descriptionError },
-                { input: passwordInput, error: passwordError },
-                { input: confirmPasswordInput, error: confirmPasswordError },
-                { input: termsInput, error: termsError },
-            ];
-
-            const firstInvalid = fieldOrder.find(
-                (field) => field.error.textContent !== ""
-            );
-
-            if (firstInvalid) {
-                firstInvalid.input.scrollIntoView({
-                    behavior: "smooth",
-                    block: "center",
-                });
-                firstInvalid.input.focus();
-            }
         }
+        // With mistakes, forms.js goes to the first one.
     }
 );
 

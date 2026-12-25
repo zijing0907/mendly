@@ -1,366 +1,224 @@
-* {
-  box-sizing: border-box;
+/* Hallmark · page: Create Account · shape: two photo doors on a wine cloth · redesign: full · system: design.md */
+/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
+/* Hallmark · dropped assets/js/create-account.js, selectionMessage · the two cards are now links, so they open at once and work without a script */
+/* Hallmark · reworded "Join Mendly 🌿" to "Join Mendly." · 30a names the emoji; it now opens the sentence beside the title */
+/* Hallmark · dropped the → and the round icons on the two cards · 63 names the arrow; the photos now show what each door is for */
+
+/* ==========================================================================
+   CREATE ACCOUNT
+   1. The band   2. Two doors   3. Why join   4. Small screens
+   ========================================================================== */
+
+/* ==========================================================================
+   1. THE BAND: runs on behind the top half of the doors
+   ========================================================================== */
+.join-head {
+  padding-bottom: 260px;
 }
 
-body {
-  margin: 0;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color: var(--color-dark);
-  background-color: var(--color-light);
+.join-head strong {
+  font-weight: 600;
 }
 
-/* Main layout */
-
-.create-account-container {
-  width: 92%;
-  max-width: 1180px;
-
-  margin: 40px auto;
-
+/* ==========================================================================
+   2. TWO DOORS
+   ========================================================================== */
+.doors {
+  --color-focus: var(--color-ink);
   display: grid;
-  grid-template-columns: 0.75fr 1.25fr;
-
-  overflow: hidden;
-
-  border: 1px solid rgba(169, 136, 133, 0.25);
-  border-radius: 20px;
-
-  background-color: var(--color-light);
-
-  box-shadow: 0 16px 40px rgba(74, 55, 53, 0.1);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg) var(--space-xl);
+  margin-top: -212px;
 }
 
-/* Left section - notebook style panel */
-
-.intro-section {
-  position: relative;
-
-  padding: 50px 44px 50px 56px;
-
-  background-color: rgba(169, 136, 133, 0.12);
-  border-right: 1px dashed rgba(169, 136, 133, 0.35);
+.doors > h2,
+.doors-login {
+  grid-column: 1 / -1;
 }
 
-/* spiral binding, nod to the notebook aesthetic */
-.intro-section::before {
-  content: '';
-
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-
-  width: 26px;
-
-  background-image: radial-gradient(circle, rgba(169, 136, 133, 0.45) 3px, transparent 3.5px);
-  background-size: 26px 34px;
-  background-position: 13px 20px;
-  background-repeat: repeat-y;
-
-  border-right: 1px solid rgba(169, 136, 133, 0.2);
+.doors > h2 {
+  color: var(--color-on-dark);
+  font-size: var(--text-title);
 }
 
-.intro-section h2 {
-  margin-top: 0;
-
-  font-family: Georgia, serif;
-  font-size: 46px;
-  line-height: 1.1;
-}
-
-.intro-section > p {
-  line-height: 1.7;
-}
-
-.benefit {
-  margin-top: 25px;
-}
-
-.benefit h3 {
-  margin-bottom: 5px;
-  font-family: Georgia, serif;
-  font-size: 18px;
-}
-
-.benefit p {
-  margin-top: 0;
-  color: var(--color-subtle-dark);
-  line-height: 1.5;
-  font-size: 14px;
-}
-
-/* Right section */
-
-.selection-section {
+.door {
   display: flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 50px;
+  flex-direction: column;
+  container-type: inline-size; /* 56.25cqi is the height of its 16 : 9 photo */
 }
 
-.selection-card {
+.door-photo {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background-color: var(--color-paper-3); /* a plain patch if the photo can't load */
+}
+
+.door-photo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-width: 520px;
+  height: 100%;
+  object-fit: cover;
 }
 
-.selection-card > h2 {
-  margin-top: 0;
-  margin-bottom: 6px;
-
-  text-align: center;
-
-  font-family: Georgia, serif;
-  font-size: 34px;
+.door-label {
+  flex: 1;
+  padding: var(--space-xl) var(--space-xl) var(--space-lg);
+  background-color: var(--color-paper-2);
 }
 
-.title-underline {
-  position: relative;
-  padding-bottom: 10px;
+.door-label h3 {
+  font-size: var(--text-section);
+  line-height: 1.05;
 }
 
-.title-underline::after {
-  content: '';
-
+/* The name is the link. Its target is the whole door. */
+.door-link::after {
+  content: "";
   position: absolute;
-  bottom: 0;
-  left: 50%;
-
-  width: 64px;
-  height: 3px;
-
-  background-color: var(--color-medium);
-  border-radius: 3px;
-  transform: translateX(-50%);
+  inset: -56.25cqi 0 0;
 }
 
-.selection-card > h3 {
-  text-align: center;
-  margin: 24px 0 7px;
-
-  font-family: Georgia, serif;
-  font-size: 26px;
-}
-
-.description {
-  text-align: center;
-  margin-top: 0;
-
-  color: var(--color-subtle-dark);
-  line-height: 1.5;
-}
-
-.selection-card h4 {
-  margin-top: 28px;
-  margin-bottom: 14px;
-
-  text-align: center;
-
-  font-size: 15px;
-  letter-spacing: 0.02em;
-}
-
-/* Role cards */
-
-.role-card {
-  width: 100%;
-
-  display: grid;
-  grid-template-columns: 60px 1fr 40px;
-  gap: 16px;
-  align-items: center;
-
-  margin-bottom: 16px;
-  padding: 22px;
-
-  border: 1px solid rgba(169, 136, 133, 0.25);
-  border-radius: 14px;
-
-  color: var(--color-dark);
-  background-color: var(--color-light);
-
-  text-align: left;
-
-  cursor: pointer;
-
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.role-card:hover {
-  border-color: var(--color-medium);
-  background-color: rgba(169, 136, 133, 0.1);
-}
-
-.role-card.selected {
-  border: 2px solid var(--color-medium);
-  background-color: rgba(169, 136, 133, 0.14);
-}
-
-.role-icon {
-  width: 56px;
-  height: 56px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border-radius: 50%;
-
-  background-color: rgba(169, 136, 133, 0.2);
-
-  font-size: 25px;
-}
-
-.role-content h3 {
-  margin: 0 0 6px;
-
-  font-family: Georgia, serif;
-  font-size: 21px;
-}
-
-.role-content p {
-  margin: 0 0 10px;
-
-  color: var(--color-subtle-dark);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.role-content ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.role-content li {
-  position: relative;
-
-  margin-bottom: 5px;
-  padding-left: 22px;
-
-  font-size: 13px;
-}
-
-.role-content li::before {
-  content: '✓';
-
-  position: absolute;
-  left: 0;
-  top: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: 15px;
-  height: 15px;
-
-  border-radius: 50%;
-  background-color: rgba(169, 136, 133, 0.25);
-
-  color: var(--color-medium);
-  font-size: 10px;
-  font-weight: bold;
-}
-
-.arrow-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: 38px;
-  height: 38px;
-
-  border: 1px solid var(--color-medium);
-  border-radius: 50%;
-
-  color: var(--color-medium);
-  font-size: 18px;
-
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-
-.role-card:hover .arrow-icon {
-  background-color: var(--color-medium);
-  color: var(--color-light);
-}
-
-/* Message and link */
-
-.selection-message {
-  min-height: 20px;
-
-  margin-top: 12px;
-
-  color: var(--color-medium);
-  text-align: center;
-  font-weight: bold;
-}
-
-.sign-in-text {
-  margin-top: 25px;
-  text-align: center;
-  color: var(--color-subtle-dark);
-}
-
-.sign-in-text a {
-  color: var(--color-medium);
-  font-weight: bold;
-}
-
-.sign-in-text a:hover {
+.door-link span {
   text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
 }
 
-/* Responsive design */
+.door:hover h3,
+.door-link:focus-visible {
+  color: var(--color-accent);
+}
 
-@media screen and (max-width: 850px) {
-  .create-account-container {
-    grid-template-columns: 1fr;
-  }
+.door:hover .door-link span {
+  text-decoration-thickness: 4px;
+}
 
-  .intro-section {
-    border-right: none;
-    border-bottom: 1px dashed rgba(169, 136, 133, 0.35);
-    padding-left: 50px;
-  }
+.door:active h3 {
+  color: var(--color-ink-deep);
+}
 
-  .selection-section {
-    padding: 40px;
+/* A light band inside the dark line, so it shows on wine and on paper */
+.door:has(a:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 6px;
+  box-shadow: 0 0 0 6px var(--color-paper);
+}
+
+.door-link:focus-visible {
+  outline: 0; /* the door shows the outline instead */
+}
+
+/* Only the edge that meets the photo is sewn. Pointing at the door sews on
+   the rest. */
+.door-label::before,
+.door-label::after {
+  transition: clip-path var(--dur-long) var(--ease-out);
+}
+
+.door-label::before {
+  clip-path: inset(0 0 100% 0);
+}
+
+.door-label::after {
+  clip-path: inset(0 0 calc(100% - 16px) 0);
+}
+
+.door:hover .door-label::before,
+.door:hover .door-label::after,
+.door:focus-within .door-label::before,
+.door:focus-within .door-label::after {
+  clip-path: inset(0);
+}
+
+.door-label > p {
+  max-width: 26em;
+  min-height: 2lh; /* both lists start on one line */
+  margin-top: var(--space-md);
+  font-size: var(--text-lead);
+}
+
+.door-label ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.door-label li {
+  padding-block: var(--space-sm);
+  border-top: 1px solid var(--color-seam);
+  line-height: 1.35;
+}
+
+.doors-login {
+  margin-top: var(--space-md);
+  font-size: var(--text-lg);
+}
+
+/* ==========================================================================
+   3. WHY JOIN
+   ========================================================================== */
+.why-join {
+  margin-top: var(--space-3xl);
+  padding-block: var(--space-3xl);
+  background-color: var(--color-paper-3);
+}
+
+.why-join .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-xl);
+}
+
+.why-join h2 {
+  font-size: var(--text-statement);
+}
+
+.why-join h2 + p {
+  max-width: 30em;
+  margin-top: var(--space-lg);
+  font-size: var(--text-lead);
+}
+
+.why-points > div {
+  padding-block: var(--space-md);
+  border-top: 1px solid var(--color-seam);
+}
+
+.why-points p {
+  margin-top: var(--space-2xs);
+}
+
+/* ==========================================================================
+   4. SMALL SCREENS
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .why-join .wrap {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media screen and (max-width: 500px) {
-  .create-account-container {
-    width: 95%;
+@media (max-width: 640px) {
+  .join-head {
+    padding-bottom: 180px;
   }
 
-  .intro-section {
-    padding: 30px 25px 30px 45px;
+  .doors {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: -148px;
   }
 
-  .selection-section {
-    padding: 25px;
+  .door-label {
+    padding: var(--space-lg);
   }
 
-  .intro-section h2 {
-    font-size: 36px;
+  .door-label ul {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .role-card {
-    grid-template-columns: 50px 1fr;
-  }
-
-  .role-icon {
-    width: 48px;
-    height: 48px;
-  }
-
-  .arrow-icon {
-    display: none;
+  .why-join {
+    margin-top: var(--space-2xl);
+    padding-block: var(--space-2xl);
   }
 }

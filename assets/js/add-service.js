@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Returns an error message for the chosen photos, or "" if they're fine
     function photoProblem() {
         for (const file of photoInput.files) {
-            if (!PHOTO_TYPES.includes(file.type)) return `${file.name} isn't a JPG, PNG or WEBP image.`;
+            if (!PHOTO_TYPES.includes(file.type)) return `${file.name} isn’t a JPG, PNG or WEBP image.`;
             if (file.size > MAX_BYTES) return `${file.name} is bigger than 5MB.`;
         }
         if (photoTotal() > MAX_PHOTOS) return `A service can have up to ${MAX_PHOTOS} photos.`;
@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Show thumbnails of the newly chosen photos
     photoInput.addEventListener("change", () => {
-        photoPreview.innerHTML = "";
+        photoPreview.replaceChildren();
         for (const file of photoInput.files) {
             if (!PHOTO_TYPES.includes(file.type)) continue;
             const tile = document.createElement("div");
@@ -47,10 +47,18 @@ document.addEventListener("DOMContentLoaded", () => {
             const img = document.createElement("img");
             img.alt = file.name;
             img.src = URL.createObjectURL(file);
+            img.onload = () => URL.revokeObjectURL(img.src);
             tile.appendChild(img);
             photoPreview.appendChild(tile);
         }
         photoError.textContent = photoProblem();
+    });
+
+    // Ticking "Remove" makes room for another photo
+    form.querySelectorAll('input[name="removePhotos[]"]').forEach((box) => {
+        box.addEventListener("change", () => {
+            photoError.textContent = photoProblem();
+        });
     });
 
     form.addEventListener("submit", function (event) {

@@ -101,21 +101,29 @@ async function loadConversations() {
 
 function renderList() {
   const q = search.value.toLowerCase();
+  // The list is built anew each time; remember where the keyboard was in it.
+  const focusedId = listItems.contains(document.activeElement)
+    ? document.activeElement.dataset.id
+    : null;
   listItems.innerHTML = "";
   conversations
     .filter(c => c.contact_name.toLowerCase().includes(q))
     .forEach(c => {
-      const div = document.createElement("div");
-      div.className = "contact" + (c.conversation_id === activeId ? " active" : "");
-      div.innerHTML = `
-        <div class="avatar">${escapeHtml(initials(c.contact_name))}</div>
-        <div class="info">
-          <div class="name">${escapeHtml(c.contact_name)}</div>
-          <div class="preview">${escapeHtml(c.last_message ?? "📎 Attachment")}</div>
-        </div>
-        ${c.unread_count > 0 ? '<div class="dot"></div>' : ""}
+      const isActive = c.conversation_id === activeId;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = c.conversation_id;
+      button.className = "contact" + (isActive ? " active" : "");
+      if (isActive) button.setAttribute("aria-current", "true");
+      button.innerHTML = `
+        <span class="avatar" aria-hidden="true">${escapeHtml(initials(c.contact_name))}</span>
+        <span class="info">
+          <span class="name">${escapeHtml(c.contact_name)}</span>
+          <span class="preview">${escapeHtml(c.last_message ?? "Attachment")}</span>
+        </span>
+        ${c.unread_count > 0 ? '<span class="dot" role="img" aria-label="Unread messages"></span>' : ""}
       `;
-      div.onclick = () => {
+      button.onclick = () => {
         activeId = c.conversation_id;
         c.unread_count = 0;
         pendingFiles.forEach(entry => URL.revokeObjectURL(entry.previewUrl));
@@ -125,7 +133,8 @@ function renderList() {
         setComposerVisible(true);
         loadMessages(activeId);
       };
-      listItems.appendChild(div);
+      listItems.appendChild(button);
+      if (String(c.conversation_id) === focusedId) button.focus();
     });
 }
 

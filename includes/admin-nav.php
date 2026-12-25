@@ -1,22 +1,27 @@
 <?php
-// Menu at the top of every admin page. Set $adminPage before including.
+// Bar at the top of every admin page. Set $adminPage before including.
 $pendingStmt = mysqli_query($GLOBALS['conn'], "SELECT COUNT(*) AS total FROM experts WHERE approval_status = 'pending'");
 $pendingExperts = $pendingStmt ? (int) mysqli_fetch_assoc($pendingStmt)['total'] : 0;
 $adminPage = $adminPage ?? '';
+$current = 'class="active" aria-current="page"';
 ?>
-<nav class="admin-nav" aria-label="Admin menu">
-    <div class="admin-nav-links">
-        <strong>Mendly Admin</strong>
-        <a href="inquiries.php" class="<?php echo $adminPage === 'inquiries' ? 'active' : ''; ?>">Inquiries</a>
-        <a href="experts.php" class="<?php echo $adminPage === 'experts' ? 'active' : ''; ?>">
-            Experts to review
-            <?php if ($pendingExperts > 0): ?>
-                <span class="admin-nav-count"><?php echo $pendingExperts; ?></span>
-            <?php endif; ?>
-        </a>
+<header class="admin-bar">
+    <div class="wrap">
+        <strong class="admin-name">Mendly Admin</strong>
+
+        <nav class="tabs tabs-light" aria-label="Admin menu">
+            <a href="inquiries.php" <?php echo $adminPage === 'inquiries' ? $current : ''; ?>>Inquiries</a>
+            <a href="experts.php" <?php echo $adminPage === 'experts' ? $current : ''; ?>>
+                Experts to review
+                <?php if ($pendingExperts > 0): ?>
+                    <span class="admin-count"><?php echo $pendingExperts; ?></span>
+                <?php endif; ?>
+            </a>
+        </nav>
+
+        <p class="admin-user">
+            <span>Signed in as <strong><?php echo e($_SESSION['admin_username'] ?? 'admin'); ?></strong></span>
+            <a class="text-link text-link-light" href="logout.php">Log out</a>
+        </p>
     </div>
-    <span class="admin-nav-user">
-        Signed in as <strong><?php echo e($_SESSION['admin_username'] ?? 'admin'); ?></strong>
-        &middot; <a href="logout.php">Log out</a>
-    </span>
-</nav>
+</header>

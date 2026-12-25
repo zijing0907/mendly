@@ -1,0 +1,616 @@
+/* ==========================================================================
+   HOME PAGE (index.php + includes/main.php)
+   1. Hero   2. Quilt of crafts   3. Join band   4. Tablet and phone
+   ========================================================================== */
+
+/* ==========================================================================
+   1. HERO
+   A photo of the work with a woven label sewn across its lower edge. The rose
+   cloth is the section's own background, showing below the photo.
+   ========================================================================== */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(200px, 1fr) auto; /* on a low screen the photo still shows */
+  min-height: min(calc(100svh - var(--main-header-height)), 860px);
+  padding-bottom: var(--space-xl);
+  background-color: var(--color-paper-3);
+}
+
+.hero-photo {
+  position: absolute;
+  inset: 0 0 130px;
+  overflow: hidden;
+}
+
+/* A little taller than its frame and lined up at the bottom, so the photo
+   always starts just under the cobbler's beard and the lamp, whatever the
+   shape of the screen */
+.hero-photo img {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 123%;
+  object-fit: cover;
+  object-position: 50% 19%;
+}
+
+.hero-label {
+  grid-row: 2;
+  width: min(100% - 2 * var(--gutter), var(--container) - 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-xl) var(--space-2xl);
+  background-color: var(--color-paper);
+}
+
+.hero-copy {
+  container-type: inline-size; /* the headline is sized by the label, not the screen */
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--space-xl) var(--space-2xl);
+}
+
+.hero h1 {
+  grid-column: 1 / -1;
+  font-size: 9.1cqi; /* exactly fills one line of the label */
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hero-lead {
+  font-size: var(--text-lead);
+  line-height: 1.5;
+}
+
+.hero-lead strong {
+  font-weight: 600;
+}
+
+.hero .search-row {
+  margin-bottom: var(--space-sm);
+}
+
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg); /* on two lines, room for a finger between them */
+}
+
+/* On load the label is sewn on, once round from the top left corner */
+@property --sewn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+
+@keyframes sew {
+  from {
+    --sewn: 0deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-label::before,
+  .hero-label::after {
+    background: conic-gradient(from -75deg, var(--color-thread) var(--sewn), transparent 0);
+    animation: sew var(--dur-sew) var(--ease-out) 1 backwards;
+  }
+}
+
+/* ==========================================================================
+   2. QUILT OF CRAFTS
+   Three groups with no gaps between them, like patches. Each craft is one
+   link: a photo and a cloth label, joined by a seam. This section is how the
+   patches look; section 4 lays them out for desktop, tablet and phone.
+   ========================================================================== */
+.quilt {
+  container-type: inline-size; /* 100cqi is the width of the quilt */
+  width: 100%;
+  max-width: var(--container);
+  margin: calc(var(--space-3xl) + var(--space-lg)) auto 0;
+  padding-inline: var(--gutter);
+
+  /* A label shows its stitches only along the edge that meets the photo:
+     "seam" is that edge. The other stitches wait out of sight at "start"
+     and are sewn on when the craft is pointed at. */
+  --seam-left: inset(0 calc(100% - 16px) 0 0);
+  --start-left: inset(0 100% 0 0);
+  --seam-right: inset(0 0 0 calc(100% - 16px));
+  --start-right: inset(0 0 0 100%);
+  --seam-top: inset(0 0 calc(100% - 16px) 0);
+  --start-top: inset(0 0 100% 0);
+  --seam-bottom: inset(calc(100% - 16px) 0 0 0);
+  --start-bottom: inset(100% 0 0 0);
+}
+
+/* --- Group headings: plain coloured cloth --- */
+.patch-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-md);
+  padding: var(--space-2xl) var(--space-lg) var(--space-xl);
+}
+
+.patch-head h2 {
+  font-size: clamp(2.125rem, 4cqi, 3.25rem);
+}
+
+.patch-intro {
+  max-width: 34em;
+  font-size: var(--text-lead);
+  line-height: 1.5;
+}
+
+.patch-intro p {
+  margin-bottom: var(--space-sm);
+}
+
+.patch-intro .text-link {
+  color: inherit;
+  font-size: var(--text-md);
+  text-decoration-color: var(--color-thread-light);
+}
+
+.patch-intro .text-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.patches-textiles .patch-head {
+  --color-focus: var(--color-on-dark);
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.patches-toys .patch-head {
+  --color-focus: var(--color-on-dark);
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.patches-leather .patch-head {
+  background-color: var(--color-paper-3);
+}
+
+.patches-leather .text-link {
+  text-decoration-color: var(--color-accent);
+}
+
+/* --- One craft --- */
+.craft {
+  position: relative;
+  display: grid;
+}
+
+/* Above its neighbours, so the stitches and the outline show in full */
+.craft:hover,
+.craft:focus-visible {
+  z-index: calc(var(--z-raised) + 1);
+}
+
+.craft-photo {
+  position: relative;
+  background-color: var(--color-paper-3); /* a plain patch if the photo can't load */
+  overflow: hidden;
+}
+
+.craft-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--crop, 50% 50%);
+}
+
+.craft-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  order: var(--label-order, 0); /* -1 puts the label before the photo */
+  min-width: 0;
+  padding: var(--space-xl) var(--space-lg) var(--space-lg);
+  background-color: var(--color-paper-2);
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+.craft-label p {
+  max-width: 34em;
+  line-height: 1.5;
+}
+
+.craft:active .craft-label {
+  background-color: var(--color-paper-3);
+}
+
+/* --sides and --ends are set in section 4, with the layouts. Pointing at a
+   craft, or reaching it with the keyboard, sews on the rest. */
+.craft-label::before,
+.craft-label::after {
+  clip-path: var(--sides);
+  transition: clip-path var(--dur-long) var(--ease-out);
+}
+
+.craft-label::after {
+  clip-path: var(--ends);
+}
+
+.craft:hover .craft-label::before,
+.craft:hover .craft-label::after,
+.craft:focus-visible .craft-label::before,
+.craft:focus-visible .craft-label::after {
+  clip-path: inset(0);
+}
+
+/* The part of each photo that matters, for its crop */
+.craft-traditional {
+  --crop: 42% 60%;
+}
+
+.craft-tailoring {
+  --crop: 52% 60%;
+}
+
+.craft-home {
+  --crop: 44% 80%;
+}
+
+.craft-plushie {
+  --crop: 34% 50%;
+}
+
+.craft-books {
+  --crop: 70% 60%;
+}
+
+.craft-paper {
+  --crop: 20% 70%;
+}
+
+.craft-bags {
+  --crop: 28% 50%;
+}
+
+/* The hero is a close-up of this photo, so here the whole of it shows: the
+   cobbler, the lamp and the bench */
+.craft-shoes .craft-photo {
+  aspect-ratio: 16 / 9;
+}
+
+/* ==========================================================================
+   3. JOIN BAND (visitors who are not logged in)
+   ========================================================================== */
+.join {
+  --color-focus: var(--color-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100cqi / 6);
+  padding: var(--space-xl) var(--space-lg);
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-statement);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.05;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+/* The logo's running stitch, one row under the words */
+.join span {
+  position: relative;
+  padding-bottom: 0.38em;
+}
+
+.join span::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 0.08em;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-run) 0 0 / 0.54em 0.08em round no-repeat;
+}
+
+.join:hover {
+  background-color: var(--color-ink);
+}
+
+.join:active {
+  background-color: var(--color-ink-deep);
+}
+
+/* ==========================================================================
+   4. SCREEN SIZES
+   ========================================================================== */
+/* --- Desktop: the full quilt, on twelve columns of squares --- */
+@media (min-width: 1025px) {
+  .patches {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: minmax(calc(100cqi / 12), auto); /* squares, unless the text needs more */
+  }
+
+  .craft-label h3 {
+    font-size: clamp(1.125rem, 1.76cqi, 1.5625rem); /* grows with the patches, not the screen */
+  }
+
+  /* Label to the right of its photo */
+  .craft-traditional,
+  .craft-paper {
+    --sides: var(--seam-left);
+    --ends: var(--start-left);
+  }
+
+  /* ... to the left */
+  .craft-tailoring,
+  .craft-home,
+  .craft-books {
+    --sides: var(--seam-right);
+    --ends: var(--start-right);
+    --label-order: -1;
+  }
+
+  /* ... below */
+  .craft-plushie,
+  .craft-bags {
+    --sides: var(--start-top);
+    --ends: var(--seam-top);
+  }
+
+  /* ... above */
+  .craft-shoes {
+    --sides: var(--start-bottom);
+    --ends: var(--seam-bottom);
+    --label-order: -1;
+  }
+
+  /* grid-area: row start / column start / row end / column end */
+  .patches-textiles .patch-head {
+    grid-area: 1 / 1 / 5 / 5;
+  }
+
+  .craft-traditional {
+    grid-area: 1 / 5 / 5 / 13;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  }
+
+  .craft-tailoring {
+    grid-area: 5 / 1 / 8 / 7;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .craft-home {
+    grid-area: 5 / 7 / 8 / 13;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .patches-toys .patch-head {
+    grid-area: 1 / 5 / 4 / 13;
+  }
+
+  .craft-plushie {
+    grid-area: 1 / 1 / 10 / 5;
+    grid-template-rows: minmax(0, 7fr) minmax(auto, 2fr);
+  }
+
+  .craft-books {
+    grid-area: 4 / 5 / 7 / 13;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .craft-paper {
+    grid-area: 7 / 5 / 10 / 13;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  }
+
+  /* Two halves, so the text lines up with the label below it */
+  .patches-leather .patch-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: calc(2 * var(--space-lg));
+    grid-area: 1 / 1 / 3 / 13;
+  }
+
+  .craft-bags {
+    grid-area: 3 / 1 / 9 / 7;
+    grid-template-rows: minmax(0, 2fr) minmax(auto, 1fr);
+  }
+
+  .craft-shoes {
+    grid-area: 3 / 7 / 9 / 13;
+    grid-template-rows: minmax(auto, 1fr) auto;
+  }
+}
+
+/* --- Tablet and phone --- */
+@media (max-width: 1024px) {
+  .hero-label {
+    padding: var(--space-xl);
+  }
+
+  .hero-copy {
+    column-gap: var(--space-xl);
+  }
+}
+
+/* --- Tablet: the quilt on two columns, photos and labels like a checkerboard --- */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .patches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .patch-head,
+  .craft-traditional {
+    grid-column: 1 / -1;
+  }
+
+  /* The label takes the space the photo leaves */
+  .craft {
+    grid-template-rows: auto minmax(auto, 1fr);
+  }
+
+  .craft-photo {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+  }
+
+  /* Label to the right of its photo */
+  .craft-traditional {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    grid-template-rows: auto;
+    --sides: var(--seam-left);
+    --ends: var(--start-left);
+  }
+
+  /* ... below */
+  .craft-home,
+  .craft-plushie,
+  .craft-bags {
+    --sides: var(--start-top);
+    --ends: var(--seam-top);
+  }
+
+  /* ... above */
+  .craft-tailoring,
+  .craft-books,
+  .craft-paper,
+  .craft-shoes {
+    grid-template-rows: minmax(auto, 1fr) auto;
+    --sides: var(--start-bottom);
+    --ends: var(--seam-bottom);
+    --label-order: -1;
+  }
+
+  /* The teddy bears are as tall as the two crafts beside them */
+  .craft-plushie {
+    grid-row: span 2;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .craft-plushie .craft-photo {
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-copy {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-lg);
+  }
+}
+
+/* --- Phone --- */
+@media (max-width: 640px) {
+  /* The photo comes first and the label overlaps its lower edge */
+  .hero {
+    grid-template-rows: auto auto;
+    min-height: 0;
+    padding-bottom: var(--space-lg);
+  }
+
+  .hero-photo {
+    position: relative;
+    inset: auto;
+    height: clamp(220px, 36svh, 340px);
+  }
+
+  .hero-photo img {
+    object-position: 88% 50%;
+  }
+
+  .hero-label {
+    margin-top: calc(var(--space-xl) * -1);
+    padding: var(--space-lg);
+  }
+
+  .hero h1 {
+    font-size: 14.2cqi; /* two lines, broken at the comma */
+    white-space: normal;
+  }
+
+  .hero h1 span {
+    white-space: nowrap;
+  }
+
+  /* The quilt runs to both edges of the screen */
+  .quilt {
+    margin-top: var(--space-2xl);
+    padding-inline: 0;
+    overflow-x: clip; /* stitches that would cross the edge of the screen */
+  }
+
+  /* Five crafts are rows, where the label gets the larger share */
+  .craft {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    --sides: var(--seam-left);
+    --ends: var(--start-left);
+  }
+
+  .craft-photo {
+    min-height: 220px;
+  }
+
+  .craft-label {
+    padding: var(--space-lg) var(--space-md);
+  }
+
+  .craft-label h3 {
+    font-size: clamp(1.0625rem, 4.85cqi, var(--text-title)); /* three lines at most from 360px */
+  }
+
+  /* Label to the left of its photo, its text in line with the headings */
+  .craft-tailoring,
+  .craft-paper {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    --sides: var(--seam-right);
+    --ends: var(--start-right);
+    --label-order: -1;
+  }
+
+  .craft-tailoring .craft-label,
+  .craft-paper .craft-label {
+    padding-left: var(--space-lg);
+  }
+
+  /* One craft in each group gets a photo as wide as the screen, with its label
+     below on the lighter cloth, so it doesn't run into the label after it */
+  .craft-traditional,
+  .craft-books,
+  .craft-shoes {
+    grid-template-columns: minmax(0, 1fr);
+    --sides: var(--start-top);
+    --ends: var(--seam-top);
+  }
+
+  .craft-traditional .craft-photo,
+  .craft-books .craft-photo {
+    aspect-ratio: 3 / 2;
+  }
+
+  .craft-traditional .craft-photo,
+  .craft-books .craft-photo,
+  .craft-shoes .craft-photo {
+    min-height: 0;
+  }
+
+  .craft-traditional .craft-label,
+  .craft-books .craft-label,
+  .craft-shoes .craft-label {
+    padding: var(--space-lg) var(--space-lg) var(--space-xl);
+    background-color: var(--color-paper);
+  }
+
+  .craft-traditional h3,
+  .craft-books h3,
+  .craft-shoes h3 {
+    font-size: var(--text-title);
+  }
+}

@@ -16,11 +16,14 @@ const avatarUploadLabel =
 const removeAvatarBtn =
     document.getElementById("removeAvatarBtn");
 
-const photoPreviewImage =
-    document.getElementById("photoPreviewImage");
-
 const photoPlaceholder =
     document.getElementById("photoPlaceholder");
+
+// Shows the chosen photo in place of the icon
+const photoPreviewImage = new Image();
+photoPreviewImage.alt = "";
+photoPreviewImage.hidden = true;
+photoPlaceholder.after(photoPreviewImage);
 
 /* Preview uploaded avatar */
 
@@ -50,7 +53,7 @@ avatarInput.addEventListener("change", function () {
         photoPreviewImage.hidden = false;
         photoPlaceholder.hidden = true;
 
-        avatarSuccess.textContent = "✓ Photo added successfully!";
+        avatarSuccess.textContent = "Photo added successfully!";
         avatarUploadLabel.textContent = "Change Photo";
         removeAvatarBtn.hidden = false;
     };
@@ -66,11 +69,14 @@ removeAvatarBtn.addEventListener("click", function () {
     avatarSuccess.textContent = "";
 
     photoPreviewImage.hidden = true;
-    photoPreviewImage.src = "";
+    photoPreviewImage.removeAttribute("src");
     photoPlaceholder.hidden = false;
 
     avatarUploadLabel.textContent = "Upload Photo";
     removeAvatarBtn.hidden = true;
+
+    // This button is gone now; keep the keyboard at the upload button
+    avatarInput.focus();
 });
 
 const fullNameInput =
@@ -117,37 +123,6 @@ const termsError =
 
 const successMessage =
     document.getElementById("successMessage");
-
-const showPasswordButton =
-    document.getElementById("showPassword");
-
-const showConfirmPasswordButton =
-    document.getElementById("showConfirmPassword");
-
-/* Show or hide password */
-
-showPasswordButton.addEventListener("click", function () {
-    if (passwordInput.type === "password") {
-        passwordInput.type = "text";
-        showPasswordButton.textContent = "Hide";
-    } else {
-        passwordInput.type = "password";
-        showPasswordButton.textContent = "Show";
-    }
-});
-
-showConfirmPasswordButton.addEventListener(
-    "click",
-    function () {
-        if (confirmPasswordInput.type === "password") {
-            confirmPasswordInput.type = "text";
-            showConfirmPasswordButton.textContent = "Hide";
-        } else {
-            confirmPasswordInput.type = "password";
-            showConfirmPasswordButton.textContent = "Show";
-        }
-    }
-);
 
 /* Validate form */
 
@@ -252,33 +227,8 @@ customerRegistrationForm.addEventListener(
             // (actions/save-customer.php) to validate, hash the password and
             // insert the new customer row.
             customerRegistrationForm.submit();
-        } else {
-            // If the first problem field is above the person's current
-            // scroll position, the error message can end up completely
-            // out of view, making it look like nothing happened at all.
-            // Scroll straight to the first one so it's impossible to miss.
-            const fieldOrder = [
-                { input: fullNameInput, error: fullNameError },
-                { input: emailInput, error: emailError },
-                { input: phoneInput, error: phoneError },
-                { input: locationInput, error: locationError },
-                { input: passwordInput, error: passwordError },
-                { input: confirmPasswordInput, error: confirmPasswordError },
-                { input: termsInput, error: termsError },
-            ];
-
-            const firstInvalid = fieldOrder.find(
-                (field) => field.error.textContent !== ""
-            );
-
-            if (firstInvalid) {
-                firstInvalid.input.scrollIntoView({
-                    behavior: "smooth",
-                    block: "center",
-                });
-                firstInvalid.input.focus();
-            }
         }
+        // With mistakes, forms.js goes to the first one.
     }
 );
 

@@ -1,270 +1,252 @@
 const list = document.getElementById('list');
 const subcount = document.getElementById('subcount');
-const cards = list.querySelectorAll('.card');
+const cards = list.querySelectorAll('.review-card');
 
-// Cards that already had a saved review when the page rendered (server
-// marks them with data-submitted="1" — see pages/review.php) start locked.
-cards.forEach(card => {
-  if (card.dataset.submitted === '1') {
-    card.classList.add('submitted');
-  }
-});
+const MAX_MEDIA = 3;
+const MAX_MEDIA_BYTES = 15 * 1024 * 1024; // 15MB — keep in sync with api/submit-review.php
 
 // Recomputes the "awaiting feedback" count from actual card state each time,
 // instead of a manually-decremented counter (which let repeat clicks on
-// "Submit" keep counting down).
+// "Submit" keep counting down). Cards that already had a saved review when
+// the page rendered carry data-submitted="1" (see pages/review.php).
 const updateCount = () => {
-  const totalCards = list.querySelectorAll('.card').length;
-  const remaining = list.querySelectorAll('.card:not(.submitted)').length;
+  const remaining = list.querySelectorAll(
+    '.review-card:not([data-submitted])',
+  ).length;
 
-  if (totalCards === 0) {
+  if (cards.length === 0) {
     subcount.textContent = '';
   } else if (remaining === 0) {
-    subcount.textContent = "You're all caught up — thanks for sharing your feedback!";
+    subcount.textContent =
+      'You’re all caught up. Thanks for sharing your feedback!';
   } else {
     subcount.textContent = `${remaining} artisan${remaining === 1 ? '' : 's'} awaiting your feedback`;
   }
 };
 updateCount();
 
-// Star ratings
-list.querySelectorAll('.stars').forEach(stars => {
-  stars.addEventListener('click', e => {
-    if (!e.target.matches('.star')) return;
-    const value = +e.target.dataset.value;
-    stars.dataset.rating = value;
-    [...stars.children].forEach(s => s.classList.toggle('filled', +s.dataset.value <= value));
-    stars.closest('.card').querySelector('.rating-error').classList.remove('show');
-  });
-});
-
-// Tag toggles
-list.querySelectorAll('.tags').forEach(group => {
-  group.addEventListener('click', e => e.target.matches('.tag') && e.target.classList.toggle('active'));
-});
-
-const MAX_MEDIA_BYTES = 15 * 1024 * 1024; // 15MB — keep in sync with api/submit-review.php
-
 // Builds a thumbnail element for an uploaded image/video File, or for a
 // {path, type} object already saved on the server.
-// removable=true adds the "x" button (used while editing);
-// removable=false is used for the read-only submitted summary.
-function fileToThumb(source, { removable = true } = {}) {
+function fileToThumb(source) {
   const isFile = source instanceof File;
-  const url = isFile ? URL.createObjectURL(source) : source.path;
-  const isVideo = isFile ? source.type.startsWith('video/') : source.type === 'video';
-
-  const thumb = document.createElement('div');
-  thumb.className = 'thumb';
-  if (isFile) thumb.dataset.url = url;
-
-  const mediaWrap = document.createElement('div');
-  mediaWrap.className = 'thumb-media';
+  const isVideo = isFile
+    ? source.type.startsWith('video/')
+    : source.type === 'video';
 
   const media = document.createElement(isVideo ? 'video' : 'img');
-  media.src = url;
+  media.src = isFile ? URL.createObjectURL(source) : source.path;
+
   if (isVideo) {
     media.muted = true;
     media.playsInline = true;
+    media.controls = !isFile;
   } else {
     media.alt = '';
   }
-  mediaWrap.appendChild(media);
 
-  if (isVideo) {
-    const playIcon = document.createElement('span');
-    playIcon.className = 'play-icon';
-    playIcon.innerHTML = '&#9658;';
-    mediaWrap.appendChild(playIcon);
-  }
-
-  thumb.appendChild(mediaWrap);
-
-  if (removable) {
-    const removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.setAttribute('aria-label', 'Remove media');
-    removeBtn.innerHTML = '&times;';
-    thumb.appendChild(removeBtn);
-  }
+  const thumb = document.createElement('div');
+  thumb.className = 'thumb';
+  thumb.append(media);
 
   return thumb;
 }
 
-// Media upload (max 3 per card, real images & videos, with remove).
-// Files are only staged client-side here — nothing is uploaded until the
-// card's "Submit review" button is clicked (see the submit handler below).
-cards.forEach(card => {
-  const btn = card.querySelector('.upload-btn');
-  const fileInput = card.querySelector('.media-file-input');
-  const thumbs = card.querySelector('.media-thumbs');
-  const count = card.querySelector('.media-count');
-  const mediaError = card.querySelector('.media-error');
-  const files = []; // kept in sync with the thumbs currently shown
+cards.forEach((card) => {
+  const form = card.querySelector('.review-form');
+  const submittedView = card.querySelector('.submitted-view');
 
-  if (!btn) return; // already-submitted cards render without the editable form
+  setUpSummary(submittedView);
 
-  const refresh = () => {
-    const n = thumbs.children.length;
-    count.textContent = `${n}/3 upload media`;
-    btn.disabled = n >= 3;
-  };
-
-  btn.addEventListener('click', () => {
-    if (thumbs.children.length >= 3) return;
-    fileInput.click();
-  });
-
-  fileInput.addEventListener('change', () => {
-    const slotsLeft = 3 - thumbs.children.length;
-    const picked = [...fileInput.files].slice(0, slotsLeft);
-
-    let hadOversized = false;
-    picked.forEach(file => {
-      if (file.size > MAX_MEDIA_BYTES) {
-        hadOversized = true; // skip this file, it's over the cap
-        return;
-      }
-      const thumb = fileToThumb(file);
-      thumb.querySelector('button').addEventListener('click', () => {
-        URL.revokeObjectURL(thumb.dataset.url);
-        const idx = files.indexOf(file);
-        if (idx > -1) files.splice(idx, 1);
-        thumb.remove();
-        refresh();
-      });
-      files.push(file);
-      thumbs.appendChild(thumb);
-    });
-
-    if (mediaError) mediaError.classList.toggle('show', hadOversized);
-
-    fileInput.value = ''; // allow re-selecting the same file later
-    refresh();
-  });
-
-  // Exposed so the submit handler below can read the attached files.
-  card._getMediaFiles = () => files;
+  if (card.dataset.submitted !== '1') setUpForm(card, form, submittedView);
 });
 
-// Require rating + review text before submitting.
-// On submit, POST everything (rating, tags, text, media) to
-// api/submit-review.php. Once the server confirms it's saved, the card is
-// locked: the form is replaced with a read-only "See your review"
-// summary built from the server's response, and can no longer be edited.
-cards.forEach(card => {
-  const stars = card.querySelector('.stars');
-  const ratingError = card.querySelector('.rating-error');
-  const box = card.querySelector('.review-box');
-  const reviewError = card.querySelector('.review-box + .error-msg');
-  const submit = card.querySelector('.submit-btn');
-  const tagsGroup = card.querySelector('.tags');
+// "See your review" opens and closes the saved review
+function setUpSummary(submittedView) {
+  const button = submittedView.querySelector('.see-review-btn');
+  const summary = submittedView.querySelector('.summary');
 
-  const editable = card.querySelector('.editable');
-  const submittedView = card.querySelector('.submitted-view');
-  const reviewDate = card.querySelector('.review-date');
-  const seeReviewBtn = card.querySelector('.see-review-btn');
-  const summary = card.querySelector('.summary');
-  const summaryStars = card.querySelector('.summary-stars');
-  const summaryTags = card.querySelector('.summary-tags');
-  const summaryText = card.querySelector('.summary-text');
-  const summaryMedia = card.querySelector('.summary-media');
+  button.addEventListener('click', () => {
+    summary.hidden = !summary.hidden;
+    button.textContent = summary.hidden
+      ? 'See your review'
+      : 'Hide your review';
+    button.setAttribute('aria-expanded', String(!summary.hidden));
+  });
+}
 
-  if (!submit) return; // already-submitted cards have no submit button to wire up
+function setUpForm(card, form, submittedView) {
+  const ratingError = form.querySelector('.rating-error');
+  const tags = form.querySelectorAll('.tag');
+  const box = form.querySelector('.review-box');
+  const contentError = form.querySelector('.content-error');
+  const submit = form.querySelector('.submit-btn');
+  const submitError = form.querySelector('.submit-error');
 
-  box.addEventListener('input', () => {
-    if (box.value.trim()) { box.classList.remove('error'); reviewError.classList.remove('show'); }
+  const mediaFiles = setUpMedia(form);
+
+  // A mistake goes away as soon as it is put right
+  form.querySelector('.rating-input').addEventListener('change', () => {
+    ratingError.textContent = '';
   });
 
-  submit.addEventListener('click', async () => {
-    if (card.classList.contains('submitted')) return; // already locked
+  box.addEventListener('input', () => {
+    if (box.value.trim()) contentError.textContent = '';
+  });
 
-    const rating = +stars.dataset.rating;
-    const hasRating = rating > 0;
-    const hasReview = !!box.value.trim();
+  tags.forEach((tag) => {
+    tag.addEventListener('click', () => {
+      const pressed = tag.getAttribute('aria-pressed') === 'true';
+      tag.setAttribute('aria-pressed', String(!pressed));
+    });
+  });
 
-    ratingError.classList.toggle('show', !hasRating);
-    box.classList.toggle('error', !hasReview);
-    reviewError.classList.toggle('show', !hasReview);
+  // Require rating + review text before submitting (forms.js then goes to
+  // the first mistake). On submit, POST everything (rating, tags, text,
+  // media) to api/submit-review.php. Once the server confirms it's saved,
+  // the form is replaced with a read-only "See your review" summary built
+  // from the server's response, and can no longer be edited.
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
 
-    if (!hasRating || !hasReview) {
-      if (!hasReview) box.focus();
-      return;
-    }
+    const rating = form.querySelector('[name="rating"]:checked')?.value;
+    const comment = box.value.trim();
 
-    const requestId = card.dataset.requestId;
-    const activeTags = [...tagsGroup.querySelectorAll('.tag.active')].map(t => t.textContent);
-    const mediaFiles = card._getMediaFiles ? card._getMediaFiles() : [];
+    ratingError.textContent = rating
+      ? ''
+      : 'Select a rating before submitting.';
+    contentError.textContent = comment
+      ? ''
+      : 'Enter a review before submitting.';
+    submitError.textContent = '';
+
+    if (!rating || !comment) return;
 
     const formData = new FormData();
-    formData.append('request_id', requestId);
+    formData.append('request_id', card.dataset.requestId);
     formData.append('rating', rating);
-    formData.append('comment', box.value.trim());
-    activeTags.forEach(tag => formData.append('tags[]', tag));
-    mediaFiles.forEach(file => formData.append('media[]', file));
+    formData.append('comment', comment);
+    tags.forEach((tag) => {
+      if (tag.getAttribute('aria-pressed') === 'true') {
+        formData.append('tags[]', tag.textContent);
+      }
+    });
+    mediaFiles.forEach((file) => formData.append('media[]', file));
 
     submit.disabled = true;
     const originalLabel = submit.textContent;
     submit.textContent = 'Submitting...';
 
     try {
-      const res = await fetch('api/submit-review.php', { method: 'POST', headers: csrfHeaders(), body: formData });
+      const res = await fetch('api/submit-review.php', {
+        method: 'POST',
+        headers: csrfHeaders(),
+        body: formData,
+      });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Failed to submit review.');
       }
 
-      // Build the read-only summary from what the server actually saved.
-      summaryStars.innerHTML = '';
-      for (let n = 1; n <= 5; n++) {
-        const s = document.createElement('span');
-        s.className = 'star' + (n <= data.rating ? ' filled' : '');
-        s.innerHTML = '&#9733;';
-        summaryStars.appendChild(s);
-      }
+      showSubmitted(submittedView, data);
 
-      summaryTags.innerHTML = '';
-      (data.tags || []).forEach(tag => {
-        const chip = document.createElement('span');
-        chip.className = 'tag active';
-        chip.textContent = tag;
-        summaryTags.appendChild(chip);
-      });
-
-      summaryText.textContent = data.comment;
-
-      summaryMedia.innerHTML = '';
-      (data.media || []).forEach(m => {
-        summaryMedia.appendChild(fileToThumb(m, { removable: false }));
-      });
-
-      const postedOn = new Date(data.review_date).toLocaleDateString(undefined, {
-        year: 'numeric', month: 'short', day: 'numeric'
-      });
-      reviewDate.textContent = `Reviewed on ${postedOn}`;
-
-      // Lock the card: swap the editable form out for the read-only view
-      card.classList.add('submitted');
+      // Lock the card: swap the form out for the read-only view
       card.dataset.submitted = '1';
-      editable.hidden = true;
+      form.hidden = true;
       submittedView.hidden = false;
+      submittedView.querySelector('.see-review-btn').focus();
 
       updateCount();
     } catch (err) {
-      alert(err.message || 'Something went wrong while submitting your review.');
+      submitError.textContent =
+        err.message || 'Something went wrong while submitting your review.';
       submit.disabled = false;
       submit.textContent = originalLabel;
     }
   });
+}
 
-  seeReviewBtn.addEventListener('click', () => {
-    const willShow = summary.hidden;
-    summary.hidden = !willShow;
-    seeReviewBtn.textContent = willShow ? 'Hide your review' : 'See your review';
+// Media upload (max 3 per card, real images & videos, with remove).
+// Files are only staged client-side here — nothing is uploaded until the
+// card's "Submit review" button is clicked. Returns the list of staged
+// files, kept in sync with the thumbnails shown.
+function setUpMedia(form) {
+  const button = form.querySelector('.upload-btn');
+  const fileInput = form.querySelector('.media-file-input');
+  const thumbs = form.querySelector('.media-thumbs');
+  const count = form.querySelector('.media-count');
+  const error = form.querySelector('.media-error');
+  const files = [];
+
+  const refresh = () => {
+    count.textContent = `${files.length}/${MAX_MEDIA}`;
+    button.disabled = files.length >= MAX_MEDIA;
+  };
+
+  button.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', () => {
+    const picked = [...fileInput.files].slice(0, MAX_MEDIA - files.length);
+    const accepted = picked.filter((file) => file.size <= MAX_MEDIA_BYTES);
+
+    accepted.forEach((file) => {
+      const thumb = fileToThumb(file);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', 'Remove media');
+      remove.textContent = '×';
+      remove.addEventListener('click', () => {
+        URL.revokeObjectURL(thumb.firstChild.src);
+        files.splice(files.indexOf(file), 1);
+        thumb.remove();
+        refresh();
+        button.focus();
+      });
+
+      thumb.append(remove);
+      thumbs.append(thumb);
+      files.push(file);
+    });
+
+    error.textContent =
+      accepted.length < picked.length
+        ? 'Files must be 15MB or smaller.'
+        : '';
+
+    fileInput.value = ''; // allow re-selecting the same file later
+    refresh();
   });
-});
 
-// Sticky header shadow on scroll
-const header = document.getElementById('header');
-window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 4));
+  return files;
+}
+
+// Fills the read-only summary with what the server actually saved
+function showSubmitted(submittedView, data) {
+  const stars = submittedView.querySelector('.stars');
+  stars.style.setProperty('--rating', data.rating);
+  stars.setAttribute('aria-label', `${data.rating}.0 out of 5`);
+
+  submittedView.querySelector('.summary-tags').replaceChildren(
+    ...(data.tags || []).map((tag) => {
+      const item = document.createElement('li');
+      item.textContent = tag;
+      return item;
+    }),
+  );
+
+  submittedView.querySelector('.summary-text').textContent = data.comment;
+
+  submittedView
+    .querySelector('.summary-media')
+    .replaceChildren(...(data.media || []).map(fileToThumb));
+
+  // "25 Dec 2026", as pages/review.php writes it
+  const postedOn = new Date(data.review_date).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  submittedView.querySelector('.review-date').textContent =
+    `Reviewed on ${postedOn}`;
+}

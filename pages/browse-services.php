@@ -154,8 +154,12 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     >
 
     <title>Browse Services | Mendly</title>
+    <meta name="description" content="Find a skilled local expert for the repair your item needs.">
 
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/service-card.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/browse-services.css'); ?>">
 </head>
 
@@ -163,62 +167,62 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
 <?php include __DIR__ . '/../includes/header.php'; ?>
 
-<main class="browse-container">
+<main>
 
-    <!-- Breadcrumb navigation -->
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="index.php">Home</a>
-        <span>&rsaquo;</span>
-        <span class="breadcrumb-current">Browse Services</span>
-    </nav>
+    <!-- Page title on rose cloth, with the search sewn over its lower edge -->
+    <div class="page-head page-head-rose browse-head">
+        <div class="wrap">
 
-    <!-- Page title and description -->
-    <div class="browse-heading">
-        <h2>Browse Repair Services</h2>
-        <p>Find a skilled local expert for the repair your item needs.</p>
+            <div>
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="index.php">Home</a></li>
+                        <li aria-current="page">Browse Services</li>
+                    </ol>
+                </nav>
+
+                <h1>Browse Repair Services</h1>
+                <p class="page-lead">Find a skilled local expert for the repair your item needs.</p>
+            </div>
+
+            <!-- Search -->
+            <form method="get" class="search-form sewn" role="search">
+                <label class="field-label" for="searchInput">Search services</label>
+                <div class="search-row">
+                    <input id="searchInput" class="field" type="search" name="search" value="<?php echo htmlspecialchars($search); ?>" placeholder="e.g. bag, shoes, doll">
+                    <button class="btn btn-main" type="submit">Search</button>
+                </div>
+
+                <!-- Keep current filters when searching -->
+                <?php foreach ($categoryIds as $selectedCategoryId) {?>
+                    <input type="hidden" name="category[]" value="<?php echo $selectedCategoryId; ?>">
+                <?php }?>
+                <input type="hidden" name="location" value="<?php echo htmlspecialchars($location); ?>">
+                <input type="hidden" name="min_price" value="<?php echo $minPrice ?: ''; ?>">
+                <input type="hidden" name="max_price" value="<?php echo $maxPrice ?: ''; ?>">
+                <input type="hidden" name="rating" value="<?php echo $minRating ?: ''; ?>">
+                <input type="hidden" name="sort" value="<?php echo htmlspecialchars($sort); ?>">
+                <?php if ($expertId > 0) {?>
+                    <input type="hidden" name="expert" value="<?php echo $expertId; ?>">
+                <?php }?>
+
+                <?php if ($search !== '') {?>
+                    <a class="text-link clear-search" href="<?php echo browseUrl(['search' => '', 'page' => 1]); ?>">Clear search</a>
+                <?php }?>
+            </form>
+
+        </div>
     </div>
 
-    <!-- Search -->
-    <div class="search-area">
+    <div class="wrap browse-layout">
 
-        <form method="get" class="search-form">
-            <label class="search-label" for="searchInput">Search services</label>
-            <input id="searchInput" type="search" name="search" value="<?php echo htmlspecialchars($search); ?>" placeholder="Search repair services...">
-
-            <!-- Keep current filters when searching -->
-            <?php foreach ($categoryIds as $selectedCategoryId) {?>
-                <input type="hidden" name="category[]" value="<?php echo $selectedCategoryId; ?>">
-            <?php }?>
-            <input type="hidden" name="location" value="<?php echo htmlspecialchars($location); ?>">
-            <input type="hidden" name="min_price" value="<?php echo $minPrice ?: ''; ?>">
-            <input type="hidden" name="max_price" value="<?php echo $maxPrice ?: ''; ?>">
-            <input type="hidden" name="rating" value="<?php echo $minRating ?: ''; ?>">
-            <input type="hidden" name="sort" value="<?php echo htmlspecialchars($sort); ?>">
-            <?php if ($expertId > 0) {?>
-                <input type="hidden" name="expert" value="<?php echo $expertId; ?>">
-            <?php }?>
-
-            <button class="search-button" type="submit">Search</button>
-
-            <?php if ($search !== '') {?>
-                <a class="clear-search" href="<?php echo browseUrl(['search' => '', 'page' => 1]); ?>">
-                    Clear
-                </a>
-            <?php }?>
-        </form>
-
-    </div>
-
-    <div class="browse-layout">
-
-        <!-- Left-side filter panel -->
+        <!-- Filters: a column on wide screens, behind a button on small ones -->
         <aside class="filter-panel">
 
             <div class="filter-heading">
-                <span aria-hidden="true">⌕</span>
-                <h3>Filter</h3>
-                <button class="filter-toggle" type="button" aria-expanded="false" aria-controls="filterForm">
-                    <span aria-hidden="true">⌄</span>
+                <h2>Filter</h2>
+                <button class="filter-toggle" type="button" aria-expanded="false" aria-controls="filterForm" aria-label="Show filters">
+                    <?php echo icon('chevron-down'); ?>
                 </button>
             </div>
 
@@ -231,11 +235,11 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                 <?php }?>
 
                 <!-- Category filter -->
-                <fieldset>
-                    <legend>Category</legend>
+                <fieldset class="filter-category">
+                    <legend class="form-legend">Category</legend>
 
                     <?php while ($category = mysqli_fetch_assoc($categoryResult)) {?>
-                        <label class="check-option">
+                        <label class="check">
                             <input
                                 type="checkbox"
                                 name="category[]"
@@ -246,7 +250,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                         </label>
                     <?php }?>
 
-                    <label class="check-option">
+                    <label class="check">
                         <input
                             type="checkbox"
                             name="category_all"
@@ -258,52 +262,50 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                 </fieldset>
 
                 <!-- Location filter -->
-                <label for="location">Location</label>
-                <select id="location" name="location">
-                    <option value="">All locations</option>
-                    <?php while ($place = mysqli_fetch_assoc($locationResult)) {?>
-                        <option
-                            value="<?php echo htmlspecialchars($place['location_name']); ?>"
-                            <?php echo $location === $place['location_name'] ? 'selected' : ''; ?>
-                        >
-                            <?php echo htmlspecialchars($place['location_name']); ?>
-                        </option>
-                    <?php }?>
-                </select>
+                <div class="form-field">
+                    <label class="field-label" for="location">Location</label>
+                    <span class="select-wrap">
+                        <select id="location" class="field" name="location">
+                            <option value="">All locations</option>
+                            <?php while ($place = mysqli_fetch_assoc($locationResult)) {?>
+                                <option
+                                    value="<?php echo htmlspecialchars($place['location_name']); ?>"
+                                    <?php echo $location === $place['location_name'] ? 'selected' : ''; ?>
+                                >
+                                    <?php echo htmlspecialchars($place['location_name']); ?>
+                                </option>
+                            <?php }?>
+                        </select>
+                    </span>
+                </div>
 
                 <!-- Price filter -->
-                <fieldset>
-                    <legend>Price range (RM)</legend>
+                <fieldset class="form-field">
+                    <legend class="form-legend">Price range (RM)</legend>
                     <div class="price-inputs">
-                        <input type="number" min="0" name="min_price" value="<?php echo $minPrice ?: ''; ?>" placeholder="Min">
-                        <span>&ndash;</span>
-                        <input type="number" min="0" name="max_price" value="<?php echo $maxPrice ?: ''; ?>" placeholder="Max">
+                        <input type="number" class="field" min="0" name="min_price" value="<?php echo $minPrice ?: ''; ?>" placeholder="Min" aria-label="Lowest price in RM">
+                        <span aria-hidden="true">to</span>
+                        <input type="number" class="field" min="0" name="max_price" value="<?php echo $maxPrice ?: ''; ?>" placeholder="Max" aria-label="Highest price in RM">
                     </div>
                 </fieldset>
 
                 <!-- Minimum rating filter -->
                 <fieldset>
-                    <legend>Minimum rating</legend>
+                    <legend class="form-legend">Minimum rating</legend>
 
                     <?php for ($rating = 5; $rating >= 1; $rating--) {?>
-                        <label class="check-option rating-option">
+                        <label class="check">
                             <input
                                 type="radio"
                                 name="rating"
                                 value="<?php echo $rating; ?>"
                                 <?php echo $minRating == $rating ? 'checked' : ''; ?>
                             >
-
-                            <span class="stars">
-                                <?php echo str_repeat('★', $rating); ?>
-                                <span class="empty-stars">
-                                    <?php echo str_repeat('☆', 5 - $rating); ?>
-                                </span>
-                            </span>
+                            <?php echo starRating($rating); ?>
                         </label>
                     <?php }?>
 
-                    <label class="check-option">
+                    <label class="check">
                         <input
                             type="radio"
                             name="rating"
@@ -316,8 +318,10 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
                 <input type="hidden" name="sort" value="<?php echo htmlspecialchars($sort); ?>">
 
-                <button class="btn-solid apply-filter" type="submit">Apply filters</button>
-                <a class="btn-outline reset-filter" href="pages/browse-services.php">Reset filters</a>
+                <div class="filter-actions">
+                    <button class="btn btn-quiet" type="submit">Apply filters</button>
+                    <a class="text-link" href="pages/browse-services.php">Reset filters</a>
+                </div>
 
             </form>
         </aside>
@@ -328,14 +332,14 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
             <!-- Service count and sorting toolbar -->
             <div class="toolbar">
                 <p>
-                    Showing <strong><?php echo $totalServices; ?></strong> services
+                    Showing <strong><?php echo $totalServices; ?></strong> <?php echo $totalServices === 1 ? 'service' : 'services'; ?>
                     <?php if ($expertName !== null) {?>
                         by <strong><?php echo htmlspecialchars($expertName); ?></strong>
-                        (<a href="<?php echo browseUrl(['expert' => null, 'page' => 1]); ?>">show all</a>)
+                        (<a class="text-link" href="<?php echo browseUrl(['expert' => null, 'page' => 1]); ?>">show all</a>)
                     <?php }?>
                 </p>
 
-                <form method="get">
+                <form method="get" class="sort-form">
                     <input type="hidden" name="search" value="<?php echo htmlspecialchars($search); ?>">
                     <?php foreach ($categoryIds as $selectedCategoryId) {?>
                         <input type="hidden" name="category[]" value="<?php echo $selectedCategoryId; ?>">
@@ -349,30 +353,33 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                     <?php }?>
 
                     <label for="sort">Sort by</label>
-                    <select id="sort" name="sort" onchange="this.form.submit()">
-                        <?php foreach (['newest' => 'Newest', 'rating' => 'Highest rated', 'price_low' => 'Price: low to high', 'price_high' => 'Price: high to low'] as $value => $label) {?>
-                            <option value="<?php echo $value; ?>" <?php echo $sort === $value ? 'selected' : ''; ?>>
-                                <?php echo $label; ?>
-                            </option>
-                        <?php }?>
-                    </select>
+                    <span class="select-wrap">
+                        <select id="sort" class="field" name="sort" onchange="this.form.submit()">
+                            <?php foreach (['newest' => 'Newest', 'rating' => 'Highest rated', 'price_low' => 'Price: low to high', 'price_high' => 'Price: high to low'] as $value => $label) {?>
+                                <option value="<?php echo $value; ?>" <?php echo $sort === $value ? 'selected' : ''; ?>>
+                                    <?php echo $label; ?>
+                                </option>
+                            <?php }?>
+                        </select>
+                    </span>
                 </form>
             </div>
 
             <!-- Display an empty-state message when no services match the filters -->
             <?php if ($totalServices === 0) {?>
 
-                <div class="browse-empty">
-                    <h3>No services found</h3>
-                    <p>Try changing or <a href="pages/browse-services.php">clearing your filters</a>.</p>
+                <div class="empty-note">
+                    <h2>No services found</h2>
+                    <p>Try changing or <a class="text-link" href="pages/browse-services.php">clearing your filters</a>.</p>
                 </div>
 
             <?php } else {?>
 
                 <!-- Service card grid -->
-                <div class="card-grid service-grid">
+                <div class="service-grid">
 
                     <!-- Display each service as a card -->
+                    <?php $cardNumber = 0; ?>
                     <?php while ($row = mysqli_fetch_assoc($result)) {?>
 
                         <!-- Individual service card -->
@@ -382,7 +389,10 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                             <div class="card-image">
                                 <img
                                     src="<?php echo htmlspecialchars($row['thumbnail'] ?: 'assets/images/logo.png'); ?>"
-                                    alt="<?php echo htmlspecialchars($row['title']); ?>"
+                                    alt=""
+                                    width="640"
+                                    height="480"
+                                    <?php echo ++$cardNumber > 3 ? 'loading="lazy"' : ''; ?>
                                 >
 
                                 <button
@@ -391,42 +401,32 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                                     aria-label="<?php echo $row['is_favorite'] ? 'Remove from favorites' : 'Save to favorites'; ?>"
                                     aria-pressed="<?php echo $row['is_favorite'] ? 'true' : 'false'; ?>"
                                     data-service-id="<?php echo $row['service_id']; ?>"
-                                >
-                                    <?php echo $row['is_favorite'] ? '♥' : '♡'; ?>
-                                </button>
+                                ><?php echo icon('heart'); ?></button>
                             </div>
 
-                            <!-- Service category -->
-                            <span class="service-tag"><?php echo htmlspecialchars($row['category_name']); ?></span>
+                            <div class="card-label sewn">
+                                <div>
+                                    <h2 class="service-name"><?php echo htmlspecialchars($row['title']); ?></h2>
+                                    <p class="service-tag"><?php echo htmlspecialchars($row['category_name']); ?></p>
+                                </div>
 
-                            <h4 class="service-name"><?php echo htmlspecialchars($row['title']); ?></h4>
+                                <!-- Rating, expert, duration and place -->
+                                <div class="card-facts">
+                                    <?php if ($row['average_rating'] === null) {?>
+                                        <p class="with-icon"><?php echo icon('star'); ?> New</p>
+                                    <?php } else {?>
+                                        <p class="with-icon"><?php echo icon('star', 'icon-fill'); ?> <?php echo number_format($row['average_rating'], 1) . ' (' . $row['total_reviews'] . ')'; ?></p>
+                                    <?php }?>
+                                    <p class="with-icon"><?php echo icon('clock'); ?> <?php echo htmlspecialchars($row['estimated_duration']); ?></p>
+                                    <p class="with-icon"><?php echo icon('user'); ?> <?php echo htmlspecialchars($row['full_name']); ?></p>
+                                    <p class="with-icon"><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars($row['location']); ?></p>
+                                </div>
 
-                            <p class="card-meta"><?php echo icon('user'); ?> <?php echo htmlspecialchars($row['full_name']); ?></p>
-
-                            <!-- Expert and rating information -->
-                            <div class="meta-row">
-                                <?php if ($row['average_rating'] === null) {?>
-                                    <span class="stars new-rating">—</span>
-                                    <span>New</span>
-                                <?php } else {?>
-                                    <?php $displayRating = (int) round($row['average_rating']); ?>
-                                    <span class="stars"><?php echo str_repeat('★', $displayRating); ?><span class="empty-stars"><?php echo str_repeat('☆', 5 - $displayRating); ?></span></span>
-                                    <span><?php echo number_format($row['average_rating'], 1) . ' (' . $row['total_reviews'] . ')'; ?></span>
-                                <?php }?>
-                            </div>
-
-                            <div class="meta-row">
-                                <span><?php echo icon('clock'); ?> <?php echo htmlspecialchars($row['estimated_duration']); ?></span>
-                                <span><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars($row['location']); ?></span>
-                            </div>
-
-                            <div class="service-price-row">
-                                <span class="service-price">from RM<?php echo number_format($row['starting_price'], 0); ?>+</span>
-                            </div>
-
-                            <!-- Starting service price -->
-                            <div class="card-actions">
-                                <a href="pages/service-details.php?id=<?php echo $row['service_id']; ?>" class="btn-solid">View details</a>
+                                <!-- Starting service price -->
+                                <div class="card-price">
+                                    <span class="service-price">from <strong class="figure">RM<?php echo number_format($row['starting_price'], 0); ?>+</strong></span>
+                                    <a href="pages/service-details.php?id=<?php echo $row['service_id']; ?>" class="text-link">View details<span class="visually-hidden"> of <?php echo htmlspecialchars($row['title']); ?></span></a>
+                                </div>
                             </div>
                         </article>
 
@@ -434,11 +434,12 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                 </div>
 
                 <!-- Service pagination navigation -->
+                <?php if ($totalPages > 1) {?>
                 <nav class="pagination" aria-label="Services pages">
 
                     <!-- Previous page -->
                     <?php if ($page > 1) {?>
-                        <a href="<?php echo browseUrl(['page' => $page - 1]); ?>" aria-label="Previous page">&lsaquo;</a>
+                        <a href="<?php echo browseUrl(['page' => $page - 1]); ?>" aria-label="Previous page"><?php echo icon('chevron-left'); ?></a>
                     <?php }?>
 
                     <!-- Page number list -->
@@ -454,10 +455,11 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
                     <!-- Next page -->
                     <?php if ($page < $totalPages) {?>
-                        <a href="<?php echo browseUrl(['page' => $page + 1]); ?>" aria-label="Next page">&rsaquo;</a>
+                        <a href="<?php echo browseUrl(['page' => $page + 1]); ?>" aria-label="Next page"><?php echo icon('chevron-right'); ?></a>
                     <?php }?>
 
                 </nav>
+                <?php }?>
 
             <?php }?>
 

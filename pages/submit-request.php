@@ -1,8 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 
-$pageTitle = "Submit Repair Request";
-
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';
 
@@ -227,9 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   }
 }
-
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -239,8 +235,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Submit Repair Request</title>
+  <title>Submit Repair Request | Mendly</title>
+  <meta name="description" content="Tell us about your item and the repair issue. The repair expert will review your request before providing a quotation.">
   <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+  <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+  <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
   <link rel="stylesheet" href="<?php echo asset('assets/css/submit-request.css'); ?>">
 </head>
 
@@ -248,229 +247,208 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
   <?php include __DIR__ . '/../includes/header.php'; ?>
 
-  <main class="submit-request-page">
+  <main>
 
-    <section class="request-section">
-      <div class="container">
-        <div class="request-grid">
+    <div class="page-head page-head-app">
+      <div class="wrap">
+        <h1>Submit Repair Request</h1>
 
-          <div class="request-form">
-            <h1>Submit Repair Request</h1>
+        <p class="page-lead">
+          Tell us about your item and the repair issue. The repair expert will review
+          your request before providing a quotation.
+        </p>
+      </div>
+    </div>
 
-            <p class="page-description">
-              Tell us about your item and the repair issue. The repair expert will review
-              your request before providing a quotation.
+    <div class="wrap request-layout">
+
+      <!-- The service this request is for -->
+      <section class="job">
+        <img class="job-photo" src="<?php echo htmlspecialchars($service['thumbnail']); ?>" alt="">
+
+        <div class="job-label sewn">
+          <h2><?php echo htmlspecialchars($service['title']); ?></h2>
+          <p class="job-category"><?php echo htmlspecialchars($service['category_name']); ?></p>
+
+          <p class="job-expert">by <strong><?php echo htmlspecialchars($service['full_name']); ?></strong></p>
+
+          <?php if ((int) $service['total_reviews'] === 0): ?>
+            <p class="with-icon"><?php echo icon('star'); ?> New: no reviews yet</p>
+          <?php else: ?>
+            <p class="with-icon"><?php echo icon('star', 'icon-fill'); ?>
+              <?php echo number_format($service['average_rating'], 1); ?>
+              (<?php echo (int) $service['total_reviews']; ?> <?php echo (int) $service['total_reviews'] === 1 ? 'Review' : 'Reviews'; ?>)
             </p>
+          <?php endif; ?>
+        </div>
 
-            <form action="" method="POST" enctype="multipart/form-data" class="repair-form">
-                <?php echo csrfField(); ?>
+        <div class="job-summary">
+          <h3>Service Summary</h3>
 
-              <?php if (! empty($errors)) { ?>
-                <div class="error-box">
-                  <ul>
-                    <?php foreach ($errors as $error) { ?>
-                      <li><?php echo htmlspecialchars($error); ?></li>
-                    <?php } ?>
-                  </ul>
-                </div>
+          <dl>
+            <div>
+              <dt>Starting Price</dt>
+              <dd>RM <?php echo number_format($service['starting_price'], 2); ?></dd>
+            </div>
+            <div>
+              <dt>Estimated Duration</dt>
+              <dd><?php echo htmlspecialchars($service['estimated_duration']); ?></dd>
+            </div>
+            <div>
+              <dt>Location</dt>
+              <dd><?php echo htmlspecialchars($service['location']); ?></dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <form action="" method="POST" enctype="multipart/form-data" class="request-form">
+        <?php echo csrfField(); ?>
+
+        <?php if (! empty($errors)) { ?>
+          <div class="message message-error" role="alert">
+            <?php echo icon('alert-circle'); ?>
+            <ul>
+              <?php foreach ($errors as $error) { ?>
+                <li><?php echo htmlspecialchars($error); ?></li>
               <?php } ?>
+            </ul>
+          </div>
+        <?php } ?>
 
-              <!-- Item Information -->
-              <section class="form-card">
-                <h2>Item Information</h2>
-                <div class="form-group">
-                  <label for="item_name">
-                    Item Name <span class="required">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="item_name"
-                    name="item_name"
-                    maxlength="150"
-                    required
-                    value="<?php echo htmlspecialchars($itemName); ?>"
-                    placeholder="e.g. Louis Vuitton Neverfull MM">
-                </div>
-                <div class="form-group">
-                  <label for="brand">
-                    Brand (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    id="brand"
-                    name="brand"
-                    maxlength="100"
-                    value="<?php echo htmlspecialchars($brand); ?>"
-                    placeholder="e.g. Louis Vuitton">
-                </div>
-              </section>
+        <!-- Item Information -->
+        <section>
+          <h2>Item Information</h2>
 
-              <!-- Repair Description -->
-              <section class="form-card">
-                <h2>Problem Description</h2>
-                <div class="form-group">
-                  <label for="repair_description">
-                    Describe the issue
-                    <span class="required">*</span>
-                  </label>
-                  <textarea
-                    id="repair_description"
-                    name="repair_description"
-                    rows="7"
-                    maxlength="1000"
-                    required
-                    placeholder="Describe the damage, missing parts, stains, scratches, or anything else that will help the repair expert understand the problem."><?php echo htmlspecialchars($repairDescription); ?></textarea>
-                  <small>
-                    Please provide as much detail as possible.
-                  </small>
-                </div>
-              </section>
+          <div class="form-row">
+            <div class="form-field">
+              <label class="field-label" for="item_name">Item Name <span class="field-required">*</span></label>
+              <input
+                type="text"
+                id="item_name"
+                name="item_name"
+                class="field"
+                maxlength="150"
+                required
+                value="<?php echo htmlspecialchars($itemName); ?>"
+                placeholder="e.g. Louis Vuitton Neverfull MM">
+            </div>
 
-              <!-- Upload -->
-              <section class="form-card">
+            <div class="form-field">
+              <label class="field-label" for="brand">Brand <span class="field-optional">(Optional)</span></label>
+              <input
+                type="text"
+                id="brand"
+                name="brand"
+                class="field"
+                maxlength="100"
+                value="<?php echo htmlspecialchars($brand); ?>"
+                placeholder="e.g. Louis Vuitton">
+            </div>
+          </div>
+        </section>
 
-                <h2>Reference Images</h2>
-                <p class="upload-note">Upload clear photos to help the repair expert assess the item.</p>
+        <!-- Repair Description -->
+        <section>
+          <h2>Problem Description</h2>
 
-                <div class="upload-box" id="upload-box">
-                  <span class="upload-icon">📷</span>
-                  <p>Click to upload images</p>
-                  <small>Maximum 5 images (JPG, PNG, WEBP)</small>
-                  <input
-                    type="file"
-                    id="reference_images"
-                    name="reference_images[]"
-                    multiple
-                    accept=".jpg,.jpeg,.png,.webp"
-                    hidden>
-                </div>
+          <div class="form-field">
+            <label class="field-label" for="repair_description">Describe the issue <span class="field-required">*</span></label>
+            <textarea
+              id="repair_description"
+              name="repair_description"
+              class="field"
+              rows="7"
+              maxlength="1000"
+              required
+              aria-describedby="description-note"><?php echo htmlspecialchars($repairDescription); ?></textarea>
+            <span class="field-note" id="description-note">
+              Describe the damage, missing parts, stains, scratches, or anything else that will
+              help the repair expert understand the problem. Please provide as much detail as possible.
+            </span>
+          </div>
+        </section>
 
-                <div>
-                  <span id="image-count">0 / 5 images selected</span>
-                </div>
+        <!-- Upload -->
+        <section>
+          <h2>Reference Images</h2>
+          <p>Upload clear photos to help the repair expert assess the item.</p>
 
-                <div id="image-preview"></div>
+          <div class="form-field">
+            <label class="file-drop" id="upload-box" for="reference_images">
+              <input
+                type="file"
+                id="reference_images"
+                name="reference_images[]"
+                multiple
+                accept=".jpg,.jpeg,.png,.webp"
+                aria-describedby="image-count image-error">
+              <?php echo icon('image'); ?>
+              <strong>Click to upload images</strong>
+              <span>Maximum 5 images (JPG, PNG, WEBP)</span>
+            </label>
 
-              </section>
-
-              <!-- Notes -->
-              <section class="form-card">
-                <h2>Additional Notes</h2>
-                <textarea
-                  id="additional_notes"
-                  name="additional_notes"
-                  rows="5"
-                  maxlength="500"
-                  placeholder="Pickup preference, urgency, preferred contact method, or any additional information."><?php echo htmlspecialchars($additionalNotes); ?></textarea>
-              </section>
-
-              <!-- Button -->
-              <div class="submit-area">
-                <button type="submit" class="submit-btn">Submit Repair Request</button>
-              </div>
-
-            </form>
+            <span class="field-note" id="image-count" role="status">0 / 5 images selected</span>
+            <span class="field-error" id="image-error"></span>
           </div>
 
-          <aside class="request-summary">
+          <div class="photo-row" id="image-preview"></div>
+        </section>
 
-            <div class="summary-card">
+        <!-- Notes -->
+        <section>
+          <h2><label for="additional_notes">Additional Notes</label></h2>
 
-              <img
-                class="summary-image"
-                src="<?php echo htmlspecialchars($service['thumbnail']); ?>"
-                alt="<?php echo htmlspecialchars($service['title']); ?>">
+          <div class="form-field">
+            <textarea
+              id="additional_notes"
+              name="additional_notes"
+              class="field"
+              rows="4"
+              maxlength="500"
+              aria-describedby="notes-note"><?php echo htmlspecialchars($additionalNotes); ?></textarea>
+            <span class="field-note" id="notes-note">
+              Pickup preference, urgency, preferred contact method, or any additional information.
+            </span>
+          </div>
+        </section>
 
-              <div class="summary-content">
-
-                <span class="summary-category">
-                  <?php echo htmlspecialchars($service['category_name']); ?>
-                </span>
-                <h2><?php echo htmlspecialchars($service['title']); ?></h2>
-                <p class="expert-name">by <?php echo htmlspecialchars($service['full_name']); ?></p>
-
-                <div class="summary-rating"><?php echo icon('star', 'icon-fill'); ?>
-                  <?php if ((int) $service['total_reviews'] === 0): ?>
-                    <span>New: no reviews yet</span>
-                  <?php else: ?>
-                    <?php echo number_format($service['average_rating'], 1); ?>
-                    <span>(<?php echo (int) $service['total_reviews']; ?> <?php echo (int) $service['total_reviews'] === 1 ? 'Review' : 'Reviews'; ?>)</span>
-                  <?php endif; ?>
-                </div>
-              </div>
-
-            </div>
-
-            <div class="summary-box">
-
-              <h3>Service Summary</h3>
-
-              <div class="summary-row">
-                <span>Starting Price</span>
-                <strong>RM <?php echo number_format($service['starting_price'], 2); ?></strong>
-              </div>
-
-              <div class="summary-row">
-                <span>Estimated Duration</span>
-                <strong><?php echo htmlspecialchars($service['estimated_duration']); ?></strong>
-              </div>
-
-              <div class="summary-row">
-                <span>Location</span>
-                <strong><?php echo htmlspecialchars($service['location']); ?></strong>
-              </div>
-
-            </div>
-
-            <div class="summary-box">
-
-              <h3>How It Works</h3>
-
-              <ul class="steps">
-
-                <li>
-                  <span class="step-number">1</span>
-                  Submit your repair request
-                </li>
-
-                <li>
-                  <span class="step-number">2</span>
-                  Expert reviews your item
-                </li>
-
-                <li>
-                  <span class="step-number">3</span>
-                  Receive a quotation
-                </li>
-
-                <li>
-                  <span class="step-number">4</span>
-                  Repair begins after approval
-                </li>
-
-              </ul>
-
-            </div>
-
-            <div>
-              <h3>Tips</h3>
-              <ul class="tips">
-                <li>Upload clear photos from different angles.</li>
-                <li>Describe the damage in as much detail as possible.</li>
-                <li>The final quotation will be confirmed after inspection.</li>
-              </ul>
-            </div>
-
-          </aside>
-
+        <div class="form-actions">
+          <button type="submit" class="btn btn-main">Submit Repair Request</button>
         </div>
-      </div>
-    </section>
+
+      </form>
+
+      <aside class="request-help">
+        <section>
+          <h2>How It Works</h2>
+
+          <ol class="steps">
+            <li>Submit your repair request</li>
+            <li>Expert reviews your item</li>
+            <li>Receive a quotation</li>
+            <li>Repair begins after approval</li>
+          </ol>
+        </section>
+
+        <section>
+          <h2>Tips</h2>
+
+          <ul class="tips">
+            <li>Upload clear photos from different angles.</li>
+            <li>Describe the damage in as much detail as possible.</li>
+            <li>The final quotation will be confirmed after inspection.</li>
+          </ul>
+        </section>
+      </aside>
+
+    </div>
 
   </main>
 
   <?php include __DIR__ . '/../includes/footer.php'; ?>
 
+  <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
   <script src="<?php echo asset('assets/js/submit-request.js'); ?>"></script>
 
 </body>

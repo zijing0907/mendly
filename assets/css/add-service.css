@@ -1,287 +1,132 @@
-* {
-    box-sizing: border-box;
+/* Hallmark · page: Add a Service, Edit Service · shape: a listing sheet, the words on the left, the photos on the right with the cover largest · redesign: full · system: design.md */
+/* Hallmark · dropped 🌿 · 30a names the emoji; the welcome line has a line icon instead */
+/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
+/* Hallmark · reworded "Describe what this service covers" to "Describe what this service covers" · same words, now under the field so they stay visible while typing */
+
+/* ==========================================================================
+   ADD A SERVICE, EDIT SERVICE
+   In the page itself the photos come before the buttons, so on a phone the
+   buttons are last. The fields are in forms.css.
+   ========================================================================== */
+.add-service {
+  padding-top: var(--space-xl);
 }
 
-body {
-    margin: 0;
-    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-    color: var(--color-dark);
-    background-color: var(--color-light);
+.service-form {
+  display: grid;
+  grid-template:
+    "words photos" auto
+    "actions photos" 1fr / minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-lg) var(--space-2xl);
 }
 
-.add-service-container {
-    width: 92%;
-    max-width: 820px;
-    margin: 40px auto 60px;
+.service-words {
+  grid-area: words;
 }
 
-/* Breadcrumb */
-
-.breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    margin-bottom: 20px;
-
-    font-size: 13px;
-    color: var(--color-subtle-dark);
+.service-photos {
+  grid-area: photos;
+  min-width: 0;
+  border: 0;
 }
 
-.breadcrumb a:hover {
-    color: var(--color-medium);
+.service-form .form-actions {
+  grid-area: actions;
+  align-self: start;
+  margin-top: 0;
 }
 
-.breadcrumb-current {
-    color: var(--color-dark);
-    font-weight: 600;
+/* ==========================================================================
+   THE PHOTOS: six fit in a square of nine, because the cover takes four
+   ========================================================================== */
+.photo-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
 }
 
-/* Card */
-
-.add-service-card {
-    padding: 30px;
-
-    border: 1px solid rgba(169, 136, 133, 0.25);
-    border-radius: 18px;
-
-    background-color: var(--color-light);
-    box-shadow: 0 10px 26px rgba(74, 55, 53, 0.06);
+.photo-tiles:empty {
+  display: none;
 }
 
-.add-service-card h2 {
-    margin: 0 0 8px;
-    font-family: Georgia, serif;
-    font-size: 26px;
-}
-
-.heading-leaf {
-    font-size: 20px;
-}
-
-.add-service-intro {
-    margin: 0 0 24px;
-    color: var(--color-subtle-dark);
-}
-
-/* Welcome banner (shown once, right after first login) */
-
-.welcome-banner {
-    margin: 0 0 24px;
-    padding: 14px 18px;
-
-    border: 1px solid rgba(169, 136, 133, 0.3);
-    border-radius: 12px;
-
-    background-color: rgba(169, 136, 133, 0.08);
-    color: var(--color-dark);
-    font-size: 14px;
-}
-
-/* Form fields (shared look with profile.css) */
-
-.form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-}
-
-.form-group {
-    margin-bottom: 18px;
-}
-
-.form-group label {
-    display: block;
-
-    margin-bottom: 8px;
-
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.form-group input,
-.form-group select,
-.form-group textarea {
-    width: 100%;
-
-    padding: 12px 14px;
-
-    border: 1px solid rgba(169, 136, 133, 0.3);
-    border-radius: 8px;
-
-    font-family: inherit;
-    font-size: 14px;
-
-    background-color: var(--color-light);
-    color: var(--color-dark);
-}
-
-.form-group textarea {
-    resize: vertical;
-}
-
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-    border-color: var(--color-medium);
-    outline: none;
-
-    box-shadow: 0 0 0 3px rgba(169, 136, 133, 0.15);
-}
-
-.error-message {
-    display: block;
-    min-height: 16px;
-
-    margin-top: 5px;
-
-    color: #b33a2d;
-    font-size: 12px;
-}
-
-.error-message.banner-error {
-    margin: 0 0 18px;
-    font-size: 14px;
-}
-
-/* Actions */
-
-.add-service-actions {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-
-    margin-top: 8px;
-    padding-top: 22px;
-
-    border-top: 1px solid rgba(169, 136, 133, 0.2);
-}
-
-.btn-save-solid,
-.btn-save-outline {
-    display: inline-block;
-
-    padding: 11px 22px;
-    border-radius: var(--radius-button);
-
-    font-weight: 600;
-    font-size: 14px;
-
-    cursor: pointer;
-    transition: var(--transition-fast);
-}
-
-.btn-save-solid {
-    border: 1px solid var(--color-dark);
-    background-color: var(--color-dark);
-    color: var(--color-light);
-}
-
-.btn-save-solid:hover {
-    background-color: var(--color-subtle-dark);
-}
-
-.btn-save-outline {
-    border: 1px solid var(--color-medium);
-    background-color: transparent;
-    color: var(--color-medium);
-}
-
-.btn-save-outline:hover {
-    background-color: rgba(169, 136, 133, 0.12);
-}
-
-.skip-link {
-    color: var(--color-subtle-dark);
-    font-size: 14px;
-}
-
-.skip-link:hover {
-    text-decoration: underline;
-}
-
-/* Success state (after adding a service) */
-
-.success-state p {
-    margin: 0 0 24px;
-    color: var(--color-subtle-dark);
-}
-
-.success-actions {
-    display: flex;
-    gap: 16px;
-}
-
-/* Responsive */
-
-@media screen and (max-width: 600px) {
-    .form-row {
-        grid-template-columns: 1fr;
-    }
-
-    .add-service-actions,
-    .success-actions {
-        flex-direction: column;
-        align-items: stretch;
-    }
-}
-
-/* Service photos */
-.label-optional {
-    font-weight: normal;
-    color: var(--color-subtle-dark);
-}
-
-.form-group input[type="file"] {
-    padding: 10px;
-    background-color: #fff;
-}
-
-.form-group input[type="checkbox"] {
-    width: auto;
-    padding: 0;
-    margin: 0;
-}
-
-.field-hint {
-    display: block;
-    margin-top: 6px;
-    color: var(--color-subtle-dark);
-    font-size: 12px;
-}
-
-.photo-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 10px;
-    margin: 10px 0;
-}
-
-.photo-grid:empty {
-    display: none;
+.photo-tiles + .form-field,
+.form-field + .photo-tiles {
+  margin-top: var(--space-md);
 }
 
 .photo-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin: 0;
-    font-weight: normal;
-    cursor: pointer;
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+
+.cover-first .photo-tile:first-child {
+  grid-area: span 2 / span 2;
 }
 
 .photo-tile img {
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: 10px;
-    border: 1px solid rgba(169, 136, 133, 0.3);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The whole photo is the target; the tick box sits in its corner */
+label.photo-tile {
+  cursor: pointer;
 }
 
 .photo-remove {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--color-subtle-dark);
+  position: absolute;
+  bottom: var(--space-xs);
+  left: var(--space-xs);
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-card);
+  background-color: var(--color-paper);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.photo-remove input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-error);
+  cursor: pointer;
+}
+
+.photo-tile:has(:checked) img {
+  opacity: 0.35;
+}
+
+.photo-tile:has(:checked) .photo-remove {
+  color: var(--color-error);
+}
+
+.photo-tile:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   SMALL SCREENS
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .service-form {
+    grid-template: "words" "photos" "actions" / minmax(0, 1fr);
+  }
+
+  .photo-tiles {
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 640px) {
+  .service-form .btn-main,
+  .add-service > .form-actions .btn {
+    width: 100%;
+  }
 }

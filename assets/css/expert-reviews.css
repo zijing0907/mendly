@@ -1,32 +1,113 @@
-/* Small additions on top of review.css, specific to expert-reviews.php */
+/* Hallmark · page: Expert Reviews · shape: the customers' words, large · redesign: full · system: design.md */
+/* Hallmark · waive 77 · a review is a name and what that person wrote · with one review there is one row, and nothing may be added to fill it */
+/* Hallmark · waive 78 · the second-level heads are the reviewers' names · the review itself is the large text on this page */
 
-.avg-rating{
-  color: #b8860b;
-  font-weight: 600;
-  margin-right: 4px;
+/* ==========================================================================
+   REVIEWS OF ONE EXPERT: the customers' words, set large
+   ========================================================================== */
+/* The score, as large as the name */
+.score {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  font-size: var(--text-lead);
+  line-height: 1.5;
 }
 
-/* This page has no editable form, so cards can drop the fixed
-   artisan-photo/content grid gap review.css uses and just read top to
-   bottom on narrow screens too. */
-.expert-review-card{
-  grid-template-columns: 72px minmax(0, 1fr);
+.score .figure {
+  font-size: var(--text-statement);
 }
 
-.expert-review-card .review-date{
-  margin: 0 0 10px;
-  font-size: 12.5px;
+.score .stars {
+  --color-star: var(--color-on-dark);
+  --color-star-off: var(--color-seam-dark);
 }
 
-.expert-review-card .summary-stars{
-  margin-bottom: 10px;
+.review-list {
+  margin-top: var(--space-2xl);
 }
 
-.expert-review-card .summary-stars .star{
-  font-size: 18px;
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--space-lg) var(--space-2xl);
+  padding-block: var(--space-xl) var(--space-2xl);
 }
 
-.expert-review-card .thumb{
-  width: 72px;
-  height: 72px;
+.review:first-child {
+  padding-top: 0;
+}
+
+.review + .review {
+  border-top: 1px solid var(--color-rule);
+}
+
+.reviewer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.reviewer h2 {
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+
+.reviewer p {
+  color: var(--color-muted);
+}
+
+.review-words {
+  max-width: 28em;
+  margin-top: var(--space-xs);
+  font-family: var(--font-display);
+  font-size: var(--text-quote);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.25;
+}
+
+/* What the customer praised, as small cloth tags */
+.review-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+}
+
+.review-tags li {
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-card);
+  background-color: var(--color-paper-2);
+  font-size: var(--text-sm);
+}
+
+.review-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.review-media :is(img, video) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background-color: var(--color-paper-3);
+}
+
+@media (max-width: 1024px) {
+  .score {
+    margin-top: var(--space-md);
+  }
+}
+
+@media (max-width: 900px) {
+  .review-list {
+    margin-top: var(--space-xl);
+  }
+
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

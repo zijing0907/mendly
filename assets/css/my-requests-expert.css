@@ -1,167 +1,194 @@
-* {
-    box-sizing: border-box;
+/* Hallmark · page: Repair Requests (expert) · shape: job tickets, each photo sewn to its cloth label with the thread along the hem; finished jobs in a short list below · redesign: full · system: design.md */
+/* Hallmark · reworded "Update status…" to "Update status", "Choose a status" · the select had no label; its first choice now is the label above it */
+
+/* ==========================================================================
+   REPAIR REQUESTS (an expert's jobs)
+   1. An open job: a ticket   2. A finished job: one row   3. Small screens
+   ========================================================================== */
+.requests {
+  padding-top: var(--space-xl);
 }
 
-.requests-container {
-    width: 92%;
-    max-width: 900px;
-    margin: 40px auto 60px;
+.request-card h2 {
+  font-size: var(--text-subhead);
+  line-height: 1.2;
 }
 
-.breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 20px;
-    font-size: 13px;
-    color: var(--color-subtle-dark);
+.request-photo {
+  width: 100%;
+  object-fit: cover;
 }
-
-.breadcrumb-current {
-    color: var(--color-dark);
-    font-weight: 600;
-}
-
-.requests-heading {
-    margin-bottom: 28px;
-}
-
-.requests-heading h2 {
-    margin: 0 0 6px;
-    font-family: Georgia, serif;
-    font-size: 30px;
-}
-
-.requests-heading p {
-    margin: 0;
-    color: var(--color-subtle-dark);
-}
-
-.requests-empty {
-    padding: 40px 20px;
-    text-align: center;
-    color: var(--color-subtle-dark);
-    border: 1px dashed rgba(169, 136, 133, 0.35);
-    border-radius: 16px;
-}
-
-.requests-list {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.request-card {
-    display: flex;
-    gap: 18px;
-    padding: 20px;
-    border: 1px solid rgba(169, 136, 133, 0.25);
-    border-radius: 16px;
-    background-color: var(--color-light);
-    box-shadow: 0 10px 26px rgba(74, 55, 53, 0.06);
-}
-
-.request-thumb {
-    width: 96px;
-    height: 96px;
-    object-fit: cover;
-    border-radius: 10px;
-    flex-shrink: 0;
-}
-
-.request-body {
-    flex: 1;
-    min-width: 0;
-}
-
-.request-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-}
-
-.request-top h3 {
-    margin: 0;
-    font-family: Georgia, serif;
-    font-size: 18px;
-}
-
-.status-badge {
-    flex-shrink: 0;
-    padding: 4px 12px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    background-color: rgba(169, 136, 133, 0.15);
-    color: var(--color-medium);
-}
-
-.status-pending { background-color: rgba(201, 162, 39, 0.15); color: #9c7c1f; }
-.status-accepted { background-color: rgba(88, 142, 173, 0.15); color: #386884; }
-.status-in-progress { background-color: rgba(169, 136, 133, 0.2); color: var(--color-dark); }
-.status-ready-for-collection { background-color: rgba(94, 158, 94, 0.15); color: #3f7a3f; }
-.status-completed { background-color: rgba(94, 158, 94, 0.25); color: #2e6b2e; }
-.status-cancelled { background-color: rgba(176, 65, 62, 0.15); color: #8f342f; }
 
 .request-meta {
-    margin: 6px 0 10px;
-    font-size: 13px;
-    color: var(--color-subtle-dark);
+  margin-top: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
-.request-desc {
-    margin: 0 0 8px;
-    font-size: 14px;
-    line-height: 1.5;
+.request-meta strong {
+  color: var(--color-ink);
+  font-weight: 600;
 }
 
+.request-desc,
 .request-notes {
-    margin: 0 0 12px;
-    font-size: 13px;
-    color: var(--color-subtle-dark);
-    font-style: italic;
+  max-width: 38em;
+  margin-top: var(--space-sm);
 }
 
-.request-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 10px;
+/* ==========================================================================
+   1. AN OPEN JOB: its photo, and the ticket sewn to it
+   ========================================================================== */
+.is-open {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
 }
 
-.status-select {
-    padding: 8px 12px;
-    border: 1px solid rgba(169, 136, 133, 0.3);
-    border-radius: 8px;
-    background-color: var(--color-light);
-    font-size: 13px;
+.is-open + .is-open {
+  margin-top: var(--space-xl);
 }
 
-.confirm-status-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+.is-open .request-photo {
+  height: 100%;
+  min-height: 100%;
 }
 
-@media screen and (max-width: 560px) {
-    .request-card {
-        flex-direction: column;
-    }
-
-    .request-thumb {
-        width: 100%;
-        height: 160px;
-    }
+.is-open .request-label {
+  display: grid;
+  grid-template:
+    "words status" auto
+    "words update" 1fr
+    "thread thread" auto / minmax(0, 1fr) 320px;
+  gap: var(--space-md) var(--space-xl);
+  padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl);
+  background-color: var(--color-paper-2);
 }
-/* Update button (btn-solid was only defined in browse-services.css,
-   which this page doesn't load) */
-.btn-solid {
-    padding: 8px 18px;
-    border: none;
-    border-radius: var(--radius-button);
-    background-color: var(--color-dark);
-    color: var(--color-light);
-    font-weight: 600;
-    cursor: pointer;
+
+/* Only the edge that meets the photo is sewn */
+.is-open .sewn::before {
+  clip-path: inset(0 calc(100% - 16px) 0 0);
+}
+
+.is-open .sewn::after {
+  content: none;
+}
+
+.request-words {
+  grid-area: words;
+}
+
+.request-status {
+  grid-area: status;
+}
+
+.is-open .progress {
+  grid-area: thread;
+}
+
+/* The choice and its button, joined like the search field */
+.request-update {
+  grid-area: update;
+}
+
+/* Filled once there is something to update */
+.request-update .btn:enabled {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.request-update .btn:enabled:hover {
+  border-color: var(--color-ink);
+  background-color: var(--color-ink);
+}
+
+/* ==========================================================================
+   2. A FINISHED JOB: nothing left to do, so it takes one row
+   ========================================================================== */
+.request-card:not(.is-open) {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-xl);
+  padding-block: var(--space-lg);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.is-open + .request-card:not(.is-open) {
+  margin-top: var(--space-xl);
+  border-top: 1px solid var(--color-rule);
+}
+
+.request-card:not(.is-open) .request-photo {
+  aspect-ratio: 4 / 3;
+}
+
+.request-card:not(.is-open) .request-label {
+  display: grid;
+  grid-template: "words status" / minmax(0, 1fr) auto;
+  gap: var(--space-lg);
+}
+
+.request-card:not(.is-open) h2 {
+  font-size: 1.125rem;
+}
+
+/* ==========================================================================
+   3. SMALL SCREENS
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .is-open {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .is-open .request-label {
+    grid-template: "words status" "update update" "thread thread" / minmax(0, 1fr) auto;
+  }
+
+  .request-update {
+    max-width: 360px;
+  }
+}
+
+@media (max-width: 640px) {
+  .is-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .is-open .request-photo {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .is-open .request-label {
+    grid-template: "words" "status" "update" "thread" / minmax(0, 1fr);
+    padding: var(--space-lg) var(--space-md);
+  }
+
+  .is-open .sewn::before {
+    content: none;
+  }
+
+  .is-open .sewn::after {
+    content: "";
+    clip-path: inset(0 0 calc(100% - 16px) 0);
+  }
+
+  .request-update {
+    max-width: none;
+  }
+
+  .request-card:not(.is-open) {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+
+  .request-card:not(.is-open) .request-photo {
+    aspect-ratio: 1;
+  }
+
+  .request-card:not(.is-open) .request-label {
+    grid-template: "words" "status" / minmax(0, 1fr);
+    gap: var(--space-sm);
+  }
 }

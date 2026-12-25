@@ -11,7 +11,7 @@ $role       = currentRole();
         <!-- Logo Section -->
         <div id="logo-group">
             <a href="index.php" class="logo-link">
-                <img src="assets/images/logo.png" alt="Mendly Logo" class="logo" title="Mendly Logo">
+                <img src="assets/images/logo.png" alt="Mendly Logo" class="logo" title="Mendly Logo" width="400" height="378">
             </a>
         </div>
         <?php

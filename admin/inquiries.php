@@ -40,92 +40,98 @@ if ($filterType !== 'All' && in_array($filterType, ['Suggestion', 'Complaint', '
 } else {
     $result = mysqli_query($conn, "SELECT * FROM inquiries ORDER BY created_at DESC");
 }
-?>
 
+$subjects = ['All' => 'All', 'Suggestion' => 'Suggestions', 'Complaint' => 'Complaints', 'Question' => 'Questions'];
+?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin - Inquiry Management</title>
+    <title>Inquiry Management | Mendly Admin</title>
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/base.css'); ?>">
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/forms.css'); ?>">
     <link rel="stylesheet" href="../<?php echo asset('assets/css/admin.css'); ?>">
 </head>
 
 <body>
 
-    <div class="container">
-        <?php $adminPage = 'inquiries'; include __DIR__ . '/../includes/admin-nav.php'; ?>
+    <?php $adminPage = 'inquiries'; include __DIR__ . '/../includes/admin-nav.php'; ?>
 
-        <h2>Customer &amp; Expert Inquiries</h2>
+    <main>
+        <div class="page-head page-head-app admin-head has-tabs">
+            <div class="wrap">
+                <h1>Customer &amp; Expert Inquiries</h1>
 
-        <?php if (isset($_GET['updated'])): ?>
-            <p class="notice">Status updated.</p>
-        <?php endif; ?>
-
-        <div class="filters">
-            <strong>Filter Subject: </strong>
-            <a href="inquiries.php?type=All" class="filter-btn <?= $filterType === 'All' ? 'active' : '' ?>">All</a>
-            <a href="inquiries.php?type=Suggestion" class="filter-btn <?= $filterType === 'Suggestion' ? 'active' : '' ?>">Suggestions</a>
-            <a href="inquiries.php?type=Complaint" class="filter-btn <?= $filterType === 'Complaint' ? 'active' : '' ?>">Complaints</a>
-            <a href="inquiries.php?type=Question" class="filter-btn <?= $filterType === 'Question' ? 'active' : '' ?>">Questions</a>
+                <nav class="tabs" aria-labelledby="filterLabel">
+                    <span id="filterLabel">Filter Subject:</span>
+                    <?php foreach ($subjects as $type => $label): ?>
+                        <a href="inquiries.php?type=<?= $type ?>" <?= $filterType === $type ? 'class="active" aria-current="page"' : '' ?>><?= $label ?></a>
+                    <?php endforeach; ?>
+                </nav>
+            </div>
         </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>User Details</th>
-                    <th>User Identity</th>
-                    <th>Subject</th>
-                    <th>Message</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (mysqli_num_rows($result) > 0): ?>
-                    <?php while ($row = mysqli_fetch_assoc($result)): ?>
+        <div class="wrap admin-body">
+            <?php if (isset($_GET['updated'])): ?>
+                <div class="message" role="status">
+                    <?php echo icon('check-circle'); ?>
+                    <p>Status updated.</p>
+                </div>
+            <?php endif; ?>
+
+            <?php if (mysqli_num_rows($result) > 0): ?>
+                <table class="table inquiry-table">
+                    <thead>
                         <tr>
-                            <td>#<?= $row['inquiry_id'] ?></td>
-                            <td>
-                                <strong><?= htmlspecialchars($row['full_name']) ?></strong><br>
-                                <small style="color: #777;"><?= htmlspecialchars($row['email']) ?></small>
-                            </td>
-                            <td>
-                                <span class="badge role-<?= strtolower($row['user_type']) ?>">
-                                    <?= htmlspecialchars($row['user_type']) ?>
-                                </span>
-                            </td>
-                            <td><strong><?= htmlspecialchars($row['subject_type']) ?></strong></td>
-                            <td style="max-width: 300px;"><?= nl2br(htmlspecialchars($row['message'])) ?></td>
-                            <td>
-                                <span class="badge status-<?= str_replace(' ', '-', $row['status']) ?>">
-                                    <?= htmlspecialchars($row['status']) ?>
-                                </span>
-                            </td>
-                            <td>
-                                <form method="POST" action="inquiries.php" style="display: flex; gap: 5px;">
-                                    <?php echo csrfField(); ?>
-                                    <input type="hidden" name="inquiry_id" value="<?= $row['inquiry_id'] ?>">
-                                    <select name="status">
-                                        <option value="Pending" <?= $row['status'] === 'Pending' ? 'selected' : '' ?>>Pending</option>
-                                        <option value="In Progress" <?= $row['status'] === 'In Progress' ? 'selected' : '' ?>>In Progress</option>
-                                        <option value="Resolved" <?= $row['status'] === 'Resolved' ? 'selected' : '' ?>>Resolved</option>
-                                    </select>
-                                    <button type="submit" name="update_status" class="btn-update">Save</button>
-                                </form>
-                            </td>
+                            <th>ID</th>
+                            <th>User Details</th>
+                            <th>User Identity</th>
+                            <th>Subject</th>
+                            <th>Message</th>
+                            <th>Status</th>
+                            <th>Action</th>
                         </tr>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="7" style="text-align: center;">No inquiries found.</td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
+                    </thead>
+                    <tbody>
+                        <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                            <tr>
+                                <td class="inquiry-id">#<?= $row['inquiry_id'] ?></td>
+                                <td class="inquiry-user">
+                                    <strong><?= htmlspecialchars($row['full_name']) ?></strong>
+                                    <span><?= htmlspecialchars($row['email']) ?></span>
+                                </td>
+                                <td class="inquiry-identity" data-label="User Identity"><?= htmlspecialchars($row['user_type']) ?></td>
+                                <td class="inquiry-subject" data-label="Subject"><?= htmlspecialchars($row['subject_type']) ?></td>
+                                <td class="inquiry-message"><?= nl2br(htmlspecialchars($row['message'])) ?></td>
+                                <td class="inquiry-status">
+                                    <span class="status-badge status-<?= strtolower(str_replace(' ', '-', $row['status'])) ?>"><?= htmlspecialchars($row['status']) ?></span>
+                                </td>
+                                <td class="inquiry-action">
+                                    <form method="POST" action="inquiries.php" class="choice-row">
+                                        <?php echo csrfField(); ?>
+                                        <input type="hidden" name="inquiry_id" value="<?= $row['inquiry_id'] ?>">
+                                        <span class="select-wrap">
+                                            <select class="field" name="status" aria-label="Status of inquiry #<?= $row['inquiry_id'] ?>">
+                                                <?php foreach ($allowedStatuses as $status): ?>
+                                                    <option value="<?= $status ?>" <?= $row['status'] === $status ? 'selected' : '' ?>><?= $status ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </span>
+                                        <button type="submit" name="update_status" class="btn btn-quiet">Save</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            <?php else: ?>
+                <p class="empty-note">No inquiries found.</p>
+            <?php endif; ?>
+        </div>
+    </main>
 
 </body>
 

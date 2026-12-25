@@ -55,97 +55,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login | Mendly</title>
-    <style>
-        body {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f4f6f9;
-            color: #333;
-        }
-
-        form {
-            width: min(360px, 90vw);
-            padding: 30px;
-            background: #fff;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-        }
-
-        h1 {
-            margin: 0 0 20px;
-            font-size: 22px;
-            color: #2c3e50;
-        }
-
-        label {
-            display: block;
-            margin: 14px 0 6px;
-            font-weight: 600;
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccd3dc;
-            border-radius: 4px;
-            box-sizing: border-box;
-            font-size: 15px;
-        }
-
-        button {
-            width: 100%;
-            margin-top: 22px;
-            padding: 11px;
-            border: none;
-            border-radius: 4px;
-            background: #4a69bd;
-            color: #fff;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .error {
-            padding: 10px;
-            border-radius: 4px;
-            background: #fdecea;
-            color: #b3261e;
-            font-size: 14px;
-        }
-
-        .back {
-            display: block;
-            margin-top: 16px;
-            text-align: center;
-            color: #4a69bd;
-            font-size: 14px;
-        }
-    </style>
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/base.css'); ?>">
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/forms.css'); ?>">
+    <link rel="stylesheet" href="../<?php echo asset('assets/css/admin.css'); ?>">
 </head>
 
 <body>
-    <form method="post" action="login.php">
-        <?php echo csrfField(); ?>
-        <h1>Mendly Admin</h1>
+    <main class="admin-login">
+        <form method="post" action="login.php" class="sewn">
+            <?php echo csrfField(); ?>
+            <h1>Mendly Admin</h1>
 
-        <?php if ($error): ?>
-            <p class="error"><?php echo e($error); ?></p>
-        <?php endif; ?>
+            <?php if ($error): ?>
+                <div class="message message-error" role="alert">
+                    <?php echo icon('alert-circle'); ?>
+                    <p><?php echo e($error); ?></p>
+                </div>
+            <?php endif; ?>
 
-        <label for="username">Username</label>
-        <input type="text" id="username" name="username" autocomplete="username" required>
+            <div class="form-field">
+                <label class="field-label" for="username">Username</label>
+                <input class="field" type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+            </div>
 
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" autocomplete="current-password" required>
+            <div class="form-field">
+                <label class="field-label" for="password">Password</label>
+                <input class="field" type="password" id="password" name="password" autocomplete="current-password" required>
+            </div>
 
-        <button type="submit">Sign in</button>
-        <a class="back" href="../index.php">&larr; Back to Mendly</a>
-    </form>
+            <button type="submit" class="btn btn-main">Sign in</button>
+            <a class="text-link" href="../index.php">Back to Mendly</a>
+        </form>
+    </main>
 </body>
 
 </html>

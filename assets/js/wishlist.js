@@ -1,30 +1,31 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const controls = document.getElementById('wishlistControls');
   const categoryFilter = document.getElementById('categoryFilter');
   const toast = document.getElementById('wishlistToast');
   const emptyState = document.getElementById('wishlistEmpty');
+  const noMatch = document.getElementById('wishlistNoMatch');
   const serviceGrid = document.getElementById('serviceGrid');
   const savedCount = document.getElementById('savedCount');
+  const savedWords = document.getElementById('savedWords');
 
   let toastTimer = null;
 
-  // 1. Category filtering
-  if (categoryFilter) {
-    categoryFilter.addEventListener('change', () => {
-      applyFilter(categoryFilter.value);
-    });
-  }
+  const allCards = () => [...serviceGrid.querySelectorAll('[data-card]')];
+  const shownCards = () => allCards().filter((card) => !card.hidden);
 
-  function applyFilter(category) {
-    document.querySelectorAll('[data-card]').forEach((card) => {
-      const matches = category === 'all' || card.dataset.category === category;
-      card.classList.toggle('wl-hidden', !matches);
+  // 1. Category filtering
+  categoryFilter.addEventListener('change', () => {
+    allCards().forEach((card) => {
+      card.hidden =
+        categoryFilter.value !== 'all' &&
+        card.dataset.category !== categoryFilter.value;
     });
 
     checkEmptyState();
-  }
+  });
 
-  // 2. Remove from wishlist (heart toggle)
-  document.querySelectorAll('.wishlist-heart').forEach((heart) => {
+  // 2. Remove from wishlist (heart)
+  serviceGrid.querySelectorAll('.wishlist-heart').forEach((heart) => {
     heart.addEventListener('click', () => {
       const card = heart.closest('[data-card]');
       const serviceId = heart.dataset.serviceId;
@@ -35,7 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       fetch('api/toggle-favorite.php', {
         method: 'POST',
-        headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+        headers: csrfHeaders({
+          'Content-Type': 'application/x-www-form-urlencoded',
+        }),
         body: 'service_id=' + encodeURIComponent(serviceId),
       })
         .then((response) => {
@@ -51,18 +54,8 @@ document.addEventListener('DOMContentLoaded', () => {
           // On the wishlist page, removing is the only action —
           // once it's unfavorited server-side, fade the card out
           if (!data.favorited) {
-            card.classList.add('removing');
             showToast();
-
-            card.addEventListener(
-              'transitionend',
-              () => {
-                card.remove();
-                updateSavedCount();
-                checkEmptyState();
-              },
-              { once: true }
-            );
+            removeCard(card);
           }
         })
         .catch(() => {
@@ -70,6 +63,25 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
   });
+
+  // Fades the card out, then takes it off the page
+  async function removeCard(card) {
+    const cards = shownCards();
+    const place = cards.indexOf(card);
+    const neighbour = cards[place + 1] || cards[place - 1];
+
+    card.classList.add('removing');
+    await Promise.all(card.getAnimations().map((fade) => fade.finished));
+    card.remove();
+
+    updateSavedCount();
+    checkEmptyState();
+
+    // The heart that was pressed is gone; the keyboard goes on from the card
+    // beside it, or from the way to more services
+    const next = neighbour || emptyState;
+    next.querySelector('a, .wishlist-heart')?.focus({ preventScroll: true });
+  }
 
   function showToast() {
     if (!toast) return;
@@ -83,15 +95,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateSavedCount() {
-    if (!savedCount || !serviceGrid) return;
+    const count = allCards().length;
 
-    savedCount.textContent = serviceGrid.querySelectorAll('[data-card]').length;
+    savedCount.textContent = count;
+    savedWords.textContent = count === 1 ? 'saved service' : 'saved services';
+    controls.hidden = count === 0;
   }
 
   function checkEmptyState() {
-    if (!emptyState) return;
+    const nothingSaved = allCards().length === 0;
 
-    const visibleCards = document.querySelectorAll('[data-card]:not(.wl-hidden)');
-    emptyState.classList.toggle('wl-hidden', visibleCards.length > 0);
+    emptyState.hidden = !nothingSaved;
+    noMatch.hidden = nothingSaved || shownCards().length > 0;
   }
 });

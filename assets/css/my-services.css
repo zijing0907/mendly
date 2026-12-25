@@ -1,113 +1,193 @@
-/* My Services (expert dashboard). Card layout is shared with
-   my-requests-expert.css; this file only adds what's specific here. */
+/* Hallmark · page: My Services · shape: a stock table, prices, times and requests in columns, the actions under each service · redesign: full · system: design.md */
+/* Hallmark · reworded "Service added — it is now live on Browse Services." to "Service added. It is now live on Browse Services." · 69 names the dash */
+/* Hallmark · reworded "from RM 120.00" to "Starting Price RM 120.00" · the figures now stand in columns, named with the words of the Add Service form */
+/* Hallmark · reworded "+ Add a Service" to "Add a Service" · the plus sign is now a line icon in front of the words */
 
-.services-heading {
+/* ==========================================================================
+   MY SERVICES (an expert's own listings)
+   The table itself is .table in base.css. Here every row is a grid, so the
+   actions can stand under the words instead of in a seventh column.
+   ========================================================================== */
+.services {
+  padding-top: var(--space-xl);
+}
+
+/* The title on the left, the one thing to add on the right */
+.services-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg) var(--space-2xl);
+}
+
+.services-head .btn {
+  gap: var(--space-xs);
+}
+
+.service-table,
+.service-table thead,
+.service-table tbody {
+  display: block;
+}
+
+.service-table tr {
+  display: grid;
+  grid-template:
+    "photo words price time requests status" auto
+    "photo actions actions actions actions actions" 1fr / 200px minmax(0, 1fr) 112px 112px 112px 88px;
+  gap: 0 var(--space-xl);
+}
+
+.service-table th {
+  align-self: end;
+  padding: 0;
+  border: 0;
+}
+
+.service-table th:first-child {
+  grid-column: 1 / 3;
+}
+
+.service-table thead tr {
+  grid-template-areas: none;
+  padding-bottom: var(--space-xs);
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.service-table tbody tr {
+  padding-block: var(--space-lg);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.service-table td {
+  padding: 0;
+  border: 0;
+}
+
+/* --- One service --- */
+.service-photo {
+  grid-area: photo;
+}
+
+.service-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.is-inactive .service-photo img {
+  opacity: 0.55;
+}
+
+.service-words {
+  grid-area: words;
+}
+
+.service-words h2 {
+  font-size: var(--text-subhead);
+  line-height: 1.2;
+}
+
+.service-category {
+  margin-bottom: var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.service-price {
+  grid-area: price;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.service-time {
+  grid-area: time;
+}
+
+.service-requests {
+  grid-area: requests;
+}
+
+.service-requests span {
+  white-space: nowrap;
+}
+
+.service-requests a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.service-status {
+  grid-area: status;
+}
+
+.service-table .service-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: end;
+  gap: var(--space-xs) var(--space-lg);
+  padding-top: var(--space-md);
+}
+
+/* ==========================================================================
+   SMALL SCREENS: the figures move under the words, each with its name
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .service-table tr {
+    grid-template:
+      "photo words words words words" auto
+      "photo price time requests status" auto
+      "photo actions actions actions actions" 1fr / clamp(120px, 20vw, 160px) minmax(92px, 1fr) minmax(92px, 1fr) minmax(92px, 1fr) 88px;
+    gap: var(--space-md) var(--space-lg);
+  }
+
+  .service-table .service-actions {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .services-head .btn {
+    width: 100%;
+  }
+
+  .service-table tr {
+    grid-template:
+      "photo words" auto
+      "price price" auto
+      "time time" auto
+      "requests requests" auto
+      "status status" auto
+      "actions actions" auto / 96px minmax(0, 1fr);
+    gap: var(--space-xs) var(--space-md);
+  }
+
+  .service-photo img {
+    aspect-ratio: 1;
+  }
+
+  .service-table [data-label] {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
-    gap: 16px;
-    flex-wrap: wrap;
-}
+    gap: var(--space-md);
+  }
 
-.btn-primary {
-    display: inline-block;
-    padding: 10px 20px;
-    border-radius: var(--radius-button);
-    background-color: var(--color-dark);
-    color: var(--color-light);
-    font-weight: 600;
-    font-size: 14px;
-    text-decoration: none;
-    transition: var(--transition-fast);
-}
+  /* The name on the left, the value on the right */
+  .service-table [data-label]::before {
+    margin-right: auto;
+    line-height: 1.75;
+  }
 
-.btn-primary:hover {
-    background-color: var(--color-subtle-dark);
-}
+  .service-table .service-requests {
+    gap: 0.25em;
+  }
 
-.flash {
-    margin-bottom: 20px;
-    padding: 12px 16px;
-    border-radius: 10px;
-    font-size: 14px;
-}
-
-.flash-success {
-    background-color: rgba(94, 158, 94, 0.15);
-    color: #2e6b2e;
-}
-
-.flash-error {
-    background-color: rgba(176, 65, 62, 0.12);
-    color: #8f342f;
-}
-
-.request-card.is-inactive {
-    opacity: 0.7;
-}
-
-.service-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-.service-actions form {
-    margin: 0;
-}
-
-.btn-outline-small {
-    display: inline-block;
-    padding: 7px 14px;
-    border: 1px solid var(--color-medium);
-    border-radius: var(--radius-button);
-    background: transparent;
-    color: var(--color-dark);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.btn-outline-small:hover {
-    background-color: rgba(169, 136, 133, 0.12);
-}
-
-.btn-outline-small.btn-danger {
-    border-color: #b0413e;
-    color: #8f342f;
-}
-
-/* Account review status for new experts */
-.approval-banner {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    margin-bottom: 20px;
-    padding: 14px 18px;
-    border-radius: 12px;
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-.approval-banner .icon {
-    font-size: 20px;
-    margin-top: 2px;
-}
-
-.approval-pending {
-    background-color: rgba(201, 162, 39, 0.14);
-    color: #6f5612;
-}
-
-.approval-rejected {
-    background-color: rgba(176, 65, 62, 0.12);
-    color: #8f342f;
-}
-
-.approval-banner a {
-    color: inherit;
-    font-weight: 600;
+  .service-table .service-actions {
+    padding-top: var(--space-xs);
+  }
 }

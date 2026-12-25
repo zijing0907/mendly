@@ -43,4 +43,20 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+
+  // =========================
+  // Filters on small screens
+  // =========================
+  // The button opens and closes the form; browse-services.css hides it
+  // while aria-expanded is "false"
+  const filterToggle = document.querySelector('.filter-toggle');
+
+  if (filterToggle) {
+    filterToggle.addEventListener('click', () => {
+      const open = filterToggle.getAttribute('aria-expanded') !== 'true';
+
+      filterToggle.setAttribute('aria-expanded', String(open));
+      filterToggle.setAttribute('aria-label', open ? 'Hide filters' : 'Show filters');
+    });
+  }
 });

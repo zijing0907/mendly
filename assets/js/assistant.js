@@ -57,9 +57,13 @@ document.addEventListener("DOMContentLoaded", () => {
     panel.hidden = !open;
     launcher.setAttribute("aria-expanded", String(open));
     if (open) input.focus();
+    else launcher.focus();
   }
   launcher.addEventListener("click", () => setOpen(panel.hidden));
   closeBtn.addEventListener("click", () => setOpen(false));
+  panel.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setOpen(false);
+  });
 
   async function ask(question) {
     question = question.trim();

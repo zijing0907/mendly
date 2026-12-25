@@ -11,28 +11,28 @@ $currentRole   = isset($_SESSION['user_id']) ? ($_SESSION['role'] ?? null) : nul
 $currentUserId = $_SESSION['user_id'] ?? null;
 ?>
 <?php if ($currentRole): ?>
-  <button id="launcher">💬</button>
+  <button type="button" id="launcher" aria-label="Open chat"><?php echo icon('message'); ?></button>
 
-  <div id="popup">
+  <div id="popup" role="region" aria-label="Chat">
     <div class="header">
       <strong>Chat</strong>
-      <button id="minimize">▾</button>
+      <button type="button" id="minimize" aria-label="Minimise chat"><?php echo icon('chevron-down'); ?></button>
     </div>
     <div class="body">
       <div class="list">
-        <input id="search" placeholder="Search name">
+        <input id="search" placeholder="Search name" aria-label="Search name">
         <div class="list-items" id="listItems"></div>
       </div>
       <div class="conversation">
         <div class="conv-header" id="convHeader"></div>
-        <div class="messages" id="convMessages"></div>
+        <div class="messages" id="convMessages" role="group" aria-label="Messages" tabindex="0"></div>
         <div class="staged-attachments" id="stagedAttachments"></div>
         <div class="composer">
           <button id="attachBtn" class="icon-btn attach-btn" aria-label="Attach media" type="button">+</button>
           <input type="file" id="attachInput" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4" multiple hidden>
-          <textarea id="composerInput" rows="1" placeholder="Type message here"></textarea>
+          <textarea id="composerInput" rows="1" placeholder="Type message here" aria-label="Type message here"></textarea>
           <button id="sendBtn" class="icon-btn send-btn" aria-label="Send" type="button">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
               <path d="M2 21l21-9L2 3v7l15 2-15 2z" />
             </svg>
           </button>

@@ -202,7 +202,7 @@ on every push.
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
 │   └── header.php, nav.php, footer.php, main.php, chat-widget.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue
-├── assets/          css/, js/, images/
+├── assets/          css/, js/, images/, fonts/
 ├── database/        schema and seed data (blocked by .htaccess)
 ├── tests/           end-to-end smoke test
 ├── docs/            README screenshots
@@ -255,7 +255,10 @@ Mendly was built as a four-person group assignment for **UECS2194 Web Applicatio
 Universiti Tunku Abdul Rahman (UTAR), 2026. The original team repository is
 [wanxi31/WAD_Asgmt](https://github.com/wanxi31/WAD_Asgmt).
 
-Icons are from [Feather Icons](https://feathericons.com) (MIT licence).
+Icons are from [Feather Icons](https://feathericons.com) (MIT licence), and the social media logos are from
+[Simple Icons](https://simpleicons.org) (CC0). Headings are set in [Besley](https://github.com/indestructible-type/Besley)
+and text in [Public Sans](https://github.com/uswds/public-sans), both under the SIL Open Font License; the licences
+are in `assets/fonts/`.
 
 ## License
 
