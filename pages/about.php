@@ -2,6 +2,22 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 $currentPage = 'about';
 $pageTitle = 'About Us | Mendly';
+
+require_once __DIR__ . '/../includes/db.php';
+
+// What customers can see now, like on the Experts and Browse Services pages:
+// approved experts, and their active services
+$countStmt = prepareOrFail(
+  $conn,
+  "SELECT (SELECT COUNT(*) FROM experts WHERE approval_status = 'approved') AS experts,
+          (SELECT COUNT(*)
+           FROM services s
+           INNER JOIN experts e ON s.expert_id = e.expert_id
+           WHERE s.status = 'active' AND e.approval_status = 'approved') AS services"
+);
+mysqli_stmt_execute($countStmt);
+$counts = mysqli_fetch_assoc(mysqli_stmt_get_result($countStmt));
+mysqli_stmt_close($countStmt);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -58,12 +74,12 @@ $pageTitle = 'About Us | Mendly';
         <dl class="figures">
           <div>
             <dt>Experts joined</dt>
-            <dd class="figure">100+</dd>
+            <dd class="figure"><?php echo (int) $counts['experts']; ?></dd>
           </div>
 
           <div>
             <dt>Services offered</dt>
-            <dd class="figure">50+</dd>
+            <dd class="figure"><?php echo (int) $counts['services']; ?></dd>
           </div>
 
           <div>
