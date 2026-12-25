@@ -189,7 +189,7 @@ $experienceLabels = ['0-1' => 'Less than 1 year', '1-3' => '1-3 years', '3-5' =>
                             <button type="submit" class="btn btn-main">Approve</button>
                         </form>
 
-                        <form method="post" action="experts.php" onsubmit="return confirm('Reject this expert?');">
+                        <form method="post" action="experts.php" data-confirm="Reject this expert?">
                             <?php echo csrfField(); ?>
                             <input type="hidden" name="expert_id" value="<?php echo $id; ?>">
                             <input type="hidden" name="decision" value="reject">
@@ -230,6 +230,7 @@ $experienceLabels = ['0-1' => 'Less than 1 year', '1-3' => '1-3 years', '3-5' =>
         </div>
     </main>
 
+    <script src="../<?php echo asset('assets/js/confirm.js'); ?>"></script>
 </body>
 
 </html>

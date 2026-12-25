@@ -177,7 +177,7 @@ $flash = $messages[$_GET['msg'] ?? ''] ?? null;
                                     </form>
 
                                     <?php if ($total === 0): ?>
-                                        <form method="post" action="actions/service-action.php" onsubmit="return confirm('Delete this service permanently?');">
+                                        <form method="post" action="actions/service-action.php" data-confirm="Delete this service permanently?">
                                             <?php echo csrfField(); ?>
                                             <input type="hidden" name="service_id" value="<?php echo $id; ?>">
                                             <input type="hidden" name="action" value="delete">
@@ -196,6 +196,8 @@ $flash = $messages[$_GET['msg'] ?? ''] ?? null;
     </main>
 
     <?php include __DIR__ . '/../includes/footer.php'; ?>
+
+    <script src="<?php echo asset('assets/js/confirm.js'); ?>"></script>
 
 </body>
 

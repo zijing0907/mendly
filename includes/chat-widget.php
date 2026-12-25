@@ -1,19 +1,12 @@
 <?php
 // Floating chat widget — included as a partial from footer.php on every
 // page, so it appears site-wide rather than needing its own URL.
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
-
-// The widget needs to know whether the logged-in person is a customer or
-// an expert, so chat.js can tell "me" bubbles from "them" bubbles.
-$currentRole   = isset($_SESSION['user_id']) ? ($_SESSION['role'] ?? null) : null;
-$currentUserId = $_SESSION['user_id'] ?? null;
 ?>
-<?php if ($currentRole): ?>
+<?php if (currentRole() !== 'guest'): ?>
   <button type="button" id="launcher" aria-label="Open chat"><?php echo icon('message'); ?></button>
 
-  <div id="popup" role="region" aria-label="Chat">
+  <!-- data-role: chat.js needs it to tell "me" bubbles from "them" bubbles -->
+  <div id="popup" role="region" aria-label="Chat" data-role="<?php echo e(currentRole()); ?>">
     <div class="header">
       <strong>Chat</strong>
       <button type="button" id="minimize" aria-label="Minimise chat"><?php echo icon('chevron-down'); ?></button>
@@ -41,10 +34,5 @@ $currentUserId = $_SESSION['user_id'] ?? null;
     </div>
   </div>
 
-  <script>
-    // Tells chat.js which side of each message ("customer"/"expert") is "me".
-    const CURRENT_ROLE = <?php echo json_encode($currentRole); ?>;
-    const CURRENT_USER_ID = <?php echo json_encode($currentUserId); ?>;
-  </script>
   <script src="<?php echo asset('assets/js/chat.js'); ?>"></script>
 <?php endif; ?>

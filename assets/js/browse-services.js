@@ -45,6 +45,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // =========================
+  // Sort order
+  // =========================
+  document.getElementById('sort')?.addEventListener('change', (event) => {
+    event.target.form.submit();
+  });
+
+  // =========================
   // Filters on small screens
   // =========================
   // The button opens and closes the form; browse-services.css hides it

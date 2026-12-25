@@ -97,7 +97,7 @@ function setRememberCookie(string $value, int $expires): void
     setcookie(REMEMBER_COOKIE, $value, [
         'expires'  => $expires,
         'path'     => basePath() . '/',
-        'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'secure'   => isHttps(),
         'httponly' => true,      // JavaScript can't read it
         'samesite' => 'Lax',
     ]);

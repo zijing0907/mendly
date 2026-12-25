@@ -32,10 +32,10 @@ fail() {
 # expect <jar> <path> <status> [redirect-substring]
 expect() {
   local jar="$1" path="$2" want_status="$3" want_redirect="${4:-}"
-  local body="$WORK/body" result status redirect
+  local body="$WORK/body" result status redirect inline
   checks=$((checks + 1))
 
-  result=$(curl -s -b "$jar" -c "$jar" -o "$body" -w '%{http_code} %{redirect_url}' "$BASE/$path")
+  result=$(curl -s -b "$jar" -c "$jar" -D "$WORK/headers" -o "$body" -w '%{http_code} %{redirect_url}' "$BASE/$path")
   status="${result%% *}"
   redirect="${result#* }"
 
@@ -51,6 +51,13 @@ expect() {
   if grep -qE '(Fatal error|Parse error|Warning|Deprecated|Notice)(</b>)?: |Uncaught ' "$body"; then
     fail "$path printed a PHP error: $(grep -oE '(Fatal error|Parse error|Warning|Deprecated|Notice)(</b>)?: [^<]{0,120}' "$body" | head -1)"
   fi
+  # The browser only runs our own script files (Content-Security-Policy in
+  # includes/helpers.php), so a script written into the page would be dead
+  grep -qi "^content-security-policy: .*script-src 'self';" "$WORK/headers" \
+    || fail "$path is sent without the Content-Security-Policy"
+  inline=$(tr '\n' ' ' < "$body" | grep -oE '<script[^>]*>|<[a-z][^<>]* on[a-z]+="[^"]*"' \
+    | grep -vE '^<script[^>]* src=' | head -1)
+  [[ -z "$inline" ]] || fail "$path has a script written into the page: $inline"
 }
 
 # CSRF token for this cookie jar's session, read from a page.
@@ -220,6 +227,8 @@ reply="$(start_chat "$S" 1) $(start_chat "$C" 5)"
 [[ "$reply" == *'"message_id"'*'HTTP 200'*'"message_id"'*'HTTP 200' ]] \
   || fail "a chat between a customer and their expert can't be started: $reply"
 
+expect "$F" pages/my-services.php 200        # nobody has asked for her service yet, so it can be deleted
+
 # The admin approves her through the review page...
 expect "$A" admin/experts.php 200
 farah_id=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'name="expert_id" value="[0-9]+"' | head -1 | grep -oE '[0-9]+')
@@ -375,6 +384,25 @@ actions/process-login.php email siti@gmail.com nobody1@example.com password
 actions/process-login.php email jason@mendly.com nobody2@example.com password[]
 admin/login.php username admin nobody password
 LOGINS
+
+echo "== Browser protection"
+# The login cookie is out of reach for scripts and other sites, and a session ID
+# that somebody made up is replaced by a real one
+checks=$((checks + 1))
+cookie=$(curl -s -o /dev/null -D - -H "Cookie: mendly_session=madeup$RANDOM$RANDOM$RANDOM" "$BASE/index.php" | grep -i '^set-cookie: mendly_session=')
+grep -qi '; httponly' <<< "$cookie" && grep -qi '; samesite=lax' <<< "$cookie" \
+  || fail "the session cookie isn't protected: '$cookie'"
+
+# Pages, form handlers, the admin area and JSON answers all carry the headers
+for path in index.php actions/update-password.php admin/login.php api/chat-fetch.php; do
+  checks=$((checks + 1))
+  headers=$(curl -s -o /dev/null -D - "$BASE/$path")
+  for header in "Content-Security-Policy: default-src 'self'" 'X-Content-Type-Options: nosniff' \
+                'X-Frame-Options: DENY' 'Referrer-Policy: strict-origin-when-cross-origin'; do
+    grep -qi "^$header" <<< "$headers" || fail "$path is sent without '$header'"
+  done
+  grep -qi '^X-Powered-By:' <<< "$headers" && fail "$path tells which PHP version runs the site"
+done
 
 echo "== Links"
 # Every page sets <base href> to the project root, so relative links are

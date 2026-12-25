@@ -94,6 +94,10 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
   experts page, requests, the AI helper) only includes approved experts.
 - **XSS:** server output goes through `htmlspecialchars()`. Chat content rendered by JavaScript is escaped
   before it touches `innerHTML`.
+- **Browser protection:** a Content Security Policy only lets the site's own script files run, so code that
+  somebody managed to plant in a page would do nothing. Other sites can't show Mendly inside a frame. The login
+  cookie is hidden from JavaScript, isn't sent with POST requests from other sites and, on an HTTPS site, never
+  travels unencrypted.
 - **File uploads:** the type is detected from the file's bytes, not its name. Files are stored under random
   names with an extension the server picks, and `uploads/.htaccess` refuses to serve scripts.
 - **Access control:** every page and endpoint checks the role, and every write is scoped to the owner
@@ -188,8 +192,9 @@ tests/smoke-test.sh http://localhost:8000
 ```
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
-code, broken access rule, missing CSRF protection, broken expert approval or login lockout, or broken link (about 150 checks). Run it against a freshly seeded database. CI runs the same script
-on every push.
+code, broken access rule, missing CSRF or browser protection, broken expert approval, login or password rule,
+or broken link (about 180 checks). Run it against a freshly seeded database. CI runs the same script on every
+push.
 
 ## Project structure
 
@@ -200,7 +205,7 @@ on every push.
 ├── api/             JSON endpoints called with fetch(): chat, favourites, reviews, request status
 ├── includes/        shared code, never requested directly (blocked by .htaccess)
 │   ├── db.php           connection, .env loading, shared database helpers
-│   ├── helpers.php      url()/redirect(), escaping, role checks, CSRF check, safe upload extensions
+│   ├── helpers.php      session, security headers, url()/redirect(), escaping, role checks, CSRF check
 │   ├── auth.php         login sessions and "Remember me" tokens
 │   ├── passwords.php    rules for new passwords, and how they are stored
 │   ├── login-guard.php  brute-force protection for logins and password resets

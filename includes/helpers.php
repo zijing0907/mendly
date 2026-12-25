@@ -2,9 +2,47 @@
 // Small helpers shared across pages. Plain PHP only — the assignment
 // rules out frameworks, so these stay deliberately tiny.
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+// ---------------------------------------------------------------------
+// Session cookie and browser protection
+// ---------------------------------------------------------------------
+// Did this request arrive over HTTPS?
+function isHttps(): bool
+{
+    return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 }
+
+// The only place that starts a session, so every login cookie is protected
+// in the same way.
+if (session_status() === PHP_SESSION_NONE) {
+    session_start([
+        'name'            => 'mendly_session',   // not shared with other projects on localhost
+        'cookie_httponly' => true,               // JavaScript can't read it
+        'cookie_samesite' => 'Lax',              // other sites can't send a form with it
+        'cookie_secure'   => isHttps(),          // on an HTTPS site it never travels unencrypted
+        'use_strict_mode' => true,               // an ID that PHP didn't make itself is replaced
+    ]);
+}
+
+// Tell the browser what a Mendly page may do. The important line is
+// script-src: only the files in our own folders run as scripts. If somebody
+// ever got a <script> or an onclick="..." into a page, it would stay dead.
+// (So ours can't be written into the pages either: they live in assets/js/.)
+header('Content-Security-Policy: ' . implode('; ', [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",   // style="--rating: 4.5" on the stars
+    "img-src 'self' data: blob:",         // profile photos, previews of chosen files
+    "media-src 'self' blob:",             // the same for videos
+    "frame-src https://www.google.com",   // the map on the Contact page
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+]));
+header('X-Frame-Options: DENY');                              // frame-ancestors for old browsers
+header('X-Content-Type-Options: nosniff');                    // never guess what a file is
+header('Referrer-Policy: strict-origin-when-cross-origin');   // other sites don't see which page
+header_remove('X-Powered-By');                                // nobody needs our PHP version
 
 require_once __DIR__ . '/icons.php';   // icon(), nameInitials()
 

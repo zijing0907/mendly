@@ -354,7 +354,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
                     <label for="sort">Sort by</label>
                     <span class="select-wrap">
-                        <select id="sort" class="field" name="sort" onchange="this.form.submit()">
+                        <select id="sort" class="field" name="sort">
                             <?php foreach (['newest' => 'Newest', 'rating' => 'Highest rated', 'price_low' => 'Price: low to high', 'price_high' => 'Price: high to low'] as $value => $label) {?>
                                 <option value="<?php echo $value; ?>" <?php echo $sort === $value ? 'selected' : ''; ?>>
                                     <?php echo $label; ?>

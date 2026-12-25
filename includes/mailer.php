@@ -25,8 +25,7 @@ function appUrl(string $path = ''): string
 {
     $base = rtrim(getenv('APP_URL') ?: '', '/');
     if ($base === '') {
-        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-        $base  = ($https ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . basePath();
+        $base = (isHttps() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . basePath();
     }
     return $base . '/' . ltrim($path, '/');
 }
