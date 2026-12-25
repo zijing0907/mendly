@@ -7,17 +7,6 @@ const emailError = document.getElementById("emailError");
 const passwordError = document.getElementById("passwordError");
 
 const successMessage = document.getElementById("successMessage");
-const showPasswordButton = document.getElementById("showPassword");
-
-showPasswordButton.addEventListener("click", function () {
-    if (passwordInput.type === "password") {
-        passwordInput.type = "text";
-        showPasswordButton.textContent = "Hide";
-    } else {
-        passwordInput.type = "password";
-        showPasswordButton.textContent = "Show";
-    }
-});
 
 loginForm.addEventListener("submit", function (event) {
     event.preventDefault();

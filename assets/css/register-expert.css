@@ -1,517 +1,220 @@
-* {
-    box-sizing: border-box;
+/* Hallmark · page: Repair Expert Registration · shape: a wide form label over a brown band and photo, the reasons beside it, four patches below · redesign: full · system: design.md */
+/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
+/* Hallmark · dropped photoPreviewImage · 76 names the empty picture; the script now makes it when a photo is chosen */
+/* Hallmark · reworded "← Back to Account Type", "Create Repair Expert Account →" to "Back to Account Type", "Create Repair Expert Account" · 63 names the arrow */
+/* Hallmark · reworded "Repair Expert Registration 🌿" to "Repair Expert Registration" · 30a names the emoji */
+/* Hallmark · reworded "Tell customers about your skills, experience and services..." to "Tell customers about your skills, experience and services." · it now stays visible under the field */
+/* Hallmark · dropped Enter your full name, Enter your business or workshop name, Enter your email address, Create a password, Enter your password again · the labels above the fields already say it */
+
+/* ==========================================================================
+   REPAIR EXPERT REGISTRATION
+   1. The band   2. Form   3. Why join   4. Strip of patches   5. Small screens
+   ========================================================================== */
+
+/* ==========================================================================
+   1. THE BAND: brown cloth with the words, and a workbench beside it
+   ========================================================================== */
+.expert-head {
+  --color-focus: var(--color-on-dark);
+  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+  display: grid;
+  grid-template-columns: var(--edge) minmax(0, 7fr) minmax(0, 5fr) var(--edge);
+  min-height: 360px;
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
 }
 
-body {
-    margin: 0;
-    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-    color: var(--color-dark);
-    background-color: var(--color-light);
+.expert-head-words {
+  grid-area: 1 / 2;
+  align-self: center;
+  padding: var(--space-2xl) var(--space-xl) calc(var(--space-3xl) + var(--space-lg)) 0;
 }
 
-/* Main page layout */
-
-.registration-container {
-    width: 92%;
-    max-width: 1220px;
-
-    margin: 40px auto;
-
-    display: grid;
-    grid-template-columns: 0.85fr 1.3fr;
-    align-items: start;
-    gap: 0;
-
-    overflow: hidden;
-
-    border: 1px solid rgba(169, 136, 133, 0.25);
-    border-radius: 20px;
-
-    background-color: var(--color-light);
-
-    box-shadow: 0 16px 40px rgba(74, 55, 53, 0.1);
+.expert-head h1 {
+  max-width: 11em;
+  margin-top: var(--space-md);
+  font-size: var(--text-section);
 }
 
-/* Left section */
-
-.intro-section {
-    position: relative;
-
-    height: 100%;
-    padding: 50px 44px;
-
-    background-color: rgba(169, 136, 133, 0.12);
-    border-right: 1px dashed rgba(169, 136, 133, 0.35);
+.expert-head > img {
+  grid-area: 1 / 3 / 2 / -1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
 }
 
-.intro-section h2 {
-    margin-top: 0;
-    margin-bottom: 18px;
-
-    font-family: Georgia, serif;
-    font-size: 42px;
-    line-height: 1.15;
+/* ==========================================================================
+   2. FORM: a label sewn over the band's edge
+   ========================================================================== */
+.expert-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  align-items: start;
+  column-gap: var(--space-2xl);
 }
 
-.intro-section > p {
-    margin-bottom: 0;
-
-    color: var(--color-subtle-dark);
-    line-height: 1.7;
+.expert-form {
+  margin-top: calc(var(--space-2xl) * -1);
+  padding: var(--space-xl);
+  background-color: var(--color-paper);
 }
 
-.intro-perks {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-
-    margin-top: 46px;
-    padding-top: 32px;
-
-    border-top: 1px solid rgba(169, 136, 133, 0.25);
+/* ==========================================================================
+   3. WHY JOIN
+   ========================================================================== */
+.expert-why {
+  position: sticky;
+  top: var(--main-header-height);
+  padding-top: var(--space-2xl);
 }
 
-.perk-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 38px;
-    height: 38px;
-    margin-bottom: 10px;
-
-    border-radius: 50%;
-    border: 1px solid var(--color-medium);
-
-    color: var(--color-medium);
-    font-size: 16px;
+.expert-why h2 {
+  font-size: var(--text-section);
 }
 
-.perk h3 {
-    margin: 0 0 4px;
-
-    font-family: Georgia, serif;
-    font-size: 16px;
+.expert-why h2 + p {
+  margin-top: var(--space-md);
+  font-size: var(--text-lead);
 }
 
-.perk p {
-    margin: 0;
-
-    color: var(--color-subtle-dark);
-    font-size: 13px;
-    line-height: 1.5;
+.perks {
+  margin-top: var(--space-lg);
 }
 
-/* Form section */
-
-.form-section {
-    padding: 40px 48px 48px;
+.perks > div,
+.trust-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2xs) var(--space-sm);
 }
 
-.back-link {
-    margin: 0 0 18px;
+.perks > div {
+  padding-block: var(--space-md);
+  border-top: 1px solid var(--color-rule);
 }
 
-.back-link a {
-    color: var(--color-subtle-dark);
-    font-size: 14px;
-    font-weight: 600;
+.perks .icon,
+.trust-item .icon {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
 }
 
-.back-link a:hover {
-    color: var(--color-medium);
+.perks h3,
+.trust-item h3 {
+  font-size: 1.25rem;
+  line-height: 1.2;
 }
 
-.registration-form {
-    width: 100%;
+.perks p,
+.trust-item p {
+  grid-column: 2;
 }
 
-.registration-form h2 {
-    margin-top: 0;
-    margin-bottom: 6px;
-
-    font-family: Georgia, serif;
-    font-size: 30px;
-}
-
-.form-description {
-    margin-top: 0;
-    margin-bottom: 26px;
-
-    color: var(--color-subtle-dark);
-    line-height: 1.5;
-}
-
-/* Photo upload */
-
-.photo-group {
-    margin-bottom: 26px;
-}
-
-.photo-upload {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.photo-preview {
-    position: relative;
-    flex-shrink: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 78px;
-    height: 78px;
-
-    border: 2px dashed var(--color-medium);
-    border-radius: 50%;
-
-    background-color: rgba(169, 136, 133, 0.12);
-
-    font-size: 26px;
-    color: var(--color-medium);
-    overflow: hidden;
-
-    cursor: pointer;
-    transition: var(--transition-fast);
-}
-
-.photo-preview:hover {
-    background-color: rgba(169, 136, 133, 0.2);
-    border-color: var(--color-dark);
-}
-
-.photo-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.photo-camera {
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 24px;
-    height: 24px;
-
-    border-radius: 50%;
-    border: 1px solid rgba(169, 136, 133, 0.3);
-
-    background-color: var(--color-light);
-    font-size: 12px;
-}
-
-.photo-upload-info p {
-    margin: 0 0 8px;
-
-    color: var(--color-subtle-dark);
-    font-size: 13px;
-}
-
-.upload-button {
-    display: inline-block;
-
-    padding: 8px 16px;
-
-    border: 1px solid var(--color-medium);
-    border-radius: var(--radius-button);
-
-    color: var(--color-medium);
-    font-size: 13px;
-    font-weight: 600;
-
-    cursor: pointer;
-}
-
-.upload-button:hover {
-    background-color: rgba(169, 136, 133, 0.12);
-}
-
-.remove-photo-button {
-    display: inline-block;
-
-    margin-left: 8px;
-    padding: 8px 14px;
-
-    border: none;
-    border-radius: var(--radius-button);
-
-    background-color: transparent;
-    color: var(--color-subtle-dark);
-
-    font-size: 13px;
-    font-weight: 600;
-
-    cursor: pointer;
-}
-
-.remove-photo-button:hover {
-    color: #b33a2d;
-    text-decoration: underline;
-}
-
-.photo-success {
-    display: block;
-    margin-top: 6px;
-
-    color: #2e7d32;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.photo-hint {
-    display: block;
-    margin-top: 6px;
-
-    color: var(--color-subtle-dark);
-    font-size: 11px;
-}
-
-/* Field rows */
-
-.form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-}
-
-.form-group {
-    margin-bottom: 18px;
-}
-
-.form-group label {
-    display: block;
-
-    margin-bottom: 8px;
-
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.form-group input,
-.form-group select,
-.form-group textarea {
-    width: 100%;
-
-    padding: 12px 14px;
-
-    border: 1px solid rgba(169, 136, 133, 0.3);
-    border-radius: 8px;
-
-    font-family: inherit;
-    font-size: 14px;
-
-    background-color: var(--color-light);
-}
-
-.form-group textarea {
-    resize: vertical;
-}
-
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-    border-color: var(--color-medium);
-    outline: none;
-
-    box-shadow: 0 0 0 3px rgba(169, 136, 133, 0.15);
-}
-
-.password-container {
-    display: flex;
-}
-
-.password-container input {
-    border-radius: 8px 0 0 8px;
-}
-
-.password-container button {
-    min-width: 60px;
-
-    border: 1px solid rgba(169, 136, 133, 0.3);
-    border-left: none;
-    border-radius: 0 8px 8px 0;
-
-    color: var(--color-medium);
-    background-color: var(--color-light);
-
-    cursor: pointer;
-}
-
-.error-message {
-    display: block;
-    min-height: 16px;
-
-    margin-top: 5px;
-
-    color: #b33a2d;
-    font-size: 12px;
-}
-
-.character-count {
-    display: block;
-
-    margin-top: 5px;
-
-    color: var(--color-subtle-dark);
-    font-size: 12px;
-    text-align: right;
-}
-
-.terms-group {
-    margin: 4px 0 22px;
-}
-
-.terms-group label {
-    font-weight: normal;
-    line-height: 1.5;
-    font-size: 14px;
-}
-
-.terms-group a {
-    color: var(--color-medium);
-    font-weight: 600;
-}
-
-.terms-group input {
-    margin-right: 7px;
-}
-
-.create-button {
-    width: 100%;
-
-    padding: 15px;
-
-    border: none;
-    border-radius: var(--radius-button);
-
-    color: var(--color-light);
-    background-color: var(--color-dark);
-
-    font-weight: bold;
-    font-size: 15px;
-
-    cursor: pointer;
-
-    transition: background-color 0.2s ease;
-}
-
-.create-button:hover {
-    background-color: var(--color-subtle-dark);
-}
-
-.success-message {
-    min-height: 20px;
-
-    margin-top: 15px;
-
-    color: green;
-    text-align: center;
-}
-
-.sign-in-text {
-    margin-top: 18px;
-    text-align: center;
-
-    color: var(--color-subtle-dark);
-    font-size: 14px;
-}
-
-.sign-in-text a {
-    color: var(--color-medium);
-    font-weight: bold;
-}
-
-/* Trust strip */
-
+/* ==========================================================================
+   4. STRIP OF PATCHES
+   ========================================================================== */
 .trust-strip {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
-
-    width: 92%;
-    max-width: 1220px;
-
-    margin: 0 auto 50px;
-    padding: 26px 40px;
-
-    border: 1px solid rgba(169, 136, 133, 0.2);
-    border-radius: 16px;
-
-    background-color: rgba(169, 136, 133, 0.08);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: var(--space-3xl);
 }
 
 .trust-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
+  align-content: start;
+  padding: var(--space-xl) var(--space-lg);
+  background-color: var(--color-paper-2);
 }
 
-.trust-icon {
-    font-size: 18px;
+.trust-item:nth-child(even) {
+  background-color: var(--color-paper-3);
 }
 
-.trust-item h4 {
-    margin: 0 0 3px;
-    font-size: 14px;
+/* Each patch is sewn to the one before it, on that side only */
+.trust-item::before {
+  clip-path: inset(0 calc(100% - 16px) 0 0);
 }
 
-.trust-item p {
-    margin: 0;
-    color: var(--color-subtle-dark);
-    font-size: 12px;
-    line-height: 1.4;
+.trust-item::after {
+  content: none;
 }
 
-/* Responsive design */
+/* ==========================================================================
+   5. SMALL SCREENS
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .expert-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-@media screen and (max-width: 900px) {
-    .registration-container {
-        grid-template-columns: 1fr;
-    }
+  .expert-why {
+    position: static;
+  }
 
-    .intro-section {
-        border-right: none;
-        border-bottom: 1px dashed rgba(169, 136, 133, 0.35);
-    }
+  .trust-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--space-2xl);
+  }
 
-    .intro-section,
-    .form-section {
-        padding: 35px;
-    }
+  /* two by two: the cloths still alternate, and each row starts unsewn */
+  .trust-item:nth-child(3) {
+    background-color: var(--color-paper-3);
+  }
 
-    .trust-strip {
-        grid-template-columns: repeat(2, 1fr);
-    }
+  .trust-item:nth-child(4) {
+    background-color: var(--color-paper-2);
+  }
+
+  .trust-item:nth-child(3)::before {
+    content: none;
+  }
 }
 
-@media screen and (max-width: 600px) {
-    .registration-container,
-    .trust-strip {
-        width: 95%;
-    }
+@media (max-width: 640px) {
+  .expert-head {
+    grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
+    grid-template-rows: 150px auto;
+  }
 
-    .intro-section,
-    .form-section {
-        padding: 25px;
-    }
+  .expert-head > img {
+    grid-area: 1 / 1 / 2 / -1;
+  }
 
-    .intro-section h2 {
-        font-size: 34px;
-    }
+  .expert-head-words {
+    grid-area: 2 / 2;
+    padding: var(--space-lg) 0 var(--space-3xl);
+  }
 
-    .form-row {
-        grid-template-columns: 1fr;
-    }
+  .expert-form {
+    margin-inline: calc(var(--space-xs) * -1);
+    padding: var(--space-lg) var(--space-md);
+  }
 
-    .trust-strip {
-        grid-template-columns: 1fr;
-    }
+  .trust-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trust-item {
+    padding: var(--space-lg);
+  }
+
+  .trust-item:nth-child(3) {
+    background-color: var(--color-paper-2);
+  }
+
+  .trust-item:nth-child(4) {
+    background-color: var(--color-paper-3);
+  }
+
+  /* stacked: the seam runs along the top edge */
+  .trust-item::before,
+  .trust-item:nth-child(3)::before {
+    content: none;
+  }
+
+  .trust-item::after {
+    content: "";
+    clip-path: inset(0 0 calc(100% - 16px) 0);
+  }
 }

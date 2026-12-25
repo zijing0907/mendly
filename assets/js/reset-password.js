@@ -7,29 +7,6 @@ if (resetPasswordForm) {
     const newPasswordError = document.getElementById("newPasswordError");
     const confirmNewPasswordError = document.getElementById("confirmNewPasswordError");
 
-    const showNewPasswordButton = document.getElementById("showNewPassword");
-    const showConfirmNewPasswordButton = document.getElementById("showConfirmNewPassword");
-
-    showNewPasswordButton.addEventListener("click", function () {
-        if (newPasswordInput.type === "password") {
-            newPasswordInput.type = "text";
-            showNewPasswordButton.textContent = "Hide";
-        } else {
-            newPasswordInput.type = "password";
-            showNewPasswordButton.textContent = "Show";
-        }
-    });
-
-    showConfirmNewPasswordButton.addEventListener("click", function () {
-        if (confirmNewPasswordInput.type === "password") {
-            confirmNewPasswordInput.type = "text";
-            showConfirmNewPasswordButton.textContent = "Hide";
-        } else {
-            confirmNewPasswordInput.type = "password";
-            showConfirmNewPasswordButton.textContent = "Show";
-        }
-    });
-
     resetPasswordForm.addEventListener("submit", function (event) {
         event.preventDefault();
 

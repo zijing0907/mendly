@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
 $errorMessages = [
     'missing_fields'      => 'Please enter both your email and password.',
-    'invalid_credentials' => 'That email or password doesn\'t match our records. (After 5 wrong tries, logging in pauses for 15 minutes.)',
+    'invalid_credentials' => 'That email or password doesn’t match our records. (After 5 wrong tries, logging in pauses for 15 minutes.)',
 ];
 
 // Locked out after too many wrong passwords (actions/process-login.php)
@@ -15,6 +15,19 @@ $formError      = $errorMessages[$_GET['error'] ?? ''] ?? null;
 $justRegistered = isset($_GET['registered']);
 $justReset      = isset($_GET['reset']);
 $justDeleted    = isset($_GET['deleted']);
+
+// Shown above the form after coming from another page
+$notice = '';
+if (($_GET['registered'] ?? '') === 'expert') {
+    $notice = 'Expert account created! Sign in to set up your services. The Mendly team will review '
+        . 'your profile before customers can see it (usually within 1-2 working days).';
+} elseif ($justRegistered) {
+    $notice = 'Account registered successfully! Please sign in to continue.';
+} elseif ($justReset) {
+    $notice = 'Password reset successfully! Please sign in with your new password.';
+} elseif ($justDeleted) {
+    $notice = 'Your account has been deleted. We’re sorry to see you go.';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -26,9 +39,12 @@ $justDeleted    = isset($_GET['deleted']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Mendly Login</title>
+    <title>Login | Mendly</title>
+    <meta name="description" content="Sign in to your Mendly account to request repairs, or to manage your repair services.">
 
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/login.css'); ?>">
 </head>
 
@@ -36,9 +52,75 @@ $justDeleted    = isset($_GET['deleted']);
 
     <?php include __DIR__ . '/../includes/header.php'; ?>
 
-    <main class="login-container">
+    <main class="sign-in">
 
-        <section class="intro-section">
+        <img class="sign-in-photo" src="assets/images/services/bag-refurbishment.jpg" alt="" width="1600" height="893">
+
+        <section class="sign-in-label sewn">
+
+            <form id="loginForm" method="post" action="actions/process-login.php" novalidate>
+                <?php echo csrfField(); ?>
+
+                <h1>Login</h1>
+
+                <p class="form-intro"><strong>Welcome Back!</strong> Sign in to continue to your account.</p>
+
+                <p id="successMessage" class="message" role="status"><?php echo e($notice); ?></p>
+
+                <?php if ($formError): ?>
+                    <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
+                <?php endif; ?>
+
+                <div class="form-fields">
+                    <div class="form-field">
+                        <label class="field-label" for="email">Email Address</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            class="field"
+                            autocomplete="email"
+                            required
+                            aria-describedby="emailError">
+                        <span id="emailError" class="field-error"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label class="field-label" for="password">Password</label>
+                        <div class="password-wrap">
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                class="field"
+                                autocomplete="current-password"
+                                required
+                                aria-describedby="passwordError">
+                            <button type="button" id="showPassword" aria-label="Show password">Show</button>
+                        </div>
+                        <span id="passwordError" class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="sign-in-row">
+                    <label class="check">
+                        <input type="checkbox" name="remember">
+                        <span>Remember me</span>
+                    </label>
+
+                    <a class="text-link" href="pages/forgot-password.php">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="btn btn-main">Login</button>
+
+                <p class="sign-in-more">
+                    <span>Don’t have an account? <a class="text-link" href="pages/create-account.php">Register Here</a></span>
+                </p>
+            </form>
+
+        </section>
+
+        <section class="sign-in-intro">
             <h2>Repair,<br>Don’t Replace.</h2>
 
             <p>
@@ -46,107 +128,29 @@ $justDeleted    = isset($_GET['deleted']);
                 who bring treasured items back to life.
             </p>
 
-            <div class="benefit">
-                <h3>Find Trusted Experts</h3>
-                <p>Discover specialists in niche repair services.</p>
-            </div>
-
-            <div class="benefit">
-                <h3>Quality & Care</h3>
-                <p>Every repair is completed with care and precision.</p>
-            </div>
-
-            <div class="benefit">
-                <h3>Sustainable Choice</h3>
-                <p>Repair more, waste less and keep items longer.</p>
-            </div>
-        </section>
-
-        <section class="form-section">
-
-            <form id="loginForm" class="login-form" method="post" action="actions/process-login.php" novalidate>
-                <?php echo csrfField(); ?>
-
-                <h2>Login</h2>
-
-                <h3>Welcome Back!</h3>
-
-                <p>Sign in to continue to your account.</p>
-
-                <?php if ($formError): ?>
-                    <p class="form-error-banner"><?php echo htmlspecialchars($formError); ?></p>
-                <?php endif; ?>
-
-                <div class="form-group">
-                    <label for="email">Email Address</label>
-
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        placeholder="Enter your email">
-
-                    <small id="emailError" class="error-message"></small>
+            <div class="points">
+                <div>
+                    <h3>Find Trusted Experts</h3>
+                    <p>Discover specialists in niche repair services.</p>
                 </div>
 
-                <div class="form-group">
-                    <label for="password">Password</label>
-
-                    <div class="password-container">
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            placeholder="Enter your password">
-
-                        <button type="button" id="showPassword">
-                            Show
-                        </button>
-                    </div>
-
-                    <small id="passwordError" class="error-message"></small>
+                <div>
+                    <h3>Quality &amp; Care</h3>
+                    <p>Every repair is completed with care and precision.</p>
                 </div>
 
-                <div class="form-options">
-                    <label>
-                        <input type="checkbox" name="remember">
-                        Remember me
-                    </label>
-
-                    <a href="pages/forgot-password.php">Forgot password?</a>
+                <div>
+                    <h3>Sustainable Choice</h3>
+                    <p>Repair more, waste less and keep items longer.</p>
                 </div>
-
-                <button type="submit" class="sign-in-button">
-                    Login →
-                </button>
-
-                <p id="successMessage" class="success-message">
-                    <?php if (($_GET['registered'] ?? '') === 'expert'): ?>
-                        Expert account created! Sign in to set up your services. The Mendly team will review
-                        your profile before customers can see it (usually within 1-2 working days).
-                    <?php elseif ($justRegistered): ?>
-                        Account registered successfully! Please sign in to continue.
-                    <?php elseif ($justReset): ?>
-                        Password reset successfully! Please sign in with your new password.
-                    <?php elseif ($justDeleted): ?>
-                        Your account has been deleted. We're sorry to see you go.
-                    <?php endif; ?>
-                </p>
-
-                <p class="create-account">
-                    Don’t have an account?
-                    <a href="pages/create-account.php"> Register Here</a>
-                </p>
-
-            </form>
-
+            </div>
         </section>
 
     </main>
 
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
-    <script src="<?php echo asset('assets/js/main.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/login.js'); ?>"></script>
 
 </body>

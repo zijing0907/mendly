@@ -1,372 +1,137 @@
-* {
-    box-sizing: border-box;
+/* Hallmark · page: Customer Registration · shape: a tall photo that stays beside the form · redesign: full · system: design.md */
+/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
+/* Hallmark · dropped photoPreviewImage · 76 names the empty picture; the script now makes it when a photo is chosen */
+/* Hallmark · reworded "← Back to account type selection", "Create Customer Account →" to "Back to account type selection", "Create Customer Account" · 63 names the arrow */
+/* Hallmark · reworded "Enter your city or area" to "Your city or area" · it now stays visible under the field */
+/* Hallmark · dropped Enter your full name, Enter your email address, Create a password, Enter your password again · the labels above the fields already say it */
+
+/* ==========================================================================
+   CUSTOMER REGISTRATION
+   A photo with a cloth label on the left stays in view while the form on the
+   right is filled in. On a phone the form comes first.
+   ========================================================================== */
+.join-split {
+  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  /* rose cloth behind the photo's column, for the end of the form */
+  background: linear-gradient(90deg, var(--color-paper-3) calc(100% * 5 / 12), transparent 0);
 }
 
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    color: var(--color-dark);
-    background-color: var(--color-light);
+.join-form {
+  grid-area: 1 / 2;
+  width: 100%;
+  max-width: 880px;
+  padding: var(--space-xl) var(--gutter) var(--space-3xl) var(--space-3xl);
 }
 
-/* Main layout */
-
-.registration-container {
-    width: 90%;
-    max-width: 1150px;
-
-    margin: 40px auto;
-
-    display: grid;
-    grid-template-columns: 1fr 1.2fr;
-
-    overflow: hidden;
-
-    border: 1px solid rgba(169, 136, 133, 0.2);
-    border-radius: 16px;
-
-    background-color: var(--color-light);
-
-    box-shadow: 0 12px 30px rgba(74, 55, 53, 0.12);
+.join-intro {
+  margin-bottom: var(--space-lg);
 }
 
-/* Left section */
-
-.intro-section {
-    padding: 50px;
-    background-color: rgba(169, 136, 133, 0.15);
+.join-intro h1 {
+  margin: var(--space-md) 0 var(--space-xs);
+  font-size: var(--text-head);
 }
 
-.intro-section h2 {
-    margin-top: 0;
-
-    font-family: Georgia, serif;
-    font-size: 46px;
-    line-height: 1.1;
+.join-form .btn-main {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-md);
 }
 
-.intro-section > p {
-    line-height: 1.7;
+.join-login {
+  margin-top: var(--space-lg);
 }
 
-.benefit {
-    margin-top: 26px;
+/* --- The photo and its label --- */
+.join-side {
+  position: sticky;
+  top: var(--main-header-height);
+  grid-area: 1 / 1;
+  align-self: start;
+  display: grid;
+  height: calc(100vh - var(--main-header-height));
+  min-height: 560px;
+  max-height: 960px;
 }
 
-.benefit h3 {
-    margin-bottom: 6px;
-    font-family: Georgia, serif;
+.join-side img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 30% 50%;
 }
 
-.benefit p {
-    margin-top: 0;
-    color: var(--color-subtle-dark);
-    line-height: 1.5;
+.join-why {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
+  width: min(100% - var(--gutter) - var(--space-xl), 500px);
+  margin: 0 var(--space-xl) var(--space-xl) 0;
+  padding: var(--space-lg) var(--space-xl) var(--space-xl);
+  background-color: var(--color-paper-2);
 }
 
-/* Form section */
-
-.form-section {
-    display: flex;
-    justify-content: center;
-
-    padding: 45px;
+.join-why h2 {
+  font-size: var(--text-quote);
 }
 
-.registration-form {
-    width: 100%;
-    max-width: 520px;
+.join-why p {
+  margin-top: var(--space-sm);
 }
 
-.registration-form h2 {
-    margin-top: 0;
-    margin-bottom: 8px;
-
-    font-family: Georgia, serif;
-    font-size: 32px;
+/* --- What an account is good for --- */
+.join-points {
+  padding-block: var(--space-2xl);
+  background-color: var(--color-paper-2);
 }
 
-.form-description {
-    margin-top: 0;
-    margin-bottom: 28px;
+@media (max-width: 1024px) {
+  .join-split {
+    grid-template-columns: minmax(0, 1fr);
+    background: none;
+  }
 
-    color: var(--color-subtle-dark);
-    line-height: 1.5;
+  .join-form {
+    --form-edge: max(var(--gutter), calc((100% - 640px) / 2));
+    grid-area: auto;
+    max-width: none;
+    padding: 0 0 var(--space-2xl);
+  }
+
+  /* The page opens on cloth */
+  .join-intro {
+    padding: var(--space-lg) var(--form-edge) var(--space-xl);
+    background-color: var(--color-paper-2);
+  }
+
+  .join-form > form,
+  .join-login {
+    margin-inline: var(--form-edge);
+  }
+
+  .join-side {
+    position: static;
+    grid-area: auto;
+    height: auto;
+    min-height: 0;
+    grid-template-rows: clamp(220px, 50vw, 420px) auto;
+    background-color: var(--color-paper-3);
+  }
+
+  .join-why {
+    grid-area: 2 / 1;
+    justify-self: center;
+    width: min(100% - var(--gutter) * 2, 560px);
+    margin: calc(var(--space-2xl) * -1) 0 var(--space-xl);
+  }
 }
 
-/* Profile photo upload */
-
-.photo-group {
-    margin-bottom: 26px;
-}
-
-.photo-upload {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.photo-preview {
-    position: relative;
-    flex-shrink: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 78px;
-    height: 78px;
-
-    border: 2px dashed var(--color-medium);
-    border-radius: 50%;
-
-    background-color: rgba(169, 136, 133, 0.12);
-
-    font-size: 26px;
-    color: var(--color-medium);
-    overflow: hidden;
-
-    cursor: pointer;
-    transition: var(--transition-fast);
-}
-
-.photo-preview:hover {
-    background-color: rgba(169, 136, 133, 0.2);
-    border-color: var(--color-dark);
-}
-
-.photo-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.photo-camera {
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 24px;
-    height: 24px;
-
-    border-radius: 50%;
-    border: 1px solid rgba(169, 136, 133, 0.3);
-
-    background-color: var(--color-light);
-    font-size: 12px;
-}
-
-.photo-upload-info p {
-    margin: 0 0 8px;
-
-    color: var(--color-subtle-dark);
-    font-size: 13px;
-}
-
-.upload-button {
-    display: inline-block;
-
-    padding: 8px 16px;
-
-    border: 1px solid var(--color-medium);
-    border-radius: var(--radius-button);
-
-    color: var(--color-medium);
-    font-size: 13px;
-    font-weight: 600;
-
-    cursor: pointer;
-}
-
-.upload-button:hover {
-    background-color: rgba(169, 136, 133, 0.12);
-}
-
-.remove-photo-button {
-    display: inline-block;
-
-    margin-left: 8px;
-    padding: 8px 14px;
-
-    border: none;
-    border-radius: var(--radius-button);
-
-    background-color: transparent;
-    color: var(--color-subtle-dark);
-
-    font-size: 13px;
-    font-weight: 600;
-
-    cursor: pointer;
-}
-
-.remove-photo-button:hover {
-    color: #b33a2d;
-    text-decoration: underline;
-}
-
-.photo-success {
-    display: block;
-    margin-top: 6px;
-
-    color: #2e7d32;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.photo-hint {
-    display: block;
-    margin-top: 6px;
-
-    color: var(--color-subtle-dark);
-    font-size: 11px;
-}
-
-.form-group {
-    margin-bottom: 18px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: bold;
-}
-
-.form-group input {
-    width: 100%;
-    padding: 13px;
-
-    border: 1px solid rgba(169, 136, 133, 0.2);
-    border-radius: 7px;
-
-    background-color: var(--color-light);
-}
-
-.form-group input:focus {
-    border-color: var(--color-medium);
-    outline: none;
-
-    box-shadow: 0 0 0 3px rgba(169, 136, 133, 0.1);
-}
-
-.password-container {
-    display: flex;
-}
-
-.password-container input {
-    border-radius: 7px 0 0 7px;
-}
-
-.password-container button {
-    min-width: 65px;
-
-    border: 1px solid rgba(169, 136, 133, 0.2);
-    border-left: none;
-    border-radius: 0 7px 7px 0;
-
-    color: var(--color-medium);
-    background-color: var(--color-light);
-
-    cursor: pointer;
-}
-
-.error-message {
-    display: block;
-    min-height: 16px;
-
-    margin-top: 5px;
-
-    color: #b33a2d;
-    font-size: 12px;
-}
-
-.terms-group {
-    margin: 8px 0 22px;
-}
-
-.terms-group label {
-    line-height: 1.5;
-}
-
-.terms-group input {
-    margin-right: 7px;
-}
-
-.create-button {
-    width: 100%;
-    padding: 14px;
-
-    border: none;
-    border-radius: var(--radius-button);
-
-    color: var(--color-light);
-    background-color: var(--color-medium);
-
-    font-weight: bold;
-
-    cursor: pointer;
-}
-
-.create-button:hover {
-    background-color: var(--color-dark);
-}
-
-.success-message {
-    min-height: 20px;
-
-    margin-top: 15px;
-
-    color: green;
-    text-align: center;
-}
-
-.back-link,
-.sign-in-text {
-    text-align: center;
-}
-
-.back-link {
-    margin-top: 20px;
-}
-
-.sign-in-text {
-    color: var(--color-subtle-dark);
-}
-
-.back-link a,
-.sign-in-text a {
-    color: var(--color-medium);
-    font-weight: bold;
-}
-
-/* Responsive design */
-
-@media screen and (max-width: 850px) {
-.registration-container {
-        grid-template-columns: 1fr;
-    }
-
-    .intro-section,
-    .form-section {
-        padding: 35px;
-    }
-}
-
-@media screen and (max-width: 500px) {
-    .registration-container {
-        width: 95%;
-    }
-
-    .intro-section,
-    .form-section {
-        padding: 25px;
-    }
-
-    .intro-section h2 {
-        font-size: 37px;
-    }
+@media (max-width: 640px) {
+  .join-why {
+    padding: var(--space-lg);
+  }
 }

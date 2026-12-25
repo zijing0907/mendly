@@ -40,8 +40,11 @@ $formError = $errorMessages[$_GET['error'] ?? ''] ?? null;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Reset Password | Mendly</title>
+    <meta name="description" content="Choose a new password for your Mendly account.">
 
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/login.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/forgot-password.css'); ?>">
 </head>
@@ -50,9 +53,80 @@ $formError = $errorMessages[$_GET['error'] ?? ''] ?? null;
 
     <?php include __DIR__ . '/../includes/header.php'; ?>
 
-    <main class="login-container">
+    <main class="sign-in sign-in-oat">
 
-        <section class="intro-section">
+        <img class="sign-in-photo" src="assets/images/services/clothing-alteration.jpg" alt="" width="1600" height="1068">
+
+        <section class="sign-in-label sewn">
+
+            <h1>Reset Password</h1>
+
+            <?php if (!$tokenValid): ?>
+
+                <p class="message message-error" role="alert">
+                    This reset link is invalid or has expired. Please request a new one.
+                </p>
+
+                <p class="sign-in-more">
+                    <a class="text-link" href="pages/forgot-password.php">Request a new reset link</a>
+                </p>
+
+            <?php else: ?>
+
+                <form id="resetPasswordForm" method="post" action="actions/update-reset-password.php" novalidate>
+                    <?php echo csrfField(); ?>
+
+                    <input type="hidden" name="token" value="<?php echo e($token); ?>">
+
+                    <p class="form-intro">Choose a New Password</p>
+
+                    <?php if ($formError): ?>
+                        <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
+                    <?php endif; ?>
+
+                    <div class="form-fields">
+                        <div class="form-field">
+                            <label class="field-label" for="newPassword">New Password</label>
+                            <div class="password-wrap">
+                                <input
+                                    type="password"
+                                    id="newPassword"
+                                    name="newPassword"
+                                    class="field"
+                                    autocomplete="new-password"
+                                    required
+                                    aria-describedby="newPasswordNote newPasswordError">
+                                <button type="button" id="showNewPassword" aria-label="Show new password">Show</button>
+                            </div>
+                            <span id="newPasswordNote" class="field-note">At least 6 characters</span>
+                            <span id="newPasswordError" class="field-error"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="confirmNewPassword">Confirm New Password</label>
+                            <div class="password-wrap">
+                                <input
+                                    type="password"
+                                    id="confirmNewPassword"
+                                    name="confirmNewPassword"
+                                    class="field"
+                                    autocomplete="new-password"
+                                    required
+                                    aria-describedby="confirmNewPasswordError">
+                                <button type="button" id="showConfirmNewPassword" aria-label="Show confirmed password">Show</button>
+                            </div>
+                            <span id="confirmNewPasswordError" class="field-error"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-main">Reset Password</button>
+                </form>
+
+            <?php endif; ?>
+
+        </section>
+
+        <section class="sign-in-intro">
             <h2>Repair,<br>Don’t Replace.</h2>
 
             <p>
@@ -60,90 +134,29 @@ $formError = $errorMessages[$_GET['error'] ?? ''] ?? null;
                 who bring treasured items back to life.
             </p>
 
-            <div class="benefit">
-                <h3>Find Trusted Experts</h3>
-                <p>Discover specialists in niche repair services.</p>
-            </div>
-
-            <div class="benefit">
-                <h3>Quality & Care</h3>
-                <p>Every repair is completed with care and precision.</p>
-            </div>
-
-            <div class="benefit">
-                <h3>Sustainable Choice</h3>
-                <p>Repair more, waste less and keep items longer.</p>
-            </div>
-        </section>
-
-        <section class="form-section">
-
-            <?php if (!$tokenValid): ?>
-
-                <div class="login-form">
-                    <h2>Reset Password</h2>
-
-                    <p class="form-error-banner">
-                        This reset link is invalid or has expired. Please request a new one.
-                    </p>
-
-                    <p class="create-account">
-                        <a href="pages/forgot-password.php">Request a new reset link</a>
-                    </p>
+            <div class="points">
+                <div>
+                    <h3>Find Trusted Experts</h3>
+                    <p>Discover specialists in niche repair services.</p>
                 </div>
 
-            <?php else: ?>
+                <div>
+                    <h3>Quality &amp; Care</h3>
+                    <p>Every repair is completed with care and precision.</p>
+                </div>
 
-                <form id="resetPasswordForm" class="login-form" method="post" action="actions/update-reset-password.php" novalidate>
-                    <?php echo csrfField(); ?>
-
-                    <input type="hidden" name="token" value="<?php echo htmlspecialchars($token); ?>">
-
-                    <h2>Reset Password</h2>
-
-                    <h3>Choose a New Password</h3>
-
-                    <?php if ($formError): ?>
-                        <p class="form-error-banner"><?php echo htmlspecialchars($formError); ?></p>
-                    <?php endif; ?>
-
-                    <div class="form-group">
-                        <label for="newPassword">New Password</label>
-
-                        <div class="password-container">
-                            <input type="password" id="newPassword" name="newPassword" placeholder="Create a new password">
-                            <button type="button" id="showNewPassword">Show</button>
-                        </div>
-
-                        <small id="newPasswordError" class="error-message"></small>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="confirmNewPassword">Confirm New Password</label>
-
-                        <div class="password-container">
-                            <input type="password" id="confirmNewPassword" name="confirmNewPassword" placeholder="Enter your new password again">
-                            <button type="button" id="showConfirmNewPassword">Show</button>
-                        </div>
-
-                        <small id="confirmNewPasswordError" class="error-message"></small>
-                    </div>
-
-                    <button type="submit" class="sign-in-button">
-                        Reset Password →
-                    </button>
-
-                </form>
-
-            <?php endif; ?>
-
+                <div>
+                    <h3>Sustainable Choice</h3>
+                    <p>Repair more, waste less and keep items longer.</p>
+                </div>
+            </div>
         </section>
 
     </main>
 
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
-    <script src="<?php echo asset('assets/js/main.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/reset-password.js'); ?>"></script>
 
 </body>

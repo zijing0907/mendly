@@ -1,153 +1,128 @@
-* {
-    box-sizing: border-box;
+/* Hallmark · page: Login, Forgot Password, Reset Password · shape: one form label sewn across photo and cloth · redesign: full · system: design.md */
+/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
+/* Hallmark · dropped Welcome Back! as a heading · the words still open the sentence under the title, in bold */
+/* Hallmark · reworded "Reset Your Password" to "Reset Your Password." · it now opens the sentence under the title, in bold */
+/* Hallmark · reworded "Mendly Login" to "Login | Mendly" · every page title now has the same form */
+/* Hallmark · reworded "Login →", "Send Reset Link →", "Reset Password →" to "Login", "Send Reset Link", "Reset Password" · 63 names the arrow */
+/* Hallmark · dropped Enter your email, Enter your password, Create a new password, Enter your new password again · the labels above the fields already say it */
+
+/* ==========================================================================
+   LOGIN, FORGOT PASSWORD, RESET PASSWORD
+   A photo above, cloth below, and the form is a label sewn on over the line
+   where they meet. On a phone the form comes first, the words after it.
+   ========================================================================== */
+.sign-in {
+  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+  display: grid;
+  grid-template-columns: var(--edge) minmax(0, 1fr) minmax(0, 480px) var(--edge);
+  grid-template-rows: clamp(280px, 40vh, 460px) auto;
+  column-gap: 0;
+  background-color: var(--color-paper-3);
 }
 
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    color: var(--color-dark);
-    background-color: var(--color-light);
-}
-.login-container {
-    width: 90%;
-    max-width: 1100px;
-    margin: 40px auto;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    background-color: var(--color-light);
-    border: 1px solid rgba(169, 136, 133, 0.2);
-    border-radius: 16px;
-    overflow: hidden;
+/* Forgot and Reset lie on oat instead of rose */
+.sign-in-oat {
+  background-color: var(--color-paper-2);
 }
 
-.intro-section {
-    padding: 50px;
-    background-color: rgba(169, 136, 133, 0.15);
+.sign-in-photo {
+  grid-area: 1 / 1 / 2 / -1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
 }
 
-.intro-section h2 {
-    margin-top: 0;
-    font-family: Georgia, serif;
-    font-size: 48px;
+.sign-in-label {
+  grid-area: 1 / 3 / 3 / 4;
+  align-self: center;
+  margin-block: var(--space-xl);
+  padding: var(--space-xl);
+  background-color: var(--color-paper);
 }
 
-.intro-section > p {
-    line-height: 1.6;
+.sign-in-label h1 {
+  font-size: var(--text-head);
 }
 
-.benefit {
-    margin-top: 25px;
+.form-intro {
+  margin: var(--space-xs) 0 var(--space-lg);
 }
 
-.benefit h3 {
-    margin-bottom: 5px;
-    font-family: Georgia, serif;
+.form-intro strong {
+  font-weight: 600;
 }
 
-.benefit p {
-    margin-top: 0;
-    color: var(--color-subtle-dark);
+/* The heading of one step: "Check Your Email" */
+.form-step {
+  margin-block: var(--space-md) var(--space-xs);
+  font-size: var(--text-subhead);
+  line-height: 1.2;
 }
 
-.form-section {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 50px;
+.sign-in-label .message {
+  margin-block: var(--space-md);
+  padding: var(--space-md);
 }
 
-.login-form {
-    width: 100%;
-    max-width: 430px;
+.sign-in-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-md);
 }
 
-.login-form h2 {
-    text-align: center;
-    font-family: Georgia, serif;
-    font-size: 32px;
+.sign-in-label .btn-main {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-md);
 }
 
-.login-form h3 {
-    text-align: center;
-    margin-bottom: 5px;
-    font-family: Georgia, serif;
-    font-size: 27px;
+.sign-in-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-lg);
 }
 
-.login-form > p {
-    text-align: center;
-    color: var(--color-subtle-dark);
+.sign-in-more .text-link {
+  white-space: nowrap;
 }
 
-.form-group {
-    margin-top: 22px;
+/* --- The words beside the form --- */
+.sign-in-intro {
+  grid-area: 2 / 2;
+  padding: var(--space-2xl) var(--space-2xl) var(--space-2xl) 0;
 }
 
-.form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: bold;
+.sign-in-intro > p {
+  max-width: 32em;
+  margin: var(--space-md) 0 var(--space-xl);
+  font-size: var(--text-lead);
 }
 
-.form-group input {
-    width: 100%;
-    padding: 13px;
-    border: 1px solid rgba(169, 136, 133, 0.2);
-    border-radius: 7px;
+@media (max-width: 1024px) {
+  .sign-in {
+    grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
+    grid-template-rows: clamp(150px, 32vw, 300px) auto auto;
+  }
+
+  .sign-in-label {
+    grid-area: 2 / 2;
+    justify-self: center;
+    width: min(100%, 560px);
+    margin-block: calc(var(--space-2xl) * -1) 0;
+  }
+
+  .sign-in-intro {
+    grid-area: 3 / 2;
+    padding-inline: 0;
+  }
 }
 
-.password-container {
-    display: flex;
-}
-
-.password-container input {
-    border-radius: 7px 0 0 7px;
-}
-
-.password-container button {
-    border: 1px solid rgba(169, 136, 133, 0.2);
-    border-left: none;
-    border-radius: 0 7px 7px 0;
-    background-color: var(--color-light);
-    cursor: pointer;
-}
-
-.form-options {
-    display: flex;
-    justify-content: space-between;
-    margin: 20px 0;
-    font-size: 14px;
-}
-
-.sign-in-button {
-    width: 100%;
-    padding: 14px;
-    border: none;
-    border-radius: var(--radius-button);
-    color: var(--color-light);
-    background-color: var(--color-medium);
-    cursor: pointer;
-}
-
-.error-message {
-    display: block;
-    min-height: 16px;
-    margin-top: 5px;
-    color: #b33a2d;
-}
-
-.success-message {
-    text-align: center;
-    color: green;
-}
-
-.create-account {
-    margin-top: 25px;
-    text-align: center;
-}
-
-@media screen and (max-width: 800px) {
-.login-container {
-        grid-template-columns: 1fr;
-    }
+@media (max-width: 640px) {
+  .sign-in-label {
+    padding: var(--space-lg);
+  }
 }

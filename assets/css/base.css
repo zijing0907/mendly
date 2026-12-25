@@ -102,6 +102,20 @@ textarea {
   transition: text-decoration-color var(--dur-short) var(--ease-out);
 }
 
+/* The same on dark cloth */
+.text-link-light {
+  color: var(--color-on-dark);
+  text-decoration-color: var(--color-thread-light);
+}
+
+.text-link-light:hover {
+  text-decoration-color: currentColor;
+}
+
+.text-link-light:active {
+  color: var(--color-on-dark-2);
+}
+
 /* A taller target for fingers, without moving the text */
 .text-link::after {
   content: "";
@@ -341,6 +355,11 @@ textarea {
   color: inherit;
 }
 
+/* The scripts empty a message once it no longer applies */
+.message:empty {
+  display: none;
+}
+
 .message p + p,
 .message ul {
   margin-top: var(--space-2xs);
@@ -349,6 +368,22 @@ textarea {
 .message ul {
   padding-left: 1.25em;
   list-style: disc;
+}
+
+/* --- A few short points, side by side when there is room --- */
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-lg) var(--space-xl);
+}
+
+.points h3 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.points p {
+  margin-top: var(--space-2xs);
 }
 
 /* --- Nothing here yet: what belongs here, and the way to it --- */
