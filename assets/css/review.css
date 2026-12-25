@@ -163,6 +163,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.media-error {
+  white-space: pre-line; /* one line for each reason */
+}
+
 .thumb {
   position: relative;
 }

@@ -29,17 +29,16 @@ mysqli_stmt_execute($stmt);
 $services = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 mysqli_stmt_close($stmt);
 
-// Has an admin approved this expert yet? (see admin/experts.php)
-$statusStmt = mysqli_prepare($conn, "SELECT approval_status, rejection_reason FROM experts WHERE expert_id = ?");
-mysqli_stmt_bind_param($statusStmt, 'i', $expertId);
-mysqli_stmt_execute($statusStmt);
-$approval = mysqli_fetch_assoc(mysqli_stmt_get_result($statusStmt));
+$approval = expertApproval($conn, $expertId);
 mysqli_close($conn);
 
+$isApproved = $approval['approval_status'] === 'approved';
+$notLiveYet = 'Customers will see it once your account is approved.';
+
 $messages = [
-    'added'       => ['success', 'Service added. It is now live on Browse Services.'],
+    'added'       => ['success', 'Service added. ' . ($isApproved ? 'It is now live on Browse Services.' : $notLiveYet)],
     'updated'     => ['success', 'Service updated.'],
-    'activated'   => ['success', 'Service is live again on Browse Services.'],
+    'activated'   => ['success', $isApproved ? 'Service is live again on Browse Services.' : 'Service is active again. ' . $notLiveYet],
     'deactivated' => ['success', 'Service hidden from Browse Services. Existing requests are unaffected.'],
     'deleted'     => ['success', 'Service deleted.'],
     'has_requests' => ['error', 'This service has repair requests linked to it, so it can’t be deleted. Deactivate it instead to hide it from customers.'],

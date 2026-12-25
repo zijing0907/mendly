@@ -64,6 +64,9 @@ if ($reviewIds) {
 
 mysqli_close($conn);
 
+// The biggest photo or video a review can have (see api/submit-review.php)
+$maxMegabytes = uploadLimitMB(15);
+
 $tags = ["Craftsmanship", "Communication", "Packaging", "Value", "Shipping speed"];
 ?>
 <!DOCTYPE html>
@@ -166,13 +169,18 @@ $tags = ["Craftsmanship", "Communication", "Packaging", "Value", "Shipping speed
               </div>
 
               <div>
-                <div class="media-row">
-                  <button type="button" class="btn btn-quiet upload-btn"><?php echo icon('plus'); ?> Upload media</button>
-                  <span class="media-count" role="status">0/3</span>
-                  <input type="file" class="media-file-input" accept="image/*,video/*" multiple hidden>
+                <div class="form-field">
+                  <div class="media-row">
+                    <button type="button" class="btn btn-quiet upload-btn" aria-describedby="mediaNote<?= $id ?> mediaError<?= $id ?>"><?php echo icon('plus'); ?> Upload media</button>
+                    <span class="media-count" role="status">0/3</span>
+                    <!-- review.js takes the allowed types and the size from here -->
+                    <input type="file" class="media-file-input" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4"
+                      data-max-mb="<?= $maxMegabytes ?>" multiple hidden>
+                  </div>
+                  <span class="field-note" id="mediaNote<?= $id ?>">JPG, PNG, GIF or WEBP photos and MP4 videos, up to <?= $maxMegabytes ?>MB each</span>
+                  <span class="field-error media-error" id="mediaError<?= $id ?>" role="alert"></span>
                 </div>
                 <div class="photo-row media-thumbs"></div>
-                <p class="field-error media-error" role="alert"></p>
               </div>
 
               <div class="form-actions">

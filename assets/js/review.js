@@ -2,8 +2,7 @@ const list = document.getElementById('list');
 const subcount = document.getElementById('subcount');
 const cards = list.querySelectorAll('.review-card');
 
-const MAX_MEDIA = 3;
-const MAX_MEDIA_BYTES = 15 * 1024 * 1024; // 15MB — keep in sync with api/submit-review.php
+const MAX_MEDIA = 3; // keep in sync with api/submit-review.php
 
 // Recomputes the "awaiting feedback" count from actual card state each time,
 // instead of a manually-decremented counter (which let repeat clicks on
@@ -168,8 +167,9 @@ function setUpForm(card, form, submittedView) {
 
 // Media upload (max 3 per card, real images & videos, with remove).
 // Files are only staged client-side here — nothing is uploaded until the
-// card's "Submit review" button is clicked. Returns the list of staged
-// files, kept in sync with the thumbnails shown.
+// card's "Submit review" button is clicked. Files that can't be used are named
+// with the reason, the others are kept. Returns the list of staged files, kept
+// in sync with the thumbnails shown.
 function setUpMedia(form) {
   const button = form.querySelector('.upload-btn');
   const fileInput = form.querySelector('.media-file-input');
@@ -177,6 +177,25 @@ function setUpMedia(form) {
   const count = form.querySelector('.media-count');
   const error = form.querySelector('.media-error');
   const files = [];
+
+  // What the page allows (see pages/review.php)
+  const allowedTypes = fileInput.accept.split(',');
+  const maxMegabytes = Number(fileInput.dataset.maxMb);
+
+  // Why a file can't be part of the review ('' when it can)
+  const findProblem = (file) => {
+    if (!allowedTypes.includes(file.type)) {
+      return file.type.startsWith('video/')
+        ? 'Videos must be MP4.'
+        : 'Photos must be JPG, PNG, GIF or WEBP.';
+    }
+    if (file.size > maxMegabytes * 1024 * 1024) {
+      return `Files must be ${maxMegabytes}MB or smaller.`;
+    }
+    return files.length < MAX_MEDIA
+      ? ''
+      : `A review can have up to ${MAX_MEDIA} files.`;
+  };
 
   const refresh = () => {
     count.textContent = `${files.length}/${MAX_MEDIA}`;
@@ -186,20 +205,26 @@ function setUpMedia(form) {
   button.addEventListener('click', () => fileInput.click());
 
   fileInput.addEventListener('change', () => {
-    const picked = [...fileInput.files].slice(0, MAX_MEDIA - files.length);
-    const accepted = picked.filter((file) => file.size <= MAX_MEDIA_BYTES);
+    const refused = {}; // names of the files that can't be used, by reason
 
-    accepted.forEach((file) => {
+    [...fileInput.files].forEach((file) => {
+      const problem = findProblem(file);
+      if (problem) {
+        refused[problem] = [...(refused[problem] ?? []), file.name];
+        return;
+      }
+
       const thumb = fileToThumb(file);
 
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.setAttribute('aria-label', 'Remove media');
+      remove.setAttribute('aria-label', `Remove ${file.name}`);
       remove.textContent = '×';
       remove.addEventListener('click', () => {
         URL.revokeObjectURL(thumb.firstChild.src);
         files.splice(files.indexOf(file), 1);
         thumb.remove();
+        error.textContent = '';
         refresh();
         button.focus();
       });
@@ -209,10 +234,14 @@ function setUpMedia(form) {
       files.push(file);
     });
 
-    error.textContent =
-      accepted.length < picked.length
-        ? 'Files must be 15MB or smaller.'
-        : '';
+    // One line for each reason; a long list of names is only counted
+    error.textContent = Object.entries(refused)
+      .map(([problem, names]) => {
+        const which =
+          names.length > MAX_MEDIA ? `${names.length} files` : names.join(', ');
+        return `${which} can’t be used. ${problem}`;
+      })
+      .join('\n');
 
     fileInput.value = ''; // allow re-selecting the same file later
     refresh();

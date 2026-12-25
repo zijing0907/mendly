@@ -159,6 +159,14 @@ function iniBytes($value): int
     return $bytes > 0 ? $bytes : PHP_INT_MAX;
 }
 
+// The biggest file, in MB, that can really be sent: what we want to allow, or
+// php.ini's own limit where that is lower (PHP's default is only 2MB).
+function uploadLimitMB(int $wanted): int
+{
+    $serverLimit = min(iniBytes(ini_get('upload_max_filesize')), iniBytes(ini_get('post_max_size')));
+    return min($wanted, intdiv($serverLimit, 1024 * 1024));
+}
+
 // Stop a POST request that doesn't carry this session's token.
 function verifyCsrf(): void
 {
