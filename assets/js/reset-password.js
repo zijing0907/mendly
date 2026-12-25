@@ -21,8 +21,8 @@ if (resetPasswordForm) {
         if (newPassword === "") {
             newPasswordError.textContent = "Password is required.";
             isValid = false;
-        } else if (newPassword.length < 6) {
-            newPasswordError.textContent = "Password must contain at least 6 characters.";
+        } else if (newPasswordMistake(newPasswordInput)) {
+            newPasswordError.textContent = newPasswordMistake(newPasswordInput);
             isValid = false;
         }
 

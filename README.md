@@ -81,8 +81,9 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 
 - **SQL injection:** every query that takes user input uses `mysqli` prepared statements, including the
   dynamic filter query on Browse Services.
-- **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. The session ID is
-  regenerated on login.
+- **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. New ones need at
+  least 8 characters, and the most common ones (like `password123`) are refused. The session ID is regenerated
+  on login.
 - **Brute-force protection:** every login, admin login and password-reset request is recorded. Five wrong
   passwords for one email (or 25 from one IP) in 15 minutes pause that email (or IP) for 15 minutes, using
   a sliding window. It's checked *before* the password, counts unknown emails the same way so it can't
@@ -198,6 +199,7 @@ on every push.
 │   ├── db.php           connection, .env loading, shared database helpers
 │   ├── helpers.php      url()/redirect(), escaping, role checks, CSRF check, safe upload extensions
 │   ├── auth.php         login sessions and "Remember me" tokens
+│   ├── passwords.php    rules for new passwords
 │   ├── login-guard.php  brute-force protection for logins and password resets
 │   ├── mailer.php       minimal SMTP client for password-reset emails
 │   ├── ai.php           Gemini API client, daily limits, photo safety check

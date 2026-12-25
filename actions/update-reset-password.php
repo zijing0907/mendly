@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/passwords.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ' . url('pages/forgot-password.php'));
@@ -17,8 +18,8 @@ if ($newPassword === '' || $confirmNewPassword === '') {
     exit;
 }
 
-if (strlen($newPassword) < 6) {
-    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=weak_password'));
+if ($passwordError = newPasswordError($newPassword)) {
+    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=' . $passwordError));
     exit;
 }
 

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';
+require_once __DIR__ . '/../includes/passwords.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ' . url('pages/register-expert.php'));
@@ -26,8 +27,13 @@ if (
     exit;
 }
 
-if (strlen($password) < 6) {
-    header('Location: ' . url('pages/register-expert.php?error=weak_password'));
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    header('Location: ' . url('pages/register-expert.php?error=invalid_email'));
+    exit;
+}
+
+if ($passwordError = newPasswordError($password)) {
+    header('Location: ' . url('pages/register-expert.php?error=' . $passwordError));
     exit;
 }
 

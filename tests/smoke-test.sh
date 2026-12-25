@@ -268,6 +268,21 @@ page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
 [[ "$page" == *request-card* && "$page" != *uploads/request-images/* ]] \
   || fail "an expert sees photos that were sent to someone else"
 
+echo "== Sign-up"
+# sign_up <customer|expert> <email> <password>: prints where the form goes
+sign_up() {
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" \
+    -d fullName=Smoke -d businessName=Smoke -d phone=0123456789 -d location=Ipoh -d experience=3 \
+    --data-urlencode "email=$2" --data-urlencode "password=$3" "$BASE/actions/save-$1.php"
+}
+for kind in customer expert; do
+  checks=$((checks + 1))
+  where="$(sign_up $kind new-$kind@example.com 1234567) $(sign_up $kind new-$kind@example.com Password123)"
+  where="$where $(sign_up $kind notanemail 'First-Pass 1') $(sign_up $kind new-$kind@example.com 'First-Pass 1')"
+  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*login.php?registered=* ]] \
+    || fail "sign-up as a new $kind went wrong (went to $where)"
+done
+
 echo "== Login protection"
 L="$WORK/lockout"
 for i in 1 2 3 4 5; do

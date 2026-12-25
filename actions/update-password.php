@@ -9,6 +9,7 @@ if (!isset($_SESSION['user_id'])) {
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/passwords.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ' . url('pages/profile.php'));
@@ -27,8 +28,8 @@ if ($currentPassword === '' || $newPassword === '' || $confirmNewPassword === ''
     exit;
 }
 
-if (strlen($newPassword) < 6) {
-    header('Location: ' . url('pages/profile.php?password_error=weak_password'));
+if ($passwordError = newPasswordError($newPassword)) {
+    header('Location: ' . url('pages/profile.php?password_error=' . $passwordError));
     exit;
 }
 

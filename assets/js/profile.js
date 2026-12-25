@@ -222,8 +222,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (newPassword === "") {
                 newPasswordError.textContent = "New password is required.";
                 isValid = false;
-            } else if (newPassword.length < 6) {
-                newPasswordError.textContent = "New password must be at least 6 characters.";
+            } else if (newPasswordMistake(newPasswordInput)) {
+                newPasswordError.textContent = newPasswordMistake(newPasswordInput);
                 isValid = false;
             }
 

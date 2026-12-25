@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/passwords.php';
 
 $token = $_GET['token'] ?? '';
 $tokenValid = false;
@@ -21,11 +22,10 @@ mysqli_close($conn);
 
 $errorMessages = [
     'missing_fields'    => 'Please fill in both password fields.',
-    'weak_password'     => 'Password must contain at least 6 characters.',
     'password_mismatch' => 'Passwords do not match.',
     'invalid_token'     => 'This reset link is invalid or has expired. Please request a new one.',
     'server_error'      => 'Something went wrong on our end. Please try again.',
-];
+] + PASSWORD_ERROR_MESSAGES;
 
 $formError = $errorMessages[$_GET['error'] ?? ''] ?? null;
 ?>
@@ -95,10 +95,11 @@ $formError = $errorMessages[$_GET['error'] ?? ''] ?? null;
                                     class="field"
                                     autocomplete="new-password"
                                     required
+                                    <?php echo newPasswordRules(); ?>
                                     aria-describedby="newPasswordNote newPasswordError">
                                 <button type="button" id="showNewPassword" aria-label="Show new password">Show</button>
                             </div>
-                            <span id="newPasswordNote" class="field-note">At least 6 characters</span>
+                            <span id="newPasswordNote" class="field-note">At least <?php echo PASSWORD_MIN_LENGTH; ?> characters</span>
                             <span id="newPasswordError" class="field-error"></span>
                         </div>
 
