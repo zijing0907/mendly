@@ -55,25 +55,78 @@ if (mysqli_fetch_assoc(mysqli_stmt_get_result($existsStmt))) {
   exit;
 }
 
-// AI safety check on attached photos before anything is saved (skipped if
-// AI is off; videos aren't checked)
-if (isset($_FILES['media']['tmp_name']) && is_array($_FILES['media']['tmp_name'])) {
-  foreach (array_slice($_FILES['media']['tmp_name'], 0, 3, true) as $i => $tmpName) {
-    if ($_FILES['media']['error'][$i] !== UPLOAD_ERR_OK || strpos((string) mime_content_type($tmpName), 'image/') !== 0) {
+// Stop and tell the customer why. Nothing is saved, so they can change the
+// review and send it again.
+function refuseReview(string $message, int $status = 400): never
+{
+  http_response_code($status);
+  echo json_encode(['error' => $message], JSON_INVALID_UTF8_SUBSTITUTE);
+  exit;
+}
+
+// --- Media (up to 3 files, images or mp4, 15MB cap each — same rule the
+// chat widget uses in chat-upload.php) ---
+// Every file is checked before anything is saved. A request can only be
+// reviewed once, so a file that was quietly left out could never be added
+// later. review.js already says the same when the files are chosen.
+$allowedTypes = [
+  'image/jpeg' => ['jpg', 'image'],
+  'image/png'  => ['png', 'image'],
+  'image/gif'  => ['gif', 'image'],
+  'image/webp' => ['webp', 'image'],
+  'video/mp4'  => ['mp4', 'video'],
+];
+$maxMegabytes = uploadLimitMB(15);
+$newMedia     = [];   // [temp file, extension, 'image' or 'video']
+$files        = $_FILES['media'] ?? null;
+
+if ($files && is_array($files['name'])) {
+  if (count($files['name']) > 3) {
+    refuseReview('A review can have up to 3 files. Please remove some and submit it again.');
+  }
+
+  foreach ($files['name'] as $i => $name) {
+    $error = $files['error'][$i];
+    if ($error === UPLOAD_ERR_NO_FILE) {
       continue;
     }
-    $rejection = photoRejectionReason($tmpName);
-    if ($rejection !== null) {
-      http_response_code(400);
-      echo json_encode(['error' => $rejection]);
-      exit;
+    if ($error !== UPLOAD_ERR_OK && $error !== UPLOAD_ERR_INI_SIZE) {
+      refuseReview("$name couldn’t be uploaded. Please try again.");
     }
+
+    // The type comes from the file itself, never from its name
+    $mimeType = $error === UPLOAD_ERR_OK ? (string) mime_content_type($files['tmp_name'][$i]) : '';
+
+    if ($error === UPLOAD_ERR_INI_SIZE || $files['size'][$i] > $maxMegabytes * 1024 * 1024) {
+      $problem = "Files must be {$maxMegabytes}MB or smaller.";
+    } elseif (!isset($allowedTypes[$mimeType])) {
+      $problem = strpos($mimeType, 'video/') === 0
+        ? 'Videos must be MP4.'
+        : 'Photos must be JPG, PNG, GIF or WEBP.';
+    } else {
+      $newMedia[] = [$files['tmp_name'][$i], ...$allowedTypes[$mimeType]];
+      continue;
+    }
+    refuseReview("$name can’t be used. $problem Please remove it and submit your review again.");
   }
 }
 
+// AI safety check on the photos (skipped if AI is off; videos aren't checked)
+foreach ($newMedia as [$tmpName, , $type]) {
+  $rejection = $type === 'image' ? photoRejectionReason($tmpName) : null;
+  if ($rejection !== null) {
+    refuseReview($rejection);
+  }
+}
+
+// --- Save: the review, its tags and its files together, or nothing at all ---
+mysqli_begin_transaction($conn);
+
 $insertStmt = prepareOrFail($conn, "INSERT INTO reviews (request_id, rating, comment) VALUES (?, ?, ?)");
 mysqli_stmt_bind_param($insertStmt, 'iis', $requestId, $rating, $comment);
-mysqli_stmt_execute($insertStmt);
+if (!mysqli_stmt_execute($insertStmt)) {
+  refuseReview('Your review couldn’t be saved. Please try again.', 500);
+}
 $reviewId = mysqli_insert_id($conn);
 
 // --- Tags ---
@@ -91,59 +144,39 @@ if ($tags) {
   }
 }
 
-// --- Media (up to 3 files, images or mp4, 15MB cap each — same rule the
-// chat widget uses in chat_upload.php) ---
-$allowedTypes = [
-  'image/jpeg' => ['jpg', 'image'],
-  'image/png'  => ['png', 'image'],
-  'image/gif'  => ['gif', 'image'],
-  'image/webp' => ['webp', 'image'],
-  'video/mp4'  => ['mp4', 'video'],
-];
-$maxBytes  = 15 * 1024 * 1024;
-$uploadDir = dirname(__DIR__) . '/uploads/reviews/';
-if (!is_dir($uploadDir)) {
-  mkdir($uploadDir, 0755, true);
-}
-
+// --- Media ---
 $savedMedia = [];
-
-if (isset($_FILES['media'])) {
-  $files = $_FILES['media'];
-  $count = is_array($files['name']) ? count($files['name']) : 0;
+if ($newMedia) {
+  $uploadDir = dirname(__DIR__) . '/uploads/reviews/';
+  if (!is_dir($uploadDir)) {
+    mkdir($uploadDir, 0755, true);
+  }
 
   $mediaStmt = prepareOrFail(
     $conn,
     "INSERT INTO review_media (review_id, media_path, media_type, display_order) VALUES (?, ?, ?, ?)"
   );
 
-  $order = 1;
-  for ($i = 0; $i < min($count, 3); $i++) {
-    if ($files['error'][$i] !== UPLOAD_ERR_OK) {
-      continue;
-    }
-    if ($files['size'][$i] > $maxBytes) {
-      continue;
+  foreach ($newMedia as $i => [$tmpName, $ext, $type]) {
+    $filename     = 'review_' . $reviewId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+    $relativePath = 'uploads/reviews/' . $filename;
+    $order        = $i + 1;
+    $savedMedia[] = ['path' => $relativePath, 'type' => $type];
+
+    if (!move_uploaded_file($tmpName, $uploadDir . $filename)) {
+      mysqli_rollback($conn);
+      foreach ($savedMedia as $saved) {
+        @unlink(dirname(__DIR__) . '/' . $saved['path']);   // the last one can be half written
+      }
+      refuseReview('Your files couldn’t be saved. Please try again.', 500);
     }
 
-    $mimeType = mime_content_type($files['tmp_name'][$i]);
-    if (!isset($allowedTypes[$mimeType])) {
-      continue;
-    }
-
-    [$ext, $type] = $allowedTypes[$mimeType];
-    $filename = 'review_' . $reviewId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
-    $destPath = $uploadDir . $filename;
-
-    if (move_uploaded_file($files['tmp_name'][$i], $destPath)) {
-      $relativePath = 'uploads/reviews/' . $filename;
-      mysqli_stmt_bind_param($mediaStmt, 'issi', $reviewId, $relativePath, $type, $order);
-      mysqli_stmt_execute($mediaStmt);
-      $savedMedia[] = ['path' => $relativePath, 'type' => $type];
-      $order++;
-    }
+    mysqli_stmt_bind_param($mediaStmt, 'issi', $reviewId, $relativePath, $type, $order);
+    mysqli_stmt_execute($mediaStmt);
   }
 }
+
+mysqli_commit($conn);
 
 echo json_encode([
   'success'     => true,

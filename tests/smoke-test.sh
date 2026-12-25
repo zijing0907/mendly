@@ -109,6 +109,24 @@ checks=$((checks + 1))
 page=$(curl -s -b "$C" "$BASE/api/chat-fetch.php?action=list")
 [[ "$page" == *'"conversation_id"'* ]] || fail "api/chat-fetch.php returned no conversations for a customer"
 
+# A file that can't be used must not disappear from a review without a word:
+# the review is refused, the answer names the file, and nothing is saved yet,
+# so the customer can send it again without that file.
+printf '\0\0\0\024ftypqt  \0\0\0\0qt  ' > "$WORK/kitchen.mov"   # the first bytes of an iPhone video
+to_review=$(curl -s -b "$C" "$BASE/pages/review.php" | tr '\n' ' ' \
+  | grep -oE 'data-request-id="[0-9]+" +>' | head -1 | grep -oE '[0-9]+')
+send_review() {
+  curl -s -w ' HTTP %{http_code}' -b "$C" -H "X-CSRF-Token: $CT" -F request_id="$to_review" -F rating=5 \
+    -F comment='Smoke test review' "$@" "$BASE/api/submit-review.php"
+}
+checks=$((checks + 1))
+reply=$(send_review -F "media[]=@$WORK/kitchen.mov")
+[[ "$reply" == *kitchen.mov*MP4*'HTTP 400' ]] \
+  || fail "api/submit-review.php didn't say that a .mov video can't be used: $reply"
+checks=$((checks + 1))
+reply=$(send_review)
+[[ "$reply" == *'"success":true'* ]] || fail "a review can't be sent again after a file was refused: $reply"
+
 echo "== Expert"
 E="$WORK/expert"
 login "$E" alex@mendly.com
