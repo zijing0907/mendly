@@ -1,4 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
+  checkForm(document.querySelector('.request-form'), {
+    item_name: needed('Item name is required.'),
+    repair_description: needed('Repair description is required.'),
+  });
+
   const fileInput = document.getElementById('reference_images');
   const previewContainer = document.getElementById('image-preview');
   const counter = document.getElementById('image-count');

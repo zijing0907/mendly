@@ -147,7 +147,7 @@ $tags = ["Craftsmanship", "Communication", "Packaging", "Value", "Shipping speed
                     </label>
                   <?php endfor; ?>
                 </div>
-                <span class="field-error rating-error" id="ratingError<?= $id ?>"></span>
+                <span class="field-error" id="ratingError<?= $id ?>"></span>
               </fieldset>
 
               <div role="group" aria-labelledby="tagsLabel<?= $id ?>">
@@ -163,9 +163,9 @@ $tags = ["Craftsmanship", "Communication", "Packaging", "Value", "Shipping speed
             <div class="review-column">
               <div class="form-field">
                 <label class="field-label" for="content<?= $id ?>">Content</label>
-                <textarea class="field review-box" id="content<?= $id ?>" rows="4" aria-describedby="contentNote<?= $id ?> contentError<?= $id ?>"></textarea>
+                <textarea class="field" id="content<?= $id ?>" name="comment" rows="4" aria-describedby="contentNote<?= $id ?> contentError<?= $id ?>"></textarea>
                 <span class="field-note" id="contentNote<?= $id ?>">Review the artisan to help others</span>
-                <span class="field-error content-error" id="contentError<?= $id ?>"></span>
+                <span class="field-error" id="contentError<?= $id ?>"></span>
               </div>
 
               <div>
@@ -184,7 +184,7 @@ $tags = ["Craftsmanship", "Communication", "Packaging", "Value", "Shipping speed
               </div>
 
               <div class="form-actions">
-                <button type="submit" class="btn btn-main submit-btn">Submit review</button>
+                <button type="submit" class="btn btn-main submit-btn" aria-disabled="true">Submit review</button>
                 <p class="field-error submit-error" role="alert"></p>
               </div>
             </div>

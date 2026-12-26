@@ -1,6 +1,7 @@
 /* ==========================================================================
    FORMS (every page with fields, after base.css)
-   1. One field   2. Kinds of field   3. Photos   4. Buttons under a form
+   1. One field   2. Kinds of field   3. Right or wrong   4. Photos
+   5. Buttons under a form
    ========================================================================== */
 
 /* ==========================================================================
@@ -9,6 +10,9 @@
    always there, so nothing jumps when an error appears.
    ========================================================================== */
 .form-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-width: 0;
 }
 
@@ -53,19 +57,15 @@
   font-weight: 600;
 }
 
-/* The scripts write the message; the edge follows it */
-.form-field:has(.field-error:not(:empty)) .field,
-.field[aria-invalid="true"] {
-  border-color: var(--color-error);
-}
-
-/* Help and error share the one line: an error takes the help's place */
-.form-field:has(.field-error:not(:empty)) .field-note {
+/* Help and error share the one line: an error takes the help's place. While
+   it's empty it takes no room, but stays there for screen readers. */
+.is-wrong .field-note {
   display: none;
 }
 
-.form-field:has(.field-note):not(:has(.field-error:not(:empty))) .field-error {
-  display: none;
+.form-field:has(.field-note) .field-error:empty {
+  min-height: 0;
+  margin-top: 0;
 }
 
 /* Two or more fields side by side when there is room */
@@ -215,7 +215,81 @@ select.field {
 }
 
 /* ==========================================================================
-   3. PHOTOS
+   3. RIGHT OR WRONG
+   A green edge and a tick, or a red edge, "!" and the message. forms.js decides
+   which, and when.
+   ========================================================================== */
+.is-right .field {
+  border-color: var(--color-ok);
+}
+
+.is-wrong :is(.field, .file-drop) {
+  border-color: var(--color-error);
+}
+
+/* The mark lies on the field, at its end. Both take the row after the label. */
+.form-field > :is(.field, .password-wrap, .select-wrap),
+.form-field::after {
+  grid-area: 2 / 1;
+}
+
+.form-field:is(.is-right, .is-wrong):has(.field)::after {
+  content: "";
+  position: relative; /* above the field */
+  justify-self: end;
+  width: 20px;
+  height: 20px;
+  margin: 14px var(--mark-end, 14px) 0 0;
+  background-color: var(--color-ok);
+  mask: var(--mark-right) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.form-field.is-wrong:has(.field)::after {
+  background-color: var(--color-error);
+  mask-image: var(--mark-wrong);
+}
+
+/* Before the Show button and the arrow */
+.form-field:has(.password-wrap) {
+  --mark-end: 72px;
+}
+
+.form-field:has(.select-wrap) {
+  --mark-end: 40px;
+}
+
+/* The words stop before the mark. A text of several lines always leaves the
+   room, so its lines don't break anew when the mark appears. */
+.form-field:is(.is-right, .is-wrong) .field,
+.form-field textarea.field {
+  padding-right: calc(var(--mark-end, 14px) + 30px);
+}
+
+/* Browsers fill fields in, or show what they would fill in, without telling the
+   page. Nothing moves here, but forms.js notices each change. */
+.form-field .field {
+  animation: is-empty 1ms;
+}
+
+.form-field .field:is(:autofill, :-webkit-autofill) {
+  animation-name: is-filled-in;
+}
+
+@keyframes is-empty {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes is-filled-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   4. PHOTOS
    ========================================================================== */
 /* One photo: what it will look like, then the buttons */
 .photo-field {
@@ -307,10 +381,6 @@ select.field {
   outline-offset: 3px;
 }
 
-.form-field:has(.field-error:not(:empty)) .file-drop {
-  border-color: var(--color-error);
-}
-
 /* The photos chosen, in the order they were chosen */
 .photo-row {
   display: flex;
@@ -358,7 +428,7 @@ select.field {
 }
 
 /* ==========================================================================
-   4. BUTTONS UNDER A FORM
+   5. BUTTONS UNDER A FORM
    ========================================================================== */
 .form-actions {
   display: flex;

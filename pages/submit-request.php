@@ -331,7 +331,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 maxlength="150"
                 required
                 value="<?php echo htmlspecialchars($itemName); ?>"
-                placeholder="e.g. Louis Vuitton Neverfull MM">
+                placeholder="e.g. Louis Vuitton Neverfull MM"
+                aria-describedby="item-error">
+              <span class="field-error" id="item-error"></span>
             </div>
 
             <div class="form-field">
@@ -361,11 +363,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               rows="7"
               maxlength="1000"
               required
-              aria-describedby="description-note"><?php echo htmlspecialchars($repairDescription); ?></textarea>
+              aria-describedby="description-note description-error"><?php echo htmlspecialchars($repairDescription); ?></textarea>
             <span class="field-note" id="description-note">
               Describe the damage, missing parts, stains, scratches, or anything else that will
               help the repair expert understand the problem. Please provide as much detail as possible.
             </span>
+            <span class="field-error" id="description-error"></span>
           </div>
         </section>
 
@@ -414,7 +417,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </section>
 
         <div class="form-actions">
-          <button type="submit" class="btn btn-main">Submit Repair Request</button>
+          <button type="submit" class="btn btn-main" <?php echo $itemName === '' || $repairDescription === '' ? 'aria-disabled="true"' : ''; ?>>Submit Repair Request</button>
         </div>
 
       </form>

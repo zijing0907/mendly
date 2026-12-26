@@ -58,6 +58,10 @@ expect() {
   inline=$(tr '\n' ' ' < "$body" | grep -oE '<script[^>]*>|<[a-z][^<>]* on[a-z]+="[^"]*"' \
     | grep -vE '^<script[^>]* src=' | head -1)
   [[ -z "$inline" ]] || fail "$path has a script written into the page: $inline"
+  # A form's button starts grey, and only assets/js/forms.js gives it its colour
+  if grep -q 'aria-disabled="true"' "$body" && ! grep -q 'assets/js/forms\.js' "$body"; then
+    fail "$path has a grey button that nothing turns on"
+  fi
 }
 
 # CSRF token for this cookie jar's session, read from a page.

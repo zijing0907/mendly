@@ -20,6 +20,7 @@ The locked look. Every page shares it, and every page has its own layout. Change
   --color-ink: caramel brown;  --color-ink-deep: footer;  --color-muted: quieter text, never on rose cloth;
   --color-accent: the logo's rose, deepened: the main button, links, the current choice;
   --color-thread: stitches only, never text;  --color-star: brass, ratings only;
+  --color-error: mistakes, delete and cancel;  --color-ok: a field that is right;  --color-off: a button that isn't ready;
   --font-display: Besley, headings and prices;  --font-body: Public Sans, everything else;
   --radius-card: 4px;  --radius-round: people's photos only;  shadows: none
 }
@@ -36,9 +37,11 @@ Space is a 4px scale (`--space-2xs` to `--space-3xl`). Type is `--text-xs` to `-
 
 ## Controls
 
-- Primary: wine fill, 4px corners, 44px (52px beside a search field). One a page; in a list, one an item.
+- Primary: wine fill, 4px corners, 44px (52px beside a search field). One a page; in a list, one an item; with several forms on a page, one a form.
 - Secondary: ink outline or a link with a plain underline, same corners and height. A status tag never has the main button's fill. Delete, cancel and reject use the error colour and ask first: a button (`.btn-danger`), or a link in a list (`.text-link-danger`).
-- Fields: 2px ink edge that never changes width, a label above, one line below for help or the error. An error goes away once its field is changed. Results are told on the page, never in a pop-up.
+- Fields: 2px edge that never changes width, a label above, one line below for help or the error. The edge is ink. When somebody leaves the field it turns green with a tick, or red with "!" and the message below. Nothing turns red while they are still typing, and an error goes away once its field is changed. The password of a login gets no tick, because only the server knows if it's right.
+- The button of a form is grey until every needed field is right, then it takes its colour. Pressed while grey, it sends nothing and goes to the first mistake. `checkForm()` in `forms.js` does all this; a new form only brings its rules.
+- Results are told on the page, never in a pop-up.
 
 ## Shapes in use
 

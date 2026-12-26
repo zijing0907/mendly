@@ -65,7 +65,7 @@ if (($_GET['registered'] ?? '') === 'expert') {
 
                 <p class="form-intro"><strong>Welcome Back!</strong> Sign in to continue to your account.</p>
 
-                <p id="successMessage" class="message" role="status"><?php echo e($notice); ?></p>
+                <p class="message" role="status"><?php echo e($notice); ?></p>
 
                 <?php if ($formError): ?>
                     <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
@@ -111,7 +111,7 @@ if (($_GET['registered'] ?? '') === 'expert') {
                     <a class="text-link" href="pages/forgot-password.php">Forgot password?</a>
                 </div>
 
-                <button type="submit" class="btn btn-main">Login</button>
+                <button type="submit" class="btn btn-main" aria-disabled="true">Login</button>
 
                 <p class="sign-in-more">
                     <span>Don’t have an account? <a class="text-link" href="pages/create-account.php">Register Here</a></span>

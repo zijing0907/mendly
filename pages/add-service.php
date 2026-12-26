@@ -233,7 +233,7 @@ $intro    = $isEdit
                 </fieldset>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-main"><?php echo $isEdit ? 'Save Changes' : 'Add Service'; ?></button>
+                    <button type="submit" class="btn btn-main" <?php echo $isEdit ? '' : 'aria-disabled="true"'; ?>><?php echo $isEdit ? 'Save Changes' : 'Add Service'; ?></button>
                     <a href="<?php echo $isEdit ? 'pages/my-services.php' : 'index.php'; ?>" class="text-link"><?php echo $isEdit ? 'Cancel' : 'Skip for now'; ?></a>
                 </div>
             </form>

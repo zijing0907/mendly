@@ -267,15 +267,13 @@ $formError = isset($_GET['error'])
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-main">Create Repair Expert Account</button>
+                    <button type="submit" class="btn btn-main" aria-disabled="true">Create Repair Expert Account</button>
 
                     <p>
                         Already have an account?
                         <a class="text-link" href="pages/login.php">Sign In</a>
                     </p>
                 </div>
-
-                <p id="successMessage" role="status"></p>
             </form>
 
         </section>

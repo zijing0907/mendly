@@ -96,7 +96,7 @@ $linkGenerated = isset($_GET['sent']);
                         <span id="emailError" class="field-error"></span>
                     </div>
 
-                    <button type="submit" class="btn btn-main">Send Reset Link</button>
+                    <button type="submit" class="btn btn-main" aria-disabled="true">Send Reset Link</button>
 
                     <p class="sign-in-more">
                         <span>Remembered your password? <a class="text-link" href="pages/login.php">Back to Login</a></span>

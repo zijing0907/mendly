@@ -408,7 +408,7 @@ $passwordError   = isset($_GET['password_error'])
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-quiet">Update Password</button>
+                    <button type="submit" class="btn btn-main" aria-disabled="true">Update Password</button>
                 </div>
 
             </form>
@@ -450,7 +450,7 @@ $passwordError   = isset($_GET['password_error'])
                     </div>
 
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-danger">Permanently Delete Account</button>
+                        <button type="submit" class="btn btn-danger" aria-disabled="true">Permanently Delete Account</button>
                         <button type="button" id="cancelDeleteBtn" class="btn btn-quiet">Cancel</button>
                     </div>
 

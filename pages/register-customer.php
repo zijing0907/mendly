@@ -209,9 +209,7 @@ $formError = isset($_GET['error'])
 
                 </div>
 
-                <button type="submit" class="btn btn-main">Create Customer Account</button>
-
-                <p id="successMessage" role="status"></p>
+                <button type="submit" class="btn btn-main" aria-disabled="true">Create Customer Account</button>
             </form>
 
             <p class="join-login">
