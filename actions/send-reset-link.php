@@ -24,6 +24,13 @@ if ($waitMinutes > 0) {
 }
 recordLoginAttempt('reset', $email, false);
 
+// Real mode (see below): answer first, then look for the account and send the
+// email. That takes a second or two and only happens for real accounts, so
+// waiting for it would tell a stranger which emails are registered.
+if (mailConfigured()) {
+    redirectAndContinue('pages/forgot-password.php?sent=1');
+}
+
 // Check customers first, then experts — same pattern as actions/process-login.php,
 // since accounts live in two separate tables.
 $stmt = mysqli_prepare($conn, "SELECT customer_id AS id FROM customers WHERE email = ?");
@@ -86,6 +93,6 @@ if ($account) {
 
 mysqli_close($conn);
 
-header('Location: ' . url('pages/forgot-password.php?sent=1'));
-exit;
-?>
+if (!mailConfigured()) {
+    redirect('pages/forgot-password.php?sent=1');
+}

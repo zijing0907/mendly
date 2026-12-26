@@ -1,9 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
+require_once __DIR__ . '/../includes/passwords.php';
 
 $errorMessages = [
     'missing_fields'     => 'Please fill in all required fields.',
-    'weak_password'      => 'Password must contain at least 6 characters.',
+    'invalid_email'      => 'Please enter a valid email address.',
     'duplicate_email'    => 'That email address is already registered. Try signing in instead.',
     'photo_invalid_type' => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
     'photo_too_large'    => 'Your photo must be smaller than 5MB.',
@@ -11,7 +12,7 @@ $errorMessages = [
     'photo_upload_failed'=> 'We could not save your photo. Please try a different file.',
     'photo_folder_error' => 'The server could not access the photo upload folder. Please tell your dev team (this usually means assets/uploads/ needs to be created or made writable).',
     'server_error'       => 'Something went wrong on our end. Please try again.',
-];
+] + PASSWORD_ERROR_MESSAGES;
 
 $formError = isset($_GET['error'])
     ? ($errorMessages[$_GET['error']] ?? 'Something went wrong. Please try again.')
@@ -172,10 +173,11 @@ $formError = isset($_GET['error'])
                                     autocomplete="new-password"
                                     required
                                     aria-describedby="passwordNote passwordError"
+                                    <?php echo newPasswordRules(); ?>
                                 >
                                 <button type="button" id="showPassword" aria-label="Show password">Show</button>
                             </div>
-                            <span id="passwordNote" class="field-note">At least 6 characters</span>
+                            <span id="passwordNote" class="field-note">At least <?php echo PASSWORD_MIN_LENGTH; ?> characters</span>
                             <span id="passwordError" class="field-error"></span>
                         </div>
 

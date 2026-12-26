@@ -31,10 +31,6 @@ loginForm.addEventListener("submit", function (event) {
     if (password === "") {
         passwordError.textContent = "Password is required.";
         isValid = false;
-    } else if (password.length < 6) {
-        passwordError.textContent =
-            "Password must contain at least 6 characters.";
-        isValid = false;
     }
 
     if (isValid) {

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/passwords.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ' . url('pages/forgot-password.php'));
@@ -17,8 +18,8 @@ if ($newPassword === '' || $confirmNewPassword === '') {
     exit;
 }
 
-if (strlen($newPassword) < 6) {
-    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=weak_password'));
+if ($passwordError = newPasswordError($newPassword)) {
+    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=' . $passwordError));
     exit;
 }
 
@@ -32,7 +33,7 @@ if ($newPassword !== $confirmNewPassword) {
 // present in a previous page's form.
 $stmt = mysqli_prepare(
     $conn,
-    "SELECT reset_id, email, role FROM password_resets
+    "SELECT email, role FROM password_resets
      WHERE token = ? AND used = FALSE AND expires_at > NOW()"
 );
 mysqli_stmt_bind_param($stmt, 's', $token);
@@ -46,7 +47,7 @@ if (!$resetRequest) {
     exit;
 }
 
-$hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+$hashedPassword = hashPassword($newPassword);
 
 if ($resetRequest['role'] === 'expert') {
     $updateStmt = mysqli_prepare($conn, "UPDATE experts SET password = ? WHERE email = ?");
@@ -59,9 +60,9 @@ mysqli_stmt_bind_param($updateStmt, 'ss', $hashedPassword, $resetRequest['email'
 if (mysqli_stmt_execute($updateStmt)) {
     mysqli_stmt_close($updateStmt);
 
-    // Mark the token as used so the same link can't be reused
     // Password was reset (maybe because the account was compromised):
-    // log out every "Remember me" device
+    // log out every "Remember me" device. Sessions that are still open end
+    // by themselves, because their password isn't the current one any more.
     $idCol    = $resetRequest['role'] === 'expert' ? 'expert_id' : 'customer_id';
     $table    = $resetRequest['role'] === 'expert' ? 'experts' : 'customers';
     $userStmt = mysqli_prepare($conn, "SELECT $idCol AS id FROM $table WHERE email = ?");
@@ -72,10 +73,8 @@ if (mysqli_stmt_execute($updateStmt)) {
         forgetAllLogins($conn, $resetRequest['role'], (int) $user['id']);
     }
 
-    $usedStmt = mysqli_prepare($conn, "UPDATE password_resets SET used = TRUE WHERE reset_id = ?");
-    mysqli_stmt_bind_param($usedStmt, 'i', $resetRequest['reset_id']);
-    mysqli_stmt_execute($usedStmt);
-    mysqli_stmt_close($usedStmt);
+    // This link and every older one are used up
+    cancelResetLinks($conn, $resetRequest['role'], $resetRequest['email']);
 
     mysqli_close($conn);
 

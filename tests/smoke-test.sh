@@ -32,10 +32,10 @@ fail() {
 # expect <jar> <path> <status> [redirect-substring]
 expect() {
   local jar="$1" path="$2" want_status="$3" want_redirect="${4:-}"
-  local body="$WORK/body" result status redirect
+  local body="$WORK/body" result status redirect inline
   checks=$((checks + 1))
 
-  result=$(curl -s -b "$jar" -c "$jar" -o "$body" -w '%{http_code} %{redirect_url}' "$BASE/$path")
+  result=$(curl -s -b "$jar" -c "$jar" -D "$WORK/headers" -o "$body" -w '%{http_code} %{redirect_url}' "$BASE/$path")
   status="${result%% *}"
   redirect="${result#* }"
 
@@ -51,6 +51,13 @@ expect() {
   if grep -qE '(Fatal error|Parse error|Warning|Deprecated|Notice)(</b>)?: |Uncaught ' "$body"; then
     fail "$path printed a PHP error: $(grep -oE '(Fatal error|Parse error|Warning|Deprecated|Notice)(</b>)?: [^<]{0,120}' "$body" | head -1)"
   fi
+  # The browser only runs our own script files (Content-Security-Policy in
+  # includes/helpers.php), so a script written into the page would be dead
+  grep -qi "^content-security-policy: .*script-src 'self';" "$WORK/headers" \
+    || fail "$path is sent without the Content-Security-Policy"
+  inline=$(tr '\n' ' ' < "$body" | grep -oE '<script[^>]*>|<[a-z][^<>]* on[a-z]+="[^"]*"' \
+    | grep -vE '^<script[^>]* src=' | head -1)
+  [[ -z "$inline" ]] || fail "$path has a script written into the page: $inline"
 }
 
 # CSRF token for this cookie jar's session, read from a page.
@@ -62,10 +69,11 @@ token() {
     | grep -oE '[a-f0-9]{64}' | head -1
 }
 
+# login <jar> <email> [password] [1 for "Remember me"]
 login() {
-  local jar="$1" email="$2"
+  local jar="$1" email="$2" password="${3:-$PASSWORD}" remember="${4:-}"
   curl -s -c "$jar" -b "$jar" -o /dev/null \
-    --data-urlencode "email=$email" --data-urlencode "password=$PASSWORD" \
+    --data-urlencode "email=$email" --data-urlencode "password=$password" -d "remember=$remember" \
     --data-urlencode "csrf_token=$(token "$jar" pages/login.php)" \
     "$BASE/actions/process-login.php"
 }
@@ -194,6 +202,33 @@ checks=$((checks + 1))
 page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1" "$BASE/pages/my-services.php?msg=activated")
 [[ "$page" == *'is now live'* || "$page" == *'is live again'* ]] && fail "a pending expert is told that a service is live"
 
+# Starting a chat: an expert only with customers who sent them a request, a
+# customer only with approved experts. A refusal is the same whether or not
+# the account exists, so nobody can collect names this way.
+start_chat() {
+  curl -s -w ' HTTP %{http_code}' -b "$1" -H "X-CSRF-Token: $(token "$1" index.php)" \
+    -H 'Content-Type: application/json' -d "{\"target_id\":$2,\"text\":\"Smoke test hello\"}" "$BASE/api/chat-send.php"
+}
+checks=$((checks + 1))
+reply="$(start_chat "$F" 1) $(curl -s -b "$F" "$BASE/api/chat-fetch.php?action=list")"
+[[ "$reply" == *'HTTP 403 []' ]] || fail "a pending expert can write to a customer: $reply"
+checks=$((checks + 1))
+reply=$(start_chat "$E" 2)
+[[ "$reply" == *'HTTP 403' && "$reply" == "$(start_chat "$E" 99999)" ]] \
+  || fail "an expert can write to a customer who never sent them a request: $reply"
+checks=$((checks + 1))
+reply=$(start_chat "$C" 7)
+[[ "$reply" == *'HTTP 403' && "$reply" == "$(start_chat "$C" 99999)" ]] \
+  || fail "a customer can write to an expert who isn't approved: $reply"
+checks=$((checks + 1))
+S="$WORK/sarah"
+login "$S" sarah@mendly.com
+reply="$(start_chat "$S" 1) $(start_chat "$C" 5)"
+[[ "$reply" == *'"message_id"'*'HTTP 200'*'"message_id"'*'HTTP 200' ]] \
+  || fail "a chat between a customer and their expert can't be started: $reply"
+
+expect "$F" pages/my-services.php 200        # nobody has asked for her service yet, so it can be deleted
+
 # The admin approves her through the review page...
 expect "$A" admin/experts.php 200
 farah_id=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'name="expert_id" value="[0-9]+"' | head -1 | grep -oE '[0-9]+')
@@ -243,6 +278,71 @@ page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
 [[ "$page" == *request-card* && "$page" != *uploads/request-images/* ]] \
   || fail "an expert sees photos that were sent to someone else"
 
+echo "== Sign-up, passwords and open logins"
+# sign_up <customer|expert> <email> <password>: prints where the form goes
+sign_up() {
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" \
+    -d fullName=Smoke -d businessName=Smoke -d phone=0123456789 -d location=Ipoh -d experience=3 \
+    --data-urlencode "email=$2" --data-urlencode "password=$3" "$BASE/actions/save-$1.php"
+}
+for kind in customer expert; do
+  checks=$((checks + 1))
+  where="$(sign_up $kind new-$kind@example.com 1234567) $(sign_up $kind new-$kind@example.com Password123)"
+  where="$where $(sign_up $kind notanemail 'First-Pass 1') $(sign_up $kind new-$kind@example.com 'First-Pass 1')"
+  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*login.php?registered=* ]] \
+    || fail "sign-up as a new $kind went wrong (went to $where)"
+done
+
+# One account, open in two browsers. Changing the password in the first must
+# throw out the second, "Remember me" included.
+B1="$WORK/browser1"
+B2="$WORK/browser2"
+login "$B1" new-customer@example.com 'First-Pass 1'
+login "$B2" new-customer@example.com 'First-Pass 1' 1
+expect "$B1" pages/profile.php 200
+expect "$B2" pages/profile.php 200
+change_password() {
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
+    --data-urlencode 'currentPassword=First-Pass 1' --data-urlencode "newPassword=$1" \
+    --data-urlencode "confirmNewPassword=$1" "$BASE/actions/update-password.php"
+}
+checks=$((checks + 1))
+where="$(change_password 1234567) $(change_password Password123) $(change_password 'Second-Pass 2')"
+[[ "$where" == *error=weak_password*error=common_password*password_updated=1 ]] \
+  || fail "changing a password went wrong (went to $where)"
+expect "$B1" pages/profile.php 200
+expect "$B2" pages/profile.php 302 login.php
+
+# Two reset links are waiting (shown on the page, because there are no email
+# settings here). Using one must switch off the other, and end open logins.
+reset_token() {
+  curl -s -o /dev/null -b "$G" -c "$G" -d "csrf_token=$GT" -d email=new-customer@example.com "$BASE/actions/send-reset-link.php"
+  curl -s -b "$G" -c "$G" "$BASE/pages/forgot-password.php?sent=1" | grep -oE 'token=[a-f0-9]{64}' | head -1 | cut -d= -f2
+}
+use_token() {
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d "token=$1" \
+    --data-urlencode "newPassword=$2" --data-urlencode "confirmNewPassword=$2" "$BASE/actions/update-reset-password.php"
+}
+first=$(reset_token)
+second=$(reset_token)
+checks=$((checks + 1))
+where="$(use_token "$second" 1234567) $(use_token "$second" Password123) $(use_token "$second" 'Third-Pass 3')"
+[[ "$where" == *error=weak_password*error=common_password*login.php?reset=1 ]] \
+  || fail "resetting a password went wrong (went to $where)"
+checks=$((checks + 1))
+where=$(use_token "$first" 'Fourth-Pass 4')
+[[ -n "$first" && "$where" == *error=invalid_token ]] || fail "an older reset link still works after a reset (went to $where)"
+expect "$B1" pages/profile.php 302 login.php
+
+# "Remember me" logs in a browser whose session has ended, whichever page it
+# opens first
+R="$WORK/remembered"
+for path in admin/login.php pages/my-requests.php; do
+  login "$R" emily@gmail.com "$PASSWORD" 1
+  grep mendly_remember "$R" > "$R.cookie"
+  expect "$R.cookie" "$path" 200
+done
+
 echo "== Login protection"
 L="$WORK/lockout"
 for i in 1 2 3 4 5; do
@@ -253,6 +353,56 @@ checks=$((checks + 1))
 where=$(curl -s -c "$L" -b "$L" -o /dev/null -w '%{redirect_url}' --data-urlencode "email=michael@gmail.com" \
   --data-urlencode "password=$PASSWORD" --data-urlencode "csrf_token=$(token "$L" pages/login.php)" "$BASE/actions/process-login.php")
 [[ "$where" == *"error=locked"* ]] || fail "6th login after 5 wrong passwords wasn't locked (went to $where)"
+
+# Nobody may find out who has an account: a wrong password gets the same answer
+# after about the same time (less than twice as long), whether or not the
+# account exists. So does something that isn't a password ("password[]=...").
+# wrong_login <script> <name field> <name> <password field>: prints the answer
+# and the time of the quickest of three tries, in microseconds
+wrong_login() {
+  local answer took best=999999999
+  for _ in 1 2 3; do
+    answer=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url} %{time_total}' -b "$G" -d "csrf_token=$GT" \
+      --data-urlencode "$2=$3" -d "$4=wrong" "$BASE/$1")
+    took=${answer##* }
+    took=$((10#${took/[.,]/}))
+    if (( took < best )); then best=$took; fi
+  done
+  echo "${answer% *} $best"
+}
+while read -r script field known unknown password; do
+  checks=$((checks + 1))
+  with=$(wrong_login "$script" "$field" "$known" "$password")
+  without=$(wrong_login "$script" "$field" "$unknown" "$password")
+  a=${with##* }
+  b=${without##* }
+  if [[ "${with% *}" != "${without% *}" ]] || (( a > 2 * b || b > 2 * a )); then
+    fail "$script gives away who has an account ($password for $known: $with, for $unknown: $without)"
+  fi
+done <<'LOGINS'
+actions/process-login.php email siti@gmail.com nobody1@example.com password
+actions/process-login.php email jason@mendly.com nobody2@example.com password[]
+admin/login.php username admin nobody password
+LOGINS
+
+echo "== Browser protection"
+# The login cookie is out of reach for scripts and other sites, and a session ID
+# that somebody made up is replaced by a real one
+checks=$((checks + 1))
+cookie=$(curl -s -o /dev/null -D - -H "Cookie: mendly_session=madeup$RANDOM$RANDOM$RANDOM" "$BASE/index.php" | grep -i '^set-cookie: mendly_session=')
+grep -qi '; httponly' <<< "$cookie" && grep -qi '; samesite=lax' <<< "$cookie" \
+  || fail "the session cookie isn't protected: '$cookie'"
+
+# Pages, form handlers, the admin area and JSON answers all carry the headers
+for path in index.php actions/update-password.php admin/login.php api/chat-fetch.php; do
+  checks=$((checks + 1))
+  headers=$(curl -s -o /dev/null -D - "$BASE/$path")
+  for header in "Content-Security-Policy: default-src 'self'" 'X-Content-Type-Options: nosniff' \
+                'X-Frame-Options: DENY' 'Referrer-Policy: strict-origin-when-cross-origin'; do
+    grep -qi "^$header" <<< "$headers" || fail "$path is sent without '$header'"
+  done
+  grep -qi '^X-Powered-By:' <<< "$headers" && fail "$path tells which PHP version runs the site"
+done
 
 echo "== Links"
 # Every page sets <base href> to the project root, so relative links are

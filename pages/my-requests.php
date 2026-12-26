@@ -114,7 +114,8 @@ $steps = ['Pending', 'Accepted', 'In Progress', 'Ready for Collection', 'Complet
                     $statusClass = 'status-' . strtolower(str_replace(' ', '-', $status));
                     $step        = array_search($status, $steps, true);
                     $isOpen      = $step !== false && $status !== 'Completed';
-                    $thumbnail   = !empty($req['service_thumbnail']) ? $req['service_thumbnail'] : 'assets/images/logo.png';
+                    $photo       = $req['service_thumbnail'] ?? '';
+                    $thumbnail   = is_file(__DIR__ . '/../' . $photo) ? $photo : 'assets/images/logo.png';
                     $createdDate = date('M d, Y', strtotime($req['request_date']));
                     ?>
                     <article class="request">
@@ -122,8 +123,7 @@ $steps = ['Pending', 'Accepted', 'In Progress', 'Ready for Collection', 'Complet
                             src="<?php echo htmlspecialchars($thumbnail); ?>"
                             alt="<?php echo htmlspecialchars($req['service_title']); ?>"
                             class="request-photo"
-                            loading="lazy"
-                            onerror="this.src='assets/images/logo.png';">
+                            loading="lazy">
 
                         <div class="request-head">
                             <h2>
@@ -181,7 +181,7 @@ $steps = ['Pending', 'Accepted', 'In Progress', 'Ready for Collection', 'Complet
                             <?php if ($status === 'Completed'): ?>
                                 <a href="pages/review.php" class="btn <?php echo $req['review_id'] ? 'btn-quiet' : 'btn-main'; ?>"><?php echo $req['review_id'] ? 'View your review' : 'Write a review'; ?></a>
                             <?php elseif ($status === 'Pending'): ?>
-                                <form method="post" action="actions/cancel-request.php" onsubmit="return confirm('Cancel this repair request?');">
+                                <form method="post" action="actions/cancel-request.php" data-confirm="Cancel this repair request?">
                                     <?php echo csrfField(); ?>
                                     <input type="hidden" name="request_id" value="<?php echo (int) $req['request_id']; ?>">
                                     <button type="submit" class="btn btn-danger">Cancel request</button>
@@ -205,6 +205,8 @@ $steps = ['Pending', 'Accepted', 'In Progress', 'Ready for Collection', 'Complet
     </main>
 
     <?php include __DIR__ . '/../includes/footer.php'; ?>
+
+    <script src="<?php echo asset('assets/js/confirm.js'); ?>"></script>
 
 </body>
 

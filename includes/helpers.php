@@ -2,9 +2,47 @@
 // Small helpers shared across pages. Plain PHP only — the assignment
 // rules out frameworks, so these stay deliberately tiny.
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+// ---------------------------------------------------------------------
+// Session cookie and browser protection
+// ---------------------------------------------------------------------
+// Did this request arrive over HTTPS?
+function isHttps(): bool
+{
+    return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 }
+
+// The only place that starts a session, so every login cookie is protected
+// in the same way.
+if (session_status() === PHP_SESSION_NONE) {
+    session_start([
+        'name'            => 'mendly_session',   // not shared with other projects on localhost
+        'cookie_httponly' => true,               // JavaScript can't read it
+        'cookie_samesite' => 'Lax',              // other sites can't send a form with it
+        'cookie_secure'   => isHttps(),          // on an HTTPS site it never travels unencrypted
+        'use_strict_mode' => true,               // an ID that PHP didn't make itself is replaced
+    ]);
+}
+
+// Tell the browser what a Mendly page may do. The important line is
+// script-src: only the files in our own folders run as scripts. If somebody
+// ever got a <script> or an onclick="..." into a page, it would stay dead.
+// (So ours can't be written into the pages either: they live in assets/js/.)
+header('Content-Security-Policy: ' . implode('; ', [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",   // style="--rating: 4.5" on the stars
+    "img-src 'self' data: blob:",         // profile photos, previews of chosen files
+    "media-src 'self' blob:",             // the same for videos
+    "frame-src https://www.google.com",   // the map on the Contact page
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+]));
+header('X-Frame-Options: DENY');                              // frame-ancestors for old browsers
+header('X-Content-Type-Options: nosniff');                    // never guess what a file is
+header('Referrer-Policy: strict-origin-when-cross-origin');   // other sites don't see which page
+header_remove('X-Powered-By');                                // nobody needs our PHP version
 
 require_once __DIR__ . '/icons.php';   // icon(), nameInitials()
 
@@ -62,6 +100,24 @@ function redirect(string $path): never
 {
     header('Location: ' . url($path));
     exit;
+}
+
+// Redirect without stopping: the visitor is already on the next page while
+// this script finishes something slow.
+function redirectAndContinue(string $path): void
+{
+    session_write_close();   // or the next page would wait for this script
+    ignore_user_abort(true);
+    header('Location: ' . url($path));
+    header('Content-Length: 0');
+    header('Connection: close');
+    while (ob_get_level() > 0) {
+        ob_end_flush();
+    }
+    flush();
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    }
 }
 
 // Escape a value for HTML output. Accepts NULL (common for optional DB
@@ -204,6 +260,13 @@ function verifyCsrf(): void
 // ---------------------------------------------------------------------
 // Runs on every request (every page, action and API file loads this first)
 // ---------------------------------------------------------------------
+
+// A login ends when its password changes or its account is deleted, also in
+// browsers that are in the middle of it (see includes/auth.php).
+if (isset($_SESSION['user_id']) || isset($_SESSION['admin_id'])) {
+    require_once __DIR__ . '/auth.php';
+    endOutdatedLogins();
+}
 
 // "Remember me": the session has ended but the browser still has a
 // remember cookie, so log the user back in (see includes/auth.php).

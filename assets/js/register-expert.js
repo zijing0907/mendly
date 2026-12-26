@@ -209,7 +209,7 @@ expertRegistrationForm.addEventListener(
                 "Email address is required.";
 
             isValid = false;
-        } else if (!email.includes("@")) {
+        } else if (!/^\S+@\S+\.\S+$/.test(email)) {
             emailError.textContent =
                 "Please enter a valid email address.";
 
@@ -261,9 +261,9 @@ expertRegistrationForm.addEventListener(
                 "Password is required.";
 
             isValid = false;
-        } else if (password.length < 6) {
+        } else if (newPasswordMistake(passwordInput)) {
             passwordError.textContent =
-                "Password must contain at least 6 characters.";
+                newPasswordMistake(passwordInput);
 
             isValid = false;
         }

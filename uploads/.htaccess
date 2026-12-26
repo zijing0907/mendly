@@ -5,3 +5,8 @@
     Require all denied
 </FilesMatch>
 Options -Indexes
+
+# And no browser may treat one as anything but the type it is sent with
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

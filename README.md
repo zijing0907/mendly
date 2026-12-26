@@ -81,27 +81,36 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 
 - **SQL injection:** every query that takes user input uses `mysqli` prepared statements, including the
   dynamic filter query on Browse Services.
-- **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. The session ID is
-  regenerated on login.
+- **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. New ones need at
+  least 8 characters, and the most common ones (like `password123`) are refused.
+- **Login sessions:** the session ID is regenerated on login, and each session remembers which password it was
+  opened with. A new password logs out every other browser at once, so someone who got in can't stay in.
 - **Brute-force protection:** every login, admin login and password-reset request is recorded. Five wrong
   passwords for one email (or 25 from one IP) in 15 minutes pause that email (or IP) for 15 minutes, using
-  a sliding window. It's checked *before* the password, counts unknown emails the same way so it can't
-  reveal who has an account, and a successful login clears the user's earlier mistakes.
+  a sliding window. It's checked *before* the password, and a successful login clears the user's earlier
+  mistakes. An email without an account gets the same answer and takes just as long, so the login page doesn't
+  reveal who is registered. (The sign-up page does have to say when an email is already taken.)
 - **Fake experts:** expert accounts start as pending. Every customer-facing query (browse, details, the
   experts page, requests, the AI helper) only includes approved experts.
 - **XSS:** server output goes through `htmlspecialchars()`. Chat content rendered by JavaScript is escaped
   before it touches `innerHTML`.
+- **Browser protection:** a Content Security Policy only lets the site's own script files run, so code that
+  somebody managed to plant in a page would do nothing. Other sites can't show Mendly inside a frame. The login
+  cookie is hidden from JavaScript, isn't sent with POST requests from other sites and, on an HTTPS site, never
+  travels unencrypted.
 - **File uploads:** the type is detected from the file's bytes, not its name. Files are stored under random
   names with an extension the server picks, and `uploads/.htaccess` refuses to serve scripts.
 - **Access control:** every page and endpoint checks the role, and every write is scoped to the owner
-  (`WHERE ... AND expert_id = ?`), so changing an ID in a request can't touch someone else's data.
+  (`WHERE ... AND expert_id = ?`), so changing an ID in a request can't touch someone else's data. Customers
+  can start a chat with any approved expert, experts only with customers who sent them a repair request.
 - **CSRF:** every form and `fetch()` call carries a per-session secret token. One check in `helpers.php`,
   which every PHP file loads first, rejects any POST without it, so new forms are protected automatically.
 - **Remember me:** the cookie holds a random selector and validator, and only a SHA-256 hash of the validator
   is stored. Tokens are single-use (replaced on every visit) and are revoked on logout, password change or
   reset, and account deletion.
-- **Password reset:** one-time tokens that expire after 30 minutes. The response is the same whether or not
-  the email has an account, so it can't be used to find out who is registered.
+- **Password reset:** one-time links that expire after 30 minutes. As soon as the password changes, all older
+  links stop working too. The response is the same whether or not the email has an account, and when real
+  emails are turned on it's sent before the account is looked up, so the waiting time gives nothing away.
 - **AI:** visitors' messages are passed to the model as conversation, never as instructions, and replies are
   shown as plain text. The widget turns only `[name](service:ID)` into links, so a reply can't inject HTML.
   The API key is sent in a header, never in a URL. Each visitor gets 20 questions an hour and the site has a
@@ -183,8 +192,9 @@ tests/smoke-test.sh http://localhost:8000
 ```
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
-code, broken access rule, missing CSRF protection, broken expert approval or login lockout, or broken link (about 150 checks). Run it against a freshly seeded database. CI runs the same script
-on every push.
+code, broken access rule, missing CSRF or browser protection, broken expert approval, login or password rule,
+or broken link (about 180 checks). Run it against a freshly seeded database. CI runs the same script on every
+push.
 
 ## Project structure
 
@@ -195,8 +205,9 @@ on every push.
 ├── api/             JSON endpoints called with fetch(): chat, favourites, reviews, request status
 ├── includes/        shared code, never requested directly (blocked by .htaccess)
 │   ├── db.php           connection, .env loading, shared database helpers
-│   ├── helpers.php      url()/redirect(), escaping, role checks, CSRF check, safe upload extensions
+│   ├── helpers.php      session, security headers, url()/redirect(), escaping, role checks, CSRF check
 │   ├── auth.php         login sessions and "Remember me" tokens
+│   ├── passwords.php    rules for new passwords, and how they are stored
 │   ├── login-guard.php  brute-force protection for logins and password resets
 │   ├── mailer.php       minimal SMTP client for password-reset emails
 │   ├── ai.php           Gemini API client, daily limits, photo safety check
@@ -247,6 +258,8 @@ the redesign of every page. The full list is in the
   appended and named `.php` could be uploaded and run.
 - **No admin auth:** the admin inbox, with every user's name and email, was public.
 - **Stored XSS:** chat messages were inserted into the page as HTML.
+- **Logins that never ended:** changing a password didn't log out anyone who was already in the account.
+- **Open chat:** an expert could write to any customer, even before an admin had approved them.
 - **Crashes:** four pages queried tables or columns that didn't exist. The chat only worked through the fake
   login, because it read a session key the real login never set.
 - **Performance:** the home page went from ~25 MB of images to ~2.7 MB.

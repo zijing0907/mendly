@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/passwords.php';
 
 $userId = (int) $_SESSION['user_id'];
 $role   = $_SESSION['role'] ?? 'customer';
@@ -90,10 +91,9 @@ $profileErrorMessages = [
 $passwordErrorMessages = [
     'missing_fields'    => 'Please fill in all password fields.',
     'wrong_password'    => 'Your current password is incorrect.',
-    'weak_password'     => 'New password must be at least 6 characters.',
     'password_mismatch' => 'New password and confirmation do not match.',
     'server_error'       => 'Something went wrong updating your password. Please try again.',
-];
+] + PASSWORD_ERROR_MESSAGES;
 
 $deleteErrorMessages = [
     'missing_password' => 'Please enter your password to confirm.',
@@ -390,10 +390,10 @@ $passwordError   = isset($_GET['password_error'])
                     <div class="form-field">
                         <label class="field-label" for="newPassword">New Password</label>
                         <div class="password-wrap">
-                            <input type="password" id="newPassword" name="newPassword" class="field" autocomplete="new-password" required aria-describedby="newPasswordNote newPasswordError">
+                            <input type="password" id="newPassword" name="newPassword" class="field" autocomplete="new-password" required <?php echo newPasswordRules(); ?> aria-describedby="newPasswordNote newPasswordError">
                             <button type="button" id="toggleNewPassword" aria-label="Show new password">Show</button>
                         </div>
-                        <span class="field-note" id="newPasswordNote">At least 6 characters</span>
+                        <span class="field-note" id="newPasswordNote">At least <?php echo PASSWORD_MIN_LENGTH; ?> characters</span>
                         <span class="field-error" id="newPasswordError"></span>
                     </div>
 

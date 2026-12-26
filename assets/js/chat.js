@@ -188,7 +188,7 @@ async function uploadPendingFile(entry) {
 }
 
 function buildMessageRow(m) {
-  const isMe = m.sender_type === CURRENT_ROLE;
+  const isMe = m.sender_type === popup.dataset.role; // "customer" or "expert"
   const isAttachment = !!m.attachment_path;
 
   const row = document.createElement("div");

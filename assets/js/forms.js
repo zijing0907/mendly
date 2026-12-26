@@ -73,3 +73,18 @@ document.addEventListener('submit', (event) => {
     field.focus({ preventScroll: true });
   });
 });
+
+// ----------------------------------------------------------------------
+// 3. A NEW PASSWORD
+// ----------------------------------------------------------------------
+// What is wrong with it, or '' if it's fine. The rules come with the field
+// (includes/passwords.php), and the server checks them again.
+function newPasswordMistake(input) {
+  if (input.value.length < input.minLength) {
+    return `Password must contain at least ${input.minLength} characters.`;
+  }
+  if (input.dataset.common.split(' ').includes(input.value.toLowerCase())) {
+    return 'Password is too easy to guess.';
+  }
+  return '';
+}
