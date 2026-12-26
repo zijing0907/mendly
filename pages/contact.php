@@ -115,12 +115,14 @@ $status = $_GET['status'] ?? '';
                 <div class="form-row">
                     <div class="form-field">
                         <label class="field-label" for="full_name">Full Name <span class="field-required">*</span></label>
-                        <input class="field" type="text" id="full_name" name="full_name" autocomplete="name" required>
+                        <input class="field" type="text" id="full_name" name="full_name" autocomplete="name" required aria-describedby="fullNameError">
+                        <span class="field-error" id="fullNameError"></span>
                     </div>
 
                     <div class="form-field">
                         <label class="field-label" for="email">Email Address <span class="field-required">*</span></label>
-                        <input class="field" type="email" id="email" name="email" autocomplete="email" required>
+                        <input class="field" type="email" id="email" name="email" autocomplete="email" required aria-describedby="emailError">
+                        <span class="field-error" id="emailError"></span>
                     </div>
                 </div>
 
@@ -128,23 +130,25 @@ $status = $_GET['status'] ?? '';
                 <div class="form-field">
                     <label class="field-label" for="subject_type">Inquiry Category <span class="field-required">*</span></label>
                     <span class="select-wrap">
-                        <select class="field" id="subject_type" name="subject_type" required>
+                        <select class="field" id="subject_type" name="subject_type" required aria-describedby="subjectError">
                             <option value="" disabled selected>Please select…</option>
                             <option value="Suggestion">Suggestion</option>
                             <option value="Complaint">Complaint</option>
                             <option value="Question">Question</option>
                         </select>
                     </span>
+                    <span class="field-error" id="subjectError"></span>
                 </div>
 
                 <div class="form-field">
                     <label class="field-label" for="message">Message / Inquiry Details <span class="field-required">*</span></label>
-                    <textarea class="field" id="message" name="message" rows="6" aria-describedby="messageNote" required></textarea>
+                    <textarea class="field" id="message" name="message" rows="6" aria-describedby="messageNote messageError" required></textarea>
                     <span class="field-note" id="messageNote">Please describe your enquiry or concern in detail</span>
+                    <span class="field-error" id="messageError"></span>
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" name="submit_inquiry" class="btn btn-main">Submit Inquiry</button>
+                    <button type="submit" name="submit_inquiry" class="btn btn-main" aria-disabled="true">Submit Inquiry</button>
                 </div>
             </form>
 
@@ -163,6 +167,9 @@ $status = $_GET['status'] ?? '';
 
     <!-- Footer -->
     <?php include __DIR__ . '/../includes/footer.php'; ?>
+
+    <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/contact.js'); ?>"></script>
 
 </body>
 

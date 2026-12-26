@@ -120,7 +120,7 @@ $formError = $errorMessages[$_GET['error'] ?? ''] ?? null;
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-main">Reset Password</button>
+                    <button type="submit" class="btn btn-main" aria-disabled="true">Reset Password</button>
                 </form>
 
             <?php endif; ?>

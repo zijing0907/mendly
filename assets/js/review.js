@@ -74,22 +74,17 @@ function setUpSummary(submittedView) {
 }
 
 function setUpForm(card, form, submittedView) {
-  const ratingError = form.querySelector('.rating-error');
+  const { rating, comment } = form.elements;
   const tags = form.querySelectorAll('.tag');
-  const box = form.querySelector('.review-box');
-  const contentError = form.querySelector('.content-error');
   const submit = form.querySelector('.submit-btn');
   const submitError = form.querySelector('.submit-error');
 
   const mediaFiles = setUpMedia(form);
 
-  // A mistake goes away as soon as it is put right
-  form.querySelector('.rating-input').addEventListener('change', () => {
-    ratingError.textContent = '';
-  });
-
-  box.addEventListener('input', () => {
-    if (box.value.trim()) contentError.textContent = '';
+  checkForm(form, {
+    rating: (stars) =>
+      stars.value ? '' : 'Select a rating before submitting.',
+    comment: needed('Enter a review before submitting.'),
   });
 
   tags.forEach((tag) => {
@@ -99,31 +94,20 @@ function setUpForm(card, form, submittedView) {
     });
   });
 
-  // Require rating + review text before submitting (forms.js then goes to
-  // the first mistake). On submit, POST everything (rating, tags, text,
-  // media) to api/submit-review.php. Once the server confirms it's saved,
-  // the form is replaced with a read-only "See your review" summary built
-  // from the server's response, and can no longer be edited.
+  // On submit, POST everything (rating, tags, text, media) to
+  // api/submit-review.php. Once the server confirms it's saved, the form is
+  // replaced with a read-only "See your review" summary built from the
+  // server's response, and can no longer be edited.
   form.addEventListener('submit', async (event) => {
+    if (event.defaultPrevented) return; // the rating or the text is missing
     event.preventDefault();
 
-    const rating = form.querySelector('[name="rating"]:checked')?.value;
-    const comment = box.value.trim();
-
-    ratingError.textContent = rating
-      ? ''
-      : 'Select a rating before submitting.';
-    contentError.textContent = comment
-      ? ''
-      : 'Enter a review before submitting.';
     submitError.textContent = '';
-
-    if (!rating || !comment) return;
 
     const formData = new FormData();
     formData.append('request_id', card.dataset.requestId);
-    formData.append('rating', rating);
-    formData.append('comment', comment);
+    formData.append('rating', rating.value);
+    formData.append('comment', comment.value.trim());
     tags.forEach((tag) => {
       if (tag.getAttribute('aria-pressed') === 'true') {
         formData.append('tags[]', tag.textContent);

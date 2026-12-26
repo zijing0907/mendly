@@ -76,20 +76,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             <?php endif; ?>
 
-            <div class="form-field">
-                <label class="field-label" for="username">Username</label>
-                <input class="field" type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+            <div class="form-fields">
+                <div class="form-field">
+                    <label class="field-label" for="username">Username</label>
+                    <input class="field" type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="usernameError">
+                    <span class="field-error" id="usernameError"></span>
+                </div>
+
+                <div class="form-field">
+                    <label class="field-label" for="password">Password</label>
+                    <input class="field" type="password" id="password" name="password" autocomplete="current-password" required aria-describedby="passwordError">
+                    <span class="field-error" id="passwordError"></span>
+                </div>
             </div>
 
-            <div class="form-field">
-                <label class="field-label" for="password">Password</label>
-                <input class="field" type="password" id="password" name="password" autocomplete="current-password" required>
-            </div>
-
-            <button type="submit" class="btn btn-main">Sign in</button>
+            <button type="submit" class="btn btn-main" aria-disabled="true">Sign in</button>
             <a class="text-link" href="../index.php">Back to Mendly</a>
         </form>
     </main>
+
+    <script src="../<?php echo asset('assets/js/forms.js'); ?>"></script>
+    <script src="../<?php echo asset('assets/js/admin-login.js'); ?>"></script>
 </body>
 
 </html>

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/passwords.php';
 $errorMessages = [
     'missing_fields'      => 'Please fill in all required fields.',
     'invalid_email'       => 'Please enter a valid email address.',
+    'invalid_phone'       => 'Please enter a valid phone number.',
     'duplicate_email'     => 'That email address is already registered. Try signing in instead.',
     'photo_invalid_type'  => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
     'photo_too_large'     => 'Your photo must be smaller than 5MB.',
@@ -267,15 +268,13 @@ $formError = isset($_GET['error'])
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-main">Create Repair Expert Account</button>
+                    <button type="submit" class="btn btn-main" aria-disabled="true">Create Repair Expert Account</button>
 
                     <p>
                         Already have an account?
                         <a class="text-link" href="pages/login.php">Sign In</a>
                     </p>
                 </div>
-
-                <p id="successMessage" role="status"></p>
             </form>
 
         </section>

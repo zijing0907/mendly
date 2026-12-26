@@ -73,6 +73,9 @@
   --color-shade: oklch(30% 0.03 25 / 0.55); /* behind the open drawer */
   --color-error: rgb(143 52 47);
   --color-error-paper: rgb(176 65 62 / 0.08);
+  --color-ok: oklch(52% 0.115 150); /* a field that is right */
+  --color-off: oklch(87% 0.007 60); /* a button that can't be pressed yet */
+  --color-off-ink: oklch(48% 0.012 40);
   --color-star: oklch(55% 0.11 70); /* rating stars, the brass of pins and thimbles */
   --color-star-off: oklch(80% 0.025 60); /* the stars not reached */
   --color-tick: oklch(74% 0.13 230); /* "message read" ticks in the chat */
@@ -129,9 +132,21 @@
   --stitch-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16'%3E%3Cpath d='M7 13.5l6-11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   --stitch-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='20'%3E%3Cpath d='M2.5 13l11-6' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   --stitch-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='20'%3E%3Cpath d='M1.5 4v11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
-  /* Two more shapes drawn the same way: a rating star, a select's arrow */
+  /* More shapes drawn the same way: a rating star, a select's arrow, and the
+     marks on a field that is right or wrong */
   --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z'/%3E%3C/svg%3E");
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --mark-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5.5 5.5L20 7' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --mark-wrong: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19M12 7.5v5M12 16.5v.01' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* A form's button starts grey, and a script gives it its colour (forms.js).
+   Without scripts it has its colour from the start; the server checks. */
+@media (scripting: none) {
+  :root {
+    --color-off: var(--color-accent);
+    --color-off-ink: var(--color-accent-ink);
+  }
 }
 
 @media (max-width: 1024px) {
@@ -239,7 +254,9 @@ ul {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-short) var(--ease-out);
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
 }
 
 .btn-main {
@@ -285,10 +302,23 @@ ul {
   color: var(--color-paper);
 }
 
-.btn:disabled {
-  border-color: var(--color-muted);
-  background-color: var(--color-paper-2);
-  color: var(--color-muted);
+/* The last step of deleting fills up once its form is right */
+.btn-danger[aria-disabled="false"] {
+  background-color: var(--color-error);
+  color: var(--color-paper);
+}
+
+.btn-danger[aria-disabled="false"]:hover {
+  border-color: var(--color-ink);
+  background-color: var(--color-ink);
+}
+
+/* Not yet: grey until the form it belongs to is right */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  border-color: transparent;
+  background-color: var(--color-off);
+  color: var(--color-off-ink);
   cursor: not-allowed;
 }
 

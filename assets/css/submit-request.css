@@ -116,7 +116,6 @@
 /* Side by side only when the longest example text fits */
 .request-form .form-row {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-  row-gap: var(--space-lg); /* these fields have no line for errors below */
 }
 
 .request-form .form-actions {

@@ -112,80 +112,30 @@ document.addEventListener("DOMContentLoaded", () => {
     const accountDetailsForm = document.getElementById("accountDetailsForm");
 
     if (accountDetailsForm) {
-        const fullNameInput     = document.getElementById("fullName");
-        const emailInput        = document.getElementById("email");
-        const phoneInput        = document.getElementById("phone");
-        const locationInput     = document.getElementById("location");
-        const businessNameInput = document.getElementById("businessName");
+        const rules = {
+            fullName: nameMistake,
+            email: emailMistake,
+            phone: phoneMistake,
+            location: needed("Location is required."),
+        };
 
-        const fullNameError     = document.getElementById("fullNameError");
-        const emailError        = document.getElementById("emailError");
-        const phoneError        = document.getElementById("phoneError");
-        const locationError     = document.getElementById("locationError");
-        const businessNameError = document.getElementById("businessNameError");
+        // Only experts have a business
+        if (accountDetailsForm.elements.businessName) {
+            rules.businessName = needed("Business name is required.");
+        }
 
-        // Letters (incl. accented), spaces, apostrophes, hyphens and
-        // periods only — no digits or other symbols.
-        const namePattern  = /^[\p{L}\s'.-]+$/u;
-        const phonePattern = /^[0-9+\-\s]+$/;
+        checkForm(accountDetailsForm, rules);
+    }
 
-        accountDetailsForm.addEventListener("submit", function (event) {
-            let isValid = true;
+    function nameMistake(field) {
+        const name = field.value.trim();
+        if (!name) return "Full name is required.";
 
-            fullNameError.textContent = "";
-            emailError.textContent = "";
-            phoneError.textContent = "";
-            locationError.textContent = "";
-            if (businessNameError) businessNameError.textContent = "";
-
-            const fullName = fullNameInput.value.trim();
-            const email    = emailInput.value.trim();
-            const phone    = phoneInput.value.trim();
-            const location = locationInput.value.trim();
-
-            if (fullName === "") {
-                fullNameError.textContent = "Full name is required.";
-                isValid = false;
-            } else if (!namePattern.test(fullName)) {
-                fullNameError.textContent = "Full name can only contain letters, spaces, hyphens and apostrophes.";
-                isValid = false;
-            }
-
-            if (email === "") {
-                emailError.textContent = "Email address is required.";
-                isValid = false;
-            } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                emailError.textContent = "Please enter a valid email address.";
-                isValid = false;
-            }
-
-            if (phone === "") {
-                phoneError.textContent = "Phone number is required.";
-                isValid = false;
-            } else if (phone.length < 9 || !phonePattern.test(phone)) {
-                phoneError.textContent = "Please enter a valid phone number (numbers only).";
-                isValid = false;
-            }
-
-            if (location === "") {
-                locationError.textContent = "Location is required.";
-                isValid = false;
-            }
-
-            if (businessNameInput) {
-                const businessName = businessNameInput.value.trim();
-
-                if (businessName === "") {
-                    businessNameError.textContent = "Business name is required.";
-                    isValid = false;
-                }
-            }
-
-            if (!isValid) {
-                event.preventDefault();
-            }
-            // If valid, let the form submit normally to actions/update-profile.php
-        });
+        // Letters of any script, spaces, and the signs real names have:
+        // Siti O’Neil, Tan Ah-Kow, Muthu A/L Raman, Lim Mei @ May.
+        return /^[\p{L}\p{M}\s'’.\-\/@]+$/u.test(name)
+            ? ""
+            : "Full name can only contain letters, spaces, hyphens and apostrophes.";
     }
 
     /* ==========================================================
@@ -195,50 +145,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const changePasswordForm = document.getElementById("changePasswordForm");
 
     if (changePasswordForm) {
-        const currentPasswordInput = document.getElementById("currentPassword");
-        const newPasswordInput     = document.getElementById("newPassword");
-        const confirmPasswordInput = document.getElementById("confirmNewPassword");
-
-        const currentPasswordError = document.getElementById("currentPasswordError");
-        const newPasswordError     = document.getElementById("newPasswordError");
-        const confirmPasswordError = document.getElementById("confirmNewPasswordError");
-
-        changePasswordForm.addEventListener("submit", function (event) {
-            let isValid = true;
-
-            currentPasswordError.textContent = "";
-            newPasswordError.textContent = "";
-            confirmPasswordError.textContent = "";
-
-            const currentPassword = currentPasswordInput.value;
-            const newPassword     = newPasswordInput.value;
-            const confirmPassword = confirmPasswordInput.value;
-
-            if (currentPassword === "") {
-                currentPasswordError.textContent = "Current password is required.";
-                isValid = false;
-            }
-
-            if (newPassword === "") {
-                newPasswordError.textContent = "New password is required.";
-                isValid = false;
-            } else if (newPasswordMistake(newPasswordInput)) {
-                newPasswordError.textContent = newPasswordMistake(newPasswordInput);
-                isValid = false;
-            }
-
-            if (confirmPassword === "") {
-                confirmPasswordError.textContent = "Please confirm your new password.";
-                isValid = false;
-            } else if (confirmPassword !== newPassword) {
-                confirmPasswordError.textContent = "Passwords do not match.";
-                isValid = false;
-            }
-
-            if (!isValid) {
-                event.preventDefault();
-            }
-            // If valid, let the form submit normally to actions/update-password.php
+        checkForm(changePasswordForm, {
+            currentPassword: passwordNeeded("Current password is required."),
+            newPassword: newPasswordNeeded("New password is required."),
+            confirmNewPassword: sameAs("newPassword", "Please confirm your new password."),
         });
     }
 
@@ -268,17 +178,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (deleteAccountForm) {
-        const deletePasswordInput = document.getElementById("deletePassword");
-        const deletePasswordError = document.getElementById("deletePasswordError");
+        checkForm(deleteAccountForm, {
+            deletePassword: passwordNeeded("Please enter your password to confirm."),
+        });
 
         deleteAccountForm.addEventListener("submit", function (event) {
-            deletePasswordError.textContent = "";
-
-            if (deletePasswordInput.value === "") {
-                deletePasswordError.textContent = "Please enter your password to confirm.";
-                event.preventDefault();
-                return;
-            }
+            if (event.defaultPrevented) return; // the password is still missing
 
             const confirmed = window.confirm(
                 "Are you sure you want to permanently delete your account? This cannot be undone."

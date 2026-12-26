@@ -3,19 +3,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!form) return;
 
-    const categoryInput = document.getElementById("categoryId");
-    const titleInput     = document.getElementById("title");
-    const priceInput     = document.getElementById("startingPrice");
-    const durationInput  = document.getElementById("estimatedDuration");
-
-    const categoryError = document.getElementById("categoryIdError");
-    const titleError     = document.getElementById("titleError");
-    const priceError     = document.getElementById("startingPriceError");
-    const durationError  = document.getElementById("estimatedDurationError");
-
     const photoInput   = document.getElementById("servicePhotos");
     const photoPreview = document.getElementById("photoPreview");
-    const photoError   = document.getElementById("servicePhotosError");
     const MAX_PHOTOS   = 6;
     const MAX_BYTES    = 5 * 1024 * 1024;
     const PHOTO_TYPES  = ["image/jpeg", "image/png", "image/webp"];
@@ -51,59 +40,21 @@ document.addEventListener("DOMContentLoaded", () => {
             tile.appendChild(img);
             photoPreview.appendChild(tile);
         }
-        photoError.textContent = photoProblem();
     });
 
-    // Ticking "Remove" makes room for another photo
-    form.querySelectorAll('input[name="removePhotos[]"]').forEach((box) => {
-        box.addEventListener("change", () => {
-            photoError.textContent = photoProblem();
-        });
+    // What the form needs. The server has the last word (actions/save-service.php).
+    checkForm(form, {
+        categoryId: needed("Please select a category."),
+        title: needed("Service title is required."),
+        startingPrice: priceMistake,
+        estimatedDuration: needed("Estimated duration is required."),
+        servicePhotos: photoProblem,
     });
 
-    form.addEventListener("submit", function (event) {
-        let isValid = true;
+    function priceMistake(field) {
+        const price = field.value.trim();
 
-        categoryError.textContent = "";
-        titleError.textContent = "";
-        priceError.textContent = "";
-        durationError.textContent = "";
-        photoError.textContent = "";
-
-        if (categoryInput.value === "") {
-            categoryError.textContent = "Please select a category.";
-            isValid = false;
-        }
-
-        if (titleInput.value.trim() === "") {
-            titleError.textContent = "Service title is required.";
-            isValid = false;
-        }
-
-        const price = priceInput.value.trim();
-
-        if (price === "") {
-            priceError.textContent = "Starting price is required.";
-            isValid = false;
-        } else if (isNaN(price) || Number(price) <= 0) {
-            priceError.textContent = "Please enter a valid price.";
-            isValid = false;
-        }
-
-        if (durationInput.value.trim() === "") {
-            durationError.textContent = "Estimated duration is required.";
-            isValid = false;
-        }
-
-        const problem = photoProblem();
-        if (problem) {
-            photoError.textContent = problem;
-            isValid = false;
-        }
-
-        if (!isValid) {
-            event.preventDefault();
-        }
-        // If valid, let the form submit normally to actions/save-service.php
-    });
+        if (price === "") return "Starting price is required.";
+        return isNaN(price) || Number(price) <= 0 ? "Please enter a valid price." : "";
+    }
 });

@@ -45,6 +45,8 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - Admin area: inquiry inbox plus an **Experts to review** queue (approve, or reject with a reason, and the
   expert is emailed the decision when email is configured)
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
+- **Forms that check themselves:** the button stays grey until every needed field is right, and each field shows
+  a green tick or what is wrong with it once you leave it. The server still checks what it receives.
 - Fully responsive layout using only CSS media queries, with a slide-out drawer on mobile
 
 **AI features (optional, free with a Gemini API key)**

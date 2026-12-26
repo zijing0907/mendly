@@ -29,9 +29,9 @@ if ($fullName === '' || $email === '' || $phone === '' || $location === '') {
     exit;
 }
 
-// Full name: letters (incl. accented), spaces, apostrophes, hyphens and
-// periods only — no digits or other symbols.
-if (!preg_match("/^[\p{L}\s'.-]+$/u", $fullName)) {
+// Full name: letters of any script, spaces, and the signs real names have:
+// Siti O’Neil, Tan Ah-Kow, Muthu A/L Raman, Lim Mei @ May.
+if (!preg_match("/^[\p{L}\p{M}\s'’.\-\/@]+$/u", $fullName)) {
     header('Location: ' . url('pages/profile.php?profile_error=invalid_name'));
     exit;
 }
@@ -41,7 +41,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
-if (strlen($phone) < 9 || !preg_match('/^[0-9+\-\s]+$/', $phone)) {
+if (!isPhoneNumber($phone)) {
     header('Location: ' . url('pages/profile.php?profile_error=invalid_phone'));
     exit;
 }
