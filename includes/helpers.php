@@ -128,6 +128,13 @@ function e($value): string
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
+// Nine characters or more: digits, and the plus, hyphens and spaces between them.
+// The pages use the same rule (phoneMistake in assets/js/forms.js).
+function isPhoneNumber(string $phone): bool
+{
+    return strlen($phone) >= 9 && preg_match('/^[0-9+\-\s]+$/', $phone) === 1;
+}
+
 // Profile photos are stored in the database as raw bytes (MEDIUMBLOB)
 // plus a MIME type. Turn that pair into a data: URI usable as <img src>,
 // or return $fallback when no photo has been uploaded.

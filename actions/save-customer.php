@@ -29,6 +29,11 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
+if (!isPhoneNumber($phone)) {
+    header('Location: ' . url('pages/register-customer.php?error=invalid_phone'));
+    exit;
+}
+
 if ($passwordError = newPasswordError($password)) {
     header('Location: ' . url('pages/register-customer.php?error=' . $passwordError));
     exit;

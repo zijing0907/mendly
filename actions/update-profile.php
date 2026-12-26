@@ -41,7 +41,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
-if (strlen($phone) < 9 || !preg_match('/^[0-9+\-\s]+$/', $phone)) {
+if (!isPhoneNumber($phone)) {
     header('Location: ' . url('pages/profile.php?profile_error=invalid_phone'));
     exit;
 }
