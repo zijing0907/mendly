@@ -105,6 +105,11 @@ $status = $_GET['status'] ?? '';
                         <?php echo icon('alert-circle'); ?>
                         <p>Please fill in all required fields before submitting.</p>
                     </div>
+                <?php elseif ($status === 'invalid_name'): ?>
+                    <div class="message message-error" role="alert">
+                        <?php echo icon('alert-circle'); ?>
+                        <p><?php echo INVALID_NAME_MESSAGE; ?></p>
+                    </div>
                 <?php elseif ($status === 'invalid_email'): ?>
                     <div class="message message-error" role="alert">
                         <?php echo icon('alert-circle'); ?>
@@ -120,7 +125,7 @@ $status = $_GET['status'] ?? '';
                 <div class="form-row">
                     <div class="form-field">
                         <label class="field-label" for="full_name">Full Name <span class="field-required">*</span></label>
-                        <input class="field" type="text" id="full_name" name="full_name" autocomplete="name" required aria-describedby="fullNameError">
+                        <input class="field" type="text" id="full_name" name="full_name" autocomplete="name" maxlength="100" required aria-describedby="fullNameError">
                         <span class="field-error" id="fullNameError"></span>
                     </div>
 

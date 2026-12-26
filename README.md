@@ -47,6 +47,9 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
 - **Forms that check themselves:** the button stays grey until every needed field is right, and each field shows
   a green tick or what is wrong with it once you leave it. The server still checks what it receives.
+- **Names and phone numbers:** "Muthu A/L Raman" is a name and "123" isn't. A Malaysian number can be typed in any
+  way ("+60 12-345 6789") and is saved as plain digits. A wrong one gets a message that says what to change:
+  "012 numbers have 10 digits. Yours has 8."
 - **State, then city or area:** the second list only offers places in the chosen state. All 13 states and 3 federal
   territories of Malaysia are there, and the server checks that the two belong together.
 - Fully responsive layout using only CSS media queries, with a slide-out drawer on mobile

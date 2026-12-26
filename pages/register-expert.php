@@ -5,8 +5,10 @@ require_once __DIR__ . '/../includes/locations.php';
 
 $errorMessages = [
     'missing_fields'      => 'Please fill in all required fields.',
+    'invalid_name'        => INVALID_NAME_MESSAGE,
+    'invalid_business'    => INVALID_BUSINESS_NAME_MESSAGE,
     'invalid_email'       => 'Please enter a valid email address.',
-    'invalid_phone'       => 'Please enter a valid phone number.',
+    'invalid_phone'       => INVALID_PHONE_MESSAGE,
     'invalid_location'    => INVALID_LOCATION_MESSAGE,
     'duplicate_email'     => 'That email address is already registered. Try signing in instead.',
     'photo_invalid_type'  => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
@@ -117,6 +119,7 @@ $formError = isset($_GET['error'])
                                 name="fullName"
                                 class="field"
                                 autocomplete="name"
+                                maxlength="100"
                                 required
                                 aria-describedby="fullNameError"
                             >
@@ -131,6 +134,7 @@ $formError = isset($_GET['error'])
                                 name="businessName"
                                 class="field"
                                 autocomplete="organization"
+                                maxlength="150"
                                 required
                                 aria-describedby="businessNameError"
                             >
@@ -163,8 +167,9 @@ $formError = isset($_GET['error'])
                                 autocomplete="tel"
                                 placeholder="Example: 0123456789"
                                 required
-                                aria-describedby="phoneError"
+                                aria-describedby="phoneNote phoneError"
                             >
+                            <span id="phoneNote" class="field-note">10 or 11 digits, or 9 for a landline</span>
                             <span id="phoneError" class="field-error"></span>
                         </div>
                     </div>

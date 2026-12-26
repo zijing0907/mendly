@@ -95,8 +95,8 @@ descriptionInput.addEventListener("input", function () {
 /* What the form needs. The server has the last word (actions/save-expert.php). */
 
 checkForm(expertRegistrationForm, {
-    fullName: needed("Full name is required."),
-    businessName: needed("Business or workshop name is required."),
+    fullName: nameMistake,
+    businessName: businessNameMistake,
     email: emailMistake,
     phone: phoneMistake,
     password: newPasswordNeeded("Password is required."),

@@ -299,12 +299,71 @@ function emailMistake(field) {
   return isRight ? '' : 'Please enter a valid email address.';
 }
 
-function phoneMistake(field) {
-  const phone = field.value.trim();
-  if (!phone) return 'Phone number is required.';
+// The least a name needs: not "A", "@" or "123"
+const TWO_LETTERS = /\p{L}.*\p{L}/u;
 
-  const isRight = phone.length >= 9 && /^[0-9+\-\s]+$/.test(phone);
-  return isRight ? '' : 'Please enter a valid phone number.';
+// At the start, at the end or twice, a sign is a slip: "@May", "Emily @", "Ah--Kow"
+const LOOSE_SIGN = /^[@/.-]|[@/-]$|(['‘’.@/-])\s*\1/u;
+
+// Letters, in any language, and the signs real names have: S. Kumar,
+// Siti O’Neil, Tan Ah-Kow, Muthu A/L Raman, Lim Mei @ May.
+// The server uses the same rule (isFullName in includes/helpers.php)
+function nameMistake(field) {
+  const name = field.value.trim();
+  if (!name) return 'Full name is required.';
+
+  if (/^[^\s@]+@[^\s@]+$/.test(name)) {
+    return 'Please enter your name, not an email address.';
+  }
+
+  const wrong = name.match(/[^\p{L}\p{M}\s'‘’.@/-]/u)?.[0];
+  if (wrong) {
+    const what = /\p{N}/u.test(wrong) ? 'numbers' : `“${wrong}”`;
+    return `Please use letters, not ${what}.`;
+  }
+
+  return TWO_LETTERS.test(name) && !LOOSE_SIGN.test(name)
+    ? ''
+    : 'Please enter your full name, for example Emily Tan.';
+}
+
+// "99 Shoe Repair" is a business, "99" or "@" is not.
+// The server uses the same rule (isBusinessName in includes/helpers.php)
+function businessNameMistake(field) {
+  const name = field.value.trim();
+  if (!name) return 'Business or workshop name is required.';
+
+  return TWO_LETTERS.test(name)
+    ? ''
+    : 'Please use letters, for example Tan Shoe Repair.';
+}
+
+// Digits, and between them any kind of space or hyphen (\p{Z}, \p{Pd}), dots or
+// brackets: 012-345 6789, +60 12 345 6789, (03) 2123 4567
+const PHONE = /^[+(]{0,2}\d([\p{Z}\p{Pd}().]{0,3}\d)*$/u;
+
+// Malaysian phone numbers. The server uses the same rule (phoneNumber in
+// includes/helpers.php)
+function phoneMistake(field) {
+  // A number copied from Contacts comes with invisible marks
+  const typed = field.value.replace(/\p{Cf}/gu, '').trim();
+  if (!typed) return 'Phone number is required.';
+
+  if (!PHONE.test(typed)) {
+    return 'Please use numbers only, for example 0123456789.';
+  }
+
+  const number = typed.replace(/\D/g, '').replace(/^600?/, '0'); // +60 12 is 012
+  const start = number.match(/^(01\d?|0[3-9])/)?.[0];
+  if (!start) return 'Please start with 01, or 03 to 09 for a landline.';
+
+  let digits = 9; // 04-123 4567
+  if (/^0[13]/.test(start)) digits = 10; // 012-345 6789 and 03-2123 4567
+  if (/^01[15]/.test(start)) digits = 11; // 011-2345 6789
+
+  return number.length === digits
+    ? ''
+    : `${start} numbers have ${digits} digits. Yours has ${number.length}.`;
 }
 
 // The password somebody already has. It may be nothing but spaces.

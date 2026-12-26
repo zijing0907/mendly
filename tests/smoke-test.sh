@@ -288,22 +288,36 @@ page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
   || fail "an expert sees photos that were sent to someone else"
 
 echo "== Sign-up, passwords and open logins"
-# sign_up <customer|expert> <email> <password> [phone] [city]: prints where the form goes
+# sign_up <customer|expert> <email> <password> [phone] [city] [name] [business]: prints where the form goes
 sign_up() {
-  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" \
-    -d fullName=Smoke -d businessName=Smoke -d "phone=${4:-0123456789}" -d state=Perak -d "city=${5-Ipoh}" -d experience=3 \
-    --data-urlencode "email=$2" --data-urlencode "password=$3" "$BASE/actions/save-$1.php"
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d state=Perak -d "city=${5-Ipoh}" -d experience=3 \
+    --data-urlencode "fullName=${6:-Muthu A/L Raman}" --data-urlencode "businessName=${7:-99 Shoe Repair}" \
+    --data-urlencode "phone=${4:-+60 12-345 6789}" --data-urlencode "email=$2" --data-urlencode "password=$3" \
+    "$BASE/actions/save-$1.php"
 }
 for kind in customer expert; do
   checks=$((checks + 1))
   where="$(sign_up $kind new-$kind@example.com 1234567) $(sign_up $kind new-$kind@example.com Password123)"
   where="$where $(sign_up $kind notanemail 'First-Pass 1') $(sign_up $kind new-$kind@gmail.c 'First-Pass 1')"
-  where="$where $(sign_up $kind new-$kind@gmail.co 'First-Pass 1') $(sign_up $kind new-$kind@example.com 'First-Pass 1' abcdefghi)"
+  where="$where $(sign_up $kind new-$kind@gmail.co 'First-Pass 1')"
   # No city, and a city of another state
-  where="$where $(sign_up $kind new-$kind@example.com 'First-Pass 1' 0123456789 '') $(sign_up $kind new-$kind@example.com 'First-Pass 1' 0123456789 Muar)"
+  where="$where $(sign_up $kind new-$kind@example.com 'First-Pass 1' '' '') $(sign_up $kind new-$kind@example.com 'First-Pass 1' '' Muar)"
   where="$where $(sign_up $kind new-$kind@example.com 'First-Pass 1')"
-  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*error=invalid_email*error=invalid_email*error=invalid_phone*error=missing_fields*error=invalid_location*login.php?registered=* ]] \
+  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*error=invalid_email*error=invalid_email*error=missing_fields*error=invalid_location*login.php?registered=* ]] \
     || fail "sign-up as a new $kind went wrong (went to $where)"
+
+  # What isn't a name, and phone numbers with a wrong start or number of digits
+  checks=$((checks + 1))
+  where=""
+  for name in 123 @ A 'Emily @' emily@gmail.com; do
+    where="$where $(sign_up $kind other-$kind@example.com 'First-Pass 1' '' Ipoh "$name")"
+  done
+  for phone in abcdefghi 01234567 01234567890 0111111111 1234567890; do
+    where="$where $(sign_up $kind other-$kind@example.com 'First-Pass 1' $phone)"
+  done
+  names=$(grep -o 'error=invalid_name' <<< "$where" | wc -l)
+  phones=$(grep -o 'error=invalid_phone' <<< "$where" | wc -l)
+  (( names == 5 && phones == 5 )) || fail "a new $kind can have a wrong name or phone number (went to $where)"
 
   # 13 states and 3 federal territories, and a group of cities for each
   checks=$((checks + 1))
@@ -313,14 +327,18 @@ for kind in customer expert; do
   (( states == 16 && cities == 16 )) || fail "register-$kind.php offers $states states, and cities for $cities"
 done
 
-# The contact form takes the same emails
 checks=$((checks + 1))
-where=""
-for email in emily@gmail.c emily@gmail.com; do
-  where="$where $(curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d "email=$email" \
-    -d full_name=Smoke -d subject_type=Question -d message=Hello "$BASE/actions/process-inquiry.php")"
-done
-[[ "$where" == *status=invalid_email*status=success* ]] || fail "the contact form went wrong (went to $where)"
+where=$(sign_up expert other-expert@example.com 'First-Pass 1' '' Ipoh '' 99)
+[[ "$where" == *error=invalid_business ]] || fail "a business can be called 99 (went to $where)"
+
+# The contact form takes the same names and emails
+contact() {
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d subject_type=Question -d message=Hello \
+    --data-urlencode "full_name=$1" --data-urlencode "email=$2" "$BASE/actions/process-inquiry.php"
+}
+checks=$((checks + 1))
+where="$(contact 123 emily@gmail.com) $(contact 'Emily Tan' emily@gmail.c) $(contact 'Emily Tan' emily@gmail.com)"
+[[ "$where" == *status=invalid_name*status=invalid_email*status=success* ]] || fail "the contact form went wrong (went to $where)"
 
 # One account, open in two browsers. Changing the password in the first must
 # throw out the second, "Remember me" included.
@@ -331,20 +349,24 @@ login "$B2" new-customer@example.com 'First-Pass 1' 1
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 200
 
-# My Account shows the place from the sign-up form, and changes it the same way
-save_place() {
+# My Account shows what came from the sign-up form ("+60 12-345 6789" as plain
+# digits), and changes it by the same rules
+save_details() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
-    -d fullName=Smoke -d email=new-customer@example.com -d phone=0123456789 -d "state=$1" -d "city=$2" "$BASE/actions/update-profile.php"
+    --data-urlencode "fullName=$1" --data-urlencode "phone=$2" -d "state=$3" -d "city=$4" \
+    -d email=new-customer@example.com "$BASE/actions/update-profile.php"
 }
 checks=$((checks + 1))
 page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
-[[ "$page" == *'<dd>Ipoh, Perak</dd>'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
-  || fail "My Account doesn't show the state and city from the sign-up form"
+[[ "$page" == *'<dd>0123456789</dd>'*'<dd>Ipoh, Perak</dd>'*'value="Muthu A/L Raman"'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
+  || fail "My Account doesn't show what the sign-up form was filled in with"
 checks=$((checks + 1))
-where="$(save_place Johor Ipoh) $(save_place Johor Muar)"
+where="$(save_details 123 0123456789 Johor Muar) $(save_details 'Lim Mei @ May' 01234567 Johor Muar)"
+where="$where $(save_details 'Lim Mei @ May' 0123456789 Johor Ipoh) $(save_details 'Lim Mei @ May' '03-2123 4567' Johor Muar)"
 page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
-[[ "$where" == *error=invalid_location*updated=1 && "$page" == *'<dd>Muar, Johor</dd>'* ]] \
-  || fail "changing state and city went wrong (went to $where)"
+[[ "$where" == *error=invalid_name*error=invalid_phone*error=invalid_location*updated=1 \
+  && "$page" == *'<dd>0321234567</dd>'*'<dd>Muar, Johor</dd>'*'value="Lim Mei @ May"'* ]] \
+  || fail "changing the details in My Account went wrong (went to $where)"
 
 change_password() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \

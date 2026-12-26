@@ -77,9 +77,10 @@ $experienceLabels = [
 // Feedback banners after a redirect from actions/update-profile.php / actions/update-password.php
 $profileErrorMessages = [
     'missing_fields'      => 'Please fill in all required fields.',
-    'invalid_name'        => 'Full name can only contain letters, spaces, hyphens and apostrophes.',
+    'invalid_name'        => INVALID_NAME_MESSAGE,
+    'invalid_business'    => INVALID_BUSINESS_NAME_MESSAGE,
     'invalid_email'       => 'Please enter a valid email address.',
-    'invalid_phone'       => 'Please enter a valid phone number (numbers only, at least 9 digits).',
+    'invalid_phone'       => INVALID_PHONE_MESSAGE,
     'invalid_location'    => INVALID_LOCATION_MESSAGE,
     'duplicate_email'     => 'That email address is already used by another account.',
     'photo_invalid_type'  => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
@@ -258,7 +259,7 @@ $passwordError   = isset($_GET['password_error'])
                     <div class="form-row">
                         <div class="form-field">
                             <label class="field-label" for="fullName">Full Name</label>
-                            <input type="text" id="fullName" name="fullName" class="field" autocomplete="name" required aria-describedby="fullNameError" value="<?php echo htmlspecialchars($user['full_name']); ?>">
+                            <input type="text" id="fullName" name="fullName" class="field" autocomplete="name" maxlength="100" required aria-describedby="fullNameError" value="<?php echo htmlspecialchars($user['full_name']); ?>">
                             <span class="field-error" id="fullNameError"></span>
                         </div>
 
@@ -271,7 +272,8 @@ $passwordError   = isset($_GET['password_error'])
 
                     <div class="form-field">
                         <label class="field-label" for="phone">Phone Number</label>
-                        <input type="text" inputmode="tel" id="phone" name="phone" class="field" autocomplete="tel" required aria-describedby="phoneError" value="<?php echo htmlspecialchars($user['phone']); ?>">
+                        <input type="text" inputmode="tel" id="phone" name="phone" class="field" autocomplete="tel" required aria-describedby="phoneNote phoneError" value="<?php echo htmlspecialchars($user['phone']); ?>">
+                        <span class="field-note" id="phoneNote">10 or 11 digits, or 9 for a landline</span>
                         <span class="field-error" id="phoneError"></span>
                     </div>
 
@@ -284,7 +286,7 @@ $passwordError   = isset($_GET['password_error'])
                         <div class="form-row">
                             <div class="form-field">
                                 <label class="field-label" for="businessName">Business / Workshop Name</label>
-                                <input type="text" id="businessName" name="businessName" class="field" autocomplete="organization" required aria-describedby="businessNameError" value="<?php echo htmlspecialchars($expert['business_name']); ?>">
+                                <input type="text" id="businessName" name="businessName" class="field" autocomplete="organization" maxlength="150" required aria-describedby="businessNameError" value="<?php echo htmlspecialchars($expert['business_name']); ?>">
                                 <span class="field-error" id="businessNameError"></span>
                             </div>
 

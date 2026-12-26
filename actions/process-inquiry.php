@@ -18,6 +18,11 @@ if (empty($fullName) || empty($email) || empty($subjectType) || empty($message))
     exit;
 }
 
+if (!isFullName($fullName)) {
+    header('Location: ' . url('pages/contact.php?status=invalid_name#inquiry'));
+    exit;
+}
+
 // Without a real address nobody can answer
 if (!isEmailAddress($email)) {
     header('Location: ' . url('pages/contact.php?status=invalid_email#inquiry'));
