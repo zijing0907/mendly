@@ -27,7 +27,7 @@ if (
     exit;
 }
 
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+if (!isEmailAddress($email)) {
     header('Location: ' . url('pages/register-expert.php?error=invalid_email'));
     exit;
 }

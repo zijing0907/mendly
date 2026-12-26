@@ -105,6 +105,11 @@ $status = $_GET['status'] ?? '';
                         <?php echo icon('alert-circle'); ?>
                         <p>Please fill in all required fields before submitting.</p>
                     </div>
+                <?php elseif ($status === 'invalid_email'): ?>
+                    <div class="message message-error" role="alert">
+                        <?php echo icon('alert-circle'); ?>
+                        <p>Please enter a valid email address.</p>
+                    </div>
                 <?php elseif ($status === 'error'): ?>
                     <div class="message message-error" role="alert">
                         <?php echo icon('alert-circle'); ?>

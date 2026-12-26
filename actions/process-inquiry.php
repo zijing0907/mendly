@@ -18,6 +18,12 @@ if (empty($fullName) || empty($email) || empty($subjectType) || empty($message))
     exit;
 }
 
+// Without a real address nobody can answer
+if (!isEmailAddress($email)) {
+    header('Location: ' . url('pages/contact.php?status=invalid_email#inquiry'));
+    exit;
+}
+
 // 2. Work out who sent it (Customer / Expert / Guest) from the email
 $userType = 'Guest';
 
