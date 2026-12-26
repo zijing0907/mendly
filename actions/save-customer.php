@@ -26,12 +26,18 @@ if ($fullName === '' || $email === '' || $phone === '' || $state === '' || $city
     exit;
 }
 
+if (!isFullName($fullName)) {
+    header('Location: ' . url('pages/register-customer.php?error=invalid_name'));
+    exit;
+}
+
 if (!isEmailAddress($email)) {
     header('Location: ' . url('pages/register-customer.php?error=invalid_email'));
     exit;
 }
 
-if (!isPhoneNumber($phone)) {
+$phone = phoneNumber($phone);
+if ($phone === null) {
     header('Location: ' . url('pages/register-customer.php?error=invalid_phone'));
     exit;
 }

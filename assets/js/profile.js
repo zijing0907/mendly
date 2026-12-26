@@ -122,21 +122,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Only experts have a business
         if (accountDetailsForm.elements.businessName) {
-            rules.businessName = needed("Business name is required.");
+            rules.businessName = businessNameMistake;
         }
 
         checkForm(accountDetailsForm, rules);
-    }
-
-    function nameMistake(field) {
-        const name = field.value.trim();
-        if (!name) return "Full name is required.";
-
-        // Letters of any script, spaces, and the signs real names have:
-        // Siti O’Neil, Tan Ah-Kow, Muthu A/L Raman, Lim Mei @ May.
-        return /^[\p{L}\p{M}\s'’.\-\/@]+$/u.test(name)
-            ? ""
-            : "Full name can only contain letters, spaces, hyphens and apostrophes.";
     }
 
     /* ==========================================================

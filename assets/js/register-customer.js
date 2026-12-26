@@ -82,7 +82,7 @@ removeAvatarBtn.addEventListener("click", function () {
 /* What the form needs. The server has the last word (actions/save-customer.php). */
 
 checkForm(customerRegistrationForm, {
-    fullName: needed("Full name is required."),
+    fullName: nameMistake,
     email: emailMistake,
     phone: phoneMistake,
     state: needed("Please select your state."),

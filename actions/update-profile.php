@@ -31,9 +31,7 @@ if ($fullName === '' || $email === '' || $phone === '' || $state === '' || $city
     exit;
 }
 
-// Full name: letters of any script, spaces, and the signs real names have:
-// Siti O’Neil, Tan Ah-Kow, Muthu A/L Raman, Lim Mei @ May.
-if (!preg_match("/^[\p{L}\p{M}\s'’.\-\/@]+$/u", $fullName)) {
+if (!isFullName($fullName)) {
     header('Location: ' . url('pages/profile.php?profile_error=invalid_name'));
     exit;
 }
@@ -43,7 +41,8 @@ if (!isEmailAddress($email)) {
     exit;
 }
 
-if (!isPhoneNumber($phone)) {
+$phone = phoneNumber($phone);
+if ($phone === null) {
     header('Location: ' . url('pages/profile.php?profile_error=invalid_phone'));
     exit;
 }
@@ -60,6 +59,11 @@ if ($role === 'expert') {
 
     if ($businessName === '' || $experience === '') {
         header('Location: ' . url('pages/profile.php?profile_error=missing_fields'));
+        exit;
+    }
+
+    if (!isBusinessName($businessName)) {
+        header('Location: ' . url('pages/profile.php?profile_error=invalid_business'));
         exit;
     }
 }

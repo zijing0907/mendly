@@ -48,9 +48,9 @@ VALUES
  'Vintage leather craftsman.', 9, 354, 99.00, '1 hour', TRUE);
 
 INSERT INTO customers (full_name, email, password, phone, state, city) VALUES
-('Emily Tan',   'emily@gmail.com',   '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111111', 'Kuala Lumpur', 'Setapak'),
-('Michael Lim', 'michael@gmail.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111112', 'Penang', 'Bayan Lepas'),
-('Siti Aminah', 'siti@gmail.com',    '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111113', 'Johor', 'Muar');
+('Emily Tan',   'emily@gmail.com',   '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '01111111111', 'Kuala Lumpur', 'Setapak'),
+('Michael Lim', 'michael@gmail.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '01111111112', 'Penang', 'Bayan Lepas'),
+('Siti Aminah', 'siti@gmail.com',    '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '01111111113', 'Johor', 'Muar');
 
 -- expert_id 1-6 map to Alex, Sarah, Jason, Grace, Aisyah, Daniel (insertion order above)
 INSERT INTO services (expert_id, category_id, title, description, starting_price, estimated_duration) VALUES

@@ -29,12 +29,23 @@ if (
     exit;
 }
 
+if (!isFullName($fullName)) {
+    header('Location: ' . url('pages/register-expert.php?error=invalid_name'));
+    exit;
+}
+
+if (!isBusinessName($businessName)) {
+    header('Location: ' . url('pages/register-expert.php?error=invalid_business'));
+    exit;
+}
+
 if (!isEmailAddress($email)) {
     header('Location: ' . url('pages/register-expert.php?error=invalid_email'));
     exit;
 }
 
-if (!isPhoneNumber($phone)) {
+$phone = phoneNumber($phone);
+if ($phone === null) {
     header('Location: ' . url('pages/register-expert.php?error=invalid_phone'));
     exit;
 }

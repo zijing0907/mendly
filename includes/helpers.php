@@ -138,12 +138,58 @@ function isEmailAddress(string $email): bool
         && preg_match('/\.con$|@(gmail|icloud)\.(?!com$)|@(hotmail|outlook|yahoo)\.co$/i', $email) === 0;
 }
 
-// Nine characters or more: digits, and the plus, hyphens and spaces between them.
-// The pages use the same rule (phoneMistake in assets/js/forms.js).
-function isPhoneNumber(string $phone): bool
+// The least a name needs: not "A", "@" or "123"
+const TWO_LETTERS = '/\p{L}.*\p{L}/u';
+
+// At the start, at the end or twice, a sign is a slip: "@May", "Emily @", "Ah--Kow"
+const LOOSE_SIGN = "/^[@\/.-]|[@\/-]$|(['‘’.@\/-])\s*\\1/u";
+
+// Letters, in any language, and the signs real names have: S. Kumar,
+// Siti O’Neil, Tan Ah-Kow, Muthu A/L Raman, Lim Mei @ May.
+// The pages use the same rule (nameMistake in assets/js/forms.js).
+function isFullName(string $name): bool
 {
-    return strlen($phone) >= 9 && preg_match('/^[0-9+\-\s]+$/', $phone) === 1;
+    return preg_match("/^[\p{L}\p{M}\s'‘’.@\/-]{2,100}$/u", $name) === 1
+        && preg_match(TWO_LETTERS, $name) === 1
+        && preg_match(LOOSE_SIGN, $name) === 0
+        && preg_match('/^[^\s@]+@[^\s@]+$/u', $name) === 0; // not an email address
 }
+
+const INVALID_NAME_MESSAGE = 'Please enter your full name in letters, for example Emily Tan.';
+
+// "99 Shoe Repair" is a business, "99" or "@" is not.
+// The pages use the same rule (businessNameMistake in assets/js/forms.js).
+function isBusinessName(string $name): bool
+{
+    return preg_match(TWO_LETTERS, $name) === 1 && mb_strlen($name) <= 150;
+}
+
+const INVALID_BUSINESS_NAME_MESSAGE = 'Please enter a business name in letters, for example Tan Shoe Repair.';
+
+// A Malaysian phone number, typed in any way, comes back as digits: "+60 12-345 6789"
+// is "0123456789". Null if it can't be one.
+// The pages use the same rule (phoneMistake in assets/js/forms.js).
+function phoneNumber(string $typed): ?string
+{
+    // A number copied from Contacts comes with invisible marks
+    $typed = trim(preg_replace('/\p{Cf}/u', '', $typed) ?? '');
+
+    // Digits, and between them any kind of space or hyphen (\p{Z}, \p{Pd}), dots or brackets
+    if (!preg_match('/^[+(]{0,2}\d([\p{Z}\p{Pd}().]{0,3}\d)*$/u', $typed)) {
+        return null;
+    }
+
+    $number = preg_replace('/\D/', '', $typed);
+    $number = preg_replace('/^600?/', '0', $number); // +60 12 is 012
+
+    // 011 and 015 have 11 digits, the other mobile numbers and 03 have 10,
+    // and the other landlines 9
+    $isRight = preg_match('/^(01[15]\d{8}|01[^15]\d{7}|03\d{8}|0[4-9]\d{7})$/', $number);
+
+    return $isRight ? $number : null;
+}
+
+const INVALID_PHONE_MESSAGE = 'Please enter a Malaysian phone number with 10 or 11 digits (9 for a landline), for example 0123456789.';
 
 // Where a customer or expert is, in one line: "Ipoh, Perak". Takes their row from
 // the database. An old account may have only a state or only a city.
