@@ -159,6 +159,29 @@ function forgetAllLogins(mysqli $conn, string $role, int $userId): void
     mysqli_stmt_execute($stmt);
 }
 
+// Whose password a reset link is for, or null when it's used up or too old.
+function resetLinkAccount(mysqli $conn, string $token): ?array
+{
+    $stmt = mysqli_prepare(
+        $conn,
+        "SELECT email, role FROM password_resets
+         WHERE token = ? AND used = FALSE AND expires_at > NOW()"
+    );
+    mysqli_stmt_bind_param($stmt, 's', $token);
+    mysqli_stmt_execute($stmt);
+    $link = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    if (!$link) {
+        return null;
+    }
+
+    $stmt = mysqli_prepare($conn, $link['role'] === 'expert'
+        ? "SELECT expert_id AS id, full_name, business_name, email, 'expert' AS role FROM experts WHERE email = ?"
+        : "SELECT customer_id AS id, full_name, '' AS business_name, email, 'customer' AS role FROM customers WHERE email = ?");
+    mysqli_stmt_bind_param($stmt, 's', $link['email']);
+    mysqli_stmt_execute($stmt);
+    return mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+}
+
 // Once an account has a new password, none of its reset links work any more:
 // not only the one that was used, also those still waiting in an inbox.
 function cancelResetLinks(mysqli $conn, string $role, string $email): void

@@ -1,49 +1,224 @@
 <?php
-// Everything about a new password, in one place: sign-up, the profile page
-// and password resets all ask here. Logging in doesn't ask for the rules, so a
+// Everything about a new password, in one place: sign-up, My Account and
+// password resets all ask here. Logging in never asks for the rules, so a
 // password from before a rule keeps working.
+//
+// The rules follow NIST SP 800-63B-4 (July 2025), section 3.1.1.2:
+//   - at least 15 characters, because the password is all a login asks for
+//   - nothing that a stranger tries first: "password", "12345", your own name
+//   - no "one capital, one number, one sign". NIST forbids that, because it only
+//     leads everybody to the same "Password1!"
+//   - the message says what is wrong and what to do about it
 
-const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MIN_LENGTH = 15;
 
-// The ones that people choose most, so the first ones a stranger tries.
-// Anything shorter than PASSWORD_MIN_LENGTH is refused anyway. Lower case.
+// bcrypt (see hashPassword) reads no further, so the rest would not count.
+// These are bytes: a letter takes one, a Chinese character three.
+const PASSWORD_MAX_BYTES = 72;
+
+// What has to be left without everything that is easy to guess
+const PASSWORD_MIN_REST = 9;
+
+// The passwords that most people choose are the first ones a stranger tries.
+// They may be a part of a longer password, but they don't count.
 const COMMON_PASSWORDS = [
-    '00000000', '11111111', '88888888', '99999999', '12341234', '11223344', '12344321', '87654321',
-    '12345678', '123456789', '1234567890', '0123456789', '987654321', '0987654321', '111111111', '123123123',
-    'password', 'password1', 'password12', 'password123', 'password1234', 'passw0rd', 'p@ssword', 'p@ssw0rd',
-    'qwertyui', 'qwertyuiop', 'qwerty12', 'qwerty123', 'qwerty1234', 'asdfghjk', 'asdfghjkl', 'zxcvbnm123',
-    '1q2w3e4r', '1q2w3e4r5t', '1qaz2wsx', 'q1w2e3r4', 'abcdefgh', 'abcd1234', 'abc12345', 'abc123456',
-    '1234abcd', 'a1b2c3d4', 'aa123456', 'a12345678', 'a123456789', 'iloveyou', 'iloveyou1', 'iloveyou2',
-    'sunshine', 'princess', 'football', 'baseball', 'superman', 'starwars', 'whatever', 'computer',
-    'internet', 'jennifer', 'michelle', 'trustno1', 'malaysia', 'malaysia1', 'malaysia123', 'welcome1',
-    'welcome123', 'letmein1', 'letmein123', 'changeme', 'admin123', 'admin1234', 'administrator', 'test1234',
-    'secret123', 'mendly12', 'mendly123', 'mendly1234', 'mendly2026',
+    'password', 'letmein', 'welcome', 'login', 'admin', 'administrator', 'changeme', 'secret', 'trustno1', 'whatever',
+    'iloveyou', 'loveyou', 'loveme', 'lovely', 'beautiful', 'sweetheart', 'happiness', 'bestfriend', 'princess',
+    'babygirl', 'sunshine', 'butterfly', 'chocolate', 'strawberry', 'teddybear', 'hellokitty', 'monkey', 'dragon',
+    'shadow', 'master', 'killer', 'football', 'baseball', 'basketball', 'volleyball', 'badminton', 'liverpool',
+    'manchester', 'chelsea', 'arsenal', 'barcelona', 'realmadrid', 'ronaldo', 'superman', 'batman', 'spiderman',
+    'starwars', 'pokemon', 'naruto', 'minecraft', 'mustang', 'samsung', 'google', 'facebook', 'computer', 'internet',
+    'michael', 'jennifer', 'jessica', 'michelle', 'nicole', 'daniel', 'jordan', 'ashley', 'charlie', 'thomas', 'andrew',
+    'joshua', 'matthew', 'anthony', 'justin', 'alexander', 'elizabeth', 'christian', 'malaysia', 'singapore', 'indonesia',
+    'sayang', 'cinta', 'rahsia', 'katalaluan', 'bismillah', 'alhamdulillah', 'assalamualaikum', 'insyaallah',
+    'terimakasih', 'mendly',
 ];
 
-// What is wrong with a new password, as the ?error= code of the page it came
-// from. Null when it's fine.
-function newPasswordError(string $password): ?string
+// Three neighbours in one of these are a pattern, forwards or backwards: the
+// alphabet, the numbers, and the keys beside or below each other
+const PASSWORD_ROWS = [
+    '012345678901', '00112233445566778899', '147258369', '159357', '159753', 'abcdefghijklmnopqrstuvwxyz',
+    'a1b2c3d4e5f6g7h8i9', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm', 'qweasdzxc', 'qwaszx', '1q2w3e4r5t6y7u8i9o0p',
+    'q1w2e3r4t5y6u7i8o9p0', '1qaz2wsx3edc4rfv5tgb6yhn7ujm8ik9ol0p', '!@#$%^&*()',
+];
+
+// "P@ssw0rd" is still "password". An l looks like a 1, so both are read as an i.
+const LOOKALIKES = [
+    '@' => 'a', '4' => 'a', '3' => 'e', '1' => 'i', '!' => 'i', 'l' => 'i', '0' => 'o', '5' => 's', '$' => 's', '7' => 't',
+];
+
+// What can be wrong. The page shows the same words while somebody types.
+const PASSWORD_ERROR_MESSAGES = [
+    'short_password'    => 'Your password needs at least ' . PASSWORD_MIN_LENGTH . ' characters.',
+    'long_password'     => 'Your password can have ' . PASSWORD_MAX_BYTES . ' characters at most.',
+    'common_password'   => 'Many people use passwords like this. Please add a word or two.',
+    'pattern_password'  => 'Patterns like 12345 are easy to guess. Please add a word or two.',
+    'personal_password' => 'Your name and email are easy to guess. Please add a word or two.',
+    'password_mismatch' => 'Passwords do not match.',
+];
+
+// Which of these is wrong with a new password? null when it's fine. $about is
+// what we know about the person: name, business and email.
+// The page uses the same rule (checkPassword in assets/js/forms.js).
+function newPasswordError(string $password, array $about): ?string
 {
-    if (mb_strlen($password) < PASSWORD_MIN_LENGTH) {
-        return 'weak_password';
+    $length = mb_strlen($password);
+    $why    = easyParts($password, implode(' ', $about));
+    $rest   = count(array_keys($why, ''));
+    $easy   = count($why) - $rest;
+
+    // Mostly easy to guess? Then this comes first: more of the same won't help.
+    $isMostlyEasy = $easy >= 6 && $easy > $rest;
+    if ($rest < PASSWORD_MIN_REST && ($isMostlyEasy || $length >= PASSWORD_MIN_LENGTH)) {
+        $sizes = [];
+        foreach (['common_password', 'pattern_password', 'personal_password'] as $code) {
+            $sizes[$code] = count(array_keys($why, $code));
+        }
+        arsort($sizes);
+        return array_key_first($sizes);
     }
-    if (in_array(mb_strtolower($password), COMMON_PASSWORDS, true)) {
-        return 'common_password';
+
+    if ($length < PASSWORD_MIN_LENGTH) {
+        return 'short_password';
     }
-    return null;
+    return strlen($password) > PASSWORD_MAX_BYTES ? 'long_password' : null;
 }
 
-// The messages for those two codes
-const PASSWORD_ERROR_MESSAGES = [
-    'weak_password'   => 'Password must contain at least ' . PASSWORD_MIN_LENGTH . ' characters.',
-    'common_password' => 'Password is too easy to guess. Please choose another one.',
-];
-
-// The same rules as attributes of the password field, for the check in the
-// browser (newPasswordMistake in assets/js/forms.js).
-function newPasswordRules(): string
+// Goes through a password character by character: why is this one easy to guess?
+// '' means that it isn't.
+// The page has the same function (easyParts in assets/js/forms.js).
+function easyParts(string $password, string $about): array
 {
-    return 'minlength="' . PASSWORD_MIN_LENGTH . '" data-common="' . e(implode(' ', COMMON_PASSWORDS)) . '"';
+    // A longer one is refused anyway
+    $typed = array_map('mb_strtolower', mb_str_split(mb_substr($password, 0, PASSWORD_MAX_BYTES)));
+    $plain = array_map('plainLetter', $typed);
+    $why   = array_fill(0, count($typed), '');
+
+    $mark = function (int $start, int $length, string $code) use (&$why) {
+        for ($i = $start; $i < $start + $length; $i++) {
+            $why[$i] = $why[$i] ?: $code;
+        }
+    };
+    $markWords = function (array $words, string $code) use ($plain, $mark) {
+        foreach ($words as $word) {
+            $word = array_map('plainLetter', mb_str_split($word));
+            foreach (array_keys($plain) as $i) {
+                if (array_slice($plain, $i, count($word)) === $word) {
+                    $mark($i, count($word), $code);
+                }
+            }
+        }
+    };
+
+    $markWords(COMMON_PASSWORDS, 'common_password');
+
+    // Three at a time: "123" or "qwe", "aaa", and what was there before
+    $rows = passwordRows();
+    $seen = [];
+    for ($i = 0; $i < count($typed) - 2; $i++) {
+        $three = $typed[$i] . $typed[$i + 1] . $typed[$i + 2];
+        if (str_contains($rows, $three) || $three === str_repeat($typed[$i], 3) || isset($seen[$three])) {
+            $mark($i, 3, 'pattern_password');
+        }
+        $seen[$three] = true;
+
+        // A year, because "word + year" is the next thing to try
+        if (preg_match('/^(19|20)\d\d$/', implode('', array_slice($typed, $i, 4)))) {
+            $mark($i, 4, 'pattern_password');
+        }
+    }
+
+    // "Emily Tan" and "emily99@gmail.com": Emily, Tan, gmail, com
+    preg_match_all('/[\p{L}\p{M}]{3,}|\p{N}{3,}/u', $about, $words);
+    $markWords($words[0] ?? [], 'personal_password');
+
+    return $why;
+}
+
+function plainLetter(string $letter): string
+{
+    $letter = mb_strtolower($letter);
+    return LOOKALIKES[$letter] ?? $letter;
+}
+
+// All rows in one text, then backwards. Nobody can type a new line into a
+// password, so nothing matches across the end of a row.
+function passwordRows(): string
+{
+    $rows = implode("\n", PASSWORD_ROWS);
+    return $rows . "\n" . strrev($rows);
+}
+
+// A new password, and the same once more: for sign-up, My Account and Reset
+// Password. Section 6 in forms.js brings the list and the strength to life.
+// $about is only needed where the form doesn't ask for the name and email itself.
+function newPasswordFields(string $name, string $label, array $about = []): void
+{
+    $confirm = 'confirm' . ucfirst($name);
+    $rules   = json_encode([
+        'minLength' => PASSWORD_MIN_LENGTH,
+        'maxBytes'  => PASSWORD_MAX_BYTES,
+        'minRest'   => PASSWORD_MIN_REST,
+        'words'     => COMMON_PASSWORDS,
+        'rows'      => passwordRows(),
+        'signs'     => LOOKALIKES,
+        'messages'  => PASSWORD_ERROR_MESSAGES,
+    ]);
+    ?>
+    <div class="form-field">
+        <label class="field-label" for="<?php echo $name; ?>"><?php echo $label; ?></label>
+        <div class="password-wrap">
+            <input
+                type="password"
+                id="<?php echo $name; ?>"
+                name="<?php echo $name; ?>"
+                class="field"
+                autocomplete="new-password"
+                minlength="<?php echo PASSWORD_MIN_LENGTH; ?>"
+                required
+                aria-describedby="<?php echo "{$name}Rules {$name}Note {$name}Error"; ?>"
+                data-rules="<?php echo e($rules); ?>"
+                data-about="<?php echo e(implode(' ', $about)); ?>"
+            >
+            <?php echo eyeButton(); ?>
+        </div>
+        <p class="strength" hidden>
+            <span></span><span></span><span></span><span></span>
+            <b>Strength</b>
+        </p>
+        <ul id="<?php echo $name; ?>Rules" class="password-rules">
+            <li data-rule="length"><span class="visually-hidden">Not yet:</span> At least <?php echo PASSWORD_MIN_LENGTH; ?> characters</li>
+            <li data-rule="common"><span class="visually-hidden">Not yet:</span> Not common, like “password” or “12345”</li>
+            <li data-rule="personal"><span class="visually-hidden">Not yet:</span> Not your name or email</li>
+        </ul>
+        <span id="<?php echo $name; ?>Note" class="field-note">Try three or four random words, with spaces.</span>
+        <span id="<?php echo $name; ?>Error" class="field-error"></span>
+    </div>
+
+    <div class="form-field">
+        <label class="field-label" for="<?php echo $confirm; ?>">Confirm <?php echo $label; ?></label>
+        <div class="password-wrap">
+            <input
+                type="password"
+                id="<?php echo $confirm; ?>"
+                name="<?php echo $confirm; ?>"
+                class="field"
+                autocomplete="new-password"
+                required
+                aria-describedby="<?php echo "{$confirm}Note {$confirm}Error"; ?>"
+            >
+            <?php echo eyeButton(); ?>
+        </div>
+        <span id="<?php echo $confirm; ?>Note" class="field-note" role="status"></span>
+        <span id="<?php echo $confirm; ?>Error" class="field-error"></span>
+    </div>
+    <?php
+}
+
+// The eye at the end of every password field. It's there once forms.js runs.
+function eyeButton(): string
+{
+    return '<button type="button" aria-label="Show password" hidden>' . icon('eye') . icon('eye-off') . '</button>';
 }
 
 // How a password is stored: slowly on purpose, so that nobody can try millions

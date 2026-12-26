@@ -18,7 +18,18 @@ if ($newPassword === '' || $confirmNewPassword === '') {
     exit;
 }
 
-if ($passwordError = newPasswordError($newPassword)) {
+// Look at the token again, even though pages/reset-password.php already did:
+// never trust a value just because it was in a previous page's form.
+$account = resetLinkAccount($conn, $token);
+
+if (!$account) {
+    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=invalid_token'));
+    exit;
+}
+
+if ($passwordError = newPasswordError($newPassword, [
+    $account['full_name'], $account['business_name'], $account['email'],
+])) {
     header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=' . $passwordError));
     exit;
 }
@@ -28,34 +39,15 @@ if ($newPassword !== $confirmNewPassword) {
     exit;
 }
 
-// Re-validate the token server-side, even though pages/reset-password.php
-// already checked it once — never trust a value just because it was
-// present in a previous page's form.
-$stmt = mysqli_prepare(
-    $conn,
-    "SELECT email, role FROM password_resets
-     WHERE token = ? AND used = FALSE AND expires_at > NOW()"
-);
-mysqli_stmt_bind_param($stmt, 's', $token);
-mysqli_stmt_execute($stmt);
-$resetRequest = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-mysqli_stmt_close($stmt);
-
-if (!$resetRequest) {
-    mysqli_close($conn);
-    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=invalid_token'));
-    exit;
-}
-
 $hashedPassword = hashPassword($newPassword);
 
-if ($resetRequest['role'] === 'expert') {
-    $updateStmt = mysqli_prepare($conn, "UPDATE experts SET password = ? WHERE email = ?");
+if ($account['role'] === 'expert') {
+    $updateStmt = mysqli_prepare($conn, "UPDATE experts SET password = ? WHERE expert_id = ?");
 } else {
-    $updateStmt = mysqli_prepare($conn, "UPDATE customers SET password = ? WHERE email = ?");
+    $updateStmt = mysqli_prepare($conn, "UPDATE customers SET password = ? WHERE customer_id = ?");
 }
 
-mysqli_stmt_bind_param($updateStmt, 'ss', $hashedPassword, $resetRequest['email']);
+mysqli_stmt_bind_param($updateStmt, 'si', $hashedPassword, $account['id']);
 
 if (mysqli_stmt_execute($updateStmt)) {
     mysqli_stmt_close($updateStmt);
@@ -63,18 +55,10 @@ if (mysqli_stmt_execute($updateStmt)) {
     // Password was reset (maybe because the account was compromised):
     // log out every "Remember me" device. Sessions that are still open end
     // by themselves, because their password isn't the current one any more.
-    $idCol    = $resetRequest['role'] === 'expert' ? 'expert_id' : 'customer_id';
-    $table    = $resetRequest['role'] === 'expert' ? 'experts' : 'customers';
-    $userStmt = mysqli_prepare($conn, "SELECT $idCol AS id FROM $table WHERE email = ?");
-    mysqli_stmt_bind_param($userStmt, 's', $resetRequest['email']);
-    mysqli_stmt_execute($userStmt);
-    $user = mysqli_fetch_assoc(mysqli_stmt_get_result($userStmt));
-    if ($user) {
-        forgetAllLogins($conn, $resetRequest['role'], (int) $user['id']);
-    }
+    forgetAllLogins($conn, $account['role'], (int) $account['id']);
 
     // This link and every older one are used up
-    cancelResetLinks($conn, $resetRequest['role'], $resetRequest['email']);
+    cancelResetLinks($conn, $account['role'], $account['email']);
 
     mysqli_close($conn);
 

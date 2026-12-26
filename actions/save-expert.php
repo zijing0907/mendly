@@ -16,6 +16,7 @@ $businessName   = trim($_POST['businessName'] ?? '');
 $email          = trim($_POST['email'] ?? '');
 $phone          = trim($_POST['phone'] ?? '');
 $password       = $_POST['password'] ?? '';
+$confirm        = $_POST['confirmPassword'] ?? '';
 $experience     = trim($_POST['experience'] ?? '');
 $state          = trim($_POST['state'] ?? '');
 $city           = trim($_POST['city'] ?? '');
@@ -23,7 +24,7 @@ $description    = trim($_POST['description'] ?? '');
 
 if (
     $fullName === '' || $businessName === '' || $email === '' || $phone === ''
-    || $password === '' || $experience === '' || $state === '' || $city === ''
+    || $password === '' || $confirm === '' || $experience === '' || $state === '' || $city === ''
 ) {
     header('Location: ' . url('pages/register-expert.php?error=missing_fields'));
     exit;
@@ -55,8 +56,13 @@ if (!isCityInState($city, $state)) {
     exit;
 }
 
-if ($passwordError = newPasswordError($password)) {
+if ($passwordError = newPasswordError($password, [$fullName, $businessName, $email])) {
     header('Location: ' . url('pages/register-expert.php?error=' . $passwordError));
+    exit;
+}
+
+if ($password !== $confirm) {
+    header('Location: ' . url('pages/register-expert.php?error=password_mismatch'));
     exit;
 }
 

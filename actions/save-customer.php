@@ -18,10 +18,14 @@ $phone    = trim($_POST['phone'] ?? '');
 $state    = trim($_POST['state'] ?? '');
 $city     = trim($_POST['city'] ?? '');
 $password = $_POST['password'] ?? '';
+$confirm  = $_POST['confirmPassword'] ?? '';
 
 // Basic server-side validation (the form already validates on the client,
 // this is the safety net in case someone bypasses it)
-if ($fullName === '' || $email === '' || $phone === '' || $state === '' || $city === '' || $password === '') {
+if (
+    $fullName === '' || $email === '' || $phone === '' || $state === '' || $city === ''
+    || $password === '' || $confirm === ''
+) {
     header('Location: ' . url('pages/register-customer.php?error=missing_fields'));
     exit;
 }
@@ -47,8 +51,13 @@ if (!isCityInState($city, $state)) {
     exit;
 }
 
-if ($passwordError = newPasswordError($password)) {
+if ($passwordError = newPasswordError($password, [$fullName, $email])) {
     header('Location: ' . url('pages/register-customer.php?error=' . $passwordError));
+    exit;
+}
+
+if ($password !== $confirm) {
+    header('Location: ' . url('pages/register-customer.php?error=password_mismatch'));
     exit;
 }
 

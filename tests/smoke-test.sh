@@ -288,32 +288,50 @@ page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
   || fail "an expert sees photos that were sent to someone else"
 
 echo "== Sign-up, passwords and open logins"
-# sign_up <customer|expert> <email> <password> [phone] [city] [name] [business]: prints where the form goes
+# One new password of each kind that must be refused, and the answers in that order
+REFUSED=('red kettle' 123456789012345 'Password Password' 'Example.com 2026' "$(printf 'red kettle %.0s' {1..8})")
+ANSWERS='*error=short_password*error=pattern_password*error=common_password*error=personal_password*error=long_password*'
+
+# sign_up <customer|expert> <email> <password> [phone] [city] [name] [business] [password again]: prints where the form goes
 sign_up() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d state=Perak -d "city=${5-Ipoh}" -d experience=3 \
     --data-urlencode "fullName=${6:-Muthu A/L Raman}" --data-urlencode "businessName=${7:-99 Shoe Repair}" \
     --data-urlencode "phone=${4:-+60 12-345 6789}" --data-urlencode "email=$2" --data-urlencode "password=$3" \
+    --data-urlencode "confirmPassword=${8-$3}" \
     "$BASE/actions/save-$1.php"
 }
 for kind in customer expert; do
   checks=$((checks + 1))
-  where="$(sign_up $kind new-$kind@example.com 1234567) $(sign_up $kind new-$kind@example.com Password123)"
-  where="$where $(sign_up $kind notanemail 'First-Pass 1') $(sign_up $kind new-$kind@gmail.c 'First-Pass 1')"
-  where="$where $(sign_up $kind new-$kind@gmail.co 'First-Pass 1')"
+  where=""
+  for password in "${REFUSED[@]}"; do
+    where="$where $(sign_up $kind new-$kind@example.com "$password")"
+  done
+  [[ "$where" == $ANSWERS ]] || fail "a new $kind can have a password that is easy to guess (went to $where)"
+
+  # The second password is missing, or not the same
+  checks=$((checks + 1))
+  where="$(sign_up $kind new-$kind@example.com 'first red kettle' '' Ipoh '' '' '')"
+  where="$where $(sign_up $kind new-$kind@example.com 'first red kettle' '' Ipoh '' '' 'first red kettles')"
+  [[ "$where" == *error=missing_fields*error=password_mismatch ]] \
+    || fail "a new $kind isn't told that the passwords differ (went to $where)"
+
+  checks=$((checks + 1))
+  where="$(sign_up $kind notanemail 'first red kettle') $(sign_up $kind new-$kind@gmail.c 'first red kettle')"
+  where="$where $(sign_up $kind new-$kind@gmail.co 'first red kettle')"
   # No city, and a city of another state
-  where="$where $(sign_up $kind new-$kind@example.com 'First-Pass 1' '' '') $(sign_up $kind new-$kind@example.com 'First-Pass 1' '' Muar)"
-  where="$where $(sign_up $kind new-$kind@example.com 'First-Pass 1')"
-  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*error=invalid_email*error=invalid_email*error=missing_fields*error=invalid_location*login.php?registered=* ]] \
+  where="$where $(sign_up $kind new-$kind@example.com 'first red kettle' '' '') $(sign_up $kind new-$kind@example.com 'first red kettle' '' Muar)"
+  where="$where $(sign_up $kind new-$kind@example.com 'first red kettle')"
+  [[ "$where" == *error=invalid_email*error=invalid_email*error=invalid_email*error=missing_fields*error=invalid_location*login.php?registered=* ]] \
     || fail "sign-up as a new $kind went wrong (went to $where)"
 
   # What isn't a name, and phone numbers with a wrong start or number of digits
   checks=$((checks + 1))
   where=""
   for name in 123 @ A 'Emily @' emily@gmail.com; do
-    where="$where $(sign_up $kind other-$kind@example.com 'First-Pass 1' '' Ipoh "$name")"
+    where="$where $(sign_up $kind other-$kind@example.com 'first red kettle' '' Ipoh "$name")"
   done
   for phone in abcdefghi 01234567 01234567890 0111111111 1234567890; do
-    where="$where $(sign_up $kind other-$kind@example.com 'First-Pass 1' $phone)"
+    where="$where $(sign_up $kind other-$kind@example.com 'first red kettle' $phone)"
   done
   names=$(grep -o 'error=invalid_name' <<< "$where" | wc -l)
   phones=$(grep -o 'error=invalid_phone' <<< "$where" | wc -l)
@@ -328,7 +346,7 @@ for kind in customer expert; do
 done
 
 checks=$((checks + 1))
-where=$(sign_up expert other-expert@example.com 'First-Pass 1' '' Ipoh '' 99)
+where=$(sign_up expert other-expert@example.com 'first red kettle' '' Ipoh '' 99)
 [[ "$where" == *error=invalid_business ]] || fail "a business can be called 99 (went to $where)"
 
 # The contact form takes the same names and emails
@@ -344,8 +362,8 @@ where="$(contact 123 emily@gmail.com) $(contact 'Emily Tan' emily@gmail.c) $(con
 # throw out the second, "Remember me" included.
 B1="$WORK/browser1"
 B2="$WORK/browser2"
-login "$B1" new-customer@example.com 'First-Pass 1'
-login "$B2" new-customer@example.com 'First-Pass 1' 1
+login "$B1" new-customer@example.com 'first red kettle'
+login "$B2" new-customer@example.com 'first red kettle' 1
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 200
 
@@ -370,12 +388,16 @@ page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
 
 change_password() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
-    --data-urlencode 'currentPassword=First-Pass 1' --data-urlencode "newPassword=$1" \
-    --data-urlencode "confirmNewPassword=$1" "$BASE/actions/update-password.php"
+    --data-urlencode 'currentPassword=first red kettle' --data-urlencode "newPassword=$1" \
+    --data-urlencode "confirmNewPassword=${2-$1}" "$BASE/actions/update-password.php"
 }
 checks=$((checks + 1))
-where="$(change_password 1234567) $(change_password Password123) $(change_password 'Second-Pass 2')"
-[[ "$where" == *error=weak_password*error=common_password*password_updated=1 ]] \
+where=""
+for password in "${REFUSED[@]}"; do
+  where="$where $(change_password "$password")"
+done
+where="$where $(change_password 'second red kettle' 'third red kettle') $(change_password 'second red kettle')"
+[[ "$where" == $ANSWERS*error=password_mismatch*password_updated=1 ]] \
   || fail "changing a password went wrong (went to $where)"
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 302 login.php
@@ -388,16 +410,26 @@ reset_token() {
 }
 use_token() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d "token=$1" \
-    --data-urlencode "newPassword=$2" --data-urlencode "confirmNewPassword=$2" "$BASE/actions/update-reset-password.php"
+    --data-urlencode "newPassword=$2" --data-urlencode "confirmNewPassword=${3-$2}" "$BASE/actions/update-reset-password.php"
 }
 first=$(reset_token)
 second=$(reset_token)
+# The page behind the link says whose password it is. A wrong link gets no form.
 checks=$((checks + 1))
-where="$(use_token "$second" 1234567) $(use_token "$second" Password123) $(use_token "$second" 'Third-Pass 3')"
-[[ "$where" == *error=weak_password*error=common_password*login.php?reset=1 ]] \
+page=$(curl -s "$BASE/pages/reset-password.php?token=$second")
+wrong=$(curl -s "$BASE/pages/reset-password.php?token=invalid")
+[[ "$page" == *new-customer@example.com*'name="newPassword"'* && "$wrong" == *'Request a New Link'* && "$wrong" != *'name="newPassword"'* ]] \
+  || fail "the Reset Password page is wrong for a valid or for an invalid link"
+checks=$((checks + 1))
+where=""
+for password in "${REFUSED[@]}"; do
+  where="$where $(use_token "$second" "$password")"
+done
+where="$where $(use_token "$second" 'third red kettle' 'fourth red kettle') $(use_token "$second" 'third red kettle')"
+[[ "$where" == $ANSWERS*error=password_mismatch*login.php?reset=1 ]] \
   || fail "resetting a password went wrong (went to $where)"
 checks=$((checks + 1))
-where=$(use_token "$first" 'Fourth-Pass 4')
+where=$(use_token "$first" 'fourth red kettle')
 [[ -n "$first" && "$where" == *error=invalid_token ]] || fail "an older reset link still works after a reset (went to $where)"
 expect "$B1" pages/profile.php 302 login.php
 
