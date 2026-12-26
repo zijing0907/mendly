@@ -7,7 +7,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     $customerId = requireRole('customer');
 
     $sql = "SELECT f.favorite_id, s.service_id, s.title, s.starting_price, s.estimated_duration,
-    e.full_name AS expert_name, e.location, c.category_id, c.category_name,
+    e.full_name AS expert_name, e.state, e.city, c.category_id, c.category_name,
     COALESCE((SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order LIMIT 1), c.image_path) AS thumbnail,
     review_summary.average_rating, COALESCE(review_summary.total_reviews, 0) AS total_reviews
     FROM favorites f
@@ -141,7 +141,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                             <?php endif; ?>
                             <p class="with-icon"><?php echo icon('clock'); ?> <?php echo htmlspecialchars($row['estimated_duration']); ?></p>
                             <p class="with-icon"><?php echo icon('user'); ?> <?php echo htmlspecialchars($row['expert_name']); ?></p>
-                            <p class="with-icon"><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars($row['location']); ?></p>
+                            <p class="with-icon"><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars(placeName($row)); ?></p>
                         </div>
 
                         <div class="card-price">

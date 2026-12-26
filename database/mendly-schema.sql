@@ -11,12 +11,14 @@ USE mendly_db;
 
 -- One row per customer account.
 -- password stores a bcrypt hash (via PHP password_hash), never plain text.
+-- The site only accepts a state and city from the lists in includes/locations.php.
 CREATE TABLE customers (
     customer_id INT AUTO_INCREMENT PRIMARY KEY,
     full_name   VARCHAR(100) NOT NULL,
     email       VARCHAR(100) NOT NULL UNIQUE,
     phone       VARCHAR(20)  NOT NULL,
-    location    VARCHAR(150) NOT NULL,
+    state       VARCHAR(50)  NOT NULL,
+    city        VARCHAR(150) NOT NULL, -- a city or area in that state
     password    VARCHAR(255) NOT NULL,
     avatar      MEDIUMBLOB,
     avatar_mime VARCHAR(20),
@@ -31,7 +33,8 @@ CREATE TABLE experts (
     full_name               VARCHAR(100) NOT NULL,
     email                    VARCHAR(100) NOT NULL UNIQUE,
     phone                    VARCHAR(20)  NOT NULL,
-    location                 VARCHAR(150) NOT NULL,
+    state                    VARCHAR(50)  NOT NULL,
+    city                     VARCHAR(150) NOT NULL,
     password                 VARCHAR(255) NOT NULL,
     business_name            VARCHAR(150) NOT NULL,
     experience                VARCHAR(20)  NOT NULL,

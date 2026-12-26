@@ -61,7 +61,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     $params[]  = $expertId;
     }
     if ($location !== '') {
-    $where[]   = 'u.location = ?';
+    $where[]   = 'u.state = ?';
     $types    .= 's';
     $params[]  = $location;
     }
@@ -107,7 +107,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     $currentUserId  = (($_SESSION['role'] ?? '') === 'customer') ? (int) ($_SESSION['user_id'] ?? 0) : 0;
     $favoriteJoin   = $currentUserId > 0 ? 'LEFT JOIN favorites f ON f.service_id = s.service_id AND f.customer_id = ?' : '';
     $favoriteColumn = $currentUserId > 0 ? ', f.favorite_id IS NOT NULL AS is_favorite' : ', 0 AS is_favorite';
-    $sql            = "SELECT s.service_id, s.title, s.starting_price, s.estimated_duration, u.full_name, u.location,
+    $sql            = "SELECT s.service_id, s.title, s.starting_price, s.estimated_duration, u.full_name, u.state, u.city,
     c.category_name,
     COALESCE((SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order LIMIT 1), c.image_path) AS thumbnail,
     review_summary.average_rating, COALESCE(review_summary.total_reviews, 0) AS total_reviews $favoriteColumn
@@ -121,9 +121,9 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     mysqli_stmt_execute($stmt);
     $result         = mysqli_stmt_get_result($stmt);
     $categoryResult = mysqli_query($conn, 'SELECT category_id, category_name FROM categories ORDER BY category_id');
-    // There is no separate locations table — offer every location an
-    // expert has registered with.
-    $locationResult = mysqli_query($conn, "SELECT DISTINCT location AS location_name FROM experts WHERE approval_status = 'approved' ORDER BY location");
+    // Offer every state that has an expert. An account from before there were
+    // two fields may not have one (database/mendly-update-state-city.sql).
+    $stateResult = mysqli_query($conn, "SELECT DISTINCT state FROM experts WHERE approval_status = 'approved' AND state <> '' ORDER BY state");
 
     // When arriving from the Experts page (?expert=ID), show whose services these are
     $expertName = null;
@@ -267,12 +267,12 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                     <span class="select-wrap">
                         <select id="location" class="field" name="location">
                             <option value="">All locations</option>
-                            <?php while ($place = mysqli_fetch_assoc($locationResult)) {?>
+                            <?php foreach (mysqli_fetch_all($stateResult) as [$state]) {?>
                                 <option
-                                    value="<?php echo htmlspecialchars($place['location_name']); ?>"
-                                    <?php echo $location === $place['location_name'] ? 'selected' : ''; ?>
+                                    value="<?php echo htmlspecialchars($state); ?>"
+                                    <?php echo $location === $state ? 'selected' : ''; ?>
                                 >
-                                    <?php echo htmlspecialchars($place['location_name']); ?>
+                                    <?php echo htmlspecialchars($state); ?>
                                 </option>
                             <?php }?>
                         </select>
@@ -419,7 +419,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                                     <?php }?>
                                     <p class="with-icon"><?php echo icon('clock'); ?> <?php echo htmlspecialchars($row['estimated_duration']); ?></p>
                                     <p class="with-icon"><?php echo icon('user'); ?> <?php echo htmlspecialchars($row['full_name']); ?></p>
-                                    <p class="with-icon"><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars($row['location']); ?></p>
+                                    <p class="with-icon"><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars(placeName($row)); ?></p>
                                 </div>
 
                                 <!-- Starting service price -->

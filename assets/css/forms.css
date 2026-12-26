@@ -68,11 +68,22 @@
   margin-top: 0;
 }
 
-/* Two or more fields side by side when there is room */
+/* Two or more fields side by side when there is room. On a desktop there always
+   is, even in the narrow column beside a photo. */
 .form-row {
+  --field-min: 210px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, var(--field-min)), 1fr)
+  );
   gap: var(--space-xs) var(--space-lg);
+}
+
+@media (max-width: 1024px) {
+  .form-row {
+    --field-min: 260px;
+  }
 }
 
 .form-fields {
@@ -120,6 +131,10 @@ select.field {
   mask: var(--chevron) center / contain no-repeat;
   transform: translateY(-50%);
   pointer-events: none;
+}
+
+.select-wrap:has(:disabled)::after {
+  background-color: var(--color-muted);
 }
 
 /* A choice and the button that saves it, joined into one control */

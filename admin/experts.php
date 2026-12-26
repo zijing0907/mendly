@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // --- Lists ---------------------------------------------------------------------
 $pending = mysqli_fetch_all(mysqli_query(
     $conn,
-    "SELECT expert_id, full_name, email, phone, location, business_name, experience, description,
+    "SELECT expert_id, full_name, email, phone, state, city, business_name, experience, description,
             photo_path, photo_path_mime, created_at
      FROM experts WHERE approval_status = 'pending' ORDER BY created_at"
 ), MYSQLI_ASSOC);
@@ -159,7 +159,7 @@ $experienceLabels = ['0-1' => 'Less than 1 year', '1-3' => '1-3 years', '3-5' =>
                         <ul class="applicant-facts">
                             <li class="with-icon"><?php echo icon('user'); ?> <?php echo e($expert['full_name']); ?></li>
                             <li class="with-icon"><?php echo icon('mail'); ?> <?php echo e($expert['email']); ?></li>
-                            <li class="with-icon"><?php echo icon('map-pin'); ?> <?php echo e($expert['location']); ?></li>
+                            <li class="with-icon"><?php echo icon('map-pin'); ?> <?php echo e(placeName($expert)); ?></li>
                             <li class="with-icon"><?php echo icon('phone'); ?> <?php echo e($expert['phone']); ?></li>
                             <li class="with-icon"><?php echo icon('award'); ?> <?php echo e($experienceLabels[$expert['experience']] ?? $expert['experience']); ?> experience</li>
                             <li class="with-icon"><?php echo icon('clock'); ?> Signed up <?php echo date('d M Y', strtotime($expert['created_at'])); ?></li>

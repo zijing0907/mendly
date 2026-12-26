@@ -44,7 +44,8 @@ $sql = "
         s.estimated_duration,
         e.expert_id,
         e.full_name,
-        e.location,
+        e.state,
+        e.city,
         c.category_name,
         COALESCE(
             (
@@ -296,7 +297,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
             <div>
               <dt>Location</dt>
-              <dd><?php echo htmlspecialchars($service['location']); ?></dd>
+              <dd><?php echo htmlspecialchars(placeName($service)); ?></dd>
             </div>
           </dl>
         </div>

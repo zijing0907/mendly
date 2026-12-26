@@ -102,7 +102,8 @@ checkForm(expertRegistrationForm, {
     password: newPasswordNeeded("Password is required."),
     confirmPassword: sameAs("password", "Please confirm your password."),
     experience: needed("Please select your years of experience."),
-    location: needed("Business location is required."),
+    state: needed("Please select your state."),
+    city: cityMistake,
     description: descriptionMistake,
     terms: (box) => (box.checked ? "" : "You must agree to the terms and conditions."),
 });

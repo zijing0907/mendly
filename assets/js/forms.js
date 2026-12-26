@@ -77,7 +77,44 @@ document.addEventListener('submit', (event) => {
 });
 
 // ----------------------------------------------------------------------
-// 3. A FORM THAT CHECKS ITSELF
+// 3. A STATE, THEN A CITY OR AREA IN IT
+// ----------------------------------------------------------------------
+// The page has the cities of all states (includes/locations.php). Only those of
+// the chosen state stay in the list, and without a state it can't be opened.
+document.querySelectorAll('select[name="city"]').forEach((city) => {
+  const state = city.form.elements.state;
+  const placeholder = city.options[0];
+  const cities = {};
+
+  city.querySelectorAll('optgroup').forEach((group) => {
+    cities[group.label] = [...group.children];
+  });
+
+  function showCities() {
+    const chosen = city.value;
+    const options = cities[state.value] ?? [];
+    const kept = options.find((option) => option.value === chosen);
+
+    city.replaceChildren(placeholder, ...options);
+    (kept ?? placeholder).selected = true;
+    city.disabled = !state.value;
+  }
+
+  state.addEventListener('change', () => {
+    city.value = ''; // some names are in two states
+    showCities();
+    city.dispatchEvent(new Event('restart', { bubbles: true })); // see checkForm
+  });
+
+  // After "Back", Chrome puts the old answers in again when the page has loaded,
+  // but only one that is in the list. So the list stays long until then.
+  const [visit] = performance.getEntriesByType('navigation');
+  if (visit?.type !== 'back_forward') showCities();
+  window.addEventListener('pageshow', showCities);
+});
+
+// ----------------------------------------------------------------------
+// 4. A FORM THAT CHECKS ITSELF
 // ----------------------------------------------------------------------
 // The button stays grey until every field is right. A field shows whether it
 // is right when somebody leaves it, not while they are still typing.
@@ -147,13 +184,21 @@ function checkForm(form, rules) {
   form.addEventListener('input', onChange);
   form.addEventListener('change', onChange);
 
+  // Another state: nobody has chosen one of its cities yet, so no mark there
+  form.addEventListener('restart', ({ target }) => {
+    const field = findField(target);
+    clearTimeout(field.leaving);
+    field.isSeen = false;
+    show(field, true);
+  });
+
   form.addEventListener('focusout', ({ target }) => {
     const field = findField(target);
     if (!field) return;
 
     // A moment later, because a long message moves what is below it. The
     // click that ended the typing has to reach its link or button first.
-    setTimeout(() => {
+    field.leaving = setTimeout(() => {
       if (field.box.contains(document.activeElement)) return; // only at "Show"
       field.isSeen = true;
       refresh();
@@ -218,12 +263,17 @@ function isSecretlyFilled(control) {
 }
 
 // ----------------------------------------------------------------------
-// 4. RULES FOR MORE THAN ONE PAGE
+// 5. RULES FOR MORE THAN ONE PAGE
 // ----------------------------------------------------------------------
 // The server has the last word on all of this (actions/).
 
-// A text that can be anything: needed('Location is required.')
+// Anything will do, as long as there is something: needed('Name is required.')
 const needed = (message) => (field) => (field.value.trim() ? '' : message);
+
+const cityMistake = (list) => {
+  if (list.disabled) return 'Please select a state first.';
+  return list.value ? '' : 'Please select your city or area.';
+};
 
 // An email needs its full ending: ".my" or ".com", not ".c"
 const FULL_ENDING = /\.[a-z][a-z0-9-]*[a-z0-9]$/i;

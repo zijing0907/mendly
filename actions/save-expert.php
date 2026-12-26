@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';
 require_once __DIR__ . '/../includes/passwords.php';
+require_once __DIR__ . '/../includes/locations.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ' . url('pages/register-expert.php'));
@@ -16,12 +17,13 @@ $email          = trim($_POST['email'] ?? '');
 $phone          = trim($_POST['phone'] ?? '');
 $password       = $_POST['password'] ?? '';
 $experience     = trim($_POST['experience'] ?? '');
-$location       = trim($_POST['location'] ?? '');
+$state          = trim($_POST['state'] ?? '');
+$city           = trim($_POST['city'] ?? '');
 $description    = trim($_POST['description'] ?? '');
 
 if (
     $fullName === '' || $businessName === '' || $email === '' || $phone === ''
-    || $password === '' || $experience === '' || $location === ''
+    || $password === '' || $experience === '' || $state === '' || $city === ''
 ) {
     header('Location: ' . url('pages/register-expert.php?error=missing_fields'));
     exit;
@@ -34,6 +36,11 @@ if (!isEmailAddress($email)) {
 
 if (!isPhoneNumber($phone)) {
     header('Location: ' . url('pages/register-expert.php?error=invalid_phone'));
+    exit;
+}
+
+if (!isCityInState($city, $state)) {
+    header('Location: ' . url('pages/register-expert.php?error=invalid_location'));
     exit;
 }
 
@@ -136,10 +143,10 @@ $hashedPassword = hashPassword($password);
 $insertExpertStmt = mysqli_prepare(
     $conn,
     "INSERT INTO experts
-        (full_name, email, phone, location, password,
+        (full_name, email, phone, state, city, password,
          business_name, experience, description,
          photo_path, photo_path_mime, avatar, avatar_mime, first_login_done, approval_status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, 'pending')"
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, 'pending')"
 );
 
 // If the query itself is invalid (e.g. the database schema is out of
@@ -155,11 +162,12 @@ if (!$insertExpertStmt) {
 
 mysqli_stmt_bind_param(
     $insertExpertStmt,
-    'ssssssssssss',
+    'sssssssssssss',
     $fullName,
     $email,
     $phone,
-    $location,
+    $state,
+    $city,
     $hashedPassword,
     $businessName,
     $experience,
