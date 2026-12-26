@@ -24,7 +24,7 @@ if ($fullName === '' || $email === '' || $phone === '' || $location === '' || $p
     exit;
 }
 
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+if (!isEmailAddress($email)) {
     header('Location: ' . url('pages/register-customer.php?error=invalid_email'));
     exit;
 }

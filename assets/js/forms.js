@@ -225,16 +225,26 @@ function isSecretlyFilled(control) {
 // A text that can be anything: needed('Location is required.')
 const needed = (message) => (field) => (field.value.trim() ? '' : message);
 
+// An email needs its full ending: ".my" or ".com", not ".c"
+const FULL_ENDING = /\.[a-z][a-z0-9-]*[a-z0-9]$/i;
+
+// ".con" doesn't exist, and "gmail.co" is a ".com" that isn't finished. Gmail and
+// iCloud have no other ending; the others also have some like "yahoo.com.my".
+const WRONG_ENDING =
+  /\.con$|@(gmail|icloud)\.(?!com$)|@(hotmail|outlook|yahoo)\.co$/i;
+
+// The server uses the same rule (isEmailAddress in includes/helpers.php)
 function emailMistake(field) {
   const email = field.value.trim();
   if (!email) return 'Email address is required.';
 
   // The browser knows which characters are allowed, but lets "ali@gmail" and
-  // "ali..tan@gmail.com" pass. The server doesn't.
+  // "ali..tan@gmail.com" pass
   const isRight =
     !field.validity.typeMismatch &&
-    /@.+\../.test(email) &&
-    !/^\.|\.\.|\.@/.test(email);
+    !/^\.|\.\.|\.@/.test(email) &&
+    FULL_ENDING.test(email) &&
+    !WRONG_ENDING.test(email);
 
   return isRight ? '' : 'Please enter a valid email address.';
 }

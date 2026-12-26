@@ -292,11 +292,21 @@ sign_up() {
 for kind in customer expert; do
   checks=$((checks + 1))
   where="$(sign_up $kind new-$kind@example.com 1234567) $(sign_up $kind new-$kind@example.com Password123)"
-  where="$where $(sign_up $kind notanemail 'First-Pass 1') $(sign_up $kind new-$kind@example.com 'First-Pass 1' abcdefghi)"
+  where="$where $(sign_up $kind notanemail 'First-Pass 1') $(sign_up $kind new-$kind@gmail.c 'First-Pass 1')"
+  where="$where $(sign_up $kind new-$kind@gmail.co 'First-Pass 1') $(sign_up $kind new-$kind@example.com 'First-Pass 1' abcdefghi)"
   where="$where $(sign_up $kind new-$kind@example.com 'First-Pass 1')"
-  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*error=invalid_phone*login.php?registered=* ]] \
+  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*error=invalid_email*error=invalid_email*error=invalid_phone*login.php?registered=* ]] \
     || fail "sign-up as a new $kind went wrong (went to $where)"
 done
+
+# The contact form takes the same emails
+checks=$((checks + 1))
+where=""
+for email in emily@gmail.c emily@gmail.com; do
+  where="$where $(curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d "email=$email" \
+    -d full_name=Smoke -d subject_type=Question -d message=Hello "$BASE/actions/process-inquiry.php")"
+done
+[[ "$where" == *status=invalid_email*status=success* ]] || fail "the contact form went wrong (went to $where)"
 
 # One account, open in two browsers. Changing the password in the first must
 # throw out the second, "Remember me" included.

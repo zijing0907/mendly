@@ -36,7 +36,7 @@ if (!preg_match("/^[\p{L}\p{M}\s'’.\-\/@]+$/u", $fullName)) {
     exit;
 }
 
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+if (!isEmailAddress($email)) {
     header('Location: ' . url('pages/profile.php?profile_error=invalid_email'));
     exit;
 }

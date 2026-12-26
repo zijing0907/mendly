@@ -128,6 +128,16 @@ function e($value): string
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
+// An email with its full ending. PHP alone also accepts "ali@gmail.c". ".con"
+// doesn't exist, and "gmail.co" is a ".com" that isn't finished.
+// The pages use the same rule (emailMistake in assets/js/forms.js).
+function isEmailAddress(string $email): bool
+{
+    return filter_var($email, FILTER_VALIDATE_EMAIL) !== false
+        && preg_match('/\.[a-z][a-z0-9-]*[a-z0-9]$/i', $email) === 1
+        && preg_match('/\.con$|@(gmail|icloud)\.(?!com$)|@(hotmail|outlook|yahoo)\.co$/i', $email) === 0;
+}
+
 // Nine characters or more: digits, and the plus, hyphens and spaces between them.
 // The pages use the same rule (phoneMistake in assets/js/forms.js).
 function isPhoneNumber(string $phone): bool
