@@ -40,6 +40,7 @@ Space is a 4px scale (`--space-2xs` to `--space-3xl`). Type is `--text-xs` to `-
 - Primary: wine fill, 4px corners, 44px (52px beside a search field). One a page; in a list, one an item; with several forms on a page, one a form.
 - Secondary: ink outline or a link with a plain underline, same corners and height. A status tag never has the main button's fill. Delete, cancel and reject use the error colour and ask first: a button (`.btn-danger`), or a link in a list (`.text-link-danger`).
 - Fields: 2px edge that never changes width, a label above, one line below for help or the error. The edge is ink. When somebody leaves the field it turns green with a tick, or red with "!" and the message below. Nothing turns red while they are still typing, and an error goes away once its field is changed. The password of a login gets no tick, because only the server knows if it's right.
+- A list that waits for another one (City / Area for State) lies on oat cloth in quieter text and can't be opened. A new choice in the first list empties the second, without a mark. Fields that belong together share a `.form-row`: side by side on a desktop, stacked on a phone.
 - The button of a form is grey until every needed field is right, then it takes its colour. Pressed while grey, it sends nothing and goes to the first mistake. `checkForm()` in `forms.js` does all this; a new form only brings its rules.
 - Results are told on the page, never in a pop-up.
 

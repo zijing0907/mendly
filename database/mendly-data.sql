@@ -20,37 +20,37 @@ INSERT INTO categories (category_id, category_name, category_group, image_path) 
 -- Every sample account (customers, experts and the admin) uses the demo
 -- password ChangeMe!2026 — the hash below is password_hash() of it.
 INSERT INTO experts
-(full_name, email, password, phone, location, business_name, experience,
+(full_name, email, password, phone, state, city, business_name, experience,
  description, avatar, bio, years_experience, completed_repairs, response_rate, average_response_time, verified)
 VALUES
-('Alex Tan', 'alex@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456789', 'Kuala Lumpur',
+('Alex Tan', 'alex@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456789', 'Kuala Lumpur', 'Bangsar',
  'Alex Tan Leather Studio', '5-10', 'Luxury leather restoration specialist.', NULL,
  'Luxury leather restoration specialist.', 8, 312, 98.50, '2 hours', TRUE),
 
-('Sarah Lim', 'sarah@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456790', 'Selangor',
+('Sarah Lim', 'sarah@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456790', 'Selangor', 'Petaling Jaya',
  'Sarah Lim Alterations', '10+', 'Professional clothing alteration expert.', NULL,
  'Professional clothing alteration expert.', 10, 486, 99.20, '1 hour', TRUE),
 
-('Jason Lee', 'jason@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456791', 'Penang',
+('Jason Lee', 'jason@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456791', 'Penang', 'George Town',
  'Jason Lee Book Restoration', '10+', 'Antique book restoration expert.', NULL,
  'Antique book restoration expert.', 12, 193, 97.00, '3 hours', TRUE),
 
-('Grace Ng', 'grace@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456792', 'Johor',
+('Grace Ng', 'grace@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456792', 'Johor', 'Johor Bahru',
  'Grace Ng Toy & Doll Repair', '5-10', 'Plushie and doll restoration.', NULL,
  'Plushie and doll restoration.', 6, 241, 96.80, '2 hours', TRUE),
 
-('Nur Aisyah', 'aisyah@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456793', 'Johor',
+('Nur Aisyah', 'aisyah@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456793', 'Johor', 'Batu Pahat',
  'Aisyah Shoe Repair', '5-10', 'Luxury shoe repair specialist.', NULL,
  'Luxury shoe repair specialist.', 7, 278, 98.00, '2 hours', TRUE),
 
-('Daniel Wong', 'daniel@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456794', 'Kuala Lumpur',
+('Daniel Wong', 'daniel@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456794', 'Kuala Lumpur', 'Cheras',
  'Daniel Wong Leather Craft', '5-10', 'Vintage leather craftsman.', NULL,
  'Vintage leather craftsman.', 9, 354, 99.00, '1 hour', TRUE);
 
-INSERT INTO customers (full_name, email, password, phone, location) VALUES
-('Emily Tan',   'emily@gmail.com',   '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111111', 'Kuala Lumpur'),
-('Michael Lim', 'michael@gmail.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111112', 'Penang'),
-('Siti Aminah', 'siti@gmail.com',    '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111113', 'Johor');
+INSERT INTO customers (full_name, email, password, phone, state, city) VALUES
+('Emily Tan',   'emily@gmail.com',   '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111111', 'Kuala Lumpur', 'Setapak'),
+('Michael Lim', 'michael@gmail.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111112', 'Penang', 'Bayan Lepas'),
+('Siti Aminah', 'siti@gmail.com',    '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0111111113', 'Johor', 'Muar');
 
 -- expert_id 1-6 map to Alex, Sarah, Jason, Grace, Aisyah, Daniel (insertion order above)
 INSERT INTO services (expert_id, category_id, title, description, starting_price, estimated_duration) VALUES
@@ -391,11 +391,11 @@ WHERE c.conversation_id IN (@convEmilyAlex, @convMichaelSarah, @convSitiAisyah, 
 -- Signed up but not reviewed yet: hidden from customers until an admin
 -- approves her in admin/experts.php. Login: farah@mendly.com / ChangeMe!2026
 INSERT INTO experts
-(full_name, email, password, phone, location, business_name, experience,
+(full_name, email, password, phone, state, city, business_name, experience,
  description, bio, years_experience, completed_repairs, response_rate, average_response_time,
  verified, approval_status, first_login_done)
 VALUES
-('Farah Aziz', 'farah@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456795', 'Melaka',
+('Farah Aziz', 'farah@mendly.com', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma', '0123456795', 'Melaka', 'Melaka City',
  'Farah Batik & Songket Care', '3-5', 'Hand-repair of batik, songket and other heritage fabrics.',
  'Hand-repair of batik, songket and other heritage fabrics.', 4, 0, 0, NULL,
  FALSE, 'pending', TRUE);

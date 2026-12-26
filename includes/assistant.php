@@ -15,7 +15,7 @@ require_once __DIR__ . '/ai.php';
 function assistantCatalogue(): array
 {
     $sql = "SELECT s.service_id, s.title, s.description, s.starting_price, s.estimated_duration,
-                   c.category_name, e.full_name AS expert_name, e.location,
+                   c.category_name, e.full_name AS expert_name, e.state, e.city,
                    ROUND(AVG(r.rating), 1) AS rating, COUNT(r.review_id) AS reviews
             FROM services s
             INNER JOIN categories c ON c.category_id = s.category_id
@@ -46,7 +46,7 @@ function assistantSystemPrompt(array $services): string
     $lines = [];
     foreach ($services as $s) {
         $rating  = $s['reviews'] > 0 ? "rated {$s['rating']}/5 from {$s['reviews']} review(s)" : 'no reviews yet';
-        $lines[] = "- ID {$s['service_id']}: {$s['title']} ({$s['category_name']}) by {$s['expert_name']}, {$s['location']}. "
+        $lines[] = "- ID {$s['service_id']}: {$s['title']} ({$s['category_name']}) by {$s['expert_name']}, " . placeName($s) . '. '
             . "From RM" . number_format((float) $s['starting_price'], 0) . ", {$s['estimated_duration']}, {$rating}. {$s['description']}";
     }
 
@@ -121,7 +121,7 @@ function assistantFallback(string $question, array $services): string
     if ($matches) {
         $list = [];
         foreach (array_slice($matches, 0, 3) as [, $s]) {
-            $list[] = "- [{$s['title']}](service:{$s['service_id']}) by {$s['expert_name']} in {$s['location']}, from RM"
+            $list[] = "- [{$s['title']}](service:{$s['service_id']}) by {$s['expert_name']} in " . placeName($s) . ', from RM'
                 . number_format((float) $s['starting_price'], 0);
         }
         $parts[] = "These services could help:\n" . implode("\n", $list);

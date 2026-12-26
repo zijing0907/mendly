@@ -98,6 +98,11 @@ done
 expect "$G" admin/inquiries.php 302 admin/login.php
 expect "$G" "pages/service-details.php?id=99999" 302 browse-services.php
 
+# The location filter goes by state, and each card shows the city with it
+checks=$((checks + 1))
+page=$(curl -s "$BASE/pages/browse-services.php?location=Penang")
+[[ "$page" == *'George Town, Penang'* && "$page" != *', Johor'* ]] || fail "the location filter doesn't find the experts of a state"
+
 echo "== Customer"
 C="$WORK/customer"
 login "$C" emily@gmail.com
@@ -283,10 +288,10 @@ page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
   || fail "an expert sees photos that were sent to someone else"
 
 echo "== Sign-up, passwords and open logins"
-# sign_up <customer|expert> <email> <password> [phone]: prints where the form goes
+# sign_up <customer|expert> <email> <password> [phone] [city]: prints where the form goes
 sign_up() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" \
-    -d fullName=Smoke -d businessName=Smoke -d "phone=${4:-0123456789}" -d location=Ipoh -d experience=3 \
+    -d fullName=Smoke -d businessName=Smoke -d "phone=${4:-0123456789}" -d state=Perak -d "city=${5-Ipoh}" -d experience=3 \
     --data-urlencode "email=$2" --data-urlencode "password=$3" "$BASE/actions/save-$1.php"
 }
 for kind in customer expert; do
@@ -294,9 +299,18 @@ for kind in customer expert; do
   where="$(sign_up $kind new-$kind@example.com 1234567) $(sign_up $kind new-$kind@example.com Password123)"
   where="$where $(sign_up $kind notanemail 'First-Pass 1') $(sign_up $kind new-$kind@gmail.c 'First-Pass 1')"
   where="$where $(sign_up $kind new-$kind@gmail.co 'First-Pass 1') $(sign_up $kind new-$kind@example.com 'First-Pass 1' abcdefghi)"
+  # No city, and a city of another state
+  where="$where $(sign_up $kind new-$kind@example.com 'First-Pass 1' 0123456789 '') $(sign_up $kind new-$kind@example.com 'First-Pass 1' 0123456789 Muar)"
   where="$where $(sign_up $kind new-$kind@example.com 'First-Pass 1')"
-  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*error=invalid_email*error=invalid_email*error=invalid_phone*login.php?registered=* ]] \
+  [[ "$where" == *error=weak_password*error=common_password*error=invalid_email*error=invalid_email*error=invalid_email*error=invalid_phone*error=missing_fields*error=invalid_location*login.php?registered=* ]] \
     || fail "sign-up as a new $kind went wrong (went to $where)"
+
+  # 13 states and 3 federal territories, and a group of cities for each
+  checks=$((checks + 1))
+  page=$(curl -s "$BASE/pages/register-$kind.php")
+  states=$(sed -n '/id="state"/,/<\/select>/p' <<< "$page" | grep -o '<option>' | wc -l)
+  cities=$(sed -n '/id="city"/,/<\/select>/p' <<< "$page" | grep -c '<optgroup')
+  (( states == 16 && cities == 16 )) || fail "register-$kind.php offers $states states, and cities for $cities"
 done
 
 # The contact form takes the same emails
@@ -316,6 +330,22 @@ login "$B1" new-customer@example.com 'First-Pass 1'
 login "$B2" new-customer@example.com 'First-Pass 1' 1
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 200
+
+# My Account shows the place from the sign-up form, and changes it the same way
+save_place() {
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
+    -d fullName=Smoke -d email=new-customer@example.com -d phone=0123456789 -d "state=$1" -d "city=$2" "$BASE/actions/update-profile.php"
+}
+checks=$((checks + 1))
+page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
+[[ "$page" == *'<dd>Ipoh, Perak</dd>'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
+  || fail "My Account doesn't show the state and city from the sign-up form"
+checks=$((checks + 1))
+where="$(save_place Johor Ipoh) $(save_place Johor Muar)"
+page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
+[[ "$where" == *error=invalid_location*updated=1 && "$page" == *'<dd>Muar, Johor</dd>'* ]] \
+  || fail "changing state and city went wrong (went to $where)"
+
 change_password() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
     --data-urlencode 'currentPassword=First-Pass 1' --data-urlencode "newPassword=$1" \

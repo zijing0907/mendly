@@ -145,6 +145,13 @@ function isPhoneNumber(string $phone): bool
     return strlen($phone) >= 9 && preg_match('/^[0-9+\-\s]+$/', $phone) === 1;
 }
 
+// Where a customer or expert is, in one line: "Ipoh, Perak". Takes their row from
+// the database. An old account may have only a state or only a city.
+function placeName(array $account): string
+{
+    return implode(', ', array_filter([$account['city'], $account['state']]));
+}
+
 // Profile photos are stored in the database as raw bytes (MEDIUMBLOB)
 // plus a MIME type. Turn that pair into a data: URI usable as <img src>,
 // or return $fallback when no photo has been uploaded.

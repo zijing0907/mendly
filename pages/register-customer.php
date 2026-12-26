@@ -1,11 +1,13 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/passwords.php';
+require_once __DIR__ . '/../includes/locations.php';
 
 $errorMessages = [
     'missing_fields'     => 'Please fill in all required fields.',
     'invalid_email'      => 'Please enter a valid email address.',
     'invalid_phone'      => 'Please enter a valid phone number.',
+    'invalid_location'   => INVALID_LOCATION_MESSAGE,
     'duplicate_email'    => 'That email address is already registered. Try signing in instead.',
     'photo_invalid_type' => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
     'photo_too_large'    => 'Your photo must be smaller than 5MB.',
@@ -130,37 +132,22 @@ $formError = isset($_GET['error'])
                         <span id="emailError" class="field-error"></span>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-field">
-                            <label class="field-label" for="phone">Phone Number</label>
-                            <input
-                                type="tel"
-                                id="phone"
-                                name="phone"
-                                class="field"
-                                autocomplete="tel"
-                                placeholder="Example: 0123456789"
-                                required
-                                aria-describedby="phoneError"
-                            >
-                            <span id="phoneError" class="field-error"></span>
-                        </div>
-
-                        <div class="form-field">
-                            <label class="field-label" for="location">Location</label>
-                            <input
-                                type="text"
-                                id="location"
-                                name="location"
-                                class="field"
-                                autocomplete="address-level2"
-                                required
-                                aria-describedby="locationNote locationError"
-                            >
-                            <span id="locationNote" class="field-note">Your city or area</span>
-                            <span id="locationError" class="field-error"></span>
-                        </div>
+                    <div class="form-field">
+                        <label class="field-label" for="phone">Phone Number</label>
+                        <input
+                            type="tel"
+                            id="phone"
+                            name="phone"
+                            class="field"
+                            autocomplete="tel"
+                            placeholder="Example: 0123456789"
+                            required
+                            aria-describedby="phoneError"
+                        >
+                        <span id="phoneError" class="field-error"></span>
                     </div>
+
+                    <?php locationFields(); ?>
 
                     <div class="form-row">
                         <div class="form-field">

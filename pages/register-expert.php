@@ -1,11 +1,13 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/passwords.php';
+require_once __DIR__ . '/../includes/locations.php';
 
 $errorMessages = [
     'missing_fields'      => 'Please fill in all required fields.',
     'invalid_email'       => 'Please enter a valid email address.',
     'invalid_phone'       => 'Please enter a valid phone number.',
+    'invalid_location'    => INVALID_LOCATION_MESSAGE,
     'duplicate_email'     => 'That email address is already registered. Try signing in instead.',
     'photo_invalid_type'  => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
     'photo_too_large'     => 'Your photo must be smaller than 5MB.',
@@ -205,37 +207,22 @@ $formError = isset($_GET['error'])
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-field">
-                            <label class="field-label" for="experience">Years of Experience</label>
-                            <span class="select-wrap">
-                                <select id="experience" name="experience" class="field" required aria-describedby="experienceError">
-                                    <option value="">Select experience</option>
-                                    <option value="0-1">Less than 1 year</option>
-                                    <option value="1-3">1 – 3 years</option>
-                                    <option value="3-5">3 – 5 years</option>
-                                    <option value="5-10">5 – 10 years</option>
-                                    <option value="10+">10+ years</option>
-                                </select>
-                            </span>
-                            <span id="experienceError" class="field-error"></span>
-                        </div>
-
-                        <div class="form-field">
-                            <label class="field-label" for="location">Business Location</label>
-                            <input
-                                type="text"
-                                id="location"
-                                name="location"
-                                class="field"
-                                autocomplete="address-level2"
-                                placeholder="City, State or Country"
-                                required
-                                aria-describedby="locationError"
-                            >
-                            <span id="locationError" class="field-error"></span>
-                        </div>
+                    <div class="form-field">
+                        <label class="field-label" for="experience">Years of Experience</label>
+                        <span class="select-wrap">
+                            <select id="experience" name="experience" class="field" required aria-describedby="experienceError">
+                                <option value="">Select experience</option>
+                                <option value="0-1">Less than 1 year</option>
+                                <option value="1-3">1 – 3 years</option>
+                                <option value="3-5">3 – 5 years</option>
+                                <option value="5-10">5 – 10 years</option>
+                                <option value="10+">10+ years</option>
+                            </select>
+                        </span>
+                        <span id="experienceError" class="field-error"></span>
                     </div>
+
+                    <?php locationFields(); ?>
 
                     <div class="form-field">
                         <label class="field-label" for="description">Short Professional Description</label>

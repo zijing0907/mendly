@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';
 require_once __DIR__ . '/../includes/passwords.php';
+require_once __DIR__ . '/../includes/locations.php';
 
 // Only accept form submissions, not direct visits
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -14,12 +15,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $fullName = trim($_POST['fullName'] ?? '');
 $email    = trim($_POST['email'] ?? '');
 $phone    = trim($_POST['phone'] ?? '');
-$location = trim($_POST['location'] ?? '');
+$state    = trim($_POST['state'] ?? '');
+$city     = trim($_POST['city'] ?? '');
 $password = $_POST['password'] ?? '';
 
 // Basic server-side validation (the form already validates on the client,
 // this is the safety net in case someone bypasses it)
-if ($fullName === '' || $email === '' || $phone === '' || $location === '' || $password === '') {
+if ($fullName === '' || $email === '' || $phone === '' || $state === '' || $city === '' || $password === '') {
     header('Location: ' . url('pages/register-customer.php?error=missing_fields'));
     exit;
 }
@@ -31,6 +33,11 @@ if (!isEmailAddress($email)) {
 
 if (!isPhoneNumber($phone)) {
     header('Location: ' . url('pages/register-customer.php?error=invalid_phone'));
+    exit;
+}
+
+if (!isCityInState($city, $state)) {
+    header('Location: ' . url('pages/register-customer.php?error=invalid_location'));
     exit;
 }
 
@@ -127,17 +134,18 @@ $hashedPassword = hashPassword($password);
 // Insert the new customer account
 $insertStmt = mysqli_prepare(
     $conn,
-    "INSERT INTO customers (full_name, email, phone, location, password, avatar, avatar_mime)
-     VALUES (?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO customers (full_name, email, phone, state, city, password, avatar, avatar_mime)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
 );
 
 mysqli_stmt_bind_param(
     $insertStmt,
-    'sssssss',
+    'ssssssss',
     $fullName,
     $email,
     $phone,
-    $location,
+    $state,
+    $city,
     $hashedPassword,
     $avatarData,
     $avatarMime

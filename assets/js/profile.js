@@ -116,7 +116,8 @@ document.addEventListener("DOMContentLoaded", () => {
             fullName: nameMistake,
             email: emailMistake,
             phone: phoneMistake,
-            location: needed("Location is required."),
+            state: needed("Please select your state."),
+            city: cityMistake,
         };
 
         // Only experts have a business

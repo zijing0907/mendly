@@ -9,6 +9,7 @@ if (!isset($_SESSION['user_id'])) {
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/passwords.php';
+require_once __DIR__ . '/../includes/locations.php';
 
 $userId = (int) $_SESSION['user_id'];
 $role   = $_SESSION['role'] ?? 'customer';
@@ -17,14 +18,14 @@ $role   = $_SESSION['role'] ?? 'customer';
 if ($role === 'expert') {
     $stmt = mysqli_prepare(
         $conn,
-        "SELECT full_name, email, phone, location, created_at, avatar, avatar_mime,
+        "SELECT full_name, email, phone, state, city, created_at, avatar, avatar_mime,
                 business_name, experience, description, photo_path, photo_path_mime
          FROM experts WHERE expert_id = ?"
     );
 } else {
     $stmt = mysqli_prepare(
         $conn,
-        "SELECT full_name, email, phone, location, created_at, avatar, avatar_mime
+        "SELECT full_name, email, phone, state, city, created_at, avatar, avatar_mime
          FROM customers WHERE customer_id = ?"
     );
 }
@@ -79,6 +80,7 @@ $profileErrorMessages = [
     'invalid_name'        => 'Full name can only contain letters, spaces, hyphens and apostrophes.',
     'invalid_email'       => 'Please enter a valid email address.',
     'invalid_phone'       => 'Please enter a valid phone number (numbers only, at least 9 digits).',
+    'invalid_location'    => INVALID_LOCATION_MESSAGE,
     'duplicate_email'     => 'That email address is already used by another account.',
     'photo_invalid_type'  => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
     'photo_too_large'     => 'Your photo must be smaller than 5MB.',
@@ -203,7 +205,7 @@ $passwordError   = isset($_GET['password_error'])
                     </div>
                     <div>
                         <dt><?php echo $expert ? 'Business Location' : 'Location'; ?></dt>
-                        <dd><?php echo htmlspecialchars($user['location']); ?></dd>
+                        <dd><?php echo htmlspecialchars(placeName($user)); ?></dd>
                     </div>
                 </dl>
 
@@ -267,19 +269,13 @@ $passwordError   = isset($_GET['password_error'])
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-field">
-                            <label class="field-label" for="phone">Phone Number</label>
-                            <input type="text" inputmode="tel" id="phone" name="phone" class="field" autocomplete="tel" required aria-describedby="phoneError" value="<?php echo htmlspecialchars($user['phone']); ?>">
-                            <span class="field-error" id="phoneError"></span>
-                        </div>
-
-                        <div class="form-field">
-                            <label class="field-label" for="location"><?php echo $expert ? 'Business Location' : 'Location'; ?></label>
-                            <input type="text" id="location" name="location" class="field" autocomplete="address-level2" required aria-describedby="locationError" value="<?php echo htmlspecialchars($user['location']); ?>">
-                            <span class="field-error" id="locationError"></span>
-                        </div>
+                    <div class="form-field">
+                        <label class="field-label" for="phone">Phone Number</label>
+                        <input type="text" inputmode="tel" id="phone" name="phone" class="field" autocomplete="tel" required aria-describedby="phoneError" value="<?php echo htmlspecialchars($user['phone']); ?>">
+                        <span class="field-error" id="phoneError"></span>
                     </div>
+
+                    <?php locationFields($user['state'], $user['city']); ?>
 
                     <?php if ($expert): ?>
 

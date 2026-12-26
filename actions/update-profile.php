@@ -9,6 +9,7 @@ if (!isset($_SESSION['user_id'])) {
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';
+require_once __DIR__ . '/../includes/locations.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ' . url('pages/profile.php'));
@@ -22,9 +23,10 @@ $role   = $_SESSION['role'] ?? 'customer';
 $fullName = trim($_POST['fullName'] ?? '');
 $email    = trim($_POST['email'] ?? '');
 $phone    = trim($_POST['phone'] ?? '');
-$location = trim($_POST['location'] ?? '');
+$state    = trim($_POST['state'] ?? '');
+$city     = trim($_POST['city'] ?? '');
 
-if ($fullName === '' || $email === '' || $phone === '' || $location === '') {
+if ($fullName === '' || $email === '' || $phone === '' || $state === '' || $city === '') {
     header('Location: ' . url('pages/profile.php?profile_error=missing_fields'));
     exit;
 }
@@ -43,6 +45,11 @@ if (!isEmailAddress($email)) {
 
 if (!isPhoneNumber($phone)) {
     header('Location: ' . url('pages/profile.php?profile_error=invalid_phone'));
+    exit;
+}
+
+if (!isCityInState($city, $state)) {
+    header('Location: ' . url('pages/profile.php?profile_error=invalid_location'));
     exit;
 }
 
@@ -151,7 +158,7 @@ if ($role === 'expert') {
         $updateStmt = mysqli_prepare(
             $conn,
             "UPDATE experts
-             SET full_name = ?, email = ?, phone = ?, location = ?,
+             SET full_name = ?, email = ?, phone = ?, state = ?, city = ?,
                  business_name = ?, experience = ?, description = ?,
                  photo_path = ?, photo_path_mime = ?, avatar = ?, avatar_mime = ?
              WHERE expert_id = ?"
@@ -159,11 +166,12 @@ if ($role === 'expert') {
 
         mysqli_stmt_bind_param(
             $updateStmt,
-            'sssssssssssi',
+            'ssssssssssssi',
             $fullName,
             $email,
             $phone,
-            $location,
+            $state,
+            $city,
             $businessName,
             $experience,
             $description,
@@ -177,18 +185,19 @@ if ($role === 'expert') {
         $updateStmt = mysqli_prepare(
             $conn,
             "UPDATE experts
-             SET full_name = ?, email = ?, phone = ?, location = ?,
+             SET full_name = ?, email = ?, phone = ?, state = ?, city = ?,
                  business_name = ?, experience = ?, description = ?
              WHERE expert_id = ?"
         );
 
         mysqli_stmt_bind_param(
             $updateStmt,
-            'sssssssi',
+            'ssssssssi',
             $fullName,
             $email,
             $phone,
-            $location,
+            $state,
+            $city,
             $businessName,
             $experience,
             $description,
@@ -253,16 +262,17 @@ if ($role === 'expert') {
     if ($avatarData !== null) {
         $updateStmt = mysqli_prepare(
             $conn,
-            "UPDATE customers SET full_name = ?, email = ?, phone = ?, location = ?, avatar = ?, avatar_mime = ? WHERE customer_id = ?"
+            "UPDATE customers SET full_name = ?, email = ?, phone = ?, state = ?, city = ?, avatar = ?, avatar_mime = ? WHERE customer_id = ?"
         );
 
         mysqli_stmt_bind_param(
             $updateStmt,
-            'ssssssi',
+            'sssssssi',
             $fullName,
             $email,
             $phone,
-            $location,
+            $state,
+            $city,
             $avatarData,
             $avatarMime,
             $userId
@@ -270,10 +280,10 @@ if ($role === 'expert') {
     } else {
         $updateStmt = mysqli_prepare(
             $conn,
-            "UPDATE customers SET full_name = ?, email = ?, phone = ?, location = ? WHERE customer_id = ?"
+            "UPDATE customers SET full_name = ?, email = ?, phone = ?, state = ?, city = ? WHERE customer_id = ?"
         );
 
-        mysqli_stmt_bind_param($updateStmt, 'ssssi', $fullName, $email, $phone, $location, $userId);
+        mysqli_stmt_bind_param($updateStmt, 'sssssi', $fullName, $email, $phone, $state, $city, $userId);
     }
 }
 

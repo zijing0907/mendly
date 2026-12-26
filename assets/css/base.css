@@ -364,6 +364,7 @@ textarea {
   align-items: baseline;
   gap: var(--space-xs);
   overflow-wrap: anywhere;
+  text-wrap: balance; /* "Bangsar," and "Kuala Lumpur", each on its own line */
 }
 
 .with-icon .icon {
@@ -689,6 +690,7 @@ textarea {
   border-color: var(--color-muted);
   background-color: var(--color-paper-2);
   color: var(--color-muted);
+  opacity: 1; /* browsers make a list paler still */
   cursor: not-allowed;
 }
 
