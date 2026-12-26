@@ -131,9 +131,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = field.value.trim();
         if (!name) return "Full name is required.";
 
-        // Letters (incl. accented), spaces, apostrophes, hyphens and
-        // periods only — no digits or other symbols.
-        return /^[\p{L}\s'.-]+$/u.test(name)
+        // Letters of any script, spaces, and the signs real names have:
+        // Siti O’Neil, Tan Ah-Kow, Muthu A/L Raman, Lim Mei @ May.
+        return /^[\p{L}\p{M}\s'’.\-\/@]+$/u.test(name)
             ? ""
             : "Full name can only contain letters, spaces, hyphens and apostrophes.";
     }
