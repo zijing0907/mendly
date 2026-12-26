@@ -50,6 +50,9 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - **Names and phone numbers:** "Muthu A/L Raman" is a name and "123" isn't. A Malaysian number can be typed in any
   way ("+60 12-345 6789") and is saved as plain digits. A wrong one gets a message that says what to change:
   "012 numbers have 10 digits. Yours has 8."
+- **New passwords:** while you type, a list ticks off what a password needs, a meter goes from Weak to Strong, and
+  one line says what to change: "Please add 4 more characters." An eye shows what you typed. Password managers
+  and pasting work.
 - **State, then city or area:** the second list only offers places in the chosen state. All 13 states and 3 federal
   territories of Malaysia are there, and the server checks that the two belong together.
 - Fully responsive layout using only CSS media queries, with a slide-out drawer on mobile
@@ -88,8 +91,13 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 
 - **SQL injection:** every query that takes user input uses `mysqli` prepared statements, including the
   dynamic filter query on Browse Services.
-- **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. New ones need at
-  least 8 characters, and the most common ones (like `password123`) are refused.
+- **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. New ones follow
+  [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), the US government's advice from 2025: at
+  least 15 characters, because a password is all that a login asks for, and no rule about capitals, numbers or
+  symbols. A password is refused when little is left of it without common words, patterns like `12345` and your
+  own name or email, and the message says which of these it was. The page and the server use the same rule.
+  Older, shorter passwords still log in. Not done: comparing with lists of leaked passwords, and making
+  characters that can be stored in two ways equal (Unicode normalisation).
 - **Login sessions:** the session ID is regenerated on login, and each session remembers which password it was
   opened with. A new password logs out every other browser at once, so someone who got in can't stay in.
 - **Brute-force protection:** every login, admin login and password-reset request is recorded. Five wrong
@@ -154,7 +162,7 @@ cp .env.example .env        # then set DB_PASSWORD etc.
 php -S localhost:8000
 ```
 
-Then open <http://localhost:8000>. Requires PHP 8.1+ with the `mysqli` extension.
+Then open <http://localhost:8000>. Requires PHP 8.1+ with the `mysqli` and `mbstring` extensions (XAMPP has both).
 
 ### Optional: send real password-reset emails
 
@@ -203,7 +211,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, or broken link (about 190 checks). Run it against a freshly seeded database. CI runs the same
+location rule, or broken link (almost 200 checks). Run it against a freshly seeded database. CI runs the same
 script on every push.
 
 ## Project structure
@@ -217,7 +225,7 @@ script on every push.
 │   ├── db.php           connection, .env loading, shared database helpers
 │   ├── helpers.php      session, security headers, url()/redirect(), escaping, role checks, CSRF check
 │   ├── auth.php         login sessions and "Remember me" tokens
-│   ├── passwords.php    rules for new passwords, and how they are stored
+│   ├── passwords.php    rules and fields for new passwords, and how they are stored
 │   ├── locations.php    the states and cities of Malaysia, and the two lists that offer them
 │   ├── login-guard.php  brute-force protection for logins and password resets
 │   ├── mailer.php       minimal SMTP client for password-reset emails

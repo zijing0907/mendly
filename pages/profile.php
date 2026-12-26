@@ -367,6 +367,9 @@ $passwordError   = isset($_GET['password_error'])
             <form id="changePasswordForm" action="actions/update-password.php" method="post" novalidate>
                 <?php echo csrfField(); ?>
 
+                <!-- Tells a password manager which login to update; not sent -->
+                <input type="text" autocomplete="username" value="<?php echo e($user['email']); ?>" hidden>
+
                 <h2>Change Password</h2>
 
                 <?php if ($passwordUpdated): ?>
@@ -380,29 +383,14 @@ $passwordError   = isset($_GET['password_error'])
                         <label class="field-label" for="currentPassword">Current Password</label>
                         <div class="password-wrap">
                             <input type="password" id="currentPassword" name="currentPassword" class="field" autocomplete="current-password" required aria-describedby="currentPasswordError">
-                            <button type="button" id="toggleCurrentPassword" aria-label="Show current password">Show</button>
+                            <?php echo eyeButton(); ?>
                         </div>
                         <span class="field-error" id="currentPasswordError"></span>
                     </div>
 
-                    <div class="form-field">
-                        <label class="field-label" for="newPassword">New Password</label>
-                        <div class="password-wrap">
-                            <input type="password" id="newPassword" name="newPassword" class="field" autocomplete="new-password" required <?php echo newPasswordRules(); ?> aria-describedby="newPasswordNote newPasswordError">
-                            <button type="button" id="toggleNewPassword" aria-label="Show new password">Show</button>
-                        </div>
-                        <span class="field-note" id="newPasswordNote">At least <?php echo PASSWORD_MIN_LENGTH; ?> characters</span>
-                        <span class="field-error" id="newPasswordError"></span>
-                    </div>
-
-                    <div class="form-field">
-                        <label class="field-label" for="confirmNewPassword">Confirm New Password</label>
-                        <div class="password-wrap">
-                            <input type="password" id="confirmNewPassword" name="confirmNewPassword" class="field" autocomplete="new-password" required aria-describedby="confirmNewPasswordError">
-                            <button type="button" id="toggleConfirmNewPassword" aria-label="Show confirmed new password">Show</button>
-                        </div>
-                        <span class="field-error" id="confirmNewPasswordError"></span>
-                    </div>
+                    <?php newPasswordFields('newPassword', 'New Password', [
+                        $user['full_name'], $user['business_name'] ?? '', $user['email'],
+                    ]); ?>
                 </div>
 
                 <div class="form-actions">
@@ -441,7 +429,7 @@ $passwordError   = isset($_GET['password_error'])
                             <label class="field-label" for="deletePassword">Enter your password to confirm</label>
                             <div class="password-wrap">
                                 <input type="password" id="deletePassword" name="deletePassword" class="field" autocomplete="current-password" required aria-describedby="deletePasswordError">
-                                <button type="button" id="toggleDeletePassword" aria-label="Show password">Show</button>
+                                <?php echo eyeButton(); ?>
                             </div>
                             <span class="field-error" id="deletePasswordError"></span>
                         </div>

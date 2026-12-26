@@ -28,22 +28,12 @@ if ($currentPassword === '' || $newPassword === '' || $confirmNewPassword === ''
     exit;
 }
 
-if ($passwordError = newPasswordError($newPassword)) {
-    header('Location: ' . url('pages/profile.php?password_error=' . $passwordError));
-    exit;
-}
-
-if ($newPassword !== $confirmNewPassword) {
-    header('Location: ' . url('pages/profile.php?password_error=password_mismatch'));
-    exit;
-}
-
-// Look up the stored password hash for this account, from the correct
-// table for this role (customers vs experts each store their own password)
+// Look up this account: the stored password hash, and the name and email that
+// a new password must not consist of. Customers and experts have a table each.
 if ($role === 'expert') {
-    $stmt = mysqli_prepare($conn, "SELECT email, password FROM experts WHERE expert_id = ?");
+    $stmt = mysqli_prepare($conn, "SELECT full_name, business_name, email, password FROM experts WHERE expert_id = ?");
 } else {
-    $stmt = mysqli_prepare($conn, "SELECT email, password FROM customers WHERE customer_id = ?");
+    $stmt = mysqli_prepare($conn, "SELECT full_name, email, password FROM customers WHERE customer_id = ?");
 }
 
 mysqli_stmt_bind_param($stmt, 'i', $userId);
@@ -54,6 +44,18 @@ mysqli_stmt_close($stmt);
 if (!$account || !password_verify($currentPassword, $account['password'])) {
     mysqli_close($conn);
     header('Location: ' . url('pages/profile.php?password_error=wrong_password'));
+    exit;
+}
+
+if ($passwordError = newPasswordError($newPassword, [
+    $account['full_name'], $account['business_name'] ?? '', $account['email'],
+])) {
+    header('Location: ' . url('pages/profile.php?password_error=' . $passwordError));
+    exit;
+}
+
+if ($newPassword !== $confirmNewPassword) {
+    header('Location: ' . url('pages/profile.php?password_error=password_mismatch'));
     exit;
 }
 

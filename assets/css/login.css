@@ -1,13 +1,12 @@
-/* Hallmark · page: Login, Forgot Password, Reset Password · shape: one form label sewn across photo and cloth · redesign: full · system: design.md */
+/* Hallmark · page: Login, Forgot Password · shape: one form label sewn across photo and cloth · redesign: full · system: design.md */
 /* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
 /* Hallmark · dropped Welcome Back! as a heading · the words still open the sentence under the title, in bold */
-/* Hallmark · reworded "Reset Your Password" to "Reset Your Password." · it now opens the sentence under the title, in bold */
 /* Hallmark · reworded "Mendly Login" to "Login | Mendly" · every page title now has the same form */
-/* Hallmark · reworded "Login →", "Send Reset Link →", "Reset Password →" to "Login", "Send Reset Link", "Reset Password" · 63 names the arrow */
-/* Hallmark · dropped Enter your email, Enter your password, Create a new password, Enter your new password again · the labels above the fields already say it */
+/* Hallmark · reworded "Login →", "Send Reset Link →" to "Login", "Send Reset Link" · 63 names the arrow */
+/* Hallmark · dropped Enter your email, Enter your password · the labels above the fields already say it */
 
 /* ==========================================================================
-   LOGIN, FORGOT PASSWORD, RESET PASSWORD
+   LOGIN, FORGOT PASSWORD
    A photo above, cloth below, and the form is a label sewn on over the line
    where they meet. On a phone the form comes first, the words after it.
    ========================================================================== */
@@ -20,7 +19,7 @@
   background-color: var(--color-paper-3);
 }
 
-/* Forgot and Reset lie on oat instead of rose */
+/* Forgot Password lies on oat instead of rose */
 .sign-in-oat {
   background-color: var(--color-paper-2);
 }

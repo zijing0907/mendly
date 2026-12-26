@@ -1,7 +1,7 @@
 /* ==========================================================================
    FORMS (every page with fields, after base.css)
-   1. One field   2. Kinds of field   3. Right or wrong   4. Photos
-   5. Buttons under a form
+   1. One field        2. Kinds of field   3. Right or wrong
+   4. A new password   5. Photos           6. Buttons under a form
    ========================================================================== */
 
 /* ==========================================================================
@@ -158,41 +158,44 @@ select.field {
   border-radius: 0 var(--radius-card) var(--radius-card) 0;
 }
 
-/* A password and its Show button share one edge */
+/* A password and its eye share one edge. The eye shows what a click will do:
+   open to show the password, crossed out to hide it again. */
 .password-wrap {
   position: relative;
 }
 
 .password-wrap .field {
-  padding-right: 76px;
+  padding-right: 52px;
+}
+
+.password-wrap .field::-ms-reveal {
+  display: none; /* Edge would draw a second eye */
 }
 
 .password-wrap button {
   position: absolute;
   inset: 0 0 0 auto;
-  min-width: 68px;
-  padding: 0 var(--space-md);
+  display: grid;
+  place-items: center;
+  width: 48px;
   border: 0;
   border-radius: 0 var(--radius-card) var(--radius-card) 0;
   background: none;
-  color: var(--color-accent);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  color: var(--color-muted);
+  font-size: 1.25rem;
   cursor: pointer;
 }
 
-.password-wrap button:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.25em;
-}
-
-.password-wrap button:active {
-  color: var(--color-ink);
+.password-wrap button:is(:hover, :active) {
+  color: var(--color-accent);
 }
 
 .password-wrap button:focus-visible {
   outline-offset: -5px;
+}
+
+.password-wrap :is([type="password"] + button .icon-eye-off, [type="text"] + button .icon-eye) {
+  display: none;
 }
 
 /* Help on the left, how many letters are used on the right */
@@ -265,9 +268,9 @@ select.field {
   mask-image: var(--mark-wrong);
 }
 
-/* Before the Show button and the arrow */
+/* Before the eye and the arrow */
 .form-field:has(.password-wrap) {
-  --mark-end: 72px;
+  --mark-end: 46px;
 }
 
 .form-field:has(.select-wrap) {
@@ -304,7 +307,104 @@ select.field {
 }
 
 /* ==========================================================================
-   4. PHOTOS
+   4. A NEW PASSWORD
+   How strong it is and which rules it meets, while somebody types (section 6 of
+   forms.js). Nothing here turns red: that is for the line below, once they have
+   left the field.
+   ========================================================================== */
+/* Four bars, one more for each step, and the step in words */
+.strength {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 4.5em;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.strength span {
+  height: 5px;
+  border-radius: 3px;
+  background-color: var(--color-rule);
+}
+
+.strength b {
+  margin-left: var(--space-2xs);
+  font-weight: 600;
+}
+
+.strength[data-level="0"] b {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.strength[data-level="1"] span:nth-child(-n + 1) {
+  background-color: var(--color-muted);
+}
+
+.strength[data-level="2"] span:nth-child(-n + 2) {
+  background-color: var(--color-fair);
+}
+
+.strength[data-level="3"] span:nth-child(-n + 3),
+.strength[data-level="4"] span {
+  background-color: var(--color-ok);
+}
+
+/* A grey circle for what is still missing, a green tick for what is done */
+.password-rules {
+  display: grid;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.password-rules li {
+  position: relative;
+  padding-left: 26px;
+  color: var(--color-muted);
+}
+
+.password-rules li::before {
+  content: "";
+  position: absolute;
+  top: 0.1em;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  background-color: var(--color-open);
+  mask: var(--mark-open) center / contain no-repeat;
+}
+
+.password-rules .is-met {
+  color: var(--color-ink);
+}
+
+.password-rules .is-met::before {
+  background-color: var(--color-ok);
+  mask-image: var(--mark-done);
+}
+
+/* The advice below takes up to two lines, so nothing jumps while it changes */
+.password-rules ~ :is(.field-note, .field-error:not(:empty)) {
+  min-height: 2.9em;
+  margin-top: var(--space-xs);
+}
+
+/* "Passwords match", or nothing yet */
+.field-note[role="status"] {
+  min-height: 1.45em;
+}
+
+.field-note.is-ok {
+  color: var(--color-ok);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   5. PHOTOS
    ========================================================================== */
 /* One photo: what it will look like, then the buttons */
 .photo-field {
@@ -443,7 +543,7 @@ select.field {
 }
 
 /* ==========================================================================
-   5. BUTTONS UNDER A FORM
+   6. BUTTONS UNDER A FORM
    ========================================================================== */
 .form-actions {
   display: flex;

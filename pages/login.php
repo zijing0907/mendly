@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
+require_once __DIR__ . '/../includes/passwords.php';   // eyeButton()
 
 $errorMessages = [
     'missing_fields'      => 'Please enter both your email and password.',
@@ -96,7 +97,7 @@ if (($_GET['registered'] ?? '') === 'expert') {
                                 autocomplete="current-password"
                                 required
                                 aria-describedby="passwordError">
-                            <button type="button" id="showPassword" aria-label="Show password">Show</button>
+                            <?php echo eyeButton(); ?>
                         </div>
                         <span id="passwordError" class="field-error"></span>
                     </div>

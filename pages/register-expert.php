@@ -174,42 +174,12 @@ $formError = isset($_GET['error'])
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-field">
-                            <label class="field-label" for="password">Password</label>
-                            <div class="password-wrap">
-                                <input
-                                    type="password"
-                                    id="password"
-                                    name="password"
-                                    class="field"
-                                    autocomplete="new-password"
-                                    required
-                                    aria-describedby="passwordNote passwordError"
-                                    <?php echo newPasswordRules(); ?>
-                                >
-                                <button type="button" id="showPassword" aria-label="Show password">Show</button>
-                            </div>
-                            <span id="passwordNote" class="field-note">At least <?php echo PASSWORD_MIN_LENGTH; ?> characters</span>
-                            <span id="passwordError" class="field-error"></span>
-                        </div>
+                    <!-- Tells a password manager to save the email as the login name, not the
+                         phone number above. forms.js copies it here; it isn't sent. -->
+                    <input type="text" autocomplete="username" hidden>
 
-                        <div class="form-field">
-                            <label class="field-label" for="confirmPassword">Confirm Password</label>
-                            <div class="password-wrap">
-                                <input
-                                    type="password"
-                                    id="confirmPassword"
-                                    name="confirmPassword"
-                                    class="field"
-                                    autocomplete="new-password"
-                                    required
-                                    aria-describedby="confirmPasswordError"
-                                >
-                                <button type="button" id="showConfirmPassword" aria-label="Show confirmed password">Show</button>
-                            </div>
-                            <span id="confirmPasswordError" class="field-error"></span>
-                        </div>
+                    <div class="form-row">
+                        <?php newPasswordFields('password', 'Password'); ?>
                     </div>
 
                     <div class="form-field">
