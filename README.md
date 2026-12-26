@@ -47,6 +47,8 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
 - **Forms that check themselves:** the button stays grey until every needed field is right, and each field shows
   a green tick or what is wrong with it once you leave it. The server still checks what it receives.
+- **State, then city or area:** the second list only offers places in the chosen state. All 13 states and 3 federal
+  territories of Malaysia are there, and the server checks that the two belong together.
 - Fully responsive layout using only CSS media queries, with a slide-out drawer on mobile
 
 **AI features (optional, free with a Gemini API key)**
@@ -131,6 +133,9 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
    runs as a different user from you.
 5. Visit <http://localhost/mendly/>.
 
+> **Updating an older copy?** Its database has one location where this version has a state and a city. Replace the
+> files, then import `database/mendly-update-state-city.sql` once instead of step 3. Every account stays.
+
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
 
@@ -194,9 +199,9 @@ tests/smoke-test.sh http://localhost:8000
 ```
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
-code, broken access rule, missing CSRF or browser protection, broken expert approval, login or password rule,
-or broken link (about 180 checks). Run it against a freshly seeded database. CI runs the same script on every
-push.
+code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
+location rule, or broken link (about 190 checks). Run it against a freshly seeded database. CI runs the same
+script on every push.
 
 ## Project structure
 
@@ -210,6 +215,7 @@ push.
 │   ├── helpers.php      session, security headers, url()/redirect(), escaping, role checks, CSRF check
 │   ├── auth.php         login sessions and "Remember me" tokens
 │   ├── passwords.php    rules for new passwords, and how they are stored
+│   ├── locations.php    the states and cities of Malaysia, and the two lists that offer them
 │   ├── login-guard.php  brute-force protection for logins and password resets
 │   ├── mailer.php       minimal SMTP client for password-reset emails
 │   ├── ai.php           Gemini API client, daily limits, photo safety check
@@ -217,7 +223,7 @@ push.
 │   └── header.php, nav.php, footer.php, main.php, chat-widget.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue
 ├── assets/          css/, js/, images/, fonts/
-├── database/        schema and seed data (blocked by .htaccess)
+├── database/        schema, seed data and an update for older databases (blocked by .htaccess)
 ├── tests/           end-to-end smoke test
 ├── docs/            README screenshots
 └── uploads/         user uploads, git-ignored; scripts can't run here
