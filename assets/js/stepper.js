@@ -4,20 +4,30 @@
    (includes/stepper.php). For two steps, three or more:
 
      checkForm(form, { ... });   // each step's button waits for its fields
-     takeSteps(form);
+     const openStep = takeSteps(form);
 
    Every step ends in a submit button. Only the last one sends the form; the
-   others go on to the next step. A button with the class "step-back" goes back.
+   others go on to the next step. A button with the class "step-back" goes back,
+   and so does the circle of an earlier step.
    All steps stay on the page, so nothing that was filled in gets lost.
+
+   openStep(field) shows the step with that field: the server may still find a
+   mistake that the page didn't.
    ========================================================================== */
 function takeSteps(form) {
   const steps = [...form.querySelectorAll('.step')];
-  const circles = document.querySelectorAll('.stepper li');
+  const circles = [...document.querySelectorAll('.stepper li')];
+  const last = steps.length - 1;
   let now = 0;
+  let reached = 0; // the furthest that somebody has been
 
   // Each step has its own place in the browser's history, so the browser's Back
   // and Forward buttons go from step to step as well
   const remembered = () => history.state?.step ?? 0;
+
+  function remember(from, to) {
+    for (let i = from + 1; i <= to; i++) history.pushState({ step: i }, '');
+  }
 
   // checkForm turns a step's button grey as long as something is missing there
   // or before. Nobody gets past such a step.
@@ -25,17 +35,24 @@ function takeSteps(form) {
     const unfinished = steps.findIndex((step) =>
       step.querySelector('[type="submit"][aria-disabled="true"]'),
     );
-    return unfinished === -1 ? steps.length - 1 : unfinished;
+    return unfinished === -1 ? last : unfinished;
   }
+
+  const findStep = (selector) =>
+    steps.findIndex((step) => step.querySelector(selector));
 
   function show(index) {
     now = index;
+    reached = Math.max(reached, now);
     steps.forEach((step, i) => {
       step.hidden = i !== now;
     });
 
+    // Somebody who goes back keeps the ticks of the later steps they finished
+    const finished = Math.max(now, Math.min(reached, furthest()));
+
     circles.forEach((circle, i) => {
-      const isDone = i < now;
+      const isDone = i < finished && i !== now;
       circle.classList.toggle('is-done', isDone);
       circle.querySelector('.visually-hidden').textContent = isDone
         ? 'Done:'
@@ -43,6 +60,7 @@ function takeSteps(form) {
 
       if (i === now) circle.setAttribute('aria-current', 'step');
       else circle.removeAttribute('aria-current');
+      circle.querySelector('button').disabled = i === now || i > reached;
     });
   }
 
@@ -55,26 +73,36 @@ function takeSteps(form) {
     steps[index].querySelector('h2').focus({ preventScroll: true });
   }
 
+  function open(index) {
+    if (index < now) history.go(index - now);
+    else remember(now, index);
+    goTo(index);
+  }
+
   form.addEventListener('submit', (event) => {
     if (event.defaultPrevented) {
       // checkForm found a mistake. It can be in an earlier step.
-      const wrong = steps.findIndex((step) =>
-        step.querySelector('.field-error:not(:empty)'),
-      );
-      if (wrong === -1 || wrong >= now) return;
-      history.go(wrong - now);
-      goTo(wrong);
+      const wrong = findStep('.field-error:not(:empty)');
+      if (wrong !== -1 && wrong < now) open(wrong);
       return;
     }
 
-    if (now === steps.length - 1) return; // this one goes to the server
+    if (now === last) return; // this one goes to the server
     event.preventDefault();
-    history.pushState({ step: now + 1 }, '');
-    goTo(now + 1);
+    open(now + 1);
   });
 
   form.querySelectorAll('.step-back').forEach((button) => {
     button.addEventListener('click', () => history.back());
+  });
+
+  // A step that was open before. The way to a later one is the same as with
+  // "Continue": something may be wrong here by now.
+  circles.forEach((circle, i) => {
+    circle.querySelector('button').addEventListener('click', () => {
+      if (i <= furthest()) open(i);
+      else form.requestSubmit();
+    });
   });
 
   window.addEventListener('popstate', () => {
@@ -91,7 +119,14 @@ function takeSteps(form) {
     show(step);
   });
 
+  // The page came back from the server: a message opens the step it is in
+  if (!history.state) {
+    remember(0, Math.min(findStep('.message-error:not(:empty)'), furthest()));
+  }
+
   history.scrollRestoration = 'manual'; // a step starts at its top
   form.classList.add('has-steps');
   show(Math.min(remembered(), furthest()));
+
+  return (field) => open(steps.indexOf(field.closest('.step')));
 }

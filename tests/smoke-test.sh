@@ -292,19 +292,22 @@ echo "== Sign-up, passwords and open logins"
 REFUSED=('red kettle' 123456789012345 'Password Password' 'Example.com 2026' "$(printf 'red kettle %.0s' {1..8})")
 ANSWERS='*error=short_password*error=pattern_password*error=common_password*error=personal_password*error=long_password*'
 
-# sign_up <customer|expert> <email> <password> [phone] [city] [name] [business] [password again]: prints where the form goes
+# sign_up <customer|expert> <email> <password> [phone] [city] [name] [business] [password again]: prints where the
+# form goes. With ACCEPT=application/json it prints the answer that the expert page's script gets. PHOTO is a file.
+# EXPERIENCE and DESCRIPTION are only for an expert.
 sign_up() {
-  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d state=Perak -d "city=${5-Ipoh}" -d experience=3 \
-    -d "terms=${TERMS-on}" \
-    --data-urlencode "fullName=${6:-Muthu A/L Raman}" --data-urlencode "businessName=${7:-99 Shoe Repair}" \
-    --data-urlencode "phone=${4:-+60 12-345 6789}" --data-urlencode "email=$2" --data-urlencode "password=$3" \
-    --data-urlencode "confirmPassword=${8-$3}" \
+  local photo=()
+  [[ -n "${PHOTO:-}" ]] && photo=(-F "businessPhoto=@$PHOTO")
+  curl -s -w '%{redirect_url}' -b "$G" -H "Accept: ${ACCEPT:-text/html}" --form-string "csrf_token=$GT" \
+    --form-string state=Perak --form-string "city=${5-Ipoh}" --form-string "experience=${EXPERIENCE-3-5}" \
+    --form-string "terms=${TERMS-on}" --form-string "description=${DESCRIPTION-I sew and mend by hand.}" \
+    --form-string "fullName=${6:-Muthu A/L Raman}" --form-string "businessName=${7:-99 Shoe Repair}" \
+    --form-string "phone=${4:-+60 12-345 6789}" --form-string "email=$2" --form-string "password=$3" \
+    --form-string "confirmPassword=${8-$3}" ${photo[@]+"${photo[@]}"} \
     "$BASE/actions/save-$1.php"
 }
 for kind in customer expert; do
-  # The customer form has a fixed +60, so nobody has to type the 0 there
-  phone='+60 12-345 6789'
-  [[ $kind == customer ]] && phone='12 345 6789'
+  phone='12 345 6789' # both forms have a fixed +60, so nobody has to type the 0
 
   checks=$((checks + 1))
   where=""
@@ -350,14 +353,17 @@ for kind in customer expert; do
   (( states == 16 && cities == 16 )) || fail "register-$kind.php offers $states states, and cities for $cities"
 done
 
-# The customer form has two steps, and each needs its circle and its button
-checks=$((checks + 1))
-page=$(curl -s -b "$G" "$BASE/pages/register-customer.php")
-steps=$(grep -c 'class="step"' <<< "$page")
-circles=$(grep -c 'class="stepper-mark"' <<< "$page")
-buttons=$(grep -c 'type="submit"' <<< "$page")
-[[ "$steps $circles $buttons" == '2 2 2' ]] \
-  || fail "register-customer.php has $steps steps, but $circles circles and $buttons buttons"
+# A customer signs up in two steps and an expert in three, and each needs its circle and its button
+for form in 'customer 2' 'expert 3'; do
+  read -r kind want <<< "$form"
+  checks=$((checks + 1))
+  page=$(curl -s -b "$G" "$BASE/pages/register-$kind.php")
+  steps=$(grep -c 'class="step"' <<< "$page")
+  circles=$(grep -c 'class="stepper-mark"' <<< "$page")
+  buttons=$(grep -c 'type="submit"' <<< "$page")
+  [[ "$steps $circles $buttons" == "$want $want $want" ]] \
+    || fail "register-$kind.php has $steps steps, $circles circles and $buttons buttons instead of $want"
+done
 
 # Nobody signs up without agreeing to the terms. After a refusal the details are
 # in the form again, but never the password, and a new visit starts empty.
@@ -373,6 +379,67 @@ later=$(curl -s -b "$G" "$BASE/pages/register-customer.php")
 checks=$((checks + 1))
 where=$(sign_up expert other-expert@example.com 'first red kettle' '' Ipoh '' 99)
 [[ "$where" == *error=invalid_business ]] || fail "a business can be called 99 (went to $where)"
+
+# An expert gets everything back too, and the message stands in the step it is about: the address in the first, the
+# photo in the second, the terms in the third
+printf 'This is not a photo.' > "$WORK/photo.jpg"
+message_step() { # <error code>
+  curl -s -b "$G" "$BASE/pages/register-expert.php?error=$1" | tee "$WORK/form" \
+    | awk '/class="step"/ { step++ } /message-error" role="alert">[^<]/ { print step }'
+}
+checks=$((checks + 1))
+where="$(sign_up expert emily@gmail.com 'first red kettle') $(message_step duplicate_email)"
+where="$where $(PHOTO="$WORK/photo.jpg" sign_up expert other-expert@example.com 'first red kettle') $(message_step photo_invalid_type)"
+where="$where $(TERMS='' sign_up expert other-expert@example.com 'first red kettle') $(message_step missing_terms)"
+page=$(< "$WORK/form")
+[[ "$where" == *error=duplicate_email' 1 '*error=photo_invalid_type' 2 '*error=missing_terms' 3' \
+  && "$page" == *'value="other-expert@example.com"'*'value="99 Shoe Repair"'*'value="3-5" selected'*'<option selected>Ipoh<'*'I sew and mend by hand.'* \
+  && "$page" != *'first red kettle'* ]] || fail "an expert's mistake isn't shown in its step (went to $where)"
+
+# The experience is one of the page's answers, and the description has 20 to 300 characters. A line break is one of
+# them, although the browser sends two. Without the terms, a good description gets no further than to the next message.
+text=$(printf 'x%.0s' {1..298})
+describe() { DESCRIPTION="$1" TERMS='' sign_up expert other-expert@example.com 'first red kettle'; }
+checks=$((checks + 1))
+where="$(EXPERIENCE=7 sign_up expert other-expert@example.com 'first red kettle') $(message_step invalid_experience)"
+where="$where $(describe '') $(describe "${text:0:19}") $(describe "${text}xxx") $(message_step invalid_description)"
+where="$where $(describe "${text:0:20}") $(describe "$text"$'\r\n'x)"
+[[ "$where" == *error=invalid_experience' 2 '*error=missing_fields*error=invalid_description*error=invalid_description' 2 '*error=missing_terms*error=missing_terms ]] \
+  || fail "a new expert's experience or description isn't checked (went to $where)"
+
+# The page's script gets the same answers without leaving the page, and needs the CSRF token like everybody else
+checks=$((checks + 1))
+reply="$(ACCEPT=application/json sign_up expert emily@gmail.com 'first red kettle')"
+reply="$reply $(ACCEPT=application/json GT=wrong sign_up expert other-expert@example.com 'first red kettle')"
+reply="$reply $(ACCEPT=application/json PHOTO="$WORK/x.png" sign_up expert photo-expert@example.com 'first red kettle')"
+[[ "$reply" == '{"code":"duplicate_email"'*'"field":"email"} {"error":"Your session has expired'*'"} {"next":'*'login.php?registered=expert"}' ]] \
+  || fail "the expert page's script gets a wrong answer: $reply"
+
+# The new expert has their photo, waits for approval, and only the admin knows about them
+checks=$((checks + 1))
+P="$WORK/photo-expert"
+login "$P" photo-expert@example.com 'first red kettle'
+photo=$(base64 < "$WORK/x.png" | tr -d '\n')
+page="$(curl -s -b "$P" "$BASE/pages/profile.php" "$BASE/pages/my-services.php")"
+queue=$(curl -s -b "$A" "$BASE/admin/experts.php")
+public=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php")
+[[ "$page" == *"data:image/png;base64,$photo"*'being reviewed'* && "$queue" == *photo-expert@example.com* && "$public" != *'99 Shoe Repair'* ]] \
+  || fail "a new expert's photo is missing, or they don't wait for approval"
+
+# My Account takes the same answers as the sign-up form
+save_business() { # <experience> <description>
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$P" -c "$P" -d "csrf_token=$(token "$P" pages/profile.php)" \
+    --data-urlencode 'fullName=Muthu A/L Raman' -d email=photo-expert@example.com -d phone=0123456789 -d state=Perak \
+    -d city=Ipoh --data-urlencode 'businessName=99 Shoe Repair' --data-urlencode "experience=$1" \
+    --data-urlencode "description=$2" "$BASE/actions/update-profile.php"
+}
+checks=$((checks + 1))
+where="$(save_business 7 "$text") $(save_business 10+ '') $(save_business 10+ "${text:0:19}")"
+where="$where $(save_business 10+ "${text}xxx") $(save_business 10+ "$text"$'\r\n'x)"
+page=$(curl -s -b "$P" "$BASE/pages/profile.php")
+[[ "$where" == *error=invalid_experience*error=missing_fields*error=invalid_description*error=invalid_description*updated=1 \
+  && "$page" == *'<dd>10+ years</dd>'* ]] \
+  || fail "an expert's experience or description isn't checked in My Account (went to $where)"
 
 # The contact form takes the same names and emails
 contact() {
@@ -466,6 +533,67 @@ for path in admin/login.php pages/my-requests.php; do
   grep mendly_remember "$R" > "$R.cookie"
   expect "$R.cookie" "$path" 200
 done
+
+echo "== Uploaded files"
+# What is deleted takes its files along, and only its own. A new expert has two services with a photo each, and a new
+# customer sends one photo to this expert and one to Alex.
+K="$WORK/chat-customer"
+save_service() { # <service, or 0 for a new one> [photo to remove]
+  curl -s -o /dev/null -b "$P" -F "csrf_token=$(token "$P" pages/add-service.php)" -F "serviceId=$1" -F categoryId=1 \
+    -F 'title=New soles' -F startingPrice=30 -F 'estimatedDuration=3 days' -F "removePhotos[]=${2:-0}" \
+    -F "servicePhotos[]=@$WORK/x.png" "$BASE/actions/save-service.php"
+}
+service_photo() { curl -s -b "$P" "$BASE/pages/add-service.php?id=$1" | grep -oE 'uploads/services/[^"]+'; }
+send_photo() { # <expert>: prints where the photo is
+  local chat
+  chat=$(start_chat "$K" "$1" | grep -oE '"conversation_id":[0-9]+' | grep -oE '[0-9]+$')
+  curl -s -b "$K" -H "X-CSRF-Token: $(token "$K" index.php)" -F "conversation_id=$chat" -F "attachment=@$WORK/x.png" \
+    "$BASE/api/chat-upload.php" | tr -d '\\' | grep -oE 'uploads/chat/[^"]+'
+}
+delete_account() { # <jar> <password>
+  curl -s -o /dev/null -w '%{redirect_url} ' -b "$1" -c "$1" -d "csrf_token=$(token "$1" pages/profile.php)" \
+    --data-urlencode "deletePassword=$2" "$BASE/actions/delete-account.php"
+}
+files() { # <path>...: 200 for a file that is there, 404 for one that is gone
+  local path
+  for path in "$@"; do curl -s -o /dev/null -w '%{http_code} ' "$BASE/$path"; done
+}
+
+save_service 0
+save_service 0
+read -r first second <<< "$(curl -s -b "$P" "$BASE/pages/my-services.php" \
+  | grep -oE 'add-service\.php\?id=[0-9]+' | grep -oE '[0-9]+$' | sort -nu | tr '\n' ' ')"
+replaced=$(service_photo "$first")
+deleted=$(service_photo "$second")
+save_service "$first" "$(curl -s -b "$P" "$BASE/pages/add-service.php?id=$first" \
+  | grep -oE 'removePhotos\[\]" value="[0-9]+' | grep -oE '[0-9]+$')"
+curl -s -o /dev/null -b "$P" -d "csrf_token=$(token "$P" pages/my-services.php)" -d action=delete -d "service_id=$second" \
+  "$BASE/actions/service-action.php"
+kept=$(service_photo "$first")
+checks=$((checks + 1))
+[[ "$(files "$replaced" "$deleted" "$kept")" == '404 404 200 ' ]] \
+  || fail "the wrong files are gone after a photo was replaced and a service deleted: $(files "$replaced" "$deleted" "$kept")"
+
+expert=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'name="expert_id" value="[0-9]+' | grep -oE '[0-9]+$' | sort -n | tail -1)
+curl -s -b "$A" -c "$A" -o /dev/null -d "expert_id=$expert" -d decision=approve \
+  --data-urlencode "csrf_token=$(token "$A" admin/experts.php)" "$BASE/admin/experts.php"
+sign_up customer chat-customer@example.com 'first red kettle' > "$WORK/body"
+login "$K" chat-customer@example.com 'first red kettle'
+to_expert=$(send_photo "$expert")
+to_alex=$(send_photo 1)
+checks=$((checks + 1))
+seen="$(files "$kept" "$to_expert" "$to_alex")"
+seen="$seen$(delete_account "$P" 'wrong red kettle')$(files "$kept" "$to_expert")"
+seen="$seen$(delete_account "$P" 'first red kettle')$(files "$kept" "$to_expert" "$to_alex")"
+seen="$seen$(delete_account "$K" 'first red kettle')$(files "$to_alex")"
+[[ "$seen" == '200 200 200 '*'error=wrong_password 200 200 '*'login.php?deleted=1 404 404 200 '*'login.php?deleted=1 404 ' ]] \
+  || fail "deleting an account leaves its files, or takes the wrong ones: $seen"
+
+# With a repair request an account stays, and so do the photos
+photo=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php" | grep -oE 'uploads/request-images/[^"]+' | head -1)
+checks=$((checks + 1))
+seen="$(delete_account "$C" "$PASSWORD")$(delete_account "$E" "$PASSWORD")$(files "$photo")"
+[[ "$seen" == *'error=has_requests '*'error=has_requests 200 ' ]] || fail "an account with repair requests can be deleted: $seen"
 
 echo "== Login protection"
 L="$WORK/lockout"

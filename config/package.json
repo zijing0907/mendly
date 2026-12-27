@@ -1,7 +1,7 @@
 {
   "name": "project",
   "version": "1.0.0",
-  "description": "The repository is for collaboration in Web Application Design assignment.",
+  "description": "Linting and formatting for Mendly, a marketplace for repair experts.",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"

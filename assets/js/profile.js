@@ -123,6 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Only experts have a business
         if (accountDetailsForm.elements.businessName) {
             rules.businessName = businessNameMistake;
+            rules.description = descriptionMistake;
         }
 
         checkForm(accountDetailsForm, rules);

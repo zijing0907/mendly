@@ -66,19 +66,13 @@ $expert = $role === 'expert' ? $user : null;
 
 mysqli_close($conn);
 
-$experienceLabels = [
-    '0-1'  => 'Less than 1 year',
-    '1-3'  => '1 – 3 years',
-    '3-5'  => '3 – 5 years',
-    '5-10' => '5 – 10 years',
-    '10+'  => '10+ years',
-];
-
 // Feedback banners after a redirect from actions/update-profile.php / actions/update-password.php
 $profileErrorMessages = [
     'missing_fields'      => 'Please fill in all required fields.',
     'invalid_name'        => INVALID_NAME_MESSAGE,
     'invalid_business'    => INVALID_BUSINESS_NAME_MESSAGE,
+    'invalid_experience'  => INVALID_EXPERIENCE_MESSAGE,
+    'invalid_description' => INVALID_DESCRIPTION_MESSAGE,
     'invalid_email'       => 'Please enter a valid email address.',
     'invalid_phone'       => INVALID_PHONE_MESSAGE,
     'invalid_location'    => INVALID_LOCATION_MESSAGE,
@@ -220,7 +214,7 @@ $passwordError   = isset($_GET['password_error'])
                         </div>
                         <div>
                             <dt>Years of Experience</dt>
-                            <dd><?php echo htmlspecialchars($experienceLabels[$expert['experience']] ?? $expert['experience']); ?></dd>
+                            <dd><?php echo htmlspecialchars(EXPERIENCE_LABELS[$expert['experience']] ?? $expert['experience']); ?></dd>
                         </div>
                         <div>
                             <dt>Business Photo</dt>
@@ -294,7 +288,7 @@ $passwordError   = isset($_GET['password_error'])
                                 <label class="field-label" for="experience">Years of Experience</label>
                                 <span class="select-wrap">
                                     <select id="experience" name="experience" class="field">
-                                        <?php foreach ($experienceLabels as $value => $label): ?>
+                                        <?php foreach (EXPERIENCE_LABELS as $value => $label): ?>
                                             <option value="<?php echo htmlspecialchars($value); ?>"
                                                 <?php echo $expert['experience'] === $value ? 'selected' : ''; ?>>
                                                 <?php echo htmlspecialchars($label); ?>
@@ -328,7 +322,8 @@ $passwordError   = isset($_GET['password_error'])
 
                         <div class="form-field">
                             <label class="field-label" for="description">Professional Description</label>
-                            <textarea id="description" name="description" class="field" rows="4"><?php echo htmlspecialchars($expert['description'] ?? ''); ?></textarea>
+                            <textarea id="description" name="description" class="field" rows="4" required aria-describedby="descriptionError"><?php echo htmlspecialchars($expert['description'] ?? ''); ?></textarea>
+                            <span class="field-error" id="descriptionError"></span>
                         </div>
 
                     <?php else: ?>

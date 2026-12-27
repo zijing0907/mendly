@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 // Every query is scoped to the logged-in expert, so one expert can never
 // change another expert's listing by editing the posted service_id.
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/uploads.php';
 
 $expertId = requireRole('expert');
 
@@ -51,20 +52,20 @@ if ($action === 'delete') {
         exit;
     }
 
-    // Delete the expert's uploaded photo files. (The service_images and
-    // favorites rows themselves cascade via their foreign keys.)
-    $photoStmt = mysqli_prepare($conn, "SELECT image_path FROM service_images WHERE service_id = ?");
-    mysqli_stmt_bind_param($photoStmt, 'i', $serviceId);
-    mysqli_stmt_execute($photoStmt);
-    foreach (mysqli_fetch_all(mysqli_stmt_get_result($photoStmt), MYSQLI_ASSOC) as $photo) {
-        if (strpos($photo['image_path'], 'uploads/services/') === 0) {
-            @unlink(dirname(__DIR__) . '/' . $photo['image_path']);
-        }
-    }
+    // The service_images and favorites rows cascade via their foreign keys, the
+    // photo files don't
+    $files = serviceUploads($conn, $expertId, $serviceId);
 
     $stmt = mysqli_prepare($conn, "DELETE FROM services WHERE service_id = ? AND expert_id = ?");
     mysqli_stmt_bind_param($stmt, 'ii', $serviceId, $expertId);
-    mysqli_stmt_execute($stmt);
+
+    // A request that came in since the count keeps the service, and its photos
+    if (!mysqli_stmt_execute($stmt)) {
+        header('Location: ' . url('pages/my-services.php?msg=has_requests'));
+        exit;
+    }
+
+    deleteUploads($conn, $files);
 
     header('Location: ' . url('pages/my-services.php?msg=deleted'));
     exit;

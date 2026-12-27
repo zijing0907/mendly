@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/uploads.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ' . url('pages/profile.php'));
@@ -69,6 +70,13 @@ if ($requestCount > 0) {
     exit;
 }
 
+// The files that go with the account: what was sent in its chats, and the photos
+// of an expert's services
+$files = chatUploads($conn, $role, $userId);
+if ($role === 'expert') {
+    $files += serviceUploads($conn, $userId);
+}
+
 // Clear to delete — favorites/services/service_images cascade automatically
 // via their foreign keys, so this is the only DELETE statement needed.
 if ($role === 'expert') {
@@ -82,6 +90,7 @@ mysqli_stmt_bind_param($deleteStmt, 'i', $userId);
 if (mysqli_stmt_execute($deleteStmt)) {
     forgetAllLogins($conn, $role, $userId);
     forgetLogin($conn);
+    deleteUploads($conn, $files);
 
     mysqli_stmt_close($deleteStmt);
     mysqli_close($conn);

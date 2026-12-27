@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
 
-// What a new customer agrees to (pages/register-customer.php links here).
+// What a new customer or repair expert agrees to (both sign-up pages link here).
 // Every line is something the site really does. If one of these things changes,
 // change the line as well.
 ?>
@@ -43,10 +43,10 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
 
         <div class="terms-list">
             <div>
-                <h3>The repair is between you and the expert</h3>
+                <h3>The repair is between the customer and the expert</h3>
                 <p>
-                    Mendly helps you find a repair expert. You agree on the price,
-                    the drop-off, the pickup and the payment with the expert, in the
+                    Mendly only brings the two together. You agree on the price, the
+                    drop-off, the pickup and the payment with each other, in the
                     chat. Mendly takes no money.
                 </p>
             </div>
@@ -74,6 +74,26 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                     kind. Violent or sexual photos aren’t allowed.
                 </p>
             </div>
+
+            <div>
+                <h3>For repair experts: your profile</h3>
+                <p>
+                    Only write what is true about your skills and your experience.
+                    The Mendly team reviews every new profile, and customers can’t
+                    see you or your services until it’s approved. If it isn’t, My
+                    Services tells you so, with the reason if the team gave one.
+                </p>
+            </div>
+
+            <div>
+                <h3>For repair experts: your repairs</h3>
+                <p>
+                    Only offer repairs that you can do. The price of a service is
+                    where it starts, so agree on the final price with the customer
+                    before you begin. Take good care of their item, and keep the
+                    status of the request up to date, because they follow it.
+                </p>
+            </div>
         </div>
     </section>
 
@@ -87,8 +107,11 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                     Your name, email address, phone number, state and city, and a
                     photo of you if you add one. Later also your requests and their
                     photos, your chats, reviews and favourites, and what you write
-                    to us on the Contact page. Your password is stored scrambled,
-                    so nobody can read it.
+                    to us on the Contact page. For a repair expert, also the
+                    business name, years of experience, description, services with
+                    their prices and photos, and what the team decided about the
+                    profile. Your password is stored scrambled, so nobody can read
+                    it.
                 </p>
             </div>
 
@@ -99,6 +122,18 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                     with them. Your reviews are public and show your name. Your
                     email address and phone number aren’t shown to experts or to
                     other customers.
+                </p>
+            </div>
+
+            <div>
+                <h3>For repair experts: what is public</h3>
+                <p>
+                    Once your profile is approved, everyone can see your name,
+                    business name, photo, years of experience, description, state
+                    and city, your services, and the reviews of your repairs. What
+                    you change later is public at once. Your email address and phone
+                    number aren’t shown to customers. The Mendly team sees them when
+                    it reviews your profile.
                 </p>
             </div>
 
@@ -118,7 +153,8 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                     The map on the Contact page comes from Google. If this site’s
                     AI features are switched on, Google’s Gemini answers what you
                     ask “Ask Mendly”, and checks the photos you upload for violent
-                    or sexual content.
+                    or sexual content. To suggest a repair, it also gets the public
+                    services, with the name, state and city of each expert.
                 </p>
             </div>
 

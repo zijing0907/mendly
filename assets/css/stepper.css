@@ -25,10 +25,44 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 6px;
   padding-inline: var(--space-2xs);
   color: var(--color-muted);
   transition: color var(--dur-long) var(--ease-out);
+}
+
+/* The circle and its name. Where somebody has been, they can go again. */
+.stepper button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.stepper button:enabled {
+  cursor: pointer;
+}
+
+.stepper button:enabled:hover .stepper-mark {
+  outline: 4px solid var(--color-paper-3);
+}
+
+.stepper button:enabled:hover .stepper-name {
+  color: var(--color-ink);
+}
+
+/* The keyboard's outline follows the circle */
+.stepper button:focus-visible {
+  outline: none;
+}
+
+.stepper button:focus-visible .stepper-mark {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 /* A later step is only an outline */
@@ -85,6 +119,7 @@
   height: 2px;
   background-color: var(--color-paper-3);
   mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+  pointer-events: none;
 }
 
 .stepper li:not(:last-child)::after {
@@ -93,7 +128,8 @@
   transition: clip-path var(--dur-long) var(--ease-out);
 }
 
-.stepper .is-done:not(:last-child)::after {
+.stepper .is-done:not(:last-child)::after,
+.stepper li:has(+ .is-done)::after {
   clip-path: inset(0);
 }
 
@@ -106,6 +142,32 @@
 @media (max-width: 640px) {
   .stepper {
     font-size: var(--text-xs);
+  }
+
+  /* Three names don't fit side by side on a phone. Only the open step shows
+     its own, the circles are a little smaller, and still 44px to touch. */
+  .stepper:has(li:nth-child(3)) {
+    --mark: 36px;
+  }
+
+  .stepper:has(li:nth-child(3)) button {
+    min-width: 44px;
+    min-height: 44px;
+    align-content: start;
+  }
+
+  .stepper:has(li:nth-child(3)) [aria-current] .stepper-name {
+    margin-inline: -24px;
+    white-space: nowrap;
+  }
+
+  .stepper:has(li:nth-child(3)) li:not([aria-current]) .stepper-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
