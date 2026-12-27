@@ -238,6 +238,7 @@ script on every push.
 │   ├── login-guard.php  brute-force protection for logins and password resets
 │   ├── mailer.php       minimal SMTP client for password-reset emails
 │   ├── ai.php           Gemini API client, daily limits, photo safety check
+│   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, chat-widget.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue

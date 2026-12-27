@@ -534,6 +534,67 @@ for path in admin/login.php pages/my-requests.php; do
   expect "$R.cookie" "$path" 200
 done
 
+echo "== Uploaded files"
+# What is deleted takes its files along, and only its own. A new expert has two services with a photo each, and a new
+# customer sends one photo to this expert and one to Alex.
+K="$WORK/chat-customer"
+save_service() { # <service, or 0 for a new one> [photo to remove]
+  curl -s -o /dev/null -b "$P" -F "csrf_token=$(token "$P" pages/add-service.php)" -F "serviceId=$1" -F categoryId=1 \
+    -F 'title=New soles' -F startingPrice=30 -F 'estimatedDuration=3 days' -F "removePhotos[]=${2:-0}" \
+    -F "servicePhotos[]=@$WORK/x.png" "$BASE/actions/save-service.php"
+}
+service_photo() { curl -s -b "$P" "$BASE/pages/add-service.php?id=$1" | grep -oE 'uploads/services/[^"]+'; }
+send_photo() { # <expert>: prints where the photo is
+  local chat
+  chat=$(start_chat "$K" "$1" | grep -oE '"conversation_id":[0-9]+' | grep -oE '[0-9]+$')
+  curl -s -b "$K" -H "X-CSRF-Token: $(token "$K" index.php)" -F "conversation_id=$chat" -F "attachment=@$WORK/x.png" \
+    "$BASE/api/chat-upload.php" | tr -d '\\' | grep -oE 'uploads/chat/[^"]+'
+}
+delete_account() { # <jar> <password>
+  curl -s -o /dev/null -w '%{redirect_url} ' -b "$1" -c "$1" -d "csrf_token=$(token "$1" pages/profile.php)" \
+    --data-urlencode "deletePassword=$2" "$BASE/actions/delete-account.php"
+}
+files() { # <path>...: 200 for a file that is there, 404 for one that is gone
+  local path
+  for path in "$@"; do curl -s -o /dev/null -w '%{http_code} ' "$BASE/$path"; done
+}
+
+save_service 0
+save_service 0
+read -r first second <<< "$(curl -s -b "$P" "$BASE/pages/my-services.php" \
+  | grep -oE 'add-service\.php\?id=[0-9]+' | grep -oE '[0-9]+$' | sort -nu | tr '\n' ' ')"
+replaced=$(service_photo "$first")
+deleted=$(service_photo "$second")
+save_service "$first" "$(curl -s -b "$P" "$BASE/pages/add-service.php?id=$first" \
+  | grep -oE 'removePhotos\[\]" value="[0-9]+' | grep -oE '[0-9]+$')"
+curl -s -o /dev/null -b "$P" -d "csrf_token=$(token "$P" pages/my-services.php)" -d action=delete -d "service_id=$second" \
+  "$BASE/actions/service-action.php"
+kept=$(service_photo "$first")
+checks=$((checks + 1))
+[[ "$(files "$replaced" "$deleted" "$kept")" == '404 404 200 ' ]] \
+  || fail "the wrong files are gone after a photo was replaced and a service deleted: $(files "$replaced" "$deleted" "$kept")"
+
+expert=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'name="expert_id" value="[0-9]+' | grep -oE '[0-9]+$' | sort -n | tail -1)
+curl -s -b "$A" -c "$A" -o /dev/null -d "expert_id=$expert" -d decision=approve \
+  --data-urlencode "csrf_token=$(token "$A" admin/experts.php)" "$BASE/admin/experts.php"
+sign_up customer chat-customer@example.com 'first red kettle' > "$WORK/body"
+login "$K" chat-customer@example.com 'first red kettle'
+to_expert=$(send_photo "$expert")
+to_alex=$(send_photo 1)
+checks=$((checks + 1))
+seen="$(files "$kept" "$to_expert" "$to_alex")"
+seen="$seen$(delete_account "$P" 'wrong red kettle')$(files "$kept" "$to_expert")"
+seen="$seen$(delete_account "$P" 'first red kettle')$(files "$kept" "$to_expert" "$to_alex")"
+seen="$seen$(delete_account "$K" 'first red kettle')$(files "$to_alex")"
+[[ "$seen" == '200 200 200 '*'error=wrong_password 200 200 '*'login.php?deleted=1 404 404 200 '*'login.php?deleted=1 404 ' ]] \
+  || fail "deleting an account leaves its files, or takes the wrong ones: $seen"
+
+# With a repair request an account stays, and so do the photos
+photo=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php" | grep -oE 'uploads/request-images/[^"]+' | head -1)
+checks=$((checks + 1))
+seen="$(delete_account "$C" "$PASSWORD")$(delete_account "$E" "$PASSWORD")$(files "$photo")"
+[[ "$seen" == *'error=has_requests '*'error=has_requests 200 ' ]] || fail "an account with repair requests can be deleted: $seen"
+
 echo "== Login protection"
 L="$WORK/lockout"
 for i in 1 2 3 4 5; do

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';
+require_once __DIR__ . '/../includes/uploads.php';
 
 // Creates a new service (serviceId = 0) or updates one of the expert's own
 // services, including its photos: new uploads are added, ticked photos are
@@ -141,19 +142,16 @@ if ($serviceId === 0) {
     $serviceId = mysqli_insert_id($conn);
 }
 
-// Remove ticked photos. Only files the experts uploaded (under
-// uploads/services/) are deleted from disk; the demo photos in
-// assets/images are shared and stay.
+// Remove ticked photos. Their files go at the end, when everything is saved.
+$removedFiles = [];
 foreach ($existingPhotos as $photo) {
     if (!in_array((int) $photo['image_id'], $removePhotoIds, true)) {
         continue;
     }
     $deleteStmt = mysqli_prepare($conn, "DELETE FROM service_images WHERE image_id = ? AND service_id = ?");
     mysqli_stmt_bind_param($deleteStmt, 'ii', $photo['image_id'], $serviceId);
-    mysqli_stmt_execute($deleteStmt);
-
-    if (strpos($photo['image_path'], 'uploads/services/') === 0) {
-        @unlink(dirname(__DIR__) . '/' . $photo['image_path']);
+    if (mysqli_stmt_execute($deleteStmt)) {
+        $removedFiles[$photo['image_path']] = "services/service_$serviceId";
     }
 }
 
@@ -175,10 +173,15 @@ if ($newPhotos) {
         if (move_uploaded_file($tmpName, $uploadDir . $fileName)) {
             $path = 'uploads/services/' . $fileName;
             mysqli_stmt_bind_param($insertPhoto, 'issi', $serviceId, $path, $title, $order);
-            mysqli_stmt_execute($insertPhoto);
-            $order++;
+            if (mysqli_stmt_execute($insertPhoto)) {
+                $order++;
+            } else {
+                @unlink($uploadDir . $fileName); // nothing would ever show or delete it
+            }
         }
     }
 }
+
+deleteUploads($conn, $removedFiles);
 
 redirect($successUrl);

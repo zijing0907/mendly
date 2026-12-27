@@ -99,7 +99,13 @@ $attachmentPath = 'uploads/chat/' . $filename;
 $insertMsgStmt = prepareOrFail($conn, "INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, attachment_path)
                                         VALUES (?, ?, ?, NULL, ?)");
 mysqli_stmt_bind_param($insertMsgStmt, 'isis', $conversationId, $role, $userId, $attachmentPath);
-mysqli_stmt_execute($insertMsgStmt);
+if (!mysqli_stmt_execute($insertMsgStmt)) {
+  // The chat is gone if one of the two has just deleted their account
+  @unlink($destPath);
+  http_response_code(500);
+  echo json_encode(['error' => 'Failed to save the uploaded file']);
+  exit;
+}
 $messageId = mysqli_insert_id($conn);
 
 $updateStmt = prepareOrFail($conn, "UPDATE conversations SET last_message_at = CURRENT_TIMESTAMP WHERE conversation_id = ?");
