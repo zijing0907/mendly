@@ -1,31 +1,65 @@
-/* ===================================================
-   Minimal Auth Header (logo only, no page label)
-   Used on: login.php, create-account.php,
-            register-customer.php, register-expert.php
-   =================================================== */
-#auth-header {
-    background-color: var(--color-light);
-    box-shadow: 0 2px 10px rgba(74, 55, 53, 0.08);
+/* ==========================================================================
+   THE SMALL HEADER OF A SIGN-UP PAGE (includes/auth-header.php)
+   The logo, and the way to the login page. There is no menu, so nothing leads
+   away from the form.
+   ========================================================================== */
+:root {
+  --auth-header-height: 72px;
 }
 
-.auth-header-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 12px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  height: var(--auth-header-height);
+  padding-inline: clamp(var(--space-md), 2.6vw, var(--space-xl));
+  border-bottom: 1px solid var(--color-rule);
+  background-color: var(--color-paper);
 }
 
-.auth-header-left {
-    display: flex;
-    align-items: center;
+.auth-logo {
+  flex-shrink: 0;
 }
 
-.auth-header-container .logo {
-    width: 60px;
-    height: 52px;
-    object-fit: fill;
+.auth-logo img {
+  width: auto;
+  height: 52px;
 }
 
-/* .form-error-banner now lives in global.css, shared by every form page */
+.auth-login {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+/* A laptop's window is wide, but not high */
+@media (max-height: 860px) {
+  :root {
+    --auth-header-height: 64px;
+  }
+
+  .auth-logo img {
+    height: 48px;
+  }
+}
+
+/* A phone has room for the link, not for the question before it */
+@media (max-width: 480px) {
+  :root {
+    --auth-header-height: 60px;
+  }
+
+  .auth-logo img {
+    height: 44px;
+  }
+
+  .auth-login span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

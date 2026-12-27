@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/ai.php';
 require_once __DIR__ . '/../includes/passwords.php';
 require_once __DIR__ . '/../includes/locations.php';
 
@@ -19,6 +18,13 @@ $state    = trim($_POST['state'] ?? '');
 $city     = trim($_POST['city'] ?? '');
 $password = $_POST['password'] ?? '';
 $confirm  = $_POST['confirmPassword'] ?? '';
+
+// If something is wrong, the page shows the details again instead of an empty
+// form. Not the passwords: those never leave this script.
+$_SESSION['sign_up'] = array_map(
+    fn (string $detail): string => mb_substr($detail, 0, 255),
+    ['fullName' => $fullName, 'email' => $email, 'phone' => $phone, 'state' => $state, 'city' => $city]
+);
 
 // Basic server-side validation (the form already validates on the client,
 // this is the safety net in case someone bypasses it)
@@ -40,7 +46,7 @@ if (!isEmailAddress($email)) {
     exit;
 }
 
-$phone = phoneNumber($phone);
+$phone = phoneNumber($phone, true); // the form has a fixed +60
 if ($phone === null) {
     header('Location: ' . url('pages/register-customer.php?error=invalid_phone'));
     exit;
@@ -58,6 +64,11 @@ if ($passwordError = newPasswordError($password, [$fullName, $email])) {
 
 if ($password !== $confirm) {
     header('Location: ' . url('pages/register-customer.php?error=password_mismatch'));
+    exit;
+}
+
+if (empty($_POST['terms'])) {
+    header('Location: ' . url('pages/register-customer.php?error=missing_terms'));
     exit;
 }
 
@@ -85,91 +96,32 @@ if ($emailTaken) {
     exit;
 }
 
-// Handle the optional avatar upload — the photo itself gets stored
-// directly in the database (as binary data), not saved as a file on
-// disk. $avatarData holds the raw image bytes, $avatarMime remembers
-// whether it's a JPEG or PNG so it can be served back correctly later.
-$avatarData = null;
-$avatarMime = null;
-
-if (isset($_FILES['avatar']) && $_FILES['avatar']['error'] !== UPLOAD_ERR_NO_FILE) {
-
-    // Something was actually selected — if it failed to arrive at all
-    // (too big for php.ini's limits, etc.), tell the user why instead of
-    // silently registering them with no photo.
-    if ($_FILES['avatar']['error'] !== UPLOAD_ERR_OK) {
-        $uploadErrorCode = $_FILES['avatar']['error'];
-
-        if ($uploadErrorCode === UPLOAD_ERR_INI_SIZE || $uploadErrorCode === UPLOAD_ERR_FORM_SIZE) {
-            header('Location: ' . url('pages/register-customer.php?error=photo_too_large'));
-        } else {
-            header('Location: ' . url('pages/register-customer.php?error=photo_upload_failed'));
-        }
-        exit;
-    }
-
-    // getimagesize() reads the actual image header bytes to confirm this
-    // really is a JPEG/PNG — it's built into PHP core, unlike
-    // mime_content_type()/finfo, which silently return false (and so
-    // silently skip the whole upload) if the fileinfo extension isn't
-    // enabled on a given machine.
-    $allowedImageTypes = [IMAGETYPE_JPEG, IMAGETYPE_PNG];
-    $imageInfo          = @getimagesize($_FILES['avatar']['tmp_name']);
-
-    if ($imageInfo === false || !in_array($imageInfo[2], $allowedImageTypes, true)) {
-        // Not a real JPEG/PNG (e.g. a HEIC photo straight off an iPhone,
-        // or a renamed non-image file) — tell the user instead of
-        // silently dropping their photo.
-        header('Location: ' . url('pages/register-customer.php?error=photo_invalid_type'));
-        exit;
-    }
-
-    if ($_FILES['avatar']['size'] > 5 * 1024 * 1024) {
-        header('Location: ' . url('pages/register-customer.php?error=photo_too_large'));
-        exit;
-    }
-
-    // AI safety check (no gore/violence or sexual content); skipped if AI is off
-    if (photoRejectionReason($_FILES['avatar']['tmp_name']) !== null) {
-        redirect('pages/register-customer.php?error=photo_rejected');
-    }
-
-    $avatarData = file_get_contents($_FILES['avatar']['tmp_name']);
-    $avatarMime = image_type_to_mime_type($imageInfo[2]);
-
-    if ($avatarData === false) {
-        header('Location: ' . url('pages/register-customer.php?error=photo_upload_failed'));
-        exit;
-    }
-}
-
 // Never store plain-text passwords — hash it first
 $hashedPassword = hashPassword($password);
 
-// Insert the new customer account
+// Insert the new customer account. A profile photo can be added in My Account.
 $insertStmt = mysqli_prepare(
     $conn,
-    "INSERT INTO customers (full_name, email, phone, state, city, password, avatar, avatar_mime)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO customers (full_name, email, phone, state, city, password)
+     VALUES (?, ?, ?, ?, ?, ?)"
 );
 
 mysqli_stmt_bind_param(
     $insertStmt,
-    'ssssssss',
+    'ssssss',
     $fullName,
     $email,
     $phone,
     $state,
     $city,
-    $hashedPassword,
-    $avatarData,
-    $avatarMime
+    $hashedPassword
 );
 
 if (mysqli_stmt_execute($insertStmt)) {
     mysqli_stmt_close($insertStmt);
     mysqli_close($conn);
 
+    unset($_SESSION['sign_up']);
     header('Location: ' . url('pages/login.php?registered=1'));
     exit;
 } else {

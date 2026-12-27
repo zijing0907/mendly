@@ -8,7 +8,7 @@ The locked look. Every page shares it, and every page has its own layout. Change
 - Shape of the first page: Patchwork, eight crafts sewn into one quilt
 - Theme: brand (vibe: "warm workshop, hands at work, sturdy type")
 - Axes: oat / slab / rose. Posture: committed
-- Signature: the hand stitch in the logo's thread. It appears **only where two pieces meet** (a label on a photo, a label on cloth) or to show progress: how far a repair is, and which tab is chosen. Never as a border around a box that lies on nothing: a label in the page's own colour needs cloth or a photo behind all of its edges. One exception, Home's band for repairers, where it runs under the large link.
+- Signature: the hand stitch in the logo's thread. It appears **only where two pieces meet** (a label on a photo, a label on cloth) or to show progress: how far a repair is, how far a form in steps is, and which tab is chosen. Never as a border around a box that lies on nothing: a label in the page's own colour needs cloth or a photo behind all of its edges. One exception, Home's band for repairers, where it runs under the large link.
 
 ## Tokens
 
@@ -22,8 +22,10 @@ The locked look. Every page shares it, and every page has its own layout. Change
   --color-thread: stitches only, never text;  --color-star: brass, ratings only;
   --color-error: mistakes, delete and cancel;  --color-ok: a field that is right;  --color-off: a button that isn't ready;
   --color-open: a password rule that isn't met yet;  --color-fair: a password that could be stronger;
+  --color-edge: the thin edge of a field on a sign-up page in steps;
   --font-display: Besley, headings and prices;  --font-body: Public Sans, everything else;
-  --radius-card: 4px;  --radius-round: people's photos only;  shadows: none
+  --radius-card: 4px;  --radius-field: 10px, a sign-up page in steps only;  --radius-round: people's photos, and the circles of the steps;
+  shadows: none
 }
 ```
 
@@ -33,7 +35,8 @@ Space is a 4px scale (`--space-2xs` to `--space-3xl`). Type is `--text-xs` to `-
 
 - `base.css`: page head, breadcrumb, tabs, stars, status, the progress thread, tables, messages, empty state. `forms.css`: every field, and a choice joined to its button. `service-card.css`: the service card.
 - Things to compare (an expert's services, inquiries, decisions) are a `.table`. Below 1024px each row becomes a block, and every value shows its column's name.
-- Every page opens on cloth or a photo, because the logo hangs over the header's edge like a garment tag and needs something under it.
+- Every page opens on cloth or a photo, because the logo hangs over the header's edge like a garment tag and needs something under it. A sign-up page in steps has the small header instead (`auth-header.php`): the logo's mark and name side by side on the left, "Log in" on the right. No menu, no footer, nothing that leads away from the form.
+- A form in steps (`stepper()`, `takeSteps()` in `stepper.js`, `stepper.css`) shows one group of fields at a time, below a row of circles. The step that is open is the main button's rose, a finished one the thread's rose with a tick, a later one only an outline. The stitches between them are marked first and sewn when the step is done. Any number of steps works.
 - Photos are the owner's own, shown big. A person without a photo gets their initials.
 
 ## Controls
@@ -45,6 +48,10 @@ Space is a 4px scale (`--space-2xs` to `--space-3xl`). Type is `--text-xs` to `-
 - On the public pages, every password field ends in an eye, crossed out while the password can be read. Its name for a screen reader is "Show password" or "Hide password".
 - A list that waits for another one (City / Area for State) lies on oat cloth in quieter text and can't be opened. A new choice in the first list empties the second, without a mark. Fields that belong together share a `.form-row`: side by side on a desktop, stacked on a phone.
 - The button of a form is grey until every needed field is right, then it takes its colour. Pressed while grey, it sends nothing and goes to the first mistake. `checkForm()` in `forms.js` does all this; a new form only brings its rules.
+- A sign-up page in steps is softer than the working screens: fields and buttons have 10px corners, a thin edge (1.5px) and the full width, fields are 48 to 52px high, and the field in use has a ring of rose cloth. Its buttons have an arrow that says which way they go. "Back" is an outline beside the main button and takes a third of the row.
+- There the password starts with one line of help. The meter and the list open when somebody comes to the field, and stay open. They say what is right, so these two fields keep their plain edge.
+- A phone number with a fixed +60 (`.phone-wrap`): the code stands in the field, behind a fine line, and can't be changed. Typed or pasted once more, it goes away.
+- A button that takes a while (`data-busy`) says what it is doing, beside a turning ring, until the next page is there.
 - Results are told on the page, never in a pop-up.
 
 ## Shapes in use
@@ -53,7 +60,7 @@ A new page takes the parts above and a shape of its own.
 
 - Home: a quilt of photos and labels. About: a headline in four patches, then an index of values. Contact: the address sewn to the map.
 - Browse: the search sewn on rose cloth, then a filter column beside sewn cards. Service: one label between photo and cloth. Experts: one craftsperson to a row. Reviews: the customers' words, large.
-- Login and Forgot Password: one label across photo and cloth. Reset Password: one card, sewn on in the middle of oat cloth. Account type: two photo doors. Customer registration: a tall photo beside the form. Expert registration: a wide label over brown and oat cloth.
+- Login and Forgot Password: one label across photo and cloth. Reset Password: one card, sewn on in the middle of oat cloth. Account type: two photo doors. Customer registration: a photo as high as the window, with a label of woven cloth sewn on near its lower corner, beside a form in two steps; only the form's side changes, and a phone shows just the form. Expert registration: a wide label over brown and oat cloth. Terms and Privacy: two headings, each beside its own list.
 - My Requests: a ledger with the progress thread. Submit Request: a job card beside the order form. Wishlist: the count and filter in the band, cards below. Write a Review: one sheet per finished repair. My Account: settings in one column, the person's label beside them.
 - My Services: a table. Add a Service: words on the left, photos on the right. Repair Requests: job tickets, with all photos of the item in one patch. A photo opens large on brown cloth, its label sewn on below it.
 - Admin: a dark bar over plain tables.
@@ -61,11 +68,11 @@ A new page takes the parts above and a shape of its own.
 ## Words
 
 - The owner's words stay. Labels are in sentence case and sit beside or under a heading, never above it.
-- No arrows, middle dots, emoji or tracked capitals.
+- No arrows, middle dots, emoji or tracked capitals. The owner wants one exception, a sign-up page in steps: arrows on its buttons and on the way back, and the page's name in small tracked capitals above the steps. There the line below a heading, and the one on the photo's label, are Besley too.
 
 ## Motion
 
-- Calm. A seam is sewn on when a card is pointed at. Nothing moves on its own except the home page's label, once. Under reduced motion everything ends at once.
+- Calm. A seam is sewn on when a card is pointed at. The next step of a form comes in from the right, an earlier one from the left. Nothing moves on its own except the home page's label, once. Under reduced motion everything ends at once.
 
 ## Exports
 

@@ -1,136 +1,277 @@
-/* Hallmark · page: Customer Registration · shape: a tall photo that stays beside the form · redesign: full · system: design.md */
-/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
-/* Hallmark · dropped photoPreviewImage · 76 names the empty picture; the script now makes it when a photo is chosen */
-/* Hallmark · reworded "← Back to account type selection", "Create Customer Account →" to "Back to account type selection", "Create Customer Account" · 63 names the arrow */
-/* Hallmark · dropped Enter your full name, Enter your email address, Create a password, Enter your password again · the labels above the fields already say it */
-
 /* ==========================================================================
    CUSTOMER REGISTRATION
-   A photo with a cloth label on the left stays in view while the form on the
-   right is filled in. On a phone the form comes first.
+   A photo with a cloth label on the left, the form in two steps on the right.
+   Only the right side ever changes. A phone shows just the form.
    ========================================================================== */
-.join-split {
-  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  /* rose cloth behind the photo's column, for the end of the form */
-  background: linear-gradient(90deg, var(--color-paper-3) calc(100% * 5 / 12), transparent 0);
-}
 
+/* ==========================================================================
+   1. THE FORM'S SIDE
+   ========================================================================== */
 .join-form {
-  grid-area: 1 / 2;
+  --edge: clamp(var(--space-md), 4.2vw, var(--space-2xl));
+  --air: 8px; /* the room between things, see section 2 */
+  --row: calc(6px + var(--air) * 0.6); /* from one field to the next label */
+
+  /* A field is 48px high, or up to 52px when the window has the room */
+  --field-height: clamp(48px, 5.2vh, 52px);
+  --field-text: clamp(1rem, 1.75vh, 1.125rem);
+
   width: 100%;
-  max-width: 880px;
-  padding: var(--space-xl) var(--gutter) var(--space-3xl) var(--space-3xl);
+  max-width: calc(728px + var(--edge) * 2);
+  margin-inline: auto;
+  padding: calc(14px + var(--air) * 1.5) var(--edge) var(--space-xl);
 }
 
-.join-intro {
-  margin-bottom: var(--space-lg);
+/* The page's name, above the steps */
+.join-form h1 {
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: clamp(0.9375rem, min(1.1vw, 1.7vh), 1.0625rem);
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
-.join-intro h1 {
-  margin: var(--space-md) 0 var(--space-xs);
-  font-size: var(--text-head);
+.join-form .stepper {
+  margin-top: 10px;
 }
 
-.join-form .btn-main {
+.step {
+  margin-top: calc(12px + var(--air));
+}
+
+.step .message {
+  margin: var(--space-sm) 0 0;
+}
+
+.join-form .form-fields {
+  gap: var(--row);
+  margin-top: calc(12px + var(--air) * 0.6);
+}
+
+.join-form .form-field:has(.field-note) {
+  margin-bottom: 0;
+}
+
+/* State and City / Area stay side by side in this narrower column */
+.join-form .form-row {
+  --field-min: 195px;
+  row-gap: var(--row);
+}
+
+/* --- Fields: a thin edge, rounder corners, and dusty rose around the one in
+       use. ":where" keeps the green and red edges of forms.css stronger. --- */
+.join-form .field-label {
+  margin-bottom: 6px;
+  font-size: var(--field-text);
+}
+
+.join-form .form-field .field {
+  height: var(--field-height);
+  border-width: 1.5px;
+  border-radius: var(--radius-field);
+  font-size: var(--field-text);
+}
+
+:where(.join-form) .field {
+  border-color: var(--color-edge);
+}
+
+:where(.join-form) .field:disabled {
+  border-color: var(--color-rule);
+}
+
+:where(.join-form) .field:where(:focus) {
+  border-color: var(--color-accent);
+}
+
+.join-form .field:focus {
+  outline: 3px solid var(--color-paper-3);
+  outline-offset: 0;
+}
+
+.join-form .form-field::after {
+  margin-top: calc((var(--field-height) - 20px) / 2);
+}
+
+/* --- The password: the meter and the ticks below it say what is right, so the
+       field itself stays plain --- */
+.join-form .is-right .password-wrap .field {
+  border-color: var(--color-edge);
+}
+
+.join-form .is-right .password-wrap .field:focus {
+  border-color: var(--color-accent);
+}
+
+.join-form .is-right:has(.password-wrap)::after {
+  display: none;
+}
+
+.join-form .strength {
+  grid-template-columns: repeat(4, minmax(0, 80px)) minmax(4.75em, 1fr);
+  font-size: var(--text-sm);
+}
+
+.join-form .strength span {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.join-form :is([data-level="3"], [data-level="4"]) b {
+  color: var(--color-ok);
+}
+
+.join-form .password-rules {
+  font-size: var(--text-sm);
+}
+
+.join-form .password-rules .is-met::before {
+  mask-image: var(--mark-right);
+}
+
+/* "Passwords match", with a tick too */
+.join-form .field-note.is-ok::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: var(--space-xs);
+  background-color: currentColor;
+  mask: var(--mark-right) center / contain no-repeat;
+  vertical-align: -0.25em;
+}
+
+/* The names of the two texts to agree to stay in one piece */
+.join-form .check a {
+  white-space: nowrap;
+}
+
+/* --- Buttons --- */
+.join-form .btn {
+  gap: 10px;
   width: 100%;
-  min-height: 48px;
-  margin-top: var(--space-md);
+  min-height: clamp(52px, 5.6vh, 58px);
+  margin-top: var(--space-xs);
+  border-radius: var(--radius-field);
+  font-size: calc(var(--field-text) + 1px);
 }
 
-.join-login {
-  margin-top: var(--space-lg);
+.join-form .btn .icon {
+  transition: transform var(--dur-short) var(--ease-out);
 }
 
-/* --- The photo and its label --- */
-.join-side {
-  position: sticky;
-  top: var(--main-header-height);
-  grid-area: 1 / 1;
-  align-self: start;
-  display: grid;
-  height: calc(100vh - var(--main-header-height));
-  min-height: 560px;
-  max-height: 960px;
+.join-form .btn:hover .icon-arrow-right {
+  transform: translateX(4px);
 }
 
-.join-side img {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-  object-position: 30% 50%;
+.join-form .btn:hover .icon-arrow-left {
+  transform: translateX(-4px);
 }
 
-.join-why {
-  grid-area: 1 / 1;
-  align-self: end;
-  justify-self: end;
-  width: min(100% - var(--gutter) - var(--space-xl), 500px);
-  margin: 0 var(--space-xl) var(--space-xl) 0;
-  padding: var(--space-lg) var(--space-xl) var(--space-xl);
-  background-color: var(--color-paper-2);
-}
-
-.join-why h2 {
-  font-size: var(--text-quote);
-}
-
-.join-why p {
+.join-away {
   margin-top: var(--space-sm);
+  text-align: center;
 }
 
-/* --- What an account is good for --- */
-.join-points {
-  padding-block: var(--space-2xl);
-  background-color: var(--color-paper-2);
+.join-away a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
 }
 
-@media (max-width: 1024px) {
-  .join-split {
-    grid-template-columns: minmax(0, 1fr);
-    background: none;
+/* ==========================================================================
+   2. THE PHOTO'S SIDE
+   As high as the window, and it stays there while a longer step scrolls.
+   ========================================================================== */
+.join-side {
+  display: none;
+}
+
+@media (min-width: 768px) and (min-height: 500px) {
+  .join {
+    display: grid;
+    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    min-height: calc(100vh - var(--auth-header-height));
   }
 
+  .auth-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky-nav);
+  }
+
+  /* The higher the window, the more air. On a laptop the first step just fits. */
   .join-form {
-    --form-edge: max(var(--gutter), calc((100% - 640px) / 2));
-    grid-area: auto;
-    max-width: none;
-    padding: 0 0 var(--space-2xl);
-  }
-
-  /* The page opens on cloth */
-  .join-intro {
-    padding: var(--space-lg) var(--form-edge) var(--space-xl);
-    background-color: var(--color-paper-2);
-  }
-
-  .join-form > form,
-  .join-login {
-    margin-inline: var(--form-edge);
+    --air: clamp(0px, 10vh - 82px, 24px);
+    grid-area: 1 / 2;
+    padding-bottom: var(--space-sm);
   }
 
   .join-side {
-    position: static;
-    grid-area: auto;
-    height: auto;
-    min-height: 0;
-    grid-template-rows: clamp(220px, 50vw, 420px) auto;
-    background-color: var(--color-paper-3);
+    position: sticky;
+    top: var(--auth-header-height);
+    grid-area: 1 / 1;
+    display: grid;
+    height: calc(100vh - var(--auth-header-height));
   }
 
-  .join-why {
-    grid-area: 2 / 1;
-    justify-self: center;
-    width: min(100% - var(--gutter) * 2, 560px);
-    margin: calc(var(--space-2xl) * -1) 0 var(--space-xl);
+  .join-side img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: 0 50%; /* the embroidered blouse, not the row of hangers */
+  }
+
+  /* Sewn onto the photo. The weave is two sets of fine lines. */
+  .join-label {
+    --weave: transparent 0 2px, oklch(40% 0.03 60 / 0.05) 2px 3px;
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: start;
+    max-width: calc(100% - var(--space-lg) * 2);
+    margin: var(--space-lg);
+    padding: var(--space-md) var(--space-lg) var(--space-lg);
+    background:
+      repeating-linear-gradient(0deg, var(--weave)),
+      repeating-linear-gradient(90deg, var(--weave)),
+      var(--color-paper-2);
+  }
+
+  .join-label h2 {
+    font-size: max(1.125rem, 2.35vw);
+    line-height: 1.12;
+  }
+
+  .join-label p {
+    margin-top: var(--space-xs);
+    font-family: var(--font-display);
+    line-height: 1.45;
   }
 }
 
-@media (max-width: 640px) {
-  .join-why {
-    padding: var(--space-lg);
+@media (min-width: 1100px) and (min-height: 500px) {
+  .join {
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  }
+
+  /* Here the advice below a password always fits on one line */
+  .join-form .password-rules ~ :is(.field-note, .field-error:not(:empty)) {
+    min-height: 1.45em;
+  }
+
+  .join-label {
+    margin: 0 0 var(--space-xl) var(--space-xl);
+    padding: var(--space-lg) var(--space-xl) var(--space-lg) var(--space-lg);
+  }
+
+  .join-label h2 {
+    font-size: min(2.7vw, 3rem);
+  }
+
+  .join-label p {
+    font-size: clamp(1rem, 1.3vw, 1.25rem);
   }
 }

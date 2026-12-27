@@ -1,0 +1,196 @@
+/* ==========================================================================
+   A FORM IN STEPS (includes/stepper.php and stepper.js)
+   1. The circles, and the stitches that join them
+   2. One step at a time   3. Its buttons
+   ========================================================================== */
+
+/* ==========================================================================
+   1. THE CIRCLES
+   Every step gets the same share of the width, so there can be any number.
+   ========================================================================== */
+.stepper {
+  --mark: 44px;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  list-style: none;
+}
+
+.stepper li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding-inline: var(--space-2xs);
+  color: var(--color-muted);
+  transition: color var(--dur-long) var(--ease-out);
+}
+
+/* A later step is only an outline */
+.stepper-mark {
+  display: grid;
+  place-content: center;
+  width: var(--mark);
+  height: var(--mark);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-round);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background-color var(--dur-long) var(--ease-out),
+    border-color var(--dur-long) var(--ease-out);
+}
+
+/* The one that is open now */
+.stepper [aria-current] {
+  color: var(--color-accent);
+}
+
+.stepper [aria-current] .stepper-mark {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* A finished one: a tick in place of the number */
+.stepper .is-done .stepper-mark {
+  border-color: var(--color-thread);
+  background-color: var(--color-thread);
+  font-size: 0;
+}
+
+.stepper .is-done .stepper-mark::after {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background-color: var(--color-field);
+  mask: var(--mark-right) center / contain no-repeat;
+}
+
+/* The way to the next step. It is only marked at first; when the step is done,
+   the thread is sewn in over it. */
+.stepper li:not(:last-child)::before,
+.stepper li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--mark) / 2 - 1px);
+  left: calc(50% + var(--mark) / 2);
+  width: calc(100% - var(--mark));
+  height: 2px;
+  background-color: var(--color-paper-3);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.stepper li:not(:last-child)::after {
+  background-color: var(--color-thread);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-long) var(--ease-out);
+}
+
+.stepper .is-done:not(:last-child)::after {
+  clip-path: inset(0);
+}
+
+@media (max-width: 640px), (max-height: 860px) {
+  .stepper {
+    --mark: 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  .stepper {
+    font-size: var(--text-xs);
+  }
+}
+
+/* ==========================================================================
+   2. ONE STEP AT A TIME
+   ========================================================================== */
+/* The heading and its line follow the smaller side of the window */
+.step h2 {
+  font-size: clamp(1.75rem, min(3.6vw, 5.1vh), 3.5rem);
+  line-height: 1.12;
+}
+
+/* The script puts the keyboard here, so a screen reader says where it is now */
+.step h2:focus {
+  outline: none;
+}
+
+.step-lead {
+  margin-top: var(--space-2xs);
+  font-family: var(--font-display);
+  font-size: clamp(1.125rem, min(1.7vw, 2.2vh), 1.5rem);
+  line-height: 1.45;
+}
+
+/* The next step comes in from the right, an earlier one from the left */
+.step[data-from] {
+  animation: step-in var(--dur-long) var(--ease-out);
+}
+
+.step[data-from="left"] {
+  --way: -32px;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--way, 32px));
+  }
+}
+
+/* Until the script runs, what it is going to show: the first step */
+@media (scripting: enabled) {
+  form:not(.has-steps) .step ~ .step {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   3. ITS BUTTONS
+   "Back" is a quiet third, the way on takes the rest.
+   ========================================================================== */
+.step-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 9fr) minmax(0, 16fr);
+  gap: var(--space-md);
+}
+
+.step-back {
+  border: 1.5px solid var(--color-accent);
+  background-color: transparent;
+  color: var(--color-accent);
+}
+
+.step-back:hover {
+  background-color: var(--color-paper-2);
+}
+
+.step-back:active {
+  background-color: var(--color-paper-3);
+}
+
+/* Without scripts all steps are there, one below the other, and only the last
+   button is needed. It sends them all. */
+@media (scripting: none) {
+  .stepper,
+  .step-next,
+  .step-back {
+    display: none;
+  }
+
+  .step ~ .step {
+    margin-top: var(--space-2xl);
+  }
+
+  .step-buttons {
+    display: block;
+  }
+}

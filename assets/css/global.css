@@ -57,6 +57,7 @@
   --color-paper-2: oklch(93% 0.02 75); /* oat cloth: the labels */
   --color-paper-3: oklch(83% 0.038 20); /* dusty rose cloth: a tint of Lotus Rose */
   --color-field: oklch(99% 0.004 85); /* inside a text field */
+  --color-edge: oklch(60% 0.03 30); /* the thin edge of a field on a sign-up page */
   --color-ink: var(--color-dark);
   --color-ink-deep: oklch(30% 0.03 25); /* footer */
   --color-on-dark: var(--color-light);
@@ -114,6 +115,7 @@
 
   /* Shape and motion */
   --radius-card: 4px;
+  --radius-field: 10px; /* fields and buttons on a sign-up page */
   --radius-round: 50%;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-short: 220ms;
@@ -134,6 +136,8 @@
   --stitch-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16'%3E%3Cpath d='M7 13.5l6-11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   --stitch-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='20'%3E%3Cpath d='M2.5 13l11-6' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   --stitch-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='20'%3E%3Cpath d='M1.5 4v11' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  /* The running stitch again, finer: between the steps of a form */
+  --stitch-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='2'%3E%3Cpath d='M3 1h7' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
   /* More shapes drawn the same way: a rating star, a select's arrow, the marks
      on a field that is right or wrong, and on a rule that is open or done */
   --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z'/%3E%3C/svg%3E");

@@ -45,20 +45,26 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - Admin area: inquiry inbox plus an **Experts to review** queue (approve, or reject with a reason, and the
   expert is emailed the decision when email is configured)
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
+- **Customer sign-up in two steps:** first the details, then the password. Stitched circles show how far you are,
+  a step opens when the one before it is right, and going back loses nothing, not even with the browser's own
+  buttons. It is one form, sent once at the end, so it also works without JavaScript. `stepper()` takes any number
+  of steps.
 - **Forms that check themselves:** the button stays grey until every needed field is right, and each field shows
   a green tick or what is wrong with it once you leave it. The server still checks what it receives.
 - **Names and phone numbers:** "Muthu A/L Raman" is a name and "123" isn't. A Malaysian number can be typed in any
   way ("+60 12-345 6789") and is saved as plain digits. A wrong one gets a message that says what to change:
-  "012 numbers have 10 digits. Yours has 8."
+  "012 numbers have 10 digits. Yours has 8." On the customer sign-up the +60 stands in the field already, and it
+  doesn't matter whether somebody types or pastes it again.
 - **New passwords:** while you type, a list ticks off what a password needs, a meter goes from Weak to Strong, and
   one line says what to change: "Please add 4 more characters." An eye shows what you typed. Password managers
   and pasting work.
 - **State, then city or area:** the second list only offers places in the chosen state. All 13 states and 3 federal
   territories of Malaysia are there, and the server checks that the two belong together.
+- A short page that says in plain words what the terms are and what Mendly stores
 - Fully responsive layout using only CSS media queries, with a slide-out drawer on mobile
 
 **AI features (optional, free with a Gemini API key)**
-- **Ask Mendly** helper on every page: describe what's broken and it recommends matching services from the
+- **Ask Mendly** helper in the site's header: describe what's broken and it recommends matching services from the
   live catalogue, with links, and explains how requests, prices and pickup work. Without a key, or when the
   free quota runs out, it answers from a built-in keyword search and FAQ, so it always works.
 - **Photo safety check**: every uploaded photo (profile pictures, service photos, repair-request photos, chat and
@@ -211,7 +217,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, or broken link (almost 200 checks). Run it against a freshly seeded database. CI runs the same
+location rule, or broken link (about 200 checks). Run it against a freshly seeded database. CI runs the same
 script on every push.
 
 ## Project structure
@@ -227,11 +233,12 @@ script on every push.
 │   ├── auth.php         login sessions and "Remember me" tokens
 │   ├── passwords.php    rules and fields for new passwords, and how they are stored
 │   ├── locations.php    the states and cities of Malaysia, and the two lists that offer them
+│   ├── stepper.php      the circles above a form in steps
 │   ├── login-guard.php  brute-force protection for logins and password resets
 │   ├── mailer.php       minimal SMTP client for password-reset emails
 │   ├── ai.php           Gemini API client, daily limits, photo safety check
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
-│   └── header.php, nav.php, footer.php, main.php, chat-widget.php, assistant-widget.php
+│   └── header.php, nav.php, footer.php, auth-header.php, main.php, chat-widget.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue
 ├── assets/          css/, js/, images/, fonts/
 ├── database/        schema, seed data and an update for older databases (blocked by .htaccess)
