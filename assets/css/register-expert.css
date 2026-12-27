@@ -1,231 +1,235 @@
-/* Hallmark · page: Repair Expert Registration · shape: a wide form label over a brown band and oat cloth, the reasons beside it, four patches below · redesign: full · system: design.md */
-/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
-/* Hallmark · dropped photoPreviewImage · 76 names the empty picture; the script now makes it when a photo is chosen */
-/* Hallmark · reworded "← Back to Account Type", "Create Repair Expert Account →" to "Back to Account Type", "Create Repair Expert Account" · 63 names the arrow */
-/* Hallmark · reworded "Repair Expert Registration 🌿" to "Repair Expert Registration" · 30a names the emoji */
-/* Hallmark · reworded "Tell customers about your skills, experience and services..." to "Tell customers about your skills, experience and services." · it now stays visible under the field */
-/* Hallmark · dropped Enter your full name, Enter your business or workshop name, Enter your email address, Create a password, Enter your password again · the labels above the fields already say it */
-
 /* ==========================================================================
-   REPAIR EXPERT REGISTRATION
-   1. The band   2. Form   3. Why join   4. Strip of patches   5. Small screens
+   REPAIR EXPERT REGISTRATION (after register.css)
+   What only this page has: a longer second step with a photo of the business, and
+   a note before the last button.
    ========================================================================== */
-
-/* ==========================================================================
-   1. THE BAND: brown cloth with the words, and a workbench beside it
-   ========================================================================== */
-/* Both cloths run from one side of the screen to the other; what is on them
-   keeps to the page's width */
-.expert-head,
-.expert-layout {
-  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+/* Only the second step is higher than most windows. The room for its scrollbar is
+   always kept there, so nothing moves sideways between the steps. */
+@media (max-height: 1023px), (max-width: 1099px) {
+  html {
+    scrollbar-gutter: stable;
+  }
 }
 
-.expert-head {
-  --color-focus: var(--color-on-dark);
+/* It has the most fields. So beside the photo every step starts a little higher
+   than on Customer Registration, and these fields stand closer together. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .join-form {
+    --air: clamp(0px, 10vh - 94px, 24px);
+  }
+
+  .join-form .is-dense {
+    --row: 4px;
+    --field-height: 48px;
+  }
+
+  .join-form .is-dense textarea.field {
+    min-height: 96px;
+  }
+}
+
+/* ==========================================================================
+   1. THE BUSINESS PHOTO
+   What it looks like, what it may be, and the way to choose it, in one card. The
+   real file input lies over all of it.
+   ========================================================================== */
+/* The other fields have room for a message below them. Here it's in the card. */
+.join-form .form-field.photo-box {
+  container-type: inline-size;
+  margin-bottom: 20px;
+}
+
+.photo-card {
+  position: relative;
   display: grid;
-  grid-template-columns: var(--edge) minmax(0, 7fr) minmax(0, 5fr) var(--edge);
-  min-height: 360px;
-  background-color: var(--color-ink);
-  color: var(--color-on-dark);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-md);
+  padding: 11px var(--space-md);
+  border: 1.5px solid var(--color-edge);
+  border-radius: var(--radius-field);
+  background-color: var(--color-field);
+  transition:
+    border-color var(--dur-short) var(--ease-out),
+    background-color var(--dur-short) var(--ease-out);
 }
 
-.expert-head-words {
-  grid-area: 1 / 2;
-  align-self: center;
-  padding: var(--space-2xl) var(--space-xl) calc(var(--space-3xl) + var(--space-lg)) 0;
+/* Dusty rose around it while the keyboard is there, like the other fields */
+.photo-card:has(input:focus-visible) {
+  border-color: var(--color-accent);
+  outline: 3px solid var(--color-paper-3);
 }
 
-.expert-head h1 {
-  max-width: 11em;
-  margin-top: var(--space-md);
-  font-size: var(--text-section);
-  line-height: 1.12;
+/* A photo is about to be dropped here */
+.photo-card.is-over {
+  border-color: var(--color-accent);
+  background-color: var(--color-paper-2);
 }
 
-.expert-head > img {
-  grid-area: 1 / 3 / 2 / -1;
+.is-wrong .photo-card {
+  border-color: var(--color-error);
+}
+
+.photo-view {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--radius-field);
+  background-color: var(--color-paper-3);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.photo-view img {
   width: 100%;
   height: 100%;
-  min-height: 0;
   object-fit: cover;
+  animation: photo-in var(--dur-long) var(--ease-out);
 }
 
-/* ==========================================================================
-   2. FORM: a label sewn over the line between the brown and the oat cloth
-   ========================================================================== */
-.expert-layout {
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+/* The name, and one line below it: what is allowed, the photo's own name, or
+   what is wrong with it */
+.photo-words {
   display: grid;
-  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-  align-items: start;
-  column-gap: var(--space-2xl);
-  padding: 0 var(--edge) var(--space-2xl);
+  align-content: center;
+  align-self: stretch;
+  padding-left: var(--space-md);
+  border-left: 1px solid var(--color-rule);
+}
+
+.photo-words .field-label {
+  margin-bottom: 0;
+}
+
+.photo-words :is(.field-note, .field-error) {
+  margin-top: 0;
+  font-size: var(--text-sm);
+}
+
+/* The name of a file can be very long */
+.has-photo .field-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.photo-card input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  font-size: 0; /* the browser's own button has another cursor */
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The button that people see. The input above it takes the click. */
+.photo-card .btn {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 20px;
+  border: 1.5px solid var(--color-ink);
+  background-color: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-md);
+}
+
+.photo-card:has(input:hover) .btn {
   background-color: var(--color-paper-2);
 }
 
-.expert-form {
-  margin-top: calc(var(--space-2xl) * -1);
-  padding: var(--space-xl);
-  background-color: var(--color-paper);
-}
-
-/* ==========================================================================
-   3. WHY JOIN
-   ========================================================================== */
-.expert-why {
-  position: sticky;
-  top: var(--main-header-height);
-  padding-top: var(--space-2xl);
-}
-
-.expert-why h2 {
-  font-size: var(--text-section);
-}
-
-.expert-why h2 + p {
-  margin-top: var(--space-md);
-  font-size: var(--text-lead);
-}
-
-.perks {
-  margin-top: var(--space-lg);
-}
-
-.perks > div,
-.trust-item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-2xs) var(--space-sm);
-}
-
-.perks > div {
-  padding-block: var(--space-md);
-  border-top: 1px solid var(--color-rule);
-}
-
-.perks .icon,
-.trust-item .icon {
-  width: 24px;
-  height: 24px;
-  color: var(--color-accent);
-}
-
-.perks h3,
-.trust-item h3 {
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-
-.perks p,
-.trust-item p {
-  grid-column: 2;
-}
-
-/* ==========================================================================
-   4. STRIP OF PATCHES
-   ========================================================================== */
-.trust-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: var(--space-2xl);
-}
-
-.trust-item {
-  align-content: start;
-  padding: var(--space-xl) var(--space-lg);
-  background-color: var(--color-paper-2);
-}
-
-.trust-item:nth-child(even) {
+.photo-card:has(input:active) .btn {
   background-color: var(--color-paper-3);
 }
 
-/* Each patch is sewn to the one before it, on that side only */
-.trust-item::before {
-  clip-path: inset(0 calc(100% - 16px) 0 0);
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-md);
 }
 
-.trust-item::after {
-  content: none;
+.photo-remove {
+  position: relative;
+  z-index: var(--z-raised); /* above the input */
+}
+
+/* In a narrow column the buttons go below the words */
+@container (max-width: 540px) {
+  .photo-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-xs);
+  }
+
+  .photo-view {
+    grid-row: span 2;
+    align-self: start;
+  }
+
+  .photo-words {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Without scripts the browser's own field says which photo was chosen */
+@media (scripting: none) {
+  .photo-card input {
+    position: static;
+    grid-column: 1 / -1;
+    height: auto;
+    margin-top: var(--space-xs);
+    font-size: var(--text-sm);
+    opacity: 1;
+  }
+
+  .photo-choose {
+    display: none;
+  }
 }
 
 /* ==========================================================================
-   5. SMALL SCREENS
+   2. THE NOTE BEFORE THE LAST BUTTON, AND THE BUTTONS
    ========================================================================== */
-@media (max-width: 1024px) {
-  .expert-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.join-form .join-note {
+  align-items: center;
+  margin-block: var(--space-xs) var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-field);
+}
 
-  .expert-why {
-    position: static;
-  }
+.join-note .icon {
+  top: 0;
+  width: 22px;
+  height: 22px;
+}
 
-  .trust-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* two by two: the cloths still alternate, and each row starts unsewn */
-  .trust-item:nth-child(3) {
-    background-color: var(--color-paper-3);
-  }
-
-  .trust-item:nth-child(4) {
-    background-color: var(--color-paper-2);
-  }
-
-  .trust-item:nth-child(3)::before {
-    content: none;
+/* "Create Expert Account" is a long name, so "Back" is narrower here. On a phone
+   that button takes the whole width, and "Back" goes below it. */
+@media (min-width: 481px) {
+  .join-form .step-buttons {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
   }
 }
 
-@media (max-width: 640px) {
-  .expert-head {
-    grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
-    grid-template-rows: 150px auto;
-  }
-
-  .expert-head > img {
-    grid-area: 1 / 1 / 2 / -1;
-  }
-
-  .expert-head-words {
-    grid-area: 2 / 2;
-    padding: var(--space-lg) 0 var(--space-3xl);
-  }
-
-  .expert-form {
-    padding: var(--space-lg) var(--space-md);
-  }
-
-  .expert-form .btn-main {
-    width: 100%;
-  }
-
-  .trust-strip {
+@media (max-width: 480px) {
+  .step:last-child .step-buttons {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2xs);
   }
 
-  .trust-item {
-    padding: var(--space-lg);
-  }
-
-  .trust-item:nth-child(3) {
-    background-color: var(--color-paper-2);
-  }
-
-  .trust-item:nth-child(4) {
-    background-color: var(--color-paper-3);
-  }
-
-  /* stacked: the seam runs along the top edge */
-  .trust-item::before,
-  .trust-item:nth-child(3)::before {
-    content: none;
-  }
-
-  .trust-item::after {
-    content: "";
-    clip-path: inset(0 0 calc(100% - 16px) 0);
+  .step:last-child .step-back {
+    order: 1;
   }
 }

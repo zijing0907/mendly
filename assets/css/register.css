@@ -1,6 +1,6 @@
 /* ==========================================================================
-   CUSTOMER REGISTRATION
-   A photo with a cloth label on the left, the form in two steps on the right.
+   THE SIGN-UP PAGES (register-customer.php and register-expert.php)
+   A photo with a cloth label on the left, the form in steps on the right.
    Only the right side ever changes. A phone shows just the form.
    ========================================================================== */
 
@@ -51,6 +51,11 @@
 
 .join-form .form-field:has(.field-note) {
   margin-bottom: 0;
+}
+
+/* A help line belongs to the field above it, not to the button below */
+.join-form .form-fields:has(> .form-field:last-child .field-note) {
+  margin-bottom: var(--space-md);
 }
 
 /* State and City / Area stay side by side in this narrower column */
@@ -222,7 +227,11 @@
     height: 100%;
     min-height: 0;
     object-fit: cover;
-    object-position: 0 50%; /* the embroidered blouse, not the row of hangers */
+  }
+
+  /* The best of this photo is on its left: the blouse, not the row of hangers */
+  .join-side .crop-left {
+    object-position: 0 50%;
   }
 
   /* Sewn onto the photo. The weave is two sets of fine lines. */

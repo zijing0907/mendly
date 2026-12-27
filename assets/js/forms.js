@@ -322,6 +322,9 @@ function isSecretlyFilled(control) {
 // Anything will do, as long as there is something: needed('Name is required.')
 const needed = (message) => (field) => (field.value.trim() ? '' : message);
 
+// A box to tick: ticked('Please agree to the terms.')
+const ticked = (message) => (box) => (box.checked ? '' : message);
+
 const cityMistake = (list) => {
   if (list.disabled) return 'Please select a state first.';
   return list.value ? '' : 'Please select your city or area.';
@@ -349,6 +352,14 @@ function emailMistake(field) {
     !WRONG_ENDING.test(email);
 
   return isRight ? '' : 'Please enter a valid email address.';
+}
+
+// For a new account. data-taken is the address that the server has just refused.
+function newEmailMistake(field) {
+  const email = field.value.trim().toLowerCase();
+  const isTaken = email !== '' && email === field.dataset.taken.toLowerCase();
+
+  return isTaken ? 'This email is already registered.' : emailMistake(field);
 }
 
 // The least a name needs: not "A", "@" or "123"
@@ -388,6 +399,19 @@ function businessNameMistake(field) {
   return TWO_LETTERS.test(name)
     ? ''
     : 'Please use letters, for example Tan Shoe Repair.';
+}
+
+// What an expert writes about their work: 20 to 300 characters.
+// The server uses the same rule (isDescription in includes/helpers.php)
+function descriptionMistake(field) {
+  const { length } = [...field.value.trim()]; // an emoji is one character
+  if (length === 0) return 'Professional description is required.';
+
+  const missing = 20 - length;
+  const extra = length - 300;
+  const characters = (count) => (count === 1 ? 'character' : 'characters');
+  if (missing > 0) return `Please add ${missing} more ${characters(missing)}.`;
+  return extra > 0 ? `Please remove ${extra} ${characters(extra)}.` : '';
 }
 
 // Digits, and between them any kind of space or hyphen (\p{Z}, \p{Pd}), dots or
@@ -717,9 +741,13 @@ document.querySelectorAll('[data-busy]').forEach((button) => {
     spoken.textContent = button.dataset.busy;
   });
 
-  // After "Back" the page can be the same one as before
-  window.addEventListener('pageshow', () => {
+  function rest() {
     button.classList.remove('is-busy');
     button.innerHTML = label;
-  });
+  }
+
+  // After "Back" the page can be the same one as before. A page that sends the
+  // form by itself says when the answer is there.
+  window.addEventListener('pageshow', rest);
+  button.form.addEventListener('answered', rest);
 });

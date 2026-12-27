@@ -1,27 +1,37 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-require_once __DIR__ . '/../includes/passwords.php';
-require_once __DIR__ . '/../includes/locations.php';
+require_once __DIR__ . '/../includes/registration.php';
 
-$errorMessages = [
-    'missing_fields'      => 'Please fill in all required fields.',
-    'invalid_name'        => INVALID_NAME_MESSAGE,
-    'invalid_business'    => INVALID_BUSINESS_NAME_MESSAGE,
-    'invalid_email'       => 'Please enter a valid email address.',
-    'invalid_phone'       => INVALID_PHONE_MESSAGE,
-    'invalid_location'    => INVALID_LOCATION_MESSAGE,
-    'duplicate_email'     => 'That email address is already registered. Try signing in instead.',
-    'photo_invalid_type'  => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
-    'photo_too_large'     => 'Your photo must be smaller than 5MB.',
-    'photo_rejected'      => "That photo didn’t pass our safety check (no blood, violence, nudity or other disturbing content). Please choose a different photo.",
-    'photo_upload_failed' => 'We could not save your photo. Please try a different file.',
-    'photo_folder_error'  => 'The server could not access the photo upload folder. Please tell your dev team (this usually means assets/uploads/ needs to be created or made writable).',
-    'server_error'        => 'Something went wrong on our end. Please try again.',
-] + PASSWORD_ERROR_MESSAGES;
-
-$formError = isset($_GET['error'])
-    ? ($errorMessages[$_GET['error']] ?? 'Something went wrong. Please try again.')
+$error     = $_GET['error'] ?? null;
+$formError = $error !== null
+    ? (SIGN_UP_ERRORS[$error] ?? 'Something went wrong. Please try again.')
     : null;
+
+// After an error the details are still there (actions/save-expert.php keeps
+// them), so nobody has to type everything again. A browser can't be given the
+// photo again, and passwords are never kept.
+if ($formError === null) {
+    unset($_SESSION['sign_up']);
+}
+$typed = ($_SESSION['sign_up'] ?? []) + [
+    'fullName' => '', 'email' => '', 'phone' => '',
+    'businessName' => '', 'experience' => '', 'state' => '', 'city' => '', 'description' => '',
+];
+
+// The message stands in the step with its field, but never beyond a step that
+// isn't filled in yet
+$stepOf = fn (?string $field): int => match ($field) {
+    'fullName', 'email', 'phone' => 1,
+    'businessPhoto', 'businessName', 'experience', 'state', 'city', 'description' => 2,
+    default => 3,
+};
+$errorStep = min(
+    $stepOf(signUpErrorField($error ?? '', $typed)),
+    $stepOf(signUpErrorField('missing_fields', $typed))
+);
+$messageIn = fn (int $step): string => $step === $errorStep ? e($formError) : '';
+
+$maxMegabytes = uploadLimitMB(5);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -38,148 +48,105 @@ $formError = isset($_GET['error'])
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/auth-header.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/stepper.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/register.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/register-expert.css'); ?>">
 </head>
 
 <body>
 
-<?php include __DIR__ . '/../includes/header.php'; ?>
+<?php include __DIR__ . '/../includes/auth-header.php'; ?>
 
-<main>
+<main class="join">
 
-    <div class="expert-head">
-        <div class="expert-head-words">
-            <p><a class="text-link text-link-light" href="pages/create-account.php">Back to Account Type</a></p>
+    <section class="join-form">
 
-            <h1>Repair Expert Registration</h1>
+        <h1>Repair Expert Registration</h1>
 
-            <p class="page-lead">Create your expert account to get started.</p>
-        </div>
+        <?php stepper(['Personal Details', 'Business Profile', 'Account Security']); ?>
 
-        <img src="assets/images/services/book-restoration.jpg" alt="" width="1600" height="893">
-    </div>
+        <!-- One form in three steps. Only the last button sends it. The message at the
+             top of a step is empty until the server finds a mistake there. -->
+        <form
+            id="expertRegistrationForm"
+            method="post"
+            action="actions/save-expert.php"
+            enctype="multipart/form-data"
+            novalidate
+        >
+            <?php echo csrfField(); ?>
 
-    <div class="expert-layout">
-
-        <section class="expert-form sewn">
-
-            <form
-                id="expertRegistrationForm"
-                method="post"
-                action="actions/save-expert.php"
-                enctype="multipart/form-data"
-                novalidate
-            >
-                <?php echo csrfField(); ?>
-
-                <?php if ($formError): ?>
-                    <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
-                <?php endif; ?>
+            <!-- Step 1 -->
+            <div class="step" role="group" aria-labelledby="detailsHeading">
+                <h2 id="detailsHeading" tabindex="-1">Tell us about yourself</h2>
+                <p class="step-lead">Let’s start with your contact details.</p>
+                <p class="message message-error" role="alert"><?php echo $messageIn(1); ?></p>
 
                 <div class="form-fields">
+                    <?php personalFields($typed, $error === 'duplicate_email' ? $typed['email'] : ''); ?>
+                </div>
 
-                    <div class="form-field">
-                        <span class="field-label" id="businessPhotoTitle">Profile / Business Photo</span>
+                <button type="submit" class="btn btn-main step-next" aria-disabled="true">
+                    Continue <?php echo icon('arrow-right'); ?>
+                </button>
 
-                        <div class="photo-field">
-                            <label for="businessPhoto" class="photo-preview" id="photoPreview">
-                                <span id="photoPlaceholder"><?php echo icon('image'); ?></span>
-                            </label>
+                <p class="join-away">
+                    <a class="text-link" href="pages/create-account.php">
+                        <?php echo icon('arrow-left'); ?> Back to account selection
+                    </a>
+                </p>
+            </div>
 
-                            <div>
-                                <p>Upload a photo of your business or workshop.</p>
+            <!-- Step 2 -->
+            <div class="step" role="group" aria-labelledby="businessHeading">
+                <h2 id="businessHeading" tabindex="-1">Introduce your business</h2>
+                <p class="step-lead">Tell customers what you repair and where to find you.</p>
+                <p class="message message-error" role="alert"><?php echo $messageIn(2); ?></p>
 
-                                <div class="photo-buttons">
-                                    <input
-                                        type="file"
-                                        id="businessPhoto"
-                                        name="businessPhoto"
-                                        class="file-input"
-                                        accept="image/png, image/jpeg"
-                                        aria-labelledby="businessPhotoTitle businessPhotoUploadLabel"
-                                        aria-describedby="businessPhotoNote businessPhotoError"
-                                    >
-                                    <label for="businessPhoto" class="btn btn-quiet" id="businessPhotoUploadLabel">Upload Photo</label>
-                                    <button type="button" id="removeBusinessPhotoBtn" class="btn-link text-link" hidden>Remove</button>
-                                </div>
-
-                                <span id="businessPhotoNote" class="field-note">JPG, PNG up to 5MB</span>
+                <div class="form-fields is-dense">
+                    <!-- The file input lies over the whole card, so a click, the keyboard and a
+                         photo dropped on it all work by themselves -->
+                    <div class="form-field photo-box">
+                        <div class="photo-card">
+                            <span class="photo-view"><?php echo icon('camera'); ?></span>
+                            <div class="photo-words">
+                                <label class="field-label" for="businessPhoto">Business photo <span class="field-optional">(optional)</span></label>
+                                <span id="businessPhotoNote" class="field-note">JPG or PNG, up to <?php echo $maxMegabytes; ?> MB</span>
                                 <span id="businessPhotoError" class="field-error"></span>
-                                <p id="businessPhotoSuccess" class="field-ok" role="status"></p>
+                            </div>
+                            <input
+                                type="file"
+                                id="businessPhoto"
+                                name="businessPhoto"
+                                accept="image/jpeg, image/png"
+                                aria-describedby="businessPhotoNote businessPhotoError"
+                                data-max-mb="<?php echo $maxMegabytes; ?>"
+                            >
+                            <div class="photo-actions">
+                                <span class="btn photo-choose" aria-hidden="true">Upload photo</span>
+                                <button type="button" class="btn-link text-link photo-remove" hidden>
+                                    Remove<span class="visually-hidden"> the business photo</span>
+                                </button>
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-field">
-                            <label class="field-label" for="fullName">Full Name</label>
-                            <input
-                                type="text"
-                                id="fullName"
-                                name="fullName"
-                                class="field"
-                                autocomplete="name"
-                                maxlength="100"
-                                required
-                                aria-describedby="fullNameError"
-                            >
-                            <span id="fullNameError" class="field-error"></span>
-                        </div>
-
-                        <div class="form-field">
-                            <label class="field-label" for="businessName">Business or Workshop Name</label>
-                            <input
-                                type="text"
-                                id="businessName"
-                                name="businessName"
-                                class="field"
-                                autocomplete="organization"
-                                maxlength="150"
-                                required
-                                aria-describedby="businessNameError"
-                            >
-                            <span id="businessNameError" class="field-error"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-field">
-                            <label class="field-label" for="email">Email Address</label>
-                            <input
-                                type="email"
-                                id="email"
-                                name="email"
-                                class="field"
-                                autocomplete="email"
-                                required
-                                aria-describedby="emailError"
-                            >
-                            <span id="emailError" class="field-error"></span>
-                        </div>
-
-                        <div class="form-field">
-                            <label class="field-label" for="phone">Phone Number</label>
-                            <input
-                                type="tel"
-                                id="phone"
-                                name="phone"
-                                class="field"
-                                autocomplete="tel"
-                                placeholder="Example: 0123456789"
-                                required
-                                aria-describedby="phoneNote phoneError"
-                            >
-                            <span id="phoneNote" class="field-note">10 or 11 digits, or 9 for a landline</span>
-                            <span id="phoneError" class="field-error"></span>
-                        </div>
-                    </div>
-
-                    <!-- Tells a password manager to save the email as the login name, not the
-                         phone number above. forms.js copies it here; it isn't sent. -->
-                    <input type="text" autocomplete="username" hidden>
-
-                    <div class="form-row">
-                        <?php newPasswordFields('password', 'Password'); ?>
+                    <div class="form-field">
+                        <label class="field-label" for="businessName">Business or Workshop Name</label>
+                        <input
+                            type="text"
+                            id="businessName"
+                            name="businessName"
+                            class="field"
+                            value="<?php echo e($typed['businessName']); ?>"
+                            autocomplete="organization"
+                            maxlength="150"
+                            placeholder="e.g. Heritage Bookbinding"
+                            required
+                            aria-describedby="businessNameError"
+                        >
+                        <span id="businessNameError" class="field-error"></span>
                     </div>
 
                     <div class="form-field">
@@ -187,127 +154,87 @@ $formError = isset($_GET['error'])
                         <span class="select-wrap">
                             <select id="experience" name="experience" class="field" required aria-describedby="experienceError">
                                 <option value="">Select experience</option>
-                                <option value="0-1">Less than 1 year</option>
-                                <option value="1-3">1 – 3 years</option>
-                                <option value="3-5">3 – 5 years</option>
-                                <option value="5-10">5 – 10 years</option>
-                                <option value="10+">10+ years</option>
+                                <?php foreach (EXPERIENCE_LABELS as $value => $label): ?>
+                                    <option value="<?php echo $value; ?>"<?php echo $value === $typed['experience'] ? ' selected' : ''; ?>><?php echo $label; ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </span>
                         <span id="experienceError" class="field-error"></span>
                     </div>
 
-                    <?php locationFields(); ?>
+                    <?php locationFields($typed['state'], $typed['city']); ?>
 
                     <div class="form-field">
-                        <label class="field-label" for="description">Short Professional Description</label>
+                        <div class="label-row">
+                            <label class="field-label" for="description">Professional Description</label>
+                            <span id="descriptionCount" class="field-count" hidden></span>
+                        </div>
                         <textarea
                             id="description"
                             name="description"
                             class="field"
-                            rows="4"
                             maxlength="300"
+                            placeholder="Describe your skills and the items you repair."
                             required
-                            aria-describedby="descriptionNote descriptionError"
-                        ></textarea>
-                        <div class="field-below">
-                            <div>
-                                <span id="descriptionNote" class="field-note">Tell customers about your skills, experience and services.</span>
-                                <span id="descriptionError" class="field-error"></span>
-                            </div>
-                            <span class="field-count"><span id="characterCount">0</span>/300</span>
-                        </div>
+                            aria-describedby="descriptionNote descriptionCount descriptionError"
+                        ><?php echo e($typed['description']); ?></textarea>
+                        <span id="descriptionNote" class="field-note">At least 20 characters</span>
+                        <span id="descriptionError" class="field-error"></span>
                     </div>
-
-                    <div class="form-field">
-                        <label class="check">
-                            <input type="checkbox" id="terms" name="terms" required aria-describedby="termsError">
-                            <span>I agree to Mendly’s Terms and Conditions and Privacy Policy.</span>
-                        </label>
-                        <span id="termsError" class="field-error"></span>
-                    </div>
-
                 </div>
 
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-main" aria-disabled="true">Create Repair Expert Account</button>
-
-                    <p>
-                        Already have an account?
-                        <a class="text-link" href="pages/login.php">Sign In</a>
-                    </p>
-                </div>
-            </form>
-
-        </section>
-
-        <aside class="expert-why">
-            <h2>Repair,<br>Don’t Replace.</h2>
-
-            <p>
-                Mendly connects you with trusted repair experts who
-                bring new life to the items you love.
-            </p>
-
-            <div class="perks">
-                <div>
-                    <?php echo icon('shield'); ?>
-                    <h3>Grow Your Business</h3>
-                    <p>Reach more customers and expand your repair business.</p>
-                </div>
-
-                <div>
-                    <?php echo icon('star'); ?>
-                    <h3>Showcase Your Skills</h3>
-                    <p>Highlight your expertise and build trust with your work.</p>
-                </div>
-
-                <div>
-                    <?php echo icon('leaf'); ?>
-                    <h3>Sustainable Impact</h3>
-                    <p>Be part of a community that values repair and reduces waste.</p>
+                <div class="step-buttons">
+                    <button type="button" class="btn step-back"><?php echo icon('arrow-left'); ?> Back</button>
+                    <button type="submit" class="btn btn-main step-next" aria-disabled="true">
+                        Continue <?php echo icon('arrow-right'); ?>
+                    </button>
                 </div>
             </div>
-        </aside>
 
-    </div>
+            <!-- Step 3 -->
+            <div class="step" role="group" aria-labelledby="securityHeading">
+                <h2 id="securityHeading" tabindex="-1">Secure your account</h2>
+                <p class="step-lead">Choose a password for your Mendly account.</p>
+                <p class="message message-error" role="alert"><?php echo $messageIn(3); ?></p>
 
-    <!-- Four small patches sewn into one strip -->
-    <div class="wrap">
-        <div class="trust-strip">
+                <div class="form-fields">
+                    <?php securityFields(); ?>
+                </div>
 
-            <div class="trust-item">
-                <?php echo icon('lock'); ?>
-                <h3>Secure &amp; Private</h3>
-                <p>Your data is always protected.</p>
+                <p class="message join-note">
+                    <?php echo icon('info'); ?> Our team will review your profile before it becomes public.
+                </p>
+
+                <div class="step-buttons">
+                    <button type="button" class="btn step-back"><?php echo icon('arrow-left'); ?> Back</button>
+                    <button type="submit" class="btn btn-main" aria-disabled="true" data-busy="Creating account…">
+                        Create Expert Account <?php echo icon('arrow-right'); ?>
+                    </button>
+                </div>
             </div>
+        </form>
 
-            <div class="trust-item sewn">
-                <?php echo icon('check-circle'); ?>
-                <h3>Verified Community</h3>
-                <p>Only trusted experts.</p>
-            </div>
+    </section>
 
-            <div class="trust-item sewn">
-                <?php echo icon('heart'); ?>
-                <h3>Support Local</h3>
-                <p>Empowering independent craftspeople.</p>
-            </div>
+    <!-- The same beside all steps. A phone doesn't show it, and doesn't load it. -->
+    <aside class="join-side">
+        <img
+            src="assets/images/services/book-restoration-portrait.jpg"
+            srcset="assets/images/services/book-restoration-portrait-960.jpg 960w, assets/images/services/book-restoration-portrait.jpg 1420w"
+            sizes="max(45vw, 92vh - 66px)"
+            alt="" width="1420" height="1536" loading="lazy"
+        >
 
-            <div class="trust-item sewn">
-                <?php echo icon('headphones'); ?>
-                <h3>Help &amp; Support</h3>
-                <p>We’re here to help you.</p>
-            </div>
-
+        <div class="join-label sewn">
+            <h2>Turn your craft<br>into opportunity.</h2>
+            <p>Reach customers who value your skills.</p>
         </div>
-    </div>
+    </aside>
 
 </main>
 
-<?php include __DIR__ . '/../includes/footer.php'; ?>
-
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/stepper.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/register-expert.js'); ?>"></script>
 
 </body>

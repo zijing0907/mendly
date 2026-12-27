@@ -127,6 +127,12 @@
   object-fit: cover;
 }
 
+/* Below the last field, a message only takes room when there is one */
+#description ~ .field-error:empty {
+  min-height: 0;
+  margin-top: 0;
+}
+
 /* The current password on its own line, the new one twice beside it */
 .password-fields {
   display: grid;

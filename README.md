@@ -3,7 +3,6 @@
 [![CI](https://github.com/zijing0907/mendly/actions/workflows/ci.yml/badge.svg)](https://github.com/zijing0907/mendly/actions/workflows/ci.yml)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8%20%2F%20MariaDB-4479A1?logo=mysql&logoColor=white)
-![No frameworks](https://img.shields.io/badge/frameworks-none-a98885)
 ![License: All rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)
 
 Mendly connects people who want to **repair rather than replace** their belongings with independent repair
@@ -12,8 +11,9 @@ services, save favourites, submit repair requests with photos, chat with the exp
 job. Experts list services and move each request through a tracked workflow that sends automatic chat updates
 to the customer.
 
-Built with **vanilla PHP, MySQL, HTML, CSS and JavaScript**. Frameworks and libraries were not allowed in this
-course, so routing, auth, validation, the chat widget and the responsive layout are all hand-written.
+Built with **PHP, MySQL, HTML, CSS and JavaScript** and no build step. Routing, auth, validation, the chat widget
+and the responsive layout are hand-written. External libraries are welcome where they clearly help, once their
+licence, their size and the site's Content-Security-Policy have been checked.
 
 ![Home page](docs/screenshots/home.jpg)
 
@@ -45,15 +45,15 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 - Admin area: inquiry inbox plus an **Experts to review** queue (approve, or reject with a reason, and the
   expert is emailed the decision when email is configured)
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
-- **Customer sign-up in two steps:** first the details, then the password. Stitched circles show how far you are,
-  a step opens when the one before it is right, and going back loses nothing, not even with the browser's own
-  buttons. It is one form, sent once at the end, so it also works without JavaScript. `stepper()` takes any number
-  of steps.
+- **Sign-up in steps:** two for customers, three for repair experts, who also introduce their business and can add
+  a photo. Stitched circles show how far you are, a step opens when the one before it is right, and going back
+  loses nothing, not even with the browser's own buttons. If the server refuses something, the form opens at that
+  step again. It is one form, sent once at the end, so it also works without JavaScript.
 - **Forms that check themselves:** the button stays grey until every needed field is right, and each field shows
   a green tick or what is wrong with it once you leave it. The server still checks what it receives.
 - **Names and phone numbers:** "Muthu A/L Raman" is a name and "123" isn't. A Malaysian number can be typed in any
   way ("+60 12-345 6789") and is saved as plain digits. A wrong one gets a message that says what to change:
-  "012 numbers have 10 digits. Yours has 8." On the customer sign-up the +60 stands in the field already, and it
+  "012 numbers have 10 digits. Yours has 8." On the sign-up pages the +60 stands in the field already, and it
   doesn't matter whether somebody types or pastes it again.
 - **New passwords:** while you type, a list ticks off what a password needs, a meter goes from Weak to Strong, and
   one line says what to change: "Please add 4 more characters." An eye shows what you typed. Password managers
@@ -87,7 +87,7 @@ course, so routing, auth, validation, the chat widget and the responsive layout 
 
 | Layer | Technology |
 | --- | --- |
-| Front end | HTML5, CSS3 (custom properties, Grid/Flexbox, media queries), vanilla JavaScript (`fetch`, DOM APIs) |
+| Front end | HTML5, CSS3 (custom properties, Grid/Flexbox, media queries), JavaScript (`fetch`, DOM APIs), Lucide icons |
 | Back end | PHP 8 (procedural, `mysqli` prepared statements, sessions) |
 | Database | MySQL 8 / MariaDB, 19 tables with foreign keys and cascades |
 | AI | Google Gemini API over plain REST (cURL): system instructions, image input, JSON-schema output |
@@ -233,6 +233,7 @@ script on every push.
 │   ├── auth.php         login sessions and "Remember me" tokens
 │   ├── passwords.php    rules and fields for new passwords, and how they are stored
 │   ├── locations.php    the states and cities of Malaysia, and the two lists that offer them
+│   ├── registration.php what the two sign-up pages share: fields and messages
 │   ├── stepper.php      the circles above a form in steps
 │   ├── login-guard.php  brute-force protection for logins and password resets
 │   ├── mailer.php       minimal SMTP client for password-reset emails
@@ -243,7 +244,7 @@ script on every push.
 ├── assets/          css/, js/, images/, fonts/
 ├── database/        schema, seed data and an update for older databases (blocked by .htaccess)
 ├── tests/           end-to-end smoke test
-├── docs/            README screenshots
+├── docs/            README screenshots, licence of the Lucide icons
 └── uploads/         user uploads, git-ignored; scripts can't run here
 ```
 
@@ -297,7 +298,8 @@ Mendly was built as a four-person group assignment for **UECS2194 Web Applicatio
 Universiti Tunku Abdul Rahman (UTAR), 2026. The original team repository is
 [wanxi31/WAD_Asgmt](https://github.com/wanxi31/WAD_Asgmt).
 
-Icons are from [Feather Icons](https://feathericons.com) (MIT licence), and the social media logos are from
+Icons are from [Feather Icons](https://feathericons.com) (MIT licence) and its successor
+[Lucide](https://lucide.dev) ([ISC licence](docs/lucide-LICENSE.txt)), and the social media logos are from
 [Simple Icons](https://simpleicons.org) (CC0). Headings are set in [Besley](https://github.com/indestructible-type/Besley)
 and text in [Public Sans](https://github.com/uswds/public-sans), both under the SIL Open Font License; the licences
 are in `assets/fonts/`.

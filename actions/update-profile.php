@@ -55,9 +55,9 @@ if (!isCityInState($city, $state)) {
 if ($role === 'expert') {
     $businessName   = trim($_POST['businessName'] ?? '');
     $experience     = trim($_POST['experience'] ?? '');
-    $description    = trim($_POST['description'] ?? '');
+    $description    = trim(str_replace("\r\n", "\n", $_POST['description'] ?? '')); // a line break is one character
 
-    if ($businessName === '' || $experience === '') {
+    if ($businessName === '' || $experience === '' || $description === '') {
         header('Location: ' . url('pages/profile.php?profile_error=missing_fields'));
         exit;
     }
@@ -65,6 +65,14 @@ if ($role === 'expert') {
     if (!isBusinessName($businessName)) {
         header('Location: ' . url('pages/profile.php?profile_error=invalid_business'));
         exit;
+    }
+
+    if (!isset(EXPERIENCE_LABELS[$experience])) {
+        redirect('pages/profile.php?profile_error=invalid_experience');
+    }
+
+    if (!isDescription($description)) {
+        redirect('pages/profile.php?profile_error=invalid_description');
     }
 }
 

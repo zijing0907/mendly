@@ -1,6 +1,5 @@
 <?php
-// Small helpers shared across pages. Plain PHP only — the assignment
-// rules out frameworks, so these stay deliberately tiny.
+// Small helpers shared across pages, in plain PHP and deliberately tiny.
 
 // ---------------------------------------------------------------------
 // Session cookie and browser protection
@@ -120,6 +119,13 @@ function redirectAndContinue(string $path): void
     }
 }
 
+// Is it a script of ours that is asking (fetch), and wants to know how it went?
+// Otherwise it's the browser, on its way to the next page.
+function wantsJson(): bool
+{
+    return str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+}
+
 // Escape a value for HTML output. Accepts NULL (common for optional DB
 // columns) so pages don't trigger "passing null to htmlspecialchars"
 // deprecation warnings on PHP 8.1+.
@@ -165,6 +171,26 @@ function isBusinessName(string $name): bool
 }
 
 const INVALID_BUSINESS_NAME_MESSAGE = 'Please enter a business name in letters, for example Tan Shoe Repair.';
+
+// What an expert can answer to "Years of Experience"
+const EXPERIENCE_LABELS = [
+    '0-1'  => 'Less than 1 year',
+    '1-3'  => '1 – 3 years',
+    '3-5'  => '3 – 5 years',
+    '5-10' => '5 – 10 years',
+    '10+'  => '10+ years',
+];
+
+const INVALID_EXPERIENCE_MESSAGE = 'Please select your years of experience.';
+
+// What an expert writes about their work: 20 to 300 characters.
+// The pages use the same rule (descriptionMistake in assets/js/forms.js).
+function isDescription(string $text): bool
+{
+    return preg_match('/^.{20,300}$/su', $text) === 1;
+}
+
+const INVALID_DESCRIPTION_MESSAGE = 'Please enter a professional description of 20 to 300 characters.';
 
 // A Malaysian phone number, typed in any way, comes back as digits: "+60 12-345 6789"
 // is "0123456789". Null if it can't be one. $hasCode is for a field with a fixed
@@ -304,7 +330,7 @@ function verifyCsrf(): void
         return;
     }
 
-    $isApi = strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') !== false;
+    $isScript = wantsJson() || strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') !== false;
 
     // When an upload is bigger than PHP's post_max_size, PHP throws the whole
     // body away, token included. Say what actually went wrong. (JSON bodies
@@ -316,11 +342,13 @@ function verifyCsrf(): void
         if (is_string($sent) && $sent !== '' && hash_equals(csrfToken(), $sent)) {
             return;
         }
-        $message = 'Your session has expired. Please go back, refresh the page and try again.';
+        $message = $isScript
+            ? 'Your session has expired. Please refresh the page and try again.'
+            : 'Your session has expired. Please go back, refresh the page and try again.';
     }
 
     http_response_code(403);
-    if ($isApi) {
+    if ($isScript) {
         header('Content-Type: application/json');
         echo json_encode(['error' => $message]);
     } else {

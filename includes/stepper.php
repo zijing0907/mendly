@@ -5,7 +5,8 @@
 //   stepper(['Personal Details', 'Account Security']);
 //
 // The form needs one <div class="step"> for each name. assets/js/stepper.js
-// shows one of them at a time, and assets/css/stepper.css draws the circles.
+// shows one of them at a time and lets a click on a circle go back to its step.
+// assets/css/stepper.css draws the circles.
 
 function stepper(array $names): void
 {
@@ -13,9 +14,11 @@ function stepper(array $names): void
     <ol class="stepper" role="list" aria-label="Steps">
         <?php foreach ($names as $i => $name): ?>
             <li<?php echo $i === 0 ? ' aria-current="step"' : ''; ?>>
-                <span class="stepper-mark"><?php echo $i + 1; ?></span>
-                <span class="visually-hidden"></span>
-                <?php echo e($name); ?>
+                <button type="button" disabled>
+                    <span class="stepper-mark"><?php echo $i + 1; ?></span>
+                    <span class="visually-hidden"></span>
+                    <span class="stepper-name"><?php echo e($name); ?></span>
+                </button>
             </li>
         <?php endforeach; ?>
     </ol>
