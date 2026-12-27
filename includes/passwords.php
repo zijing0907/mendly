@@ -152,8 +152,18 @@ function passwordRows(): string
 // A new password, and the same once more: for sign-up, My Account and Reset
 // Password. Section 6 in forms.js brings the list and the strength to life.
 // $about is only needed where the form doesn't ask for the name and email itself.
-function newPasswordFields(string $name, string $label, array $about = []): void
+// $isQuiet is for a page with little room: one line of help at first, and the
+// rest when somebody comes to the field.
+function newPasswordFields(string $name, string $label, array $about = [], bool $isQuiet = false): void
 {
+    $min   = PASSWORD_MIN_LENGTH;
+    $tip   = 'Try three or four random words, with spaces.';
+    $lines = [
+        'length'   => "At least $min characters",
+        'common'   => $isQuiet ? 'Avoid common passwords' : 'Not common, like “password” or “12345”',
+        'personal' => $isQuiet ? 'Different from your name and email' : 'Not your name or email',
+    ];
+
     $confirm = 'confirm' . ucfirst($name);
     $rules   = json_encode([
         'minLength' => PASSWORD_MIN_LENGTH,
@@ -165,7 +175,7 @@ function newPasswordFields(string $name, string $label, array $about = []): void
         'messages'  => PASSWORD_ERROR_MESSAGES,
     ]);
     ?>
-    <div class="form-field">
+    <div class="form-field<?php echo $isQuiet ? ' is-quiet' : ''; ?>">
         <label class="field-label" for="<?php echo $name; ?>"><?php echo $label; ?></label>
         <div class="password-wrap">
             <input
@@ -174,7 +184,7 @@ function newPasswordFields(string $name, string $label, array $about = []): void
                 name="<?php echo $name; ?>"
                 class="field"
                 autocomplete="new-password"
-                minlength="<?php echo PASSWORD_MIN_LENGTH; ?>"
+                minlength="<?php echo $min; ?>"
                 required
                 aria-describedby="<?php echo "{$name}Rules {$name}Note {$name}Error"; ?>"
                 data-rules="<?php echo e($rules); ?>"
@@ -187,11 +197,15 @@ function newPasswordFields(string $name, string $label, array $about = []): void
             <b>Strength</b>
         </p>
         <ul id="<?php echo $name; ?>Rules" class="password-rules">
-            <li data-rule="length"><span class="visually-hidden">Not yet:</span> At least <?php echo PASSWORD_MIN_LENGTH; ?> characters</li>
-            <li data-rule="common"><span class="visually-hidden">Not yet:</span> Not common, like “password” or “12345”</li>
-            <li data-rule="personal"><span class="visually-hidden">Not yet:</span> Not your name or email</li>
+            <?php foreach ($lines as $rule => $line): ?>
+                <li data-rule="<?php echo $rule; ?>"><span class="visually-hidden">Not yet:</span> <?php echo $line; ?></li>
+            <?php endforeach; ?>
         </ul>
-        <span id="<?php echo $name; ?>Note" class="field-note">Try three or four random words, with spaces.</span>
+        <?php if ($isQuiet): ?>
+            <span id="<?php echo $name; ?>Note" class="field-note" data-tip="<?php echo $tip; ?>">Use at least <?php echo $min; ?> characters.</span>
+        <?php else: ?>
+            <span id="<?php echo $name; ?>Note" class="field-note"><?php echo $tip; ?></span>
+        <?php endif; ?>
         <span id="<?php echo $name; ?>Error" class="field-error"></span>
     </div>
 

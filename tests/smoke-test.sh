@@ -88,7 +88,7 @@ for page in index.php pages/browse-services.php "pages/browse-services.php?categ
             "pages/browse-services.php?expert=2&sort=price_low" pages/experts.php "pages/experts.php?category=leather" \
             "pages/service-details.php?id=1" "pages/expert-review.php?expert_id=1" pages/about.php pages/contact.php \
             pages/login.php pages/create-account.php pages/register-customer.php pages/register-expert.php \
-            pages/forgot-password.php "pages/reset-password.php?token=invalid" admin/login.php; do
+            pages/terms.php pages/forgot-password.php "pages/reset-password.php?token=invalid" admin/login.php; do
   expect "$G" "$page" 200
 done
 for page in pages/my-requests.php pages/wishlist.php pages/review.php pages/my-services.php pages/my-requests-expert.php \
@@ -295,12 +295,17 @@ ANSWERS='*error=short_password*error=pattern_password*error=common_password*erro
 # sign_up <customer|expert> <email> <password> [phone] [city] [name] [business] [password again]: prints where the form goes
 sign_up() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d state=Perak -d "city=${5-Ipoh}" -d experience=3 \
+    -d "terms=${TERMS-on}" \
     --data-urlencode "fullName=${6:-Muthu A/L Raman}" --data-urlencode "businessName=${7:-99 Shoe Repair}" \
     --data-urlencode "phone=${4:-+60 12-345 6789}" --data-urlencode "email=$2" --data-urlencode "password=$3" \
     --data-urlencode "confirmPassword=${8-$3}" \
     "$BASE/actions/save-$1.php"
 }
 for kind in customer expert; do
+  # The customer form has a fixed +60, so nobody has to type the 0 there
+  phone='+60 12-345 6789'
+  [[ $kind == customer ]] && phone='12 345 6789'
+
   checks=$((checks + 1))
   where=""
   for password in "${REFUSED[@]}"; do
@@ -320,7 +325,7 @@ for kind in customer expert; do
   where="$where $(sign_up $kind new-$kind@gmail.co 'first red kettle')"
   # No city, and a city of another state
   where="$where $(sign_up $kind new-$kind@example.com 'first red kettle' '' '') $(sign_up $kind new-$kind@example.com 'first red kettle' '' Muar)"
-  where="$where $(sign_up $kind new-$kind@example.com 'first red kettle')"
+  where="$where $(sign_up $kind new-$kind@example.com 'first red kettle' "$phone")"
   [[ "$where" == *error=invalid_email*error=invalid_email*error=invalid_email*error=missing_fields*error=invalid_location*login.php?registered=* ]] \
     || fail "sign-up as a new $kind went wrong (went to $where)"
 
@@ -345,6 +350,26 @@ for kind in customer expert; do
   (( states == 16 && cities == 16 )) || fail "register-$kind.php offers $states states, and cities for $cities"
 done
 
+# The customer form has two steps, and each needs its circle and its button
+checks=$((checks + 1))
+page=$(curl -s -b "$G" "$BASE/pages/register-customer.php")
+steps=$(grep -c 'class="step"' <<< "$page")
+circles=$(grep -c 'class="stepper-mark"' <<< "$page")
+buttons=$(grep -c 'type="submit"' <<< "$page")
+[[ "$steps $circles $buttons" == '2 2 2' ]] \
+  || fail "register-customer.php has $steps steps, but $circles circles and $buttons buttons"
+
+# Nobody signs up without agreeing to the terms. After a refusal the details are
+# in the form again, but never the password, and a new visit starts empty.
+checks=$((checks + 1))
+where=$(TERMS='' sign_up customer other-customer@example.com 'first red kettle')
+page=$(curl -s -b "$G" "$BASE/pages/register-customer.php?error=missing_terms")
+later=$(curl -s -b "$G" "$BASE/pages/register-customer.php")
+[[ "$where" == *error=missing_terms \
+  && "$page" == *'value="Muthu A/L Raman"'*'value="other-customer@example.com"'*'<option selected>Ipoh<'* \
+  && "$page" != *'first red kettle'* && "$later" != *Muthu* ]] \
+  || fail "a customer who forgets the terms doesn't get the form back as it was (went to $where)"
+
 checks=$((checks + 1))
 where=$(sign_up expert other-expert@example.com 'first red kettle' '' Ipoh '' 99)
 [[ "$where" == *error=invalid_business ]] || fail "a business can be called 99 (went to $where)"
@@ -367,8 +392,8 @@ login "$B2" new-customer@example.com 'first red kettle' 1
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 200
 
-# My Account shows what came from the sign-up form ("+60 12-345 6789" as plain
-# digits), and changes it by the same rules
+# My Account shows what came from the sign-up form ("12 345 6789" after the +60
+# is 0123456789), and changes it by the same rules
 save_details() {
   curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
     --data-urlencode "fullName=$1" --data-urlencode "phone=$2" -d "state=$3" -d "city=$4" \
@@ -518,7 +543,7 @@ collect_links() {
 }
 {
   collect_links "$G" index.php pages/browse-services.php "pages/service-details.php?id=1" pages/experts.php \
-    pages/login.php pages/contact.php pages/about.php pages/register-expert.php pages/register-customer.php
+    pages/login.php pages/contact.php pages/about.php pages/register-expert.php pages/register-customer.php pages/terms.php
   collect_links "$C" index.php pages/my-requests.php pages/wishlist.php pages/profile.php pages/review.php
   collect_links "$E" pages/my-services.php pages/my-requests-expert.php pages/add-service.php
 } | sed 's#^/##' | sort -u > "$WORK/links"

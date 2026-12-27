@@ -167,9 +167,10 @@ function isBusinessName(string $name): bool
 const INVALID_BUSINESS_NAME_MESSAGE = 'Please enter a business name in letters, for example Tan Shoe Repair.';
 
 // A Malaysian phone number, typed in any way, comes back as digits: "+60 12-345 6789"
-// is "0123456789". Null if it can't be one.
+// is "0123456789". Null if it can't be one. $hasCode is for a field with a fixed
+// +60 in front of it, where nobody has to type the 0: "12 345 6789".
 // The pages use the same rule (phoneMistake in assets/js/forms.js).
-function phoneNumber(string $typed): ?string
+function phoneNumber(string $typed, bool $hasCode = false): ?string
 {
     // A number copied from Contacts comes with invisible marks
     $typed = trim(preg_replace('/\p{Cf}/u', '', $typed) ?? '');
@@ -181,6 +182,9 @@ function phoneNumber(string $typed): ?string
 
     $number = preg_replace('/\D/', '', $typed);
     $number = preg_replace('/^600?/', '0', $number); // +60 12 is 012
+    if ($hasCode && preg_match('/^\(?[1-9]/', $typed)) {
+        $number = preg_replace('/^0?/', '0', $number);
+    }
 
     // 011 and 015 have 11 digits, the other mobile numbers and 03 have 10,
     // and the other landlines 9

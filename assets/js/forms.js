@@ -147,6 +147,7 @@ document.querySelectorAll('select[name="city"]').forEach((city) => {
 // ----------------------------------------------------------------------
 // The button stays grey until every field is right. A field shows whether it
 // is right when somebody leaves it, not while they are still typing.
+// A form in steps (stepper.js) has a button for each step.
 //
 // rules has one function for each field the form needs, under the field's name
 // or id. It gets the field and returns what is wrong with it, or ''. NOT_YET
@@ -154,8 +155,6 @@ document.querySelectorAll('select[name="city"]').forEach((city) => {
 const NOT_YET = 'not yet';
 
 function checkForm(form, rules) {
-  const button = form.querySelector('[type="submit"]');
-
   const fields = Object.entries(rules).map(([name, findMistake]) => {
     const control = form.elements[name]; // the stars of a review: all five
     const box = (control.closest ? control : control[0]).closest('.form-field');
@@ -174,7 +173,19 @@ function checkForm(form, rules) {
 
   const findField = (element) =>
     fields.find(({ box }) => box.contains(element));
-  const hasMistakes = () => fields.some((field) => field.mistake());
+
+  // Each button needs the fields above it: all of them, or those up to its step
+  const buttons = [...form.querySelectorAll('[type="submit"]')].map(
+    (element) => ({
+      element,
+      needs: fields.filter(
+        ({ box }) =>
+          box.compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    }),
+  );
+  const hasMistakes = ({ needs }) => needs.some((field) => field.mistake());
   // Right here, or in the field that this one waits for
   const isBeingTypedIn = ({ control, waitsFor }) =>
     [control, waitsFor].includes(document.activeElement) &&
@@ -202,7 +213,9 @@ function checkForm(form, rules) {
         show(field, isNew && (isTyping || isBeingTypedIn(field)));
       });
 
-    button.setAttribute('aria-disabled', String(hasMistakes()));
+    buttons.forEach((button) => {
+      button.element.setAttribute('aria-disabled', String(hasMistakes(button)));
+    });
   }
 
   // Typing, choosing or ticking, and the browser filling in an address
@@ -246,10 +259,11 @@ function checkForm(form, rules) {
   // As long as something is wrong, the grey button and the Enter key send
   // nothing. They show what is wrong, and section 2 goes to the first mistake.
   form.addEventListener('submit', (event) => {
-    if (!hasMistakes()) return;
+    const button = buttons.find(({ element }) => !element.closest('[hidden]'));
+    if (!hasMistakes(button)) return;
 
     event.preventDefault();
-    fields.forEach((field) => {
+    button.needs.forEach((field) => {
       field.isSeen = true;
       show(field);
     });
@@ -381,27 +395,43 @@ function businessNameMistake(field) {
 const PHONE = /^[+(]{0,2}\d([\p{Z}\p{Pd}().]{0,3}\d)*$/u;
 
 // Malaysian phone numbers. The server uses the same rule (phoneNumber in
-// includes/helpers.php)
+// includes/helpers.php). After a fixed +60 (section 7) nobody has to type the
+// 0, so there the messages don't count it.
 function phoneMistake(field) {
+  const hasCode = field.closest('.phone-wrap') !== null;
+
   // A number copied from Contacts comes with invisible marks
   const typed = field.value.replace(/\p{Cf}/gu, '').trim();
   if (!typed) return 'Phone number is required.';
 
   if (!PHONE.test(typed)) {
-    return 'Please use numbers only, for example 0123456789.';
+    return `Please use numbers only, for example ${hasCode ? '12 345 6789' : '0123456789'}.`;
   }
 
-  const number = typed.replace(/\D/g, '').replace(/^600?/, '0'); // +60 12 is 012
+  let number = typed.replace(/\D/g, '').replace(/^600?/, '0'); // +60 12 is 012
+  if (hasCode && /^\(?[1-9]/.test(typed)) number = number.replace(/^0?/, '0');
+
   const start = number.match(/^(01\d?|0[3-9])/)?.[0];
-  if (!start) return 'Please start with 01, or 03 to 09 for a landline.';
+  if (!start) {
+    return hasCode
+      ? 'Please start with 1, or 3 to 9 for a landline.'
+      : 'Please start with 01, or 03 to 09 for a landline.';
+  }
 
   let digits = 9; // 04-123 4567
   if (/^0[13]/.test(start)) digits = 10; // 012-345 6789 and 03-2123 4567
   if (/^01[15]/.test(start)) digits = 11; // 011-2345 6789
 
-  return number.length === digits
-    ? ''
-    : `${start} numbers have ${digits} digits. Yours has ${number.length}.`;
+  const missing = digits - number.length;
+  if (missing === 0) return '';
+  if (!hasCode) {
+    return `${start} numbers have ${digits} digits. Yours has ${number.length}.`;
+  }
+
+  const unit = Math.abs(missing) === 1 ? 'digit' : 'digits';
+  return missing > 0
+    ? `Please add ${missing} more ${unit}.`
+    : `Please remove ${-missing} ${unit}.`;
 }
 
 // The password somebody already has. It may be nothing but spaces.
@@ -562,7 +592,13 @@ document.querySelectorAll('[data-rules]').forEach((input) => {
   const word = meter.lastElementChild;
   const list = box.querySelectorAll('[data-rule]');
   const note = box.querySelector('.field-note');
-  const tip = note.textContent;
+
+  // Where the page is quiet (is-quiet), this line is all there is at first. The
+  // rest opens when somebody comes to the field, and stays open: closing it
+  // would move the next field away from under the click on it.
+  const hint = note.textContent;
+  const tip = note.dataset.tip ?? hint;
+  let isOpen = !box.classList.contains('is-quiet');
 
   // Hidden, for password managers: the login name that belongs to the password
   const login = input.form.querySelector('[autocomplete="username"]');
@@ -575,6 +611,9 @@ document.querySelectorAll('[data-rules]').forEach((input) => {
   function update() {
     const { mistake, met, strength } = checkPassword(input);
 
+    isOpen ||= input.value !== '';
+    box.classList.toggle('is-closed', !isOpen);
+
     meter.dataset.level = strength;
     word.textContent = STRENGTH[strength];
 
@@ -584,7 +623,7 @@ document.querySelectorAll('[data-rules]').forEach((input) => {
       item.firstElementChild.textContent = isMet ? 'Done:' : 'Not yet:';
     });
 
-    if (!input.value) note.textContent = tip;
+    if (!input.value) note.textContent = isOpen ? tip : hint;
     else if (mistake) note.textContent = mistake;
     else if (strength === 4) note.textContent = 'Great, this is hard to guess.';
     else {
@@ -615,10 +654,72 @@ document.querySelectorAll('[data-rules]').forEach((input) => {
     }, 1000);
   });
 
+  input.addEventListener('focus', () => {
+    isOpen = true;
+    update();
+  });
+
   // The name and email count too, so every field of the form is listened to
   input.form.addEventListener('input', update);
   input.form.addEventListener('change', update);
   window.addEventListener('pageshow', update);
   meter.hidden = false;
   update();
+});
+
+// ----------------------------------------------------------------------
+// 7. A PHONE NUMBER AFTER +60
+// ----------------------------------------------------------------------
+// The +60 is there already, so typed or pasted once more it goes away. So does
+// the 0 that takes its place inside Malaysia, but only when somebody leaves the
+// field: a 0 that disappears at once would look like a broken key.
+const CODE_AGAIN = /^[\s(]*(\+\s*60|0060|60(?=\D{0,3}[013-9]))[).]*/;
+
+document.querySelectorAll('.phone-wrap input').forEach((input) => {
+  function change(value) {
+    if (value === input.value) return;
+
+    // The cursor stays where it was, seen from the end
+    const behind = input.value.length - input.selectionEnd;
+    input.value = value;
+    const place = Math.max(0, value.length - behind);
+    if (input === document.activeElement) input.setSelectionRange(place, place);
+  }
+
+  input.addEventListener('input', () => {
+    // The space or hyphen after it goes too, and invisible marks anywhere
+    const plain = input.value.replace(/\p{Cf}/gu, '');
+    change(plain.replace(CODE_AGAIN, '').replace(/^[\s\p{Pd}]+/u, ''));
+  });
+  input.addEventListener('change', () => {
+    const plain = input.value.replace(/[()]/g, '');
+    change(plain.replace(/^\s*0[\s\p{Pd}]*(?=[13-9])/u, ''));
+  });
+});
+
+// ----------------------------------------------------------------------
+// 8. A BUTTON THAT IS BUSY
+// ----------------------------------------------------------------------
+// From sending the form until the next page is there, the button says what it
+// is doing (data-busy). Another click in between sends nothing.
+document.querySelectorAll('[data-busy]').forEach((button) => {
+  const label = button.innerHTML;
+
+  document.addEventListener('submit', (event) => {
+    if (event.target !== button.form || event.defaultPrevented) return;
+
+    if (button.classList.contains('is-busy')) {
+      event.preventDefault();
+      return;
+    }
+    button.classList.add('is-busy');
+    button.textContent = button.dataset.busy;
+    spoken.textContent = button.dataset.busy;
+  });
+
+  // After "Back" the page can be the same one as before
+  window.addEventListener('pageshow', () => {
+    button.classList.remove('is-busy');
+    button.innerHTML = label;
+  });
 });

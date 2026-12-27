@@ -2,25 +2,29 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/passwords.php';
 require_once __DIR__ . '/../includes/locations.php';
+require_once __DIR__ . '/../includes/stepper.php';
 
 $errorMessages = [
-    'missing_fields'     => 'Please fill in all required fields.',
-    'invalid_name'       => INVALID_NAME_MESSAGE,
-    'invalid_email'      => 'Please enter a valid email address.',
-    'invalid_phone'      => INVALID_PHONE_MESSAGE,
-    'invalid_location'   => INVALID_LOCATION_MESSAGE,
-    'duplicate_email'    => 'That email address is already registered. Try signing in instead.',
-    'photo_invalid_type' => 'Your photo must be a JPG or PNG file (HEIC and other formats are not supported).',
-    'photo_too_large'    => 'Your photo must be smaller than 5MB.',
-    'photo_rejected'     => "That photo didn’t pass our safety check (no blood, violence, nudity or other disturbing content). Please choose a different photo.",
-    'photo_upload_failed'=> 'We could not save your photo. Please try a different file.',
-    'photo_folder_error' => 'The server could not access the photo upload folder. Please tell your dev team (this usually means assets/uploads/ needs to be created or made writable).',
-    'server_error'       => 'Something went wrong on our end. Please try again.',
+    'missing_fields'   => 'Please fill in all required fields.',
+    'invalid_name'     => INVALID_NAME_MESSAGE,
+    'invalid_email'    => 'Please enter a valid email address.',
+    'invalid_phone'    => 'Please enter a Malaysian phone number after +60, for example 12 345 6789.',
+    'invalid_location' => INVALID_LOCATION_MESSAGE,
+    'missing_terms'    => 'Please agree to the Terms & Conditions and the Privacy Policy.',
+    'duplicate_email'  => 'That email address is already registered. Try signing in instead.',
+    'server_error'     => 'Something went wrong on our end. Please try again.',
 ] + PASSWORD_ERROR_MESSAGES;
 
 $formError = isset($_GET['error'])
     ? ($errorMessages[$_GET['error']] ?? 'Something went wrong. Please try again.')
     : null;
+
+// After an error the details are still there (actions/save-customer.php keeps
+// them), so nobody has to type everything again. Passwords are never kept.
+if ($formError === null) {
+    unset($_SESSION['sign_up']);
+}
+$typed = ($_SESSION['sign_up'] ?? []) + ['fullName' => '', 'email' => '', 'phone' => '', 'state' => '', 'city' => ''];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -37,74 +41,42 @@ $formError = isset($_GET['error'])
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/auth-header.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/stepper.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/register-customer.css'); ?>">
 </head>
 
 <body>
 
-<?php include __DIR__ . '/../includes/header.php'; ?>
+<?php include __DIR__ . '/../includes/auth-header.php'; ?>
 
-<main>
+<main class="join">
 
-    <div class="join-split">
+    <section class="join-form">
 
-        <section class="join-form">
+        <h1>Customer Registration</h1>
 
-            <div class="join-intro">
-                <p><a class="text-link" href="pages/create-account.php">Back to account type selection</a></p>
+        <?php stepper(['Personal Details', 'Account Security']); ?>
 
-                <h1>Customer Registration</h1>
+        <!-- One form in two steps. Only the last button sends it. -->
+        <form
+            id="customerRegistrationForm"
+            method="post"
+            action="actions/save-customer.php"
+            novalidate
+        >
+            <?php echo csrfField(); ?>
 
-                <p>Fill in your details to create a Mendly customer account.</p>
-            </div>
-
-            <form
-                id="customerRegistrationForm"
-                method="post"
-                action="actions/save-customer.php"
-                enctype="multipart/form-data"
-                novalidate
-            >
-                <?php echo csrfField(); ?>
+            <!-- Step 1 -->
+            <div class="step" role="group" aria-labelledby="detailsHeading">
+                <h2 id="detailsHeading" tabindex="-1">Tell us about yourself</h2>
+                <p class="step-lead">Let’s start with your contact details.</p>
 
                 <?php if ($formError): ?>
                     <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
                 <?php endif; ?>
 
                 <div class="form-fields">
-
-                    <div class="form-field">
-                        <span class="field-label" id="avatarTitle">Profile Photo</span>
-
-                        <div class="photo-field">
-                            <label for="avatar" class="photo-preview photo-round" id="photoPreview">
-                                <span id="photoPlaceholder"><?php echo icon('user'); ?></span>
-                            </label>
-
-                            <div>
-                                <p>Add a photo so experts can recognize you (optional).</p>
-
-                                <div class="photo-buttons">
-                                    <input
-                                        type="file"
-                                        id="avatar"
-                                        name="avatar"
-                                        class="file-input"
-                                        accept="image/png, image/jpeg"
-                                        aria-labelledby="avatarTitle avatarUploadLabel"
-                                        aria-describedby="avatarNote avatarError"
-                                    >
-                                    <label for="avatar" class="btn btn-quiet" id="avatarUploadLabel">Upload Photo</label>
-                                    <button type="button" id="removeAvatarBtn" class="btn-link text-link" hidden>Remove</button>
-                                </div>
-
-                                <span id="avatarNote" class="field-note">JPG, PNG up to 5MB</span>
-                                <span id="avatarError" class="field-error"></span>
-                                <p id="avatarSuccess" class="field-ok" role="status"></p>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="form-field">
                         <label class="field-label" for="fullName">Full Name</label>
                         <input
@@ -112,14 +84,17 @@ $formError = isset($_GET['error'])
                             id="fullName"
                             name="fullName"
                             class="field"
+                            value="<?php echo e($typed['fullName']); ?>"
                             autocomplete="name"
                             maxlength="100"
+                            placeholder="Enter your full name"
                             required
                             aria-describedby="fullNameError"
                         >
                         <span id="fullNameError" class="field-error"></span>
                     </div>
 
+                    <!-- data-taken: the address that the server has just refused -->
                     <div class="form-field">
                         <label class="field-label" for="email">Email Address</label>
                         <input
@@ -127,108 +102,100 @@ $formError = isset($_GET['error'])
                             id="email"
                             name="email"
                             class="field"
+                            value="<?php echo e($typed['email']); ?>"
                             autocomplete="email"
+                            placeholder="you@example.com"
                             required
                             aria-describedby="emailError"
+                            data-taken="<?php echo ($_GET['error'] ?? '') === 'duplicate_email' ? e($typed['email']) : ''; ?>"
                         >
                         <span id="emailError" class="field-error"></span>
                     </div>
 
                     <div class="form-field">
                         <label class="field-label" for="phone">Phone Number</label>
-                        <input
-                            type="tel"
-                            id="phone"
-                            name="phone"
-                            class="field"
-                            autocomplete="tel"
-                            placeholder="Example: 0123456789"
-                            required
-                            aria-describedby="phoneNote phoneError"
-                        >
-                        <span id="phoneNote" class="field-note">10 or 11 digits, or 9 for a landline</span>
+                        <div class="phone-wrap">
+                            <span id="phoneCode">+60</span>
+                            <input
+                                type="tel"
+                                id="phone"
+                                name="phone"
+                                class="field"
+                                value="<?php echo e($typed['phone']); ?>"
+                                autocomplete="tel-national"
+                                placeholder="12 345 6789"
+                                required
+                                aria-describedby="phoneCode phoneNote phoneError"
+                            >
+                        </div>
+                        <span id="phoneNote" class="field-note">9 or 10 digits after +60, or 8 for a landline</span>
                         <span id="phoneError" class="field-error"></span>
                     </div>
 
-                    <?php locationFields(); ?>
+                    <?php locationFields($typed['state'], $typed['city']); ?>
+                </div>
 
-                    <!-- Tells a password manager to save the email as the login name, not the
-                         phone number above. forms.js copies it here; it isn't sent. -->
+                <button type="submit" class="btn btn-main step-next" aria-disabled="true">
+                    Continue <?php echo icon('arrow-right'); ?>
+                </button>
+
+                <p class="join-away">
+                    <a class="text-link" href="pages/create-account.php">
+                        <?php echo icon('arrow-left'); ?> Back to account selection
+                    </a>
+                </p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="step" role="group" aria-labelledby="securityHeading">
+                <h2 id="securityHeading" tabindex="-1">Secure your account</h2>
+                <p class="step-lead">Choose a password for your Mendly account.</p>
+
+                <div class="form-fields">
+                    <!-- Tells a password manager to save the email as the login name.
+                         forms.js copies it here; it isn't sent. -->
                     <input type="text" autocomplete="username" hidden>
 
-                    <div class="form-row">
-                        <?php newPasswordFields('password', 'Password'); ?>
-                    </div>
+                    <?php newPasswordFields('password', 'Password', [], true); ?>
 
                     <div class="form-field">
                         <label class="check">
                             <input type="checkbox" id="terms" name="terms" required aria-describedby="termsError">
-                            <span>I agree to Mendly’s terms and conditions.</span>
+                            <span>
+                                I agree to Mendly’s
+                                <a class="text-link" href="pages/terms.php" target="_blank">Terms &amp; Conditions</a> and
+                                <a class="text-link" href="pages/terms.php#privacy" target="_blank">Privacy Policy</a>.
+                            </span>
                         </label>
                         <span id="termsError" class="field-error"></span>
                     </div>
-
                 </div>
 
-                <button type="submit" class="btn btn-main" aria-disabled="true">Create Customer Account</button>
-            </form>
-
-            <p class="join-login">
-                Already have an account?
-                <a class="text-link" href="pages/login.php">Login</a>
-            </p>
-
-        </section>
-
-        <!-- Stays in view beside the form on wide screens -->
-        <aside class="join-side">
-            <img src="assets/images/services/traditional-wear.jpg" alt="" width="1600" height="1066">
-
-            <div class="join-why sewn">
-                <h2>Create Your<br>Customer Account</h2>
-
-                <p>
-                    Join Mendly to discover trusted repair experts,
-                    save your favourite services and submit repair requests.
-                </p>
+                <div class="step-buttons">
+                    <button type="button" class="btn step-back"><?php echo icon('arrow-left'); ?> Back</button>
+                    <button type="submit" class="btn btn-main" aria-disabled="true" data-busy="Creating account…">
+                        Create Account <?php echo icon('arrow-right'); ?>
+                    </button>
+                </div>
             </div>
-        </aside>
+        </form>
 
-    </div>
-
-    <section class="join-points">
-        <div class="wrap points">
-
-            <div>
-                <h3>Browse Repair Services</h3>
-                <p>
-                    Explore different repair categories and find
-                    suitable experts.
-                </p>
-            </div>
-
-            <div>
-                <h3>Save Favourites</h3>
-                <p>
-                    Keep your preferred repair services for future reference.
-                </p>
-            </div>
-
-            <div>
-                <h3>Track Repair Requests</h3>
-                <p>
-                    View and follow the progress of your submitted requests.
-                </p>
-            </div>
-
-        </div>
     </section>
+
+    <!-- The same beside both steps. A phone doesn't show it, and doesn't load it. -->
+    <aside class="join-side">
+        <img src="assets/images/services/traditional-wear.jpg" alt="" width="1600" height="1066" loading="lazy">
+
+        <div class="join-label sewn">
+            <h2>Give your favourites<br>a second life.</h2>
+            <p>Find trusted repair experts near you.</p>
+        </div>
+    </aside>
 
 </main>
 
-<?php include __DIR__ . '/../includes/footer.php'; ?>
-
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/stepper.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/register-customer.js'); ?>"></script>
 
 </body>

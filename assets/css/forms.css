@@ -198,6 +198,37 @@ select.field {
   display: none;
 }
 
+/* A phone number: the +60 is part of the field, and a click on it lands in the
+   field as well */
+.phone-wrap {
+  --code: 4.75rem;
+  position: relative;
+}
+
+.phone-wrap span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  align-content: center;
+  width: var(--code);
+  text-align: center;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* The fine line behind it */
+.phone-wrap span::after {
+  content: "";
+  position: absolute;
+  inset: 12px 0 12px auto;
+  width: 1px;
+  background-color: var(--color-edge);
+}
+
+.phone-wrap .field {
+  padding-left: calc(var(--code) + var(--space-md));
+}
+
 /* Help on the left, how many letters are used on the right */
 .field-below {
   display: flex;
@@ -246,7 +277,7 @@ select.field {
 }
 
 /* The mark lies on the field, at its end. Both take the row after the label. */
-.form-field > :is(.field, .password-wrap, .select-wrap),
+.form-field > :is(.field, .password-wrap, .phone-wrap, .select-wrap),
 .form-field::after {
   grid-area: 2 / 1;
 }
@@ -391,6 +422,29 @@ select.field {
 .password-rules ~ :is(.field-note, .field-error:not(:empty)) {
   min-height: 2.9em;
   margin-top: var(--space-xs);
+}
+
+/* On a quiet page there is one line at first. The meter and the list open when
+   somebody comes to the field. */
+.is-quiet :is(.strength, .password-rules) {
+  max-height: 12em;
+  overflow: hidden;
+  transition:
+    max-height var(--dur-long) var(--ease-out),
+    margin-top var(--dur-long) var(--ease-out),
+    opacity var(--dur-long) var(--ease-out);
+}
+
+.is-closed :is(.strength, .password-rules) {
+  visibility: hidden;
+  max-height: 0;
+  margin-top: 0;
+  opacity: 0;
+}
+
+.is-closed .field-note {
+  min-height: 0;
+  margin-top: var(--space-2xs);
 }
 
 /* "Passwords match", or nothing yet */
@@ -556,4 +610,25 @@ select.field {
 .form-actions .btn {
   min-height: 48px;
   padding-inline: var(--space-lg);
+}
+
+/* The form is on its way */
+.btn.is-busy {
+  cursor: progress;
+}
+
+.btn.is-busy::after {
+  content: "";
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-round);
+  animation: turn 800ms linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
 }
