@@ -67,13 +67,13 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     <aside class="join-side">
         <img
             class="crop-bear"
-            src="assets/images/services/plushie-doctor-portrait.jpg"
-            srcset="assets/images/services/plushie-doctor-portrait-960.jpg 960w, assets/images/services/plushie-doctor-portrait.jpg 1420w"
-            sizes="max(45vw, 92vh - 66px)"
-            alt="" width="1420" height="1536" loading="lazy"
+            src="assets/images/services/teddy-bear-portrait.webp"
+            srcset="assets/images/services/teddy-bear-portrait-800.webp 800w, assets/images/services/teddy-bear-portrait.webp 1122w"
+            sizes="max(45vw, 80vh - 51px)"
+            alt="" width="1122" height="1402" loading="lazy"
         >
 
-        <div class="join-label join-motto sewn">
+        <div class="join-label join-motto">
             <p>Repair, don’t replace.</p>
         </div>
     </aside>

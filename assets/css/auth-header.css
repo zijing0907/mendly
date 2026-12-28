@@ -5,6 +5,8 @@
    ========================================================================== */
 :root {
   --auth-header-height: 72px;
+  /* "Log in" under the pointer, and behind the icons of the account types */
+  --blush: oklch(95% 0.021 22);
 }
 
 .auth-header {
@@ -30,7 +32,27 @@
 .auth-login {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: clamp(var(--space-md), 1.6vw, var(--space-lg));
+}
+
+/* Only an outline, so the page's own button stays the main one */
+.auth-login .btn {
+  padding: 0 clamp(16px, 1.6vw, 24px);
+  border: 1.5px solid var(--color-accent);
+  border-radius: var(--radius-field);
+  background-color: transparent;
+  color: var(--color-accent);
+  transition:
+    background-color 200ms var(--ease-out),
+    outline-offset 200ms var(--ease-out);
+}
+
+.auth-login .btn:is(:hover, :focus-visible) {
+  background-color: var(--blush);
+}
+
+.auth-login .btn:active {
+  background-color: oklch(92% 0.032 20);
 }
 
 /* A laptop's window is wide, but not high */
@@ -44,7 +66,7 @@
   }
 }
 
-/* A phone has room for the link, not for the question before it */
+/* A phone has room for the button, not for the question before it */
 @media (max-width: 480px) {
   :root {
     --auth-header-height: 60px;

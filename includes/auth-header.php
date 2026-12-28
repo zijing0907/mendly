@@ -9,6 +9,6 @@
 
     <p class="auth-login">
         <span>Already have an account?</span>
-        <a class="text-link" href="pages/login.php">Log in</a>
+        <a class="btn" href="pages/login.php">Log in</a>
     </p>
 </header>
