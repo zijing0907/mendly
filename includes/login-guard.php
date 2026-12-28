@@ -7,7 +7,8 @@
 //
 //   login (customers/experts)  5 wrong passwords per email, 25 per IP, in 15 minutes
 //   admin login                5 per username, 15 per IP, in 15 minutes
-//   password reset requests    3 per email, 10 per IP, in 15 minutes (every request counts)
+//   password reset requests    3 per email, 10 per IP, in 15 minutes (every request counts),
+//                              and one minute between two for the same email
 //
 // Attempts are counted even for emails that don't exist, so the limits
 // behave the same either way and can't be used to find real accounts. The
@@ -22,6 +23,8 @@ const LOGIN_GUARD_RULES = [
     'admin' => ['per_identifier' => 5, 'per_ip' => 15, 'minutes' => 15, 'failures_only' => true],
     'reset' => ['per_identifier' => 3, 'per_ip' => 10, 'minutes' => 15, 'failures_only' => false],
 ];
+
+const RESET_PAUSE = 60;   // seconds between two reset links for the same email
 
 function guardClientIp(): string
 {
@@ -74,6 +77,45 @@ function loginLockedMinutes(string $scope, string $identifier): int
         }
     }
     return $wait;
+}
+
+// How many seconds until this email may get another reset link: up to a minute,
+// or longer after too many. 0 means now.
+function resetWait(string $email): int
+{
+    $minutes = loginLockedMinutes('reset', $email);
+    if ($minutes > 0) {
+        return $minutes * 60;
+    }
+
+    $identifier = guardIdentifier($email);
+    $stmt = mysqli_prepare(
+        $GLOBALS['conn'],
+        'SELECT TIMESTAMPDIFF(SECOND, NOW(), MAX(attempted_at) + INTERVAL ' . RESET_PAUSE . " SECOND) AS seconds_left
+         FROM login_attempts WHERE scope = 'reset' AND identifier = ?"
+    );
+    mysqli_stmt_bind_param($stmt, 's', $identifier);
+    mysqli_stmt_execute($stmt);
+    $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+    return max(0, (int) $row['seconds_left']);
+}
+
+// May this email get a reset link now? If so, the request is counted at once. The
+// lock makes requests that arrive at the same moment wait for each other, so only
+// one of them gets through.
+function allowResetLink(string $email): bool
+{
+    $conn = $GLOBALS['conn'];
+
+    mysqli_query($conn, "SELECT GET_LOCK('mendly_reset', 5)");
+    $isAllowed = resetWait($email) === 0;
+    if ($isAllowed) {
+        recordLoginAttempt('reset', $email, false);
+    }
+    mysqli_query($conn, "SELECT RELEASE_LOCK('mendly_reset')");
+
+    return $isAllowed;
 }
 
 // Check a password. $hash is null when the account doesn't exist: the same

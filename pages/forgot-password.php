@@ -1,144 +1,131 @@
 <?php
+// Steps 1 and 2 of the way back into an account: which email it has, and what happens
+// once the link is on its way.
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
+require_once __DIR__ . '/../includes/recovery.php';
 
-$waitMinutes   = max(1, (int) ($_GET['wait'] ?? 15));
-$errorMessages = [
-    'missing_email' => 'Please enter your email address.',
-    'too_many'      => "Too many reset requests for that email. Please wait {$waitMinutes} minute"
-        . ($waitMinutes === 1 ? '' : 's') . ' and try again.',
-];
+// What this browser has asked for (actions/send-reset-link.php)
+$request = $_SESSION['reset_request'] ?? null;
 
-$formError = $errorMessages[$_GET['error'] ?? ''] ?? null;
-$linkGenerated = isset($_GET['sent']);
-?>
-<!DOCTYPE html>
-<html lang="en">
+if (isset($_GET['sent']) && $request) {
 
-<head>
-    <!-- All relative links on this page resolve from the project root -->
-    <base href="<?php echo e(url()); ?>">
-    <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    // ------------------------------------------------------------------
+    // Step 2: the link is on its way
+    // ------------------------------------------------------------------
+    require_once __DIR__ . '/../includes/login-guard.php';
 
-    <title>Forgot Password | Mendly</title>
-    <meta name="description" content="Forgot your Mendly password? Enter your email and we’ll help you get back in.">
+    // In seconds, or in minutes after too many links
+    $wait      = resetWait($request['email']);
+    $countdown = $wait > 60 ? ceil($wait / 60) . ' min' : $wait . 's';
 
-    <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/forgot-password.css'); ?>">
-</head>
+    // The page looks the same as before, so this is only said to a screen reader, once
+    $isAgain = !empty($request['is_again']);
+    unset($_SESSION['reset_request']['is_again']);
 
-<body>
+    recoveryStart(
+        'envelope',
+        'lock',
+        'Check your email',
+        'If this email matches a Mendly account, we’ll send a password reset link.',
+        $isAgain
+    );
+    ?>
+        <p class="recovery-email">
+            <strong><?php echo e($request['email']); ?></strong>
+            <a class="text-link" href="pages/forgot-password.php?change=1"><?php echo icon('pencil'); ?> Change email</a>
+        </p>
 
-    <?php include __DIR__ . '/../includes/header.php'; ?>
+        <form method="post" action="actions/send-reset-link.php">
+            <?php echo csrfField(); ?>
+            <input type="hidden" name="email" value="<?php echo e($request['email']); ?>">
 
-    <main class="sign-in sign-in-oat">
+            <p class="recovery-help">No email yet? Check your spam folder.</p>
 
-        <img class="sign-in-photo" src="assets/images/services/clothing-alteration.jpg" alt="" width="1600" height="1068">
+            <button
+                type="submit"
+                class="btn btn-main"
+                data-wait="<?php echo $wait; ?>"
+                data-busy="Sending link…"
+                data-news="<?php echo $isAgain ? 'If this email matches a Mendly account, another link is on its way.' : ''; ?>"
+                <?php echo $wait > 0 ? 'disabled' : ''; ?>
+            >
+                <?php echo icon('clock'); ?>
+                <span>Resend email<?php echo $wait > 0 ? " ($countdown)" : ''; ?></span>
+            </button>
+        </form>
 
-        <section class="sign-in-label sewn">
+        <?php backToLogin(); ?>
 
-            <form id="forgotPasswordForm" method="post" action="actions/send-reset-link.php" novalidate>
-                <?php echo csrfField(); ?>
-
-                <h1>Forgot Password</h1>
-
-                <?php if ($linkGenerated): ?>
-
-                    <?php if (!empty($_SESSION['reset_link_preview'])): ?>
-                        <h2 class="form-step">Reset Link Generated</h2>
-
-                        <div class="reset-link-box">
-                            <p>
-                                Here’s your reset link
-                                <span class="reset-link-note">(shown here instead of emailed, for demo purposes):</span>
-                            </p>
-
-                            <a class="text-link" href="<?php echo e($_SESSION['reset_link_preview']); ?>"><?php echo e($_SESSION['reset_link_preview']); ?></a>
-                        </div>
-
-                        <?php unset($_SESSION['reset_link_preview']); ?>
-                    <?php else: ?>
-                        <h2 class="form-step">Check Your Email</h2>
-
-                        <p role="status">
-                            If an account exists for that email, we’ve sent it a link to reset your password.
-                            The link expires in 30 minutes.
-                        </p>
-                    <?php endif; ?>
-
-                    <p class="sign-in-more">
-                        <a class="text-link" href="pages/forgot-password.php">Send another link</a>
-                        <a class="text-link" href="pages/login.php">Back to Login</a>
-                    </p>
-
-                <?php else: ?>
-
-                    <p class="form-intro"><strong>Reset Your Password.</strong> Enter your email and we’ll help you get back in.</p>
-
-                    <?php if ($formError): ?>
-                        <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
-                    <?php endif; ?>
-
-                    <div class="form-field">
-                        <label class="field-label" for="email">Email Address</label>
-                        <input
-                            type="email"
-                            id="email"
-                            name="email"
-                            class="field"
-                            autocomplete="email"
-                            required
-                            aria-describedby="emailError">
-                        <span id="emailError" class="field-error"></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-main" aria-disabled="true">Send Reset Link</button>
-
-                    <p class="sign-in-more">
-                        <span>Remembered your password? <a class="text-link" href="pages/login.php">Back to Login</a></span>
-                    </p>
-
-                <?php endif; ?>
-            </form>
-
-        </section>
-
-        <section class="sign-in-intro">
-            <h2>Repair,<br>Don’t Replace.</h2>
-
-            <p>
-                Mendly connects you with skilled craft repair experts
-                who bring treasured items back to life.
+        <?php if (isset($request['link'])): ?>
+            <p class="recovery-demo">
+                Demo mode: no email is sent.
+                <a class="text-link" href="<?php echo e($request['link']); ?>">Open the reset link</a>
             </p>
+        <?php endif; ?>
+    <?php
+    recoveryEnd(2);
 
-            <div class="points">
-                <div>
-                    <h3>Find Trusted Experts</h3>
-                    <p>Discover specialists in niche repair services.</p>
-                </div>
+} else {
 
-                <div>
-                    <h3>Quality &amp; Care</h3>
-                    <p>Every repair is completed with care and precision.</p>
-                </div>
+    // ------------------------------------------------------------------
+    // Step 1: the email address
+    // ------------------------------------------------------------------
+    $error       = $_GET['error'] ?? '';
+    $isWrong     = $error === 'invalid_email';
+    $isTooMany   = $error === 'too_many';
+    $isChange    = isset($_GET['change']);
+    $waitMinutes = max(1, (int) ($_GET['wait'] ?? 15));
 
-                <div>
-                    <h3>Sustainable Choice</h3>
-                    <p>Repair more, waste less and keep items longer.</p>
-                </div>
+    // Filled in again after a mistake, or to change it. Otherwise the field is empty.
+    $email = '';
+    if ($isWrong || $isTooMany) {
+        $email = $_SESSION['reset_typed'] ?? '';
+    } elseif ($isChange) {
+        $email = $request['email'] ?? '';
+    }
+
+    recoveryStart(
+        'key',
+        'envelope',
+        'Forgot your password?',
+        'Enter your email and we’ll send you a reset link.',
+        $isWrong || $isTooMany
+    );
+    ?>
+        <form id="forgotPasswordForm" method="post" action="actions/send-reset-link.php" novalidate>
+            <?php echo csrfField(); ?>
+
+            <?php if ($isTooMany): ?>
+                <p class="message message-error" role="alert">
+                    Too many reset requests for that email. Please wait
+                    <?php echo $waitMinutes === 1 ? '1 minute' : "$waitMinutes minutes"; ?> and try again.
+                </p>
+            <?php endif; ?>
+
+            <div class="form-field<?php echo $isWrong ? ' is-wrong' : ''; ?>">
+                <label class="field-label" for="email">Email address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    class="field"
+                    value="<?php echo e($email); ?>"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    required
+                    aria-describedby="emailError"
+                    <?php echo $isWrong || $isChange ? 'autofocus' : ''; ?>
+                >
+                <?php echo icon('mail', 'field-icon'); ?>
+                <span id="emailError" class="field-error"><?php echo $isWrong ? 'Enter a full email address, like name@email.com.' : ''; ?></span>
             </div>
-        </section>
 
-    </main>
+            <button type="submit" class="btn btn-main" data-ready data-busy="Sending link…">
+                Send reset link <?php echo icon('arrow-right'); ?>
+            </button>
+        </form>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
-
-    <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
-    <script src="<?php echo asset('assets/js/forgot-password.js'); ?>"></script>
-
-</body>
-
-</html>
+        <?php backToLogin(); ?>
+    <?php
+    recoveryEnd(1);
+}

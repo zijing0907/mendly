@@ -469,11 +469,11 @@ const newPasswordNeeded = (message) => (field) =>
 // The new password once more: sameAs('password', 'Please confirm it.'). It can't
 // be right before the first one is, and it doesn't turn red while somebody is
 // still changing that one.
-function sameAs(name, message) {
+function sameAs(name, message, different = 'Passwords do not match.') {
   const findMistake = (field) => {
     const first = field.form.elements[name];
     if (!field.value) return message;
-    if (field.value !== first.value) return 'Passwords do not match.';
+    if (field.value !== first.value) return different;
     return checkPassword(first).mistake ? NOT_YET : '';
   };
   findMistake.waitsFor = name;
@@ -662,7 +662,7 @@ document.querySelectorAll('[data-rules]').forEach((input) => {
     let news = '';
     if (isSame && mistake) news = 'They match, but it isn’t strong enough.';
     else if (isSame) news = 'Passwords match.';
-    else if (!isBeginning) news = 'Not the same yet.';
+    else if (!isBeginning) news = matching.dataset.different;
 
     matching.classList.toggle('is-ok', isSame && !mistake);
     if (matching.textContent !== news) matching.textContent = news;

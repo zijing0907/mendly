@@ -7,8 +7,9 @@
 # rules (guests and the wrong role get bounced).
 #
 # Usage:  tests/smoke-test.sh [base-url]
-# Needs a freshly seeded database (database/mendly-schema.sql + mendly-data.sql)
-# and the app served at base-url (default http://127.0.0.1:8000).
+# Needs a freshly seeded database (database/mendly-schema.sql + mendly-data.sql),
+# the app served at base-url (default http://127.0.0.1:8000), and php to reach
+# that database with the same settings (.env).
 
 set -uo pipefail
 
@@ -494,23 +495,49 @@ where="$where $(change_password 'second red kettle' 'third red kettle') $(change
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 302 login.php
 
-# Two reset links are waiting (shown on the page, because there are no email
-# settings here). Using one must switch off the other, and end open logins.
-reset_token() {
-  curl -s -o /dev/null -b "$G" -c "$G" -d "csrf_token=$GT" -d email=new-customer@example.com "$BASE/actions/send-reset-link.php"
-  curl -s -b "$G" -c "$G" "$BASE/pages/forgot-password.php?sent=1" | grep -oE 'token=[a-f0-9]{64}' | head -1 | cut -d= -f2
+# The reset link is shown on the page, because there are no email settings here
+ask_reset() { # <email>: prints where that leads
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -c "$G" -d "csrf_token=$GT" --data-urlencode "email=$1" \
+    "$BASE/actions/send-reset-link.php"
 }
+sent_page() { curl -s -b "$G" -c "$G" "$BASE/pages/forgot-password.php?sent=1"; }
+link_token() { sent_page | grep -oE 'token=[a-f0-9]{64}' | cut -d= -f2; }
 use_token() {
-  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d "token=$1" \
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -c "$G" -d "csrf_token=$GT" -d "token=$1" \
     --data-urlencode "newPassword=$2" --data-urlencode "confirmNewPassword=${3-$2}" "$BASE/actions/update-reset-password.php"
 }
-first=$(reset_token)
-second=$(reset_token)
-# The page behind the link says whose password it is. A wrong link gets no form.
+checks=$((checks + 1))
+where=$(ask_reset 'half@address')
+[[ "$where" == *error=invalid_email ]] || fail "a reset link goes to half an address (went to $where)"
+
+# Somebody with an account and somebody without one get the same answer
+answer() { # <email>: the page without what is always different: the address, the link and the seconds
+  ask_reset "$1" > /dev/null
+  sent_page | sed -E "s/$1//; s/token=[a-f0-9]{64}//; s/data-wait=\"[0-9]+\"|[0-9]+s\)//"
+}
+checks=$((checks + 1))
+page=$(answer stranger@example.com)
+[[ "$page" == *'Check your email'* && "$(answer new-customer@example.com)" == "$page" ]] \
+  || fail "asking for a reset link shows who has an account"
+
+# Another link for the same email takes a minute. Only the database can make it pass at once.
+first=$(link_token)
+ask_reset new-customer@example.com > /dev/null
+checks=$((checks + 1))
+page=$(sent_page)
+[[ -n "$first" && "$(link_token)" == "$first" && "$page" == *disabled*'Resend email ('*'s)'* ]] \
+  || fail "another reset link doesn't take a minute"
+php -r 'require $argv[1]; mysqli_query($conn, "UPDATE login_attempts SET attempted_at = attempted_at - INTERVAL 1 MINUTE");' \
+  "$(dirname "$0")/../includes/db.php"
+ask_reset new-customer@example.com > /dev/null
+second=$(link_token)
+
+# Now two links are waiting. Using one must switch off the other, and end open logins.
+# The page behind the link knows whose password it is. A wrong link gets no form.
 checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/reset-password.php?token=$second")
 wrong=$(curl -s "$BASE/pages/reset-password.php?token=invalid")
-[[ "$page" == *new-customer@example.com*'name="newPassword"'* && "$wrong" == *'Request a New Link'* && "$wrong" != *'name="newPassword"'* ]] \
+[[ "$page" == *new-customer@example.com*'name="newPassword"'* && "$wrong" == *'Request a new link'* && "$wrong" != *'name="newPassword"'* ]] \
   || fail "the Reset Password page is wrong for a valid or for an invalid link"
 checks=$((checks + 1))
 where=""
@@ -518,11 +545,18 @@ for password in "${REFUSED[@]}"; do
   where="$where $(use_token "$second" "$password")"
 done
 where="$where $(use_token "$second" 'third red kettle' 'fourth red kettle') $(use_token "$second" 'third red kettle')"
-[[ "$where" == $ANSWERS*error=password_mismatch*login.php?reset=1 ]] \
+[[ "$where" == $ANSWERS*error=password_mismatch*reset-password.php?done=1 ]] \
   || fail "resetting a password went wrong (went to $where)"
 checks=$((checks + 1))
-where=$(use_token "$first" 'fourth red kettle')
-[[ -n "$first" && "$where" == *error=invalid_token ]] || fail "an older reset link still works after a reset (went to $where)"
+where="$(use_token "$first" 'fourth red kettle') $(use_token "$second" 'fourth red kettle')"
+[[ "$first" != "$second" && "$where" == *error=invalid_token*error=invalid_token ]] \
+  || fail "an older or a used reset link still works after a reset (went to $where)"
+# "You're all set" is for whoever has just done it, and they aren't logged in by it
+checks=$((checks + 1))
+page=$(curl -s -b "$G" "$BASE/pages/reset-password.php?done=1")
+[[ "$page" == *'You’re all set!'* ]] || fail "there is no last page after a password reset"
+expect "$WORK/nobody" "pages/reset-password.php?done=1" 302 login.php
+expect "$G" pages/profile.php 302 login.php
 expect "$B1" pages/profile.php 302 login.php
 
 # "Remember me" logs in a browser whose session has ended, whichever page it

@@ -1,0 +1,343 @@
+/* ==========================================================================
+   THE WAY BACK INTO AN ACCOUNT (includes/recovery.php, after auth-form.css)
+   Every step looks the same: a bear, a heading, a few words, and below them what
+   there is to do. The bear's place always has the same size, so the heading is
+   at the same height on every step.
+   ========================================================================== */
+:root {
+  --side: 24px; /* the edge of the page */
+}
+
+.recovery {
+  --bear: 170px;
+
+  display: flex;
+  flex-direction: column;
+  max-width: calc(480px + var(--side) * 2);
+  min-height: calc(100svh - var(--auth-header-height));
+  padding: clamp(16px, 13vh - 58px, 80px) var(--side) 24px;
+  line-height: 24px;
+}
+
+/* Only a longer step has a scrollbar. In the middle of the whole window (100vw),
+   and not of what a scrollbar leaves, nothing moves to the side from step to step. */
+@media (min-width: 768px) {
+  .recovery {
+    position: relative;
+    left: calc((100vw - 100%) / 2);
+  }
+}
+
+/* --- The bear sits on the line below which the words begin --- */
+.recovery-bear {
+  flex-shrink: 0;
+  height: var(--bear);
+}
+
+.recovery-bear img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+/* --- The words. The longest heading just fits on one line. --- */
+.recovery h1 {
+  margin-top: 22px;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.15;
+  text-align: center;
+  text-transform: none;
+}
+
+.recovery-words {
+  margin-top: 12px;
+  color: var(--color-muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* --- The fields --- */
+.recovery form {
+  margin-top: 16px;
+}
+
+.recovery .message {
+  margin: 0 0 16px;
+}
+
+.recovery .form-fields {
+  --row: 16px;
+  margin: 0;
+}
+
+/* The envelope lies on the field, before the words */
+.field-icon {
+  grid-area: 2 / 1;
+  width: 20px;
+  height: 20px;
+  margin: calc((var(--field-height) - 20px) / 2) 0 0 16px;
+  pointer-events: none;
+}
+
+.recovery .form-field:has(.field-icon) .field {
+  padding-left: 48px;
+}
+
+/* A mistake has its mark in front of the message, not inside the field */
+.recovery .form-field.is-wrong::after {
+  display: none;
+}
+
+.recovery .is-wrong .field {
+  padding-right: var(--space-md);
+}
+
+.recovery .is-wrong .password-wrap .field {
+  padding-right: 52px;
+}
+
+.recovery .field-error:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recovery .field-error:not(:empty)::before {
+  content: "";
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask: var(--mark-wrong) center / contain no-repeat;
+}
+
+/* Help and error take turns on lines of the same height, so nothing moves */
+.recovery .field-note {
+  min-height: 18px;
+  margin-top: 3px;
+  line-height: 18px;
+}
+
+.recovery .password-rules ~ :is(.field-note, .field-error:not(:empty)) {
+  min-height: 18px;
+  margin-top: var(--space-xs);
+}
+
+.recovery .field-note.is-ok::before {
+  margin-top: -1px;
+}
+
+/* --- The button, and the way back --- */
+.recovery .btn {
+  margin-top: 10px;
+}
+
+.recovery .form-fields:has(> .form-field:last-child .field-note) {
+  margin-bottom: 0;
+}
+
+/* Not yet, or at work: it doesn't rise under the pointer */
+.recovery .btn:is(:disabled, [aria-disabled="true"]) {
+  box-shadow: none;
+}
+
+/* Grey as long as it can't be pressed. The words are a little darker here (4.5:1),
+   and step 2's button is really off, so that one is grey without scripts too. */
+.recovery .btn:disabled {
+  --color-off: oklch(87% 0.007 60);
+  --color-off-ink: oklch(46% 0.012 40);
+}
+
+@media not (scripting: none) {
+  .recovery .btn {
+    --color-off-ink: oklch(46% 0.012 40);
+  }
+}
+
+/* At work it is a lighter rose, with a turning ring before the words */
+.recovery .btn.is-busy {
+  flex-direction: row-reverse;
+  background-color: oklch(53% 0.085 8);
+  color: var(--color-accent-ink);
+}
+
+.recovery-back {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.recovery :is(.recovery-back, .recovery-email) a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  text-decoration-color: transparent;
+}
+
+.recovery :is(.recovery-back, .recovery-email) a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+
+.recovery-back .icon {
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.recovery-back a:hover .icon {
+  transform: translateX(-4px);
+}
+
+/* On steps 4 and 5 the button follows the words directly */
+.recovery-words + .btn {
+  margin-top: 24px;
+}
+
+/* --- Step 2: the address, and the email once more --- */
+.recovery-email {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-md);
+  margin-top: 16px;
+}
+
+.recovery-email strong {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.recovery .recovery-email + form {
+  margin-top: 32px;
+}
+
+.recovery-help {
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.recovery .recovery-help ~ .btn {
+  margin-top: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The clock is only there as long as there is something to wait for */
+.recovery .btn:not(:disabled) .icon-clock {
+  display: none;
+}
+
+.recovery-email ~ .recovery-back {
+  margin-top: 32px;
+}
+
+.recovery-email ~ .recovery-back a {
+  color: var(--color-ink);
+}
+
+/* Without email settings the link is on the page (actions/send-reset-link.php) */
+.recovery-demo {
+  margin-top: 24px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.recovery-demo a {
+  display: inline-block;
+}
+
+/* --- Near the bottom of the window, or below everything if there is more --- */
+.recovery-step {
+  margin-top: auto;
+  padding-top: 40px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* ==========================================================================
+   ON A PHONE
+   ========================================================================== */
+@media (max-width: 767px), (max-height: 499px) {
+  :root {
+    --side: clamp(20px, 5.6vw, 24px);
+  }
+
+  .recovery {
+    --bear: 130px;
+    padding-top: clamp(12px, 6vh - 20px, 40px);
+  }
+
+  .recovery h1 {
+    margin-top: 16px;
+    font-size: clamp(1.375rem, 6.7vw, 1.625rem);
+  }
+
+  .recovery-words {
+    margin-top: 10px;
+  }
+
+  /* What is wrong with a password takes two lines here */
+  .recovery .password-rules ~ :is(.field-note, .field-error:not(:empty)) {
+    min-height: 36px;
+  }
+
+  .recovery .form-fields {
+    --row: 8px;
+  }
+}
+
+/* ==========================================================================
+   FROM ONE STEP TO THE NEXT
+   The bears fade into each other where the browser can do that between two pages
+   (@view-transition in includes/recovery.php). What is below them fades in and
+   comes up a little.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .recovery-bear {
+    view-transition-name: recovery-bear;
+  }
+
+  ::view-transition-group(recovery-bear),
+  ::view-transition-old(recovery-bear),
+  ::view-transition-new(recovery-bear) {
+    animation-duration: 250ms;
+  }
+
+  /* Everything else is the new page at once */
+  ::view-transition-old(root) {
+    display: none;
+  }
+
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  .recovery-body:not(.is-still) {
+    animation: come-up 250ms var(--ease-out) backwards;
+  }
+
+  /* The bear is glad too */
+  .recovery-bear [src*="teddy-success"] {
+    transform-origin: 50% 100%;
+    animation: cheer 360ms var(--ease-out) backwards;
+  }
+}
+
+@keyframes come-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes cheer {
+  from {
+    transform: scale(0.94);
+  }
+}
