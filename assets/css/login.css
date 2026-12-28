@@ -15,6 +15,10 @@
 
 .login {
   --dur-short: 200ms;
+  /* Softer than on a sign-up page, but still 3:1 against the page and the field */
+  --color-edge: oklch(64% 0.035 20);
+  --edge-hover: oklch(54% 0.06 12);
+  --ring: oklch(66% 0.086 9 / 0.3); /* the thread's rose, see-through */
 }
 
 /* ==========================================================================
@@ -49,16 +53,34 @@
   margin: var(--space-md) 0 0;
 }
 
-/* Little, because below each field there is a line for its error already */
+/* From one field to the next it is 24px: the line for an error, and a little */
+.login-form .field-error {
+  min-height: 18px;
+  margin-top: 3px;
+  line-height: 18px;
+}
+
 .login-form .form-fields {
-  gap: var(--space-xs);
+  gap: 3px;
   margin-top: var(--gap);
 }
 
-.login-form .field {
+.login-form :is(.field, .check input) {
   transition:
     border-color var(--dur-short) var(--ease-out),
-    background-color var(--dur-short) var(--ease-out);
+    background-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
+}
+
+:where(.login-form) .field:where(:hover:not(:focus)) {
+  border-color: var(--edge-hover);
+}
+
+/* A soft ring of rose. The outline only shows in high-contrast mode, where there
+   are no shadows. */
+.login-form .field:focus {
+  outline-color: transparent;
+  box-shadow: 0 0 0 4px var(--ring);
 }
 
 .login-row {
@@ -67,11 +89,49 @@
   align-items: center;
   justify-content: space-between;
   gap: 0 var(--space-xs);
+  margin-top: -8px; /* close to the password, like one field to the next */
   font-size: var(--field-text);
 }
 
+/* The box has the edge of a field and fills with rose. The row around it is
+   high enough for a finger. */
+.login-form .check {
+  gap: 10px;
+  padding-block: 10px;
+}
+
+.login-form .check input {
+  appearance: none;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 5px;
+  background: var(--color-field) center / 15px no-repeat;
+}
+
+.login-form .check:hover input {
+  border-color: var(--edge-hover);
+}
+
+.login-form .check input:checked {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5.5 5.5L20 7' fill='none' stroke='%23f9f6f0' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+@media (forced-colors: active) {
+  .login-form .check input {
+    appearance: auto;
+  }
+}
+
 .login-form .btn-main {
-  margin-top: calc(var(--gap) - 8px);
+  margin-top: calc(var(--gap) - 10px);
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
+}
+
+.login-form .btn-main:hover {
+  box-shadow: 0 6px 18px oklch(30% 0.03 25 / 0.18);
 }
 
 .login-form .social {
@@ -82,6 +142,55 @@
   margin-top: var(--gap);
   font-size: var(--field-text);
   text-align: center;
+}
+
+/* --- On a phone, and wherever there is no picture beside the form: a smaller
+       header, the same edge for everything, and the free height shared out --- */
+@media (max-width: 767px), (max-height: 499px) {
+  :root {
+    --auth-header-height: 56px;
+    --side: clamp(16px, 5.6vw, 24px);
+  }
+
+  .auth-header {
+    padding-inline: var(--side);
+  }
+
+  .auth-logo {
+    padding-block: 2px; /* 44px for a finger */
+  }
+
+  .auth-logo img {
+    height: 40px;
+  }
+
+  .login {
+    display: flex;
+    min-height: calc(100svh - var(--auth-header-height));
+  }
+
+  .login-form {
+    --edge: var(--side);
+    justify-content: flex-start;
+    padding-block: 20px 24px;
+  }
+
+  .login-form::before,
+  .login-form::after {
+    content: "";
+    flex: 3;
+  }
+
+  /* 48px at most, or more on a high screen, as long as a keyboard (300px) leaves
+     the button (485px down) in view */
+  .login-form::before {
+    flex: 2;
+    max-height: max(48px, 100svh - 785px);
+  }
+
+  .login-form h1 {
+    font-size: clamp(1.875rem, 9.2vw, 2.5rem);
+  }
 }
 
 /* ==========================================================================
@@ -108,7 +217,7 @@
 /* The weave is noise, drawn out into threads across and down. Shifted by a
    pixel and laid against itself, it looks raised. */
 .linen {
-  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='l' x='-2' y='-2' width='204' height='204' filterUnits='userSpaceOnUse' color-interpolation-filters='sRGB'%3E%3CfeTurbulence x='0' y='0' width='200' height='200' type='fractalNoise' numOctaves='2' stitchTiles='stitch' baseFrequency='.03 .32' result='a'/%3E%3CfeTurbulence x='0' y='0' width='200' height='200' type='fractalNoise' numOctaves='2' stitchTiles='stitch' baseFrequency='.32 .03' seed='4'/%3E%3CfeComposite x='0' y='0' width='200' height='200' in='a' operator='arithmetic' k2='.5' k3='.5'/%3E%3CfeColorMatrix x='0' y='0' width='200' height='200' values='0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1'/%3E%3CfeTile result='n'/%3E%3CfeOffset dx='1' dy='1'/%3E%3CfeColorMatrix values='-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0'/%3E%3CfeComposite in='n' operator='arithmetic' k2='1.1' k3='1.1' k4='-.6'/%3E%3C/filter%3E%3Cpath d='M-2-2h204v204H-2z' filter='url(%23l)'/%3E%3C/svg%3E");
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='l' x='-2' y='-2' width='204' height='204' filterUnits='userSpaceOnUse' color-interpolation-filters='sRGB'%3E%3CfeTurbulence x='0' y='0' width='200' height='200' type='fractalNoise' numOctaves='2' stitchTiles='stitch' baseFrequency='.03 .32' result='a'/%3E%3CfeTurbulence x='0' y='0' width='200' height='200' type='fractalNoise' numOctaves='2' stitchTiles='stitch' baseFrequency='.32 .03' seed='4'/%3E%3CfeComposite x='0' y='0' width='200' height='200' in='a' operator='arithmetic' k2='.5' k3='.5'/%3E%3CfeColorMatrix x='0' y='0' width='200' height='200' values='0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1'/%3E%3CfeTile result='n'/%3E%3CfeOffset dx='1' dy='1'/%3E%3CfeColorMatrix values='-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0'/%3E%3CfeComposite in='n' operator='arithmetic' k2='.82' k3='.82' k4='-.32'/%3E%3C/filter%3E%3Cpath d='M-2-2h204v204H-2z' filter='url(%23l)'/%3E%3C/svg%3E");
 
   display: grid;
   place-items: center;
@@ -121,10 +230,11 @@
 
 .scene {
   --width: 740;
-  --height: 900;
+  --height: 924;
   --u: min(100cqw / var(--width), 100cqh / var(--height));
 
   position: relative;
+  top: calc(12 * var(--u)); /* room above the tape */
   width: calc(var(--width) * var(--u));
   height: calc(var(--height) * var(--u));
 }
@@ -220,18 +330,18 @@
 
 .thread-shade {
   stroke: oklch(40% 0.08 18 / 0.2);
-  stroke-width: 7;
+  stroke-width: 5.8;
   transform: translate(2px, 5px);
 }
 
 .thread-yarn {
   stroke: oklch(41% 0.135 12);
-  stroke-width: 6.4;
+  stroke-width: 5.2;
 }
 
 .thread-twist {
   stroke: oklch(50.5% 0.155 12);
-  stroke-width: 3;
+  stroke-width: 2.4;
   stroke-dasharray: 4 7;
   transform: translate(-0.5px, -0.8px);
 }
@@ -258,9 +368,9 @@
 
 .scene-caption {
   --x: 48;
-  --y: 814;
+  --y: 810;
 
-  font: italic 400 calc(51 * var(--u)) / 1 var(--font-display);
+  font: italic 400 calc(46.5 * var(--u)) / 1 var(--font-display);
   letter-spacing: var(--tracking-display);
   white-space: nowrap;
 }
@@ -270,7 +380,7 @@
 @container linen (max-aspect-ratio: 3 / 5) {
   .scene {
     --width: 560;
-    --height: 1200;
+    --height: 1232;
   }
 
   .print-shoe {

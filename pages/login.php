@@ -4,19 +4,28 @@ require_once __DIR__ . '/../includes/passwords.php';   // eyeButton()
 require_once __DIR__ . '/../includes/social-login.php';
 
 $errorMessages = [
-    'missing_fields'      => 'Please enter both your email and password.',
-    'invalid_credentials' => 'That email or password doesn’t match our records. (After 5 wrong tries, logging in pauses for 15 minutes.)',
+    'missing_fields'      => 'Please enter your email and password.',
+    'invalid_credentials' => 'Incorrect email or password. After 5 wrong tries, login pauses for 15 minutes.',
 ];
 
 // Locked out after too many wrong passwords (actions/process-login.php)
 $waitMinutes = max(1, (int) ($_GET['wait'] ?? 15));
-$errorMessages['locked'] = "Too many wrong passwords. For your security, please wait {$waitMinutes} minute"
-    . ($waitMinutes === 1 ? '' : 's') . ' before trying again, or reset your password.';
+$errorMessages['locked'] = "Too many wrong passwords. Please wait {$waitMinutes} minute"
+    . ($waitMinutes === 1 ? '' : 's') . ', or reset your password.';
 
 $formError      = $errorMessages[$_GET['error'] ?? ''] ?? null;
 $justRegistered = isset($_GET['registered']);
 $justReset      = isset($_GET['reset']);
 $justDeleted    = isset($_GET['deleted']);
+
+// After a mistake the email is still there (actions/process-login.php). After a
+// wrong password only that is missing, so the cursor waits there, and a screen
+// reader reads the message together with the field.
+if (!$formError) {
+    unset($_SESSION['login_email']);
+}
+$typedEmail = $_SESSION['login_email'] ?? '';
+$isRetry    = $formError && $typedEmail !== '' && $_GET['error'] === 'invalid_credentials';
 
 // Shown above the form after coming from another page
 $notice = '';
@@ -73,7 +82,7 @@ include __DIR__ . '/../includes/auth-header.php';
             <p class="message" role="status"><?php echo e($notice); ?></p>
 
             <?php if ($formError): ?>
-                <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
+                <p class="message message-error" role="alert" id="loginError"><?php echo e($formError); ?></p>
             <?php endif; ?>
 
             <div class="form-fields">
@@ -84,6 +93,7 @@ include __DIR__ . '/../includes/auth-header.php';
                         id="email"
                         name="email"
                         class="field"
+                        value="<?php echo e($typedEmail); ?>"
                         autocomplete="email"
                         placeholder="you@example.com"
                         required
@@ -103,7 +113,8 @@ include __DIR__ . '/../includes/auth-header.php';
                             autocomplete="current-password"
                             placeholder="Enter your password"
                             required
-                            aria-describedby="passwordError"
+                            aria-describedby="<?php echo $isRetry ? 'loginError ' : ''; ?>passwordError"
+                            <?php echo $isRetry ? 'autofocus' : ''; ?>
                         >
                         <?php echo eyeButton(); ?>
                     </div>
