@@ -152,16 +152,25 @@ function passwordRows(): string
 // A new password, and the same once more: for sign-up, My Account and Reset
 // Password. Section 6 in forms.js brings the list and the strength to life.
 // $about is only needed where the form doesn't ask for the name and email itself.
-// $isQuiet is for a page with little room: one line of help at first, and the
-// rest when somebody comes to the field.
-function newPasswordFields(string $name, string $label, array $about = [], bool $isQuiet = false): void
-{
+// $look is 'full' in My Account. 'short' is for Reset Password: the list in fewer
+// words, and nothing about the second password until it's the same. 'quiet' is for
+// the sign-up pages with their little room: the short list too, but at first there
+// is only one line of help, and the rest opens when somebody comes to the field.
+function newPasswordFields(
+    string $name,
+    string $label,
+    array $about = [],
+    string $look = 'full',
+    ?string $confirmLabel = null
+): void {
+    $isQuiet = $look === 'quiet';
+    $isShort = $look !== 'full';
     $min   = PASSWORD_MIN_LENGTH;
     $tip   = 'Try three or four random words, with spaces.';
     $lines = [
         'length'   => "At least $min characters",
-        'common'   => $isQuiet ? 'Avoid common passwords' : 'Not common, like “password” or “12345”',
-        'personal' => $isQuiet ? 'Different from your name and email' : 'Not your name or email',
+        'common'   => $isShort ? 'Avoid common passwords' : 'Not common, like “password” or “12345”',
+        'personal' => $isShort ? 'Different from your name and email' : 'Not your name or email',
     ];
 
     $confirm = 'confirm' . ucfirst($name);
@@ -210,7 +219,7 @@ function newPasswordFields(string $name, string $label, array $about = [], bool 
     </div>
 
     <div class="form-field">
-        <label class="field-label" for="<?php echo $confirm; ?>">Confirm <?php echo $label; ?></label>
+        <label class="field-label" for="<?php echo $confirm; ?>"><?php echo $confirmLabel ?? "Confirm $label"; ?></label>
         <div class="password-wrap">
             <input
                 type="password"
@@ -223,7 +232,12 @@ function newPasswordFields(string $name, string $label, array $about = [], bool 
             >
             <?php echo eyeButton(); ?>
         </div>
-        <span id="<?php echo $confirm; ?>Note" class="field-note" role="status"></span>
+        <span
+            id="<?php echo $confirm; ?>Note"
+            class="field-note"
+            role="status"
+            data-different="<?php echo $look === 'short' ? '' : 'Not the same yet.'; ?>"
+        ></span>
         <span id="<?php echo $confirm; ?>Error" class="field-error"></span>
     </div>
     <?php

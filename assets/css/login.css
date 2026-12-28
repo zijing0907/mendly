@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LOGIN (login.php, after register.css)
+   LOGIN (login.php, after auth-form.css)
    The same two sides as a sign-up: the form on the right, and on the left two
    prints on a piece of linen. A phone shows just the form.
    ========================================================================== */
@@ -11,14 +11,6 @@
   font-weight: 400;
   font-style: italic;
   font-display: swap;
-}
-
-.login {
-  --dur-short: 200ms;
-  /* Softer than on a sign-up page, but still 3:1 against the page and the field */
-  --color-edge: oklch(64% 0.035 20);
-  --edge-hover: oklch(54% 0.06 12);
-  --ring: oklch(66% 0.086 9 / 0.3); /* the thread's rose, see-through */
 }
 
 /* ==========================================================================
@@ -49,38 +41,10 @@
   line-height: 1.4;
 }
 
-.login-form .message {
-  margin: var(--space-md) 0 0;
-}
-
 /* From one field to the next it is 24px: the line for an error, and a little */
-.login-form .field-error {
-  min-height: 18px;
-  margin-top: 3px;
-  line-height: 18px;
-}
-
 .login-form .form-fields {
   gap: 3px;
   margin-top: var(--gap);
-}
-
-.login-form :is(.field, .check input) {
-  transition:
-    border-color var(--dur-short) var(--ease-out),
-    background-color var(--dur-short) var(--ease-out),
-    box-shadow var(--dur-short) var(--ease-out);
-}
-
-:where(.login-form) .field:where(:hover:not(:focus)) {
-  border-color: var(--edge-hover);
-}
-
-/* A soft ring of rose. The outline only shows in high-contrast mode, where there
-   are no shadows. */
-.login-form .field:focus {
-  outline-color: transparent;
-  box-shadow: 0 0 0 4px var(--ring);
 }
 
 .login-row {
@@ -125,13 +89,6 @@
 
 .login-form .btn-main {
   margin-top: calc(var(--gap) - 10px);
-  transition:
-    background-color var(--dur-short) var(--ease-out),
-    box-shadow var(--dur-short) var(--ease-out);
-}
-
-.login-form .btn-main:hover {
-  box-shadow: 0 6px 18px oklch(30% 0.03 25 / 0.18);
 }
 
 .login-form .social {
@@ -144,26 +101,9 @@
   text-align: center;
 }
 
-/* --- On a phone, and wherever there is no picture beside the form: a smaller
-       header, the same edge for everything, and the free height shared out --- */
+/* --- On a phone, and wherever there is no picture beside the form: the free
+       height is shared out --- */
 @media (max-width: 767px), (max-height: 499px) {
-  :root {
-    --auth-header-height: 56px;
-    --side: clamp(16px, 5.6vw, 24px);
-  }
-
-  .auth-header {
-    padding-inline: var(--side);
-  }
-
-  .auth-logo {
-    padding-block: 2px; /* 44px for a finger */
-  }
-
-  .auth-logo img {
-    height: 40px;
-  }
-
   .login {
     display: flex;
     min-height: calc(100svh - var(--auth-header-height));

@@ -5,24 +5,37 @@ require_once __DIR__ . '/../includes/mailer.php';
 require_once __DIR__ . '/../includes/login-guard.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: ' . url('pages/forgot-password.php'));
-    exit;
+    redirect('pages/forgot-password.php');
 }
 
-$email = trim($_POST['email'] ?? '');
+$email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
 
-if ($email === '') {
-    header('Location: ' . url('pages/forgot-password.php?error=missing_email'));
-    exit;
+// Step 1 shows the email again if something is wrong. It waits in the session, so
+// it's never a part of a web address.
+$_SESSION['reset_typed'] = mb_substr($email, 0, 255);
+
+if (!isEmailAddress($email)) {
+    redirect('pages/forgot-password.php?error=invalid_email');
 }
+
+// The last request from this browser, and whether this is the same email again
+$request = $_SESSION['reset_request'] ?? ['email' => ''];
+$isAgain = strcasecmp($request['email'], $email) === 0;
 
 // Stop the form being used to flood someone's inbox. Every request counts,
 // whether or not the email has an account, so this reveals nothing.
 $waitMinutes = loginLockedMinutes('reset', $email);
-if ($waitMinutes > 0) {
+if ($waitMinutes > 0 && !$isAgain) {
     redirect('pages/forgot-password.php?error=too_many&wait=' . $waitMinutes);
 }
-recordLoginAttempt('reset', $email, false);
+
+// Too early for another link: the last one is on its way, and step 2 says when the
+// next one can follow
+if (!allowResetLink($email)) {
+    $_SESSION['reset_request'] = $isAgain ? $request : ['email' => $email];
+    redirect('pages/forgot-password.php?sent=1');
+}
+$_SESSION['reset_request'] = ['email' => $email, 'is_again' => $isAgain];
 
 // Real mode (see below): answer first, then look for the account and send the
 // email. That takes a second or two and only happens for real accounts, so
@@ -49,12 +62,12 @@ if (!$account) {
     mysqli_stmt_close($stmt);
 }
 
-// Only generate a token if the email actually matches an account — but
-// either way we redirect to the same page with the same ?sent=1 flag, so
-// the response doesn't reveal whether the email exists or not.
-if ($account) {
-    $token = bin2hex(random_bytes(32));
+$token     = bin2hex(random_bytes(32));
+$resetLink = appUrl('pages/reset-password.php?token=' . $token);
 
+// Only save the token if the email actually matches an account — but either way
+// the next page is the same, so it doesn't reveal whether the email exists or not.
+if ($account) {
     // Compute the expiry using MySQL's own clock (not PHP's), so it can
     // never mismatch with the NOW() check in pages/reset-password.php — this
     // avoids a PHP-vs-MySQL server timezone mismatch making tokens look
@@ -68,11 +81,9 @@ if ($account) {
     mysqli_stmt_execute($insertStmt);
     mysqli_stmt_close($insertStmt);
 
-    $resetLink = appUrl('pages/reset-password.php?token=' . $token);
-
+    // Real mode: email the link. The page says the same thing whether or not
+    // this works, so it never reveals which emails have accounts.
     if (mailConfigured()) {
-        // Real mode: email the link. The page says the same thing whether or
-        // not this works, so it never reveals which emails have accounts.
         sendMail(
             $email,
             'Reset your Mendly password',
@@ -83,16 +94,16 @@ if ($account) {
             . "you can ignore this email and your password stays the same.\n\n"
             . "- The Mendly team\n"
         );
-    } else {
-        // Demo mode (no MAIL_HOST in .env): show the link on the next page
-        // instead. Fine on your own computer, but anyone could reset anyone's
-        // password this way, so configure email before putting the site online.
-        $_SESSION['reset_link_preview'] = $resetLink;
     }
 }
 
 mysqli_close($conn);
 
+// Demo mode (no MAIL_HOST in .env): show the link on the next page instead.
+// Fine on your own computer, but anyone could reset anyone's password this way,
+// so configure email before putting the site online. An email without an account
+// gets a link too, only that it doesn't work: the page looks the same for everyone.
 if (!mailConfigured()) {
+    $_SESSION['reset_request']['link'] = $resetLink;
     redirect('pages/forgot-password.php?sent=1');
 }

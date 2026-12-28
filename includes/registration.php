@@ -127,7 +127,7 @@ function securityFields(): void
          forms.js copies it here; it isn't sent. -->
     <input type="text" autocomplete="username" hidden>
 
-    <?php newPasswordFields('password', 'Password', [], true); ?>
+    <?php newPasswordFields('password', 'Password', [], 'quiet'); ?>
 
     <div class="form-field">
         <label class="check">

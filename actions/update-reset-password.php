@@ -5,17 +5,18 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/passwords.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: ' . url('pages/forgot-password.php'));
-    exit;
+    redirect('pages/forgot-password.php');
 }
 
-$token              = $_POST['token'] ?? '';
-$newPassword        = $_POST['newPassword'] ?? '';
-$confirmNewPassword = $_POST['confirmNewPassword'] ?? '';
+// Anything that isn't text ("token[]=x") counts as not filled in
+[$token, $newPassword, $confirmNewPassword] = array_map(
+    fn ($name) => is_string($_POST[$name] ?? null) ? $_POST[$name] : '',
+    ['token', 'newPassword', 'confirmNewPassword']
+);
 
-if ($newPassword === '' || $confirmNewPassword === '') {
-    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=missing_fields'));
-    exit;
+function backWithError(string $token, string $error): never
+{
+    redirect('pages/reset-password.php?token=' . urlencode($token) . '&error=' . $error);
 }
 
 // Look at the token again, even though pages/reset-password.php already did:
@@ -23,20 +24,21 @@ if ($newPassword === '' || $confirmNewPassword === '') {
 $account = resetLinkAccount($conn, $token);
 
 if (!$account) {
-    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=invalid_token'));
-    exit;
+    backWithError($token, 'invalid_token');
+}
+
+if ($newPassword === '' || $confirmNewPassword === '') {
+    backWithError($token, 'missing_fields');
 }
 
 if ($passwordError = newPasswordError($newPassword, [
     $account['full_name'], $account['business_name'], $account['email'],
 ])) {
-    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=' . $passwordError));
-    exit;
+    backWithError($token, $passwordError);
 }
 
 if ($newPassword !== $confirmNewPassword) {
-    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=password_mismatch'));
-    exit;
+    backWithError($token, 'password_mismatch');
 }
 
 $hashedPassword = hashPassword($newPassword);
@@ -49,26 +51,22 @@ if ($account['role'] === 'expert') {
 
 mysqli_stmt_bind_param($updateStmt, 'si', $hashedPassword, $account['id']);
 
-if (mysqli_stmt_execute($updateStmt)) {
-    mysqli_stmt_close($updateStmt);
-
-    // Password was reset (maybe because the account was compromised):
-    // log out every "Remember me" device. Sessions that are still open end
-    // by themselves, because their password isn't the current one any more.
-    forgetAllLogins($conn, $account['role'], (int) $account['id']);
-
-    // This link and every older one are used up
-    cancelResetLinks($conn, $account['role'], $account['email']);
-
-    mysqli_close($conn);
-
-    header('Location: ' . url('pages/login.php?reset=1'));
-    exit;
-} else {
-    mysqli_stmt_close($updateStmt);
-    mysqli_close($conn);
-
-    header('Location: ' . url('pages/reset-password.php?token=' . urlencode($token) . '&error=server_error'));
-    exit;
+if (!mysqli_stmt_execute($updateStmt)) {
+    backWithError($token, 'server_error');
 }
-?>
+mysqli_stmt_close($updateStmt);
+
+// Password was reset (maybe because the account was compromised):
+// log out every "Remember me" device. Sessions that are still open end
+// by themselves, because their password isn't the current one any more.
+forgetAllLogins($conn, $account['role'], (int) $account['id']);
+
+// This link and every older one are used up
+cancelResetLinks($conn, $account['role'], $account['email']);
+
+mysqli_close($conn);
+
+// Step 4 is only for somebody who has just done this. They aren't logged in yet.
+unset($_SESSION['reset_request'], $_SESSION['reset_typed']);
+$_SESSION['reset_done'] = time();
+redirect('pages/reset-password.php?done=1');

@@ -1,0 +1,71 @@
+/* ==========================================================================
+   THE FORM OF THE LOGIN AND OF THE PASSWORD RECOVERY (after register.css)
+   The fields and buttons of a sign-up with a softer edge, and a ring of rose
+   around the field in use. On a phone the header is smaller.
+   ========================================================================== */
+.auth-form {
+  --dur-short: 200ms;
+  /* Softer than on a sign-up page, but still 3:1 against the page and the field */
+  --color-edge: oklch(64% 0.035 20);
+  --edge-hover: oklch(54% 0.06 12);
+  --ring: oklch(66% 0.086 9 / 0.3); /* the thread's rose, see-through */
+}
+
+.auth-form .message {
+  margin: var(--space-md) 0 0;
+}
+
+.auth-form .field-error {
+  min-height: 18px;
+  margin-top: 3px;
+  line-height: 18px;
+}
+
+.auth-form :is(.field, .check input) {
+  transition:
+    border-color var(--dur-short) var(--ease-out),
+    background-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
+}
+
+:where(.auth-form) .field:where(:hover:not(:focus)) {
+  border-color: var(--edge-hover);
+}
+
+/* A soft ring of rose. The outline only shows in high-contrast mode, where there
+   are no shadows. */
+.auth-form .field:focus {
+  outline-color: transparent;
+  box-shadow: 0 0 0 4px var(--ring);
+}
+
+.auth-form .btn-main {
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
+}
+
+.auth-form .btn-main:hover {
+  box-shadow: 0 6px 18px oklch(30% 0.03 25 / 0.18);
+}
+
+/* --- On a phone, and in a window that is as low: the same edge for the header
+       and everything below it --- */
+@media (max-width: 767px), (max-height: 499px) {
+  :root {
+    --auth-header-height: 56px;
+    --side: clamp(16px, 5.6vw, 24px);
+  }
+
+  .auth-header {
+    padding-inline: var(--side);
+  }
+
+  .auth-logo {
+    padding-block: 2px; /* 44px for a finger */
+  }
+
+  .auth-logo img {
+    height: 40px;
+  }
+}

@@ -1,5 +1,6 @@
 /* ==========================================================================
-   THE SMALL HEADER OF A SIGN-UP PAGE AND THE LOGIN (includes/auth-header.php)
+   THE SMALL HEADER OF A SIGN-UP, THE LOGIN AND THE PASSWORD RECOVERY
+   (includes/auth-header.php)
    The logo, and the way to the login page or back home. There is no menu, so
    nothing leads away from the form.
    ========================================================================== */
@@ -55,7 +56,7 @@
   background-color: oklch(92% 0.032 20);
 }
 
-/* The quiet way back, on the login page */
+/* The quiet way back, on the login page and in the password recovery */
 .auth-home {
   position: relative;
   display: inline-flex;
@@ -97,6 +98,21 @@
 
 .auth-home:hover .icon {
   transform: translateX(-4px);
+}
+
+/* In the password recovery the link is only "Home" on a phone */
+.auth-home-short {
+  display: none;
+}
+
+@media (max-width: 767px), (max-height: 499px) {
+  .auth-home-long {
+    display: none;
+  }
+
+  .auth-home-short {
+    display: inline;
+  }
 }
 
 /* A laptop's window is wide, but not high */

@@ -15,7 +15,6 @@ $errorMessages['locked'] = "Too many wrong passwords. Please wait {$waitMinutes}
 
 $formError      = $errorMessages[$_GET['error'] ?? ''] ?? null;
 $justRegistered = isset($_GET['registered']);
-$justReset      = isset($_GET['reset']);
 $justDeleted    = isset($_GET['deleted']);
 
 // After a mistake the email is still there (actions/process-login.php). After a
@@ -34,8 +33,6 @@ if (($_GET['registered'] ?? '') === 'expert') {
         . 'your profile before customers can see it (usually within 1-2 working days).';
 } elseif ($justRegistered) {
     $notice = 'Account registered successfully! Please sign in to continue.';
-} elseif ($justReset) {
-    $notice = 'Password reset successfully! Please sign in with your new password.';
 } elseif ($justDeleted) {
     $notice = 'Your account has been deleted. We’re sorry to see you go.';
 }
@@ -59,6 +56,7 @@ if (($_GET['registered'] ?? '') === 'expert') {
     <link rel="stylesheet" href="<?php echo asset('assets/css/auth-header.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/register.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/social-login.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/auth-form.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/login.css'); ?>">
 </head>
 
@@ -71,7 +69,7 @@ include __DIR__ . '/../includes/auth-header.php';
 
 <main class="join login">
 
-    <section class="join-form login-form">
+    <section class="join-form auth-form login-form">
 
         <h1>Welcome back</h1>
         <p class="login-lead">Log in to your Mendly account.</p>
