@@ -1,224 +1,174 @@
-/* Hallmark · page: Create Account · shape: two photo doors on a wine cloth · redesign: full · system: design.md */
-/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
-/* Hallmark · dropped assets/js/create-account.js, selectionMessage · the two cards are now links, so they open at once and work without a script */
-/* Hallmark · reworded "Join Mendly 🌿" to "Join Mendly." · 30a names the emoji; it now opens the sentence beside the title */
-/* Hallmark · dropped the → and the round icons on the two cards · 63 names the arrow; the photos now show what each door is for */
-
 /* ==========================================================================
-   CREATE ACCOUNT
-   1. The band   2. Two doors   3. Why join   4. Small screens
+   ACCOUNT TYPE (create-account.php, after register.css)
+   The first page of a sign-up. The photo, its label and the page's name are the
+   same as on the two forms; here is the question and its two answers.
    ========================================================================== */
 
 /* ==========================================================================
-   1. THE BAND: runs on behind the top half of the doors
+   1. THE QUESTION: in the middle of its side
    ========================================================================== */
-.join-head {
-  padding-bottom: 260px;
-}
+.choose {
+  /* The room inside a card. The words above the cards start there too. */
+  --inset: clamp(16px, 2vw, 30px);
+  --blush: oklch(95% 0.021 22);
+  --blush-light: oklch(98% 0.01 22);
 
-.join-head strong {
-  font-weight: 600;
-}
-
-/* ==========================================================================
-   2. TWO DOORS
-   ========================================================================== */
-.doors {
-  --color-focus: var(--color-ink);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-lg) var(--space-xl);
-  margin-top: -212px;
-}
-
-.doors > h2,
-.doors-login {
-  grid-column: 1 / -1;
-}
-
-.doors > h2 {
-  color: var(--color-on-dark);
-  font-size: var(--text-title);
-}
-
-.door {
   display: flex;
   flex-direction: column;
-  container-type: inline-size; /* 56.25cqi is the height of its 16 : 9 photo */
+  justify-content: center;
+  padding-block: var(--space-lg);
 }
 
-.door-photo {
+.choose > :is(h1, h2, .choose-lead) {
+  padding-left: var(--inset);
+}
+
+.choose h2 {
+  margin-top: clamp(8px, 2.6vh, 28px);
+  font-size: clamp(1.875rem, min(2.95vw, 1rem + 4vh), 3rem);
+  line-height: 1.14;
+}
+
+.choose-lead {
+  margin-top: clamp(4px, 1vh, 12px);
+  color: var(--color-muted);
+  font-size: clamp(1.0625rem, min(1.7vw, 0.75rem + 1.3vh), 1.5625rem);
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   2. ITS TWO ANSWERS
+   ========================================================================== */
+.choices {
+  display: grid;
+  grid-auto-rows: 1fr; /* both the same height, also when only one text wraps */
+  gap: clamp(14px, 3vh, 30px);
+  margin-top: clamp(20px, 5.6vh, 60px);
+}
+
+.choice {
   position: relative;
-  aspect-ratio: 16 / 9;
-  background-color: var(--color-paper-3); /* a plain patch if the photo can't load */
-}
-
-.door-photo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(14px, 1.95vw, 30px);
   height: 100%;
-  object-fit: cover;
+  padding: clamp(16px, 2.5vh, 26px) var(--inset);
+  border: 1px solid var(--color-rule);
+  border-radius: 14px;
+  background-color: var(--color-field);
+  font-size: clamp(1rem, 1.4vw, 1.375rem);
+  line-height: 1.4;
+  text-wrap: balance;
+  transition:
+    transform 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
 }
 
-.door-label {
-  flex: 1;
-  padding: var(--space-xl) var(--space-xl) var(--space-lg);
-  background-color: var(--color-paper-2);
+.choice strong {
+  display: block;
+  margin-bottom: 0.15em;
+  font-size: 1.42em;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
-.door-label h3 {
-  font-size: var(--text-section);
-  line-height: 1.05;
-}
-
-/* The name is the link. Its target is the whole door. */
-.door-link::after {
-  content: "";
-  position: absolute;
-  inset: -56.25cqi 0 0;
-}
-
-.door-link span {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
-}
-
-.door:hover h3,
-.door-link:focus-visible {
+.choice-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 5.8vw, 90px);
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background-color: var(--blush);
   color: var(--color-accent);
 }
 
-.door:hover .door-link span {
-  text-decoration-thickness: 4px;
+.choice-icon .icon {
+  width: 54%;
+  height: 54%;
+  stroke-width: 1.2;
 }
 
-.door:active h3 {
-  color: var(--color-ink-deep);
+.choice > .icon {
+  width: clamp(28px, 2.8vw, 44px);
+  height: auto;
+  stroke-width: 1.3;
+  transition: transform 200ms var(--ease-out);
 }
 
-/* A light band inside the dark line, so it shows on wine and on paper */
-.door:has(a:focus-visible) {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 6px;
-  box-shadow: 0 0 0 6px var(--color-paper);
+/* Only where there is a pointer. On a phone the last card that was touched
+   would stay like this and look chosen. */
+@media (hover: hover) {
+  .choice:hover {
+    border-color: var(--color-accent);
+    background-color: var(--blush-light);
+    box-shadow: 0 8px 20px oklch(30% 0.03 25 / 0.08);
+  }
 }
 
-.door-link:focus-visible {
-  outline: 0; /* the door shows the outline instead */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .choice:hover {
+    transform: translateY(-2px);
+  }
+
+  /* Stays where the card was. Without it the lowest edge would slip away from
+     under the pointer, and the card would flicker there and miss the click. */
+  .choice:hover::after {
+    content: "";
+    position: absolute;
+    inset: 1px -1px -3px;
+    border-radius: inherit;
+  }
+
+  .choice:hover > .icon {
+    transform: translateX(5px);
+  }
 }
 
-/* Only the edge that meets the photo is sewn. Pointing at the door sews on
-   the rest. */
-.door-label::before,
-.door-label::after {
-  transition: clip-path var(--dur-long) var(--ease-out);
+.choice:focus-visible {
+  border-color: var(--color-accent);
 }
 
-.door-label::before {
-  clip-path: inset(0 0 100% 0);
+.choice:active {
+  background-color: var(--blush);
 }
 
-.door-label::after {
-  clip-path: inset(0 0 calc(100% - 16px) 0);
+/* A quiet way back, below both */
+.choose .join-away {
+  margin-top: clamp(16px, 5.4vh, 60px);
 }
 
-.door:hover .door-label::before,
-.door:hover .door-label::after,
-.door:focus-within .door-label::before,
-.door:focus-within .door-label::after {
-  clip-path: inset(0);
-}
-
-.door-label > p {
-  max-width: 26em;
-  min-height: 2lh; /* both lists start on one line */
-  margin-top: var(--space-md);
-  font-size: var(--text-lead);
-}
-
-.door-label ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0 var(--space-md);
-  margin-top: var(--space-lg);
-}
-
-.door-label li {
-  padding-block: var(--space-sm);
-  border-top: 1px solid var(--color-seam);
-  line-height: 1.35;
-}
-
-.doors-login {
-  margin-top: var(--space-md);
-  font-size: var(--text-lg);
+.choose .join-away a {
+  gap: var(--space-sm);
+  color: var(--color-ink);
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  font-weight: 400;
+  text-decoration-thickness: 1px;
 }
 
 /* ==========================================================================
-   3. WHY JOIN
+   3. THE PHOTO'S SIDE
    ========================================================================== */
-.why-join {
-  margin-top: var(--space-3xl);
-  padding-block: var(--space-3xl);
-  background-color: var(--color-paper-3);
+.join-side .crop-bear {
+  object-position: 30% 50%;
 }
 
-.why-join .wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-xl);
+/* The label has one line here instead of a heading and a text */
+.join-motto {
+  padding: var(--space-md) var(--space-lg);
 }
 
-.why-join h2 {
-  font-size: var(--text-statement);
+.join-motto p {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.1vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.25;
 }
 
-.why-join h2 + p {
-  max-width: 30em;
-  margin-top: var(--space-lg);
-  font-size: var(--text-lead);
-}
-
-.why-points > div {
-  padding-block: var(--space-md);
-  border-top: 1px solid var(--color-seam);
-}
-
-.why-points p {
-  margin-top: var(--space-2xs);
-}
-
-/* ==========================================================================
-   4. SMALL SCREENS
-   ========================================================================== */
-@media (max-width: 1024px) {
-  .why-join .wrap {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .join-head {
-    padding-bottom: 180px;
-  }
-
-  .doors {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: -148px;
-  }
-
-  .door-label {
-    padding: var(--space-lg);
-  }
-
-  .door-label ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .why-join {
-    margin-top: var(--space-2xl);
-    padding-block: var(--space-2xl);
+@media (min-width: 1100px) {
+  .join-motto {
+    padding: var(--space-lg) 36px;
   }
 }
