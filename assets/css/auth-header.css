@@ -1,7 +1,7 @@
 /* ==========================================================================
-   THE SMALL HEADER OF A SIGN-UP PAGE (includes/auth-header.php)
-   The logo, and the way to the login page. There is no menu, so nothing leads
-   away from the form.
+   THE SMALL HEADER OF A SIGN-UP PAGE AND THE LOGIN (includes/auth-header.php)
+   The logo, and the way to the login page or back home. There is no menu, so
+   nothing leads away from the form.
    ========================================================================== */
 :root {
   --auth-header-height: 72px;
@@ -53,6 +53,37 @@
 
 .auth-login .btn:active {
   background-color: oklch(92% 0.032 20);
+}
+
+/* The quiet way back, on the login page */
+.auth-home {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-ink);
+  font-size: clamp(1rem, 1.3vw, 1.1875rem);
+  font-weight: 400;
+  text-decoration-thickness: 1px;
+  white-space: nowrap;
+  transition-duration: 200ms;
+}
+
+/* On the narrowest screens the logo makes room for it */
+.auth-logo:has(+ .auth-home) {
+  flex-shrink: 1;
+}
+
+.auth-logo:has(+ .auth-home) img {
+  object-fit: contain;
+  object-position: 0 50%;
+}
+
+.auth-home .icon {
+  transition: transform 200ms var(--ease-out);
+}
+
+.auth-home:hover .icon {
+  transform: translateX(-4px);
 }
 
 /* A laptop's window is wide, but not high */

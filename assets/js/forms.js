@@ -147,7 +147,8 @@ document.querySelectorAll('select[name="city"]').forEach((city) => {
 // ----------------------------------------------------------------------
 // The button stays grey until every field is right. A field shows whether it
 // is right when somebody leaves it, not while they are still typing.
-// A form in steps (stepper.js) has a button for each step.
+// A form in steps (stepper.js) has a button for each step. A button with
+// data-ready has its colour from the start (login.php).
 //
 // rules has one function for each field the form needs, under the field's name
 // or id. It gets the field and returns what is wrong with it, or ''. NOT_YET
@@ -214,6 +215,7 @@ function checkForm(form, rules) {
       });
 
     buttons.forEach((button) => {
+      if ('ready' in button.element.dataset) return;
       button.element.setAttribute('aria-disabled', String(hasMistakes(button)));
     });
   }

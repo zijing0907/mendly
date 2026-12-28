@@ -1,34 +1,12 @@
 <?php
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/env.php';   // the settings in .env
 
 // ---------------------------------------------------------------------
 // Database configuration
 // ---------------------------------------------------------------------
-// Settings are read from environment variables, or from a .env file in
-// the project root (copy .env.example to .env). Nothing secret lives in
-// source control. The defaults match a stock XAMPP install: localhost,
-// port 3306, user root, empty password.
-function loadEnvFile(string $path): void
-{
-    if (!is_readable($path)) {
-        return;
-    }
-    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $line = trim($line);
-        if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) {
-            continue;
-        }
-        [$key, $value] = array_map('trim', explode('=', $line, 2));
-        $value = trim($value, "\"'");
-        // Real environment variables win over the .env file
-        if (getenv($key) === false) {
-            putenv("$key=$value");
-        }
-    }
-}
-
-loadEnvFile(dirname(__DIR__) . '/.env');
-
+// The defaults match a stock XAMPP install: localhost, port 3306, user root,
+// empty password. Everything else comes from .env (see .env.example).
 $dbHost     = getenv('DB_HOST') ?: 'localhost';
 $dbPort     = (int) (getenv('DB_PORT') ?: 3306);
 $dbUsername = getenv('DB_USERNAME') ?: 'root';
