@@ -12,6 +12,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $email    = trim($_POST['email'] ?? '');
 $password = $_POST['password'] ?? '';
 
+// The login page shows the email again if something is wrong. Never the password.
+$_SESSION['login_email'] = mb_substr($email, 0, 255);
+
 if ($email === '' || $password === '') {
     header('Location: ' . url('pages/login.php?error=missing_fields'));
     exit;
@@ -56,6 +59,8 @@ $passwordOk = passwordMatches($password, $account['password'] ?? null);
 recordLoginAttempt('login', $email, $passwordOk);
 
 if ($passwordOk) {
+    unset($_SESSION['login_email']);
+
     // Fresh session ID + user details in the session (includes/auth.php)
     loginUser($conn, $role, (int) $account['id']);
 

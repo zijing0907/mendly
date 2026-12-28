@@ -606,6 +606,12 @@ where=$(curl -s -c "$L" -b "$L" -o /dev/null -w '%{redirect_url}' --data-urlenco
   --data-urlencode "password=$PASSWORD" --data-urlencode "csrf_token=$(token "$L" pages/login.php)" "$BASE/actions/process-login.php")
 [[ "$where" == *"error=locked"* ]] || fail "6th login after 5 wrong passwords wasn't locked (went to $where)"
 
+# After a mistake the email is still in its field, never the password. Opened anew, the page is empty.
+checks=$((checks + 1))
+seen=$(curl -s -c "$L" -b "$L" "$where")
+[[ "$seen" == *'value="michael@gmail.com"'* && "$seen" != *"$PASSWORD"* \
+  && "$(curl -s -c "$L" -b "$L" "$BASE/pages/login.php")" != *michael@gmail.com* ]] || fail "the login page keeps too much or too little after a mistake"
+
 # Nobody may find out who has an account: a wrong password gets the same answer
 # after about the same time (less than twice as long), whether or not the
 # account exists. So does something that isn't a password ("password[]=...").

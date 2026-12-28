@@ -57,15 +57,28 @@
 
 /* The quiet way back, on the login page */
 .auth-home {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
   color: var(--color-ink);
   font-size: clamp(1rem, 1.3vw, 1.1875rem);
   font-weight: 400;
+  text-decoration-color: transparent;
   text-decoration-thickness: 1px;
   white-space: nowrap;
   transition-duration: 200ms;
+}
+
+.auth-home:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+
+/* A taller target for fingers, without moving the text */
+.auth-home::after {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
 }
 
 /* On the narrowest screens the logo makes room for it */
