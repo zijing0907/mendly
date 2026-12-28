@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/passwords.php';   // eyeButton()
+require_once __DIR__ . '/../includes/social-login.php';
 
 $errorMessages = [
     'missing_fields'      => 'Please enter both your email and password.',
@@ -46,113 +47,132 @@ if (($_GET['registered'] ?? '') === 'expert') {
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/auth-header.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/register.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/social-login.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/login.css'); ?>">
 </head>
 
 <body>
 
-    <?php include __DIR__ . '/../includes/header.php'; ?>
+<?php
+$headerLink = 'home';
+include __DIR__ . '/../includes/auth-header.php';
+?>
 
-    <main class="sign-in">
+<main class="join login">
 
-        <img class="sign-in-photo" src="assets/images/services/bag-refurbishment.jpg" alt="" width="1600" height="893">
+    <section class="join-form login-form">
 
-        <section class="sign-in-label sewn">
+        <h1>Welcome back</h1>
+        <p class="login-lead">Log in to your Mendly account.</p>
 
-            <form id="loginForm" method="post" action="actions/process-login.php" novalidate>
-                <?php echo csrfField(); ?>
+        <form id="loginForm" method="post" action="actions/process-login.php" novalidate>
+            <?php echo csrfField(); ?>
 
-                <h1>Login</h1>
+            <p class="message" role="status"><?php echo e($notice); ?></p>
 
-                <p class="form-intro"><strong>Welcome Back!</strong> Sign in to continue to your account.</p>
+            <?php if ($formError): ?>
+                <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
+            <?php endif; ?>
 
-                <p class="message" role="status"><?php echo e($notice); ?></p>
+            <div class="form-fields">
+                <div class="form-field">
+                    <label class="field-label" for="email">Email address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="field"
+                        autocomplete="email"
+                        placeholder="you@example.com"
+                        required
+                        aria-describedby="emailError"
+                    >
+                    <span id="emailError" class="field-error"></span>
+                </div>
 
-                <?php if ($formError): ?>
-                    <p class="message message-error" role="alert"><?php echo e($formError); ?></p>
-                <?php endif; ?>
-
-                <div class="form-fields">
-                    <div class="form-field">
-                        <label class="field-label" for="email">Email Address</label>
+                <div class="form-field">
+                    <label class="field-label" for="password">Password</label>
+                    <div class="password-wrap">
                         <input
-                            type="email"
-                            id="email"
-                            name="email"
+                            type="password"
+                            id="password"
+                            name="password"
                             class="field"
-                            autocomplete="email"
+                            autocomplete="current-password"
+                            placeholder="Enter your password"
                             required
-                            aria-describedby="emailError">
-                        <span id="emailError" class="field-error"></span>
+                            aria-describedby="passwordError"
+                        >
+                        <?php echo eyeButton(); ?>
                     </div>
-
-                    <div class="form-field">
-                        <label class="field-label" for="password">Password</label>
-                        <div class="password-wrap">
-                            <input
-                                type="password"
-                                id="password"
-                                name="password"
-                                class="field"
-                                autocomplete="current-password"
-                                required
-                                aria-describedby="passwordError">
-                            <?php echo eyeButton(); ?>
-                        </div>
-                        <span id="passwordError" class="field-error"></span>
-                    </div>
-                </div>
-
-                <div class="sign-in-row">
-                    <label class="check">
-                        <input type="checkbox" name="remember">
-                        <span>Remember me</span>
-                    </label>
-
-                    <a class="text-link" href="pages/forgot-password.php">Forgot password?</a>
-                </div>
-
-                <button type="submit" class="btn btn-main" aria-disabled="true">Login</button>
-
-                <p class="sign-in-more">
-                    <span>Don’t have an account? <a class="text-link" href="pages/create-account.php">Register Here</a></span>
-                </p>
-            </form>
-
-        </section>
-
-        <section class="sign-in-intro">
-            <h2>Repair,<br>Don’t Replace.</h2>
-
-            <p>
-                Mendly connects you with skilled craft repair experts
-                who bring treasured items back to life.
-            </p>
-
-            <div class="points">
-                <div>
-                    <h3>Find Trusted Experts</h3>
-                    <p>Discover specialists in niche repair services.</p>
-                </div>
-
-                <div>
-                    <h3>Quality &amp; Care</h3>
-                    <p>Every repair is completed with care and precision.</p>
-                </div>
-
-                <div>
-                    <h3>Sustainable Choice</h3>
-                    <p>Repair more, waste less and keep items longer.</p>
+                    <span id="passwordError" class="field-error"></span>
                 </div>
             </div>
-        </section>
 
-    </main>
+            <div class="login-row">
+                <label class="check">
+                    <input type="checkbox" name="remember">
+                    <span>Remember me</span>
+                </label>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+                <a class="text-link" href="pages/forgot-password.php">Forgot password?</a>
+            </div>
 
-    <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
-    <script src="<?php echo asset('assets/js/login.js'); ?>"></script>
+            <button type="submit" class="btn btn-main" data-ready data-busy="Logging in…">
+                Log in <?php echo icon('arrow-right'); ?>
+            </button>
+        </form>
+
+        <?php socialLogin(); ?>
+
+        <p class="login-more">
+            Don’t have an account? <a class="text-link" href="pages/create-account.php">Sign up</a>
+        </p>
+
+    </section>
+
+    <!-- Two prints on a piece of linen. A phone doesn't show them, and doesn't load them. -->
+    <aside class="join-side login-side">
+        <div class="linen">
+            <div class="scene">
+
+                <!-- The thread runs under the prints and comes out beside them -->
+                <svg class="thread" viewBox="0 0 740 900" aria-hidden="true" focusable="false">
+                    <?php foreach ([
+                        'loop' => 'M420 226C470 244 536 274 596 270C652 266 688 230 686 184C684 148 662 126 632 128C594 131 574 170 576 212C578 266 612 294 636 330C660 366 662 398 642 446',
+                        'tail' => 'M306 340C312 470 292 580 240 650C204 698 214 756 288 767C360 777 428 744 510 752C588 760 610 804 674 784',
+                    ] as $part => $line): ?>
+                        <g class="thread-<?php echo $part; ?>">
+                            <path class="thread-shade" pathLength="700" d="<?php echo $line; ?>"/>
+                            <path class="thread-yarn" pathLength="700" d="<?php echo $line; ?>"/>
+                            <path class="thread-twist" pathLength="700" d="<?php echo $line; ?>"/>
+                        </g>
+                    <?php endforeach; ?>
+                    <g class="needle">
+                        <path class="needle-shade" d="M0-14C5-14 6-8 5 2L3 44C2 86 1 112 0 134C-1 112-2 86-3 44L-5 2C-6-8-5-14 0-14z"/>
+                        <path class="needle-steel" d="M0-14C5-14 6-8 5 2L3 44C2 86 1 112 0 134C-1 112-2 86-3 44L-5 2C-6-8-5-14 0-14zM0-9C-2.4-9-2.8-4-2.4 3L-1.2 19C-.8 22 .8 22 1.2 19L2.4 3C2.8-4 2.4-9 0-9z"/>
+                        <path class="needle-shine" d="M-3.6 4L-1.9 44C-1.2 80-.6 100-.2 116"/>
+                    </g>
+                </svg>
+
+                <div class="print print-bag">
+                    <img src="assets/images/services/bag-refurbishment-print.webp" alt="" width="900" height="1111" loading="lazy">
+                </div>
+                <div class="print print-shoe">
+                    <img src="assets/images/services/footwear-repair-print.webp" alt="" width="680" height="636" loading="lazy">
+                </div>
+
+                <p class="scene-caption">Repair, don’t replace.</p>
+            </div>
+        </div>
+    </aside>
+
+</main>
+
+<script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/login.js'); ?>"></script>
 
 </body>
 

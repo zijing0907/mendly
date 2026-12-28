@@ -27,7 +27,6 @@ $linkGenerated = isset($_GET['sent']);
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/login.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/forgot-password.css'); ?>">
 </head>
 

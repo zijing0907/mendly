@@ -1,127 +1,363 @@
-/* Hallmark · page: Login, Forgot Password · shape: one form label sewn across photo and cloth · redesign: full · system: design.md */
-/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
-/* Hallmark · dropped Welcome Back! as a heading · the words still open the sentence under the title, in bold */
-/* Hallmark · reworded "Mendly Login" to "Login | Mendly" · every page title now has the same form */
-/* Hallmark · reworded "Login →", "Send Reset Link →" to "Login", "Send Reset Link" · 63 names the arrow */
-/* Hallmark · dropped Enter your email, Enter your password · the labels above the fields already say it */
+/* ==========================================================================
+   LOGIN (login.php, after register.css)
+   The same two sides as a sign-up: the form on the right, and on the left two
+   prints on a piece of linen. A phone shows just the form.
+   ========================================================================== */
+
+/* The caption on the linen is the only italic on the site */
+@font-face {
+  font-family: "Besley";
+  src: url("../fonts/besley-italic-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+.login {
+  --dur-short: 200ms;
+}
 
 /* ==========================================================================
-   LOGIN, FORGOT PASSWORD
-   A photo above, cloth below, and the form is a label sewn on over the line
-   where they meet. On a phone the form comes first, the words after it.
+   1. THE FORM: in the middle of its side
    ========================================================================== */
-.sign-in {
-  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
-  display: grid;
-  grid-template-columns: var(--edge) minmax(0, 1fr) minmax(0, 480px) var(--edge);
-  grid-template-rows: clamp(280px, 40vh, 460px) auto;
-  column-gap: 0;
-  background-color: var(--color-paper-3);
+.login-form {
+  --gap: clamp(14px, 2.6vh, 28px); /* between the parts of the form */
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: calc(520px + var(--edge) * 2);
+  padding-block: var(--space-lg);
 }
 
-/* Forgot Password lies on oat instead of rose */
-.sign-in-oat {
-  background-color: var(--color-paper-2);
+.login-form h1 {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, min(3.6vw, 1.25rem + 3.4vh), 3.375rem);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+  text-transform: none;
 }
 
-.sign-in-photo {
-  grid-area: 1 / 1 / 2 / -1;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
+.login-lead {
+  margin-top: clamp(4px, 1vh, 12px);
+  font-size: clamp(1.0625rem, min(1.6vw, 0.75rem + 1vh), 1.3125rem);
+  line-height: 1.4;
 }
 
-.sign-in-label {
-  grid-area: 1 / 3 / 3 / 4;
-  align-self: center;
-  margin-block: var(--space-xl);
-  padding: var(--space-xl);
-  background-color: var(--color-paper);
+.login-form .message {
+  margin: var(--space-md) 0 0;
 }
 
-.sign-in-label h1 {
-  font-size: var(--text-head);
+/* Little, because below each field there is a line for its error already */
+.login-form .form-fields {
+  gap: var(--space-xs);
+  margin-top: var(--gap);
 }
 
-.form-intro {
-  margin: var(--space-xs) 0 var(--space-lg);
+.login-form .field {
+  transition:
+    border-color var(--dur-short) var(--ease-out),
+    background-color var(--dur-short) var(--ease-out);
 }
 
-.form-intro strong {
-  font-weight: 600;
-}
-
-/* The heading of one step: "Check Your Email" */
-.form-step {
-  margin-block: var(--space-md) var(--space-xs);
-  font-size: var(--text-subhead);
-  line-height: 1.2;
-}
-
-.sign-in-label .message {
-  margin-block: var(--space-md);
-  padding: var(--space-md);
-}
-
-.sign-in-row {
+.login-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 var(--space-md);
+  gap: 0 var(--space-xs);
+  font-size: var(--field-text);
 }
 
-.sign-in-label .btn-main {
+.login-form .btn-main {
+  margin-top: calc(var(--gap) - 8px);
+}
+
+.login-form .social {
+  margin-top: var(--gap);
+}
+
+.login-more {
+  margin-top: var(--gap);
+  font-size: var(--field-text);
+  text-align: center;
+}
+
+/* ==========================================================================
+   2. THE LINEN AND WHAT LIES ON IT
+   Everything is measured in --u, so it grows and shrinks as one picture and
+   always fits on the cloth. The sizes are those of the drawing (login.php).
+   ========================================================================== */
+@media (min-width: 768px) and (min-height: 500px) {
+  .login {
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  }
+
+  /* Less in a low window, so the whole form fits */
+  .login-form {
+    padding-block: clamp(12px, 6vh - 28px, 24px);
+  }
+
+  .login-side {
+    --edge: clamp(12px, 1.3vw, 20px);
+    padding: var(--edge) 0 var(--edge) var(--edge);
+  }
+}
+
+/* The weave is noise, drawn out into threads across and down. Shifted by a
+   pixel and laid against itself, it looks raised. */
+.linen {
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='l' x='-2' y='-2' width='204' height='204' filterUnits='userSpaceOnUse' color-interpolation-filters='sRGB'%3E%3CfeTurbulence x='0' y='0' width='200' height='200' type='fractalNoise' numOctaves='2' stitchTiles='stitch' baseFrequency='.03 .32' result='a'/%3E%3CfeTurbulence x='0' y='0' width='200' height='200' type='fractalNoise' numOctaves='2' stitchTiles='stitch' baseFrequency='.32 .03' seed='4'/%3E%3CfeComposite x='0' y='0' width='200' height='200' in='a' operator='arithmetic' k2='.5' k3='.5'/%3E%3CfeColorMatrix x='0' y='0' width='200' height='200' values='0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1'/%3E%3CfeTile result='n'/%3E%3CfeOffset dx='1' dy='1'/%3E%3CfeColorMatrix values='-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0'/%3E%3CfeComposite in='n' operator='arithmetic' k2='1.1' k3='1.1' k4='-.6'/%3E%3C/filter%3E%3Cpath d='M-2-2h204v204H-2z' filter='url(%23l)'/%3E%3C/svg%3E");
+
+  display: grid;
+  place-items: center;
+  border-radius: clamp(18px, 1.9vw, 28px);
+  background: var(--weave), oklch(90.4% 0.034 29);
+  background-blend-mode: overlay;
+  overflow: hidden;
+  container: linen / size;
+}
+
+.scene {
+  --width: 740;
+  --height: 900;
+  --u: min(100cqw / var(--width), 100cqh / var(--height));
+
+  position: relative;
+  width: calc(var(--width) * var(--u));
+  height: calc(var(--height) * var(--u));
+}
+
+.print,
+.scene-caption {
+  position: absolute;
+  top: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+}
+
+/* --- Two prints with a white edge, wider below --- */
+.print {
+  width: calc(var(--w) * var(--u));
+  padding: calc(13 * var(--u)) calc(13 * var(--u)) calc(24 * var(--u));
+  background-color: oklch(99% 0.004 85);
+  box-shadow:
+    0 1px 2px oklch(30% 0.03 25 / 0.28),
+    0 calc(7 * var(--u)) calc(20 * var(--u)) oklch(30% 0.03 25 / 0.24);
+  rotate: var(--turn);
+}
+
+.print img {
+  display: block;
   width: 100%;
-  min-height: 48px;
-  margin-top: var(--space-md);
+  height: auto;
 }
 
-.sign-in-more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-md) var(--space-lg);
-  margin-top: var(--space-lg);
+.print-bag {
+  --x: 45;
+  --y: 50;
+  --w: 470;
+  --turn: -5.5deg;
 }
 
-.sign-in-more .text-link {
+.print-shoe {
+  --x: 372;
+  --y: 405;
+  --w: 330;
+  --turn: 6deg;
+}
+
+/* A strip of tape with torn ends */
+.print-bag::after {
+  content: "";
+  position: absolute;
+  top: calc(-28 * var(--u));
+  left: calc(166 * var(--u));
+  width: calc(148 * var(--u));
+  height: calc(52 * var(--u));
+  background:
+    linear-gradient(
+      177deg,
+      oklch(97% 0.03 85 / 0.5),
+      transparent 22% 70%,
+      oklch(70% 0.07 75 / 0.22)
+    ),
+    oklch(89.5% 0.058 78 / 0.94);
+  clip-path: polygon(
+    1% 2%,
+    99% 0,
+    97.4% 13%,
+    99.6% 25%,
+    97% 38%,
+    99.2% 50%,
+    97.2% 63%,
+    100% 76%,
+    97.6% 88%,
+    99% 100%,
+    0.6% 98%,
+    2.8% 86%,
+    0.4% 74%,
+    3% 61%,
+    0.8% 49%,
+    2.6% 36%,
+    0 24%,
+    2.4% 12%
+  );
+}
+
+/* --- The thread: its shadow, the yarn, and the light on its twist --- */
+.thread {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(740 * var(--u));
+  height: calc(900 * var(--u));
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.thread-shade {
+  stroke: oklch(40% 0.08 18 / 0.2);
+  stroke-width: 7;
+  transform: translate(2px, 5px);
+}
+
+.thread-yarn {
+  stroke: oklch(41% 0.135 12);
+  stroke-width: 6.4;
+}
+
+.thread-twist {
+  stroke: oklch(50.5% 0.155 12);
+  stroke-width: 3;
+  stroke-dasharray: 4 7;
+  transform: translate(-0.5px, -0.8px);
+}
+
+.needle {
+  transform: translate(676px, 780px) rotate(45deg);
+}
+
+.needle-shade {
+  fill: oklch(35% 0.05 20 / 0.24);
+  transform: translate(6px, 1px);
+}
+
+.needle-steel {
+  fill: oklch(66% 0.012 60);
+  stroke: oklch(42% 0.015 40);
+  stroke-width: 0.9;
+}
+
+.needle-shine {
+  stroke: oklch(97% 0.006 80);
+  stroke-width: 1.9;
+}
+
+.scene-caption {
+  --x: 48;
+  --y: 814;
+
+  font: italic 400 calc(51 * var(--u)) / 1 var(--font-display);
+  letter-spacing: var(--tracking-display);
   white-space: nowrap;
 }
 
-/* --- The words beside the form --- */
-.sign-in-intro {
-  grid-area: 2 / 2;
-  padding: var(--space-2xl) var(--space-2xl) var(--space-2xl) 0;
-}
-
-.sign-in-intro > p {
-  max-width: 32em;
-  margin: var(--space-md) 0 var(--space-xl);
-  font-size: var(--text-lead);
-}
-
-@media (max-width: 1024px) {
-  .sign-in {
-    grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
-    grid-template-rows: clamp(150px, 32vw, 300px) auto auto;
+/* A tablet held upright: the cloth is long and narrow, so the second print
+   hangs below the first, and the loop between them goes */
+@container linen (max-aspect-ratio: 3 / 5) {
+  .scene {
+    --width: 560;
+    --height: 1200;
   }
 
-  .sign-in-label {
-    grid-area: 2 / 2;
-    justify-self: center;
-    width: min(100%, 560px);
-    margin-block: calc(var(--space-2xl) * -1) 0;
+  .print-shoe {
+    --x: 208;
+    --y: 640;
   }
 
-  .sign-in-intro {
-    grid-area: 3 / 2;
-    padding-inline: 0;
+  .thread-loop {
+    display: none;
+  }
+
+  .thread-tail,
+  .needle {
+    translate: -140px 240px;
+  }
+
+  .scene-caption {
+    --x: 30;
+    --y: 1130;
   }
 }
 
-@media (max-width: 640px) {
-  .sign-in-label {
-    padding: var(--space-lg);
+/* ==========================================================================
+   3. COMING IN
+   The prints are laid down, the thread runs to its needle, and the caption
+   appears. Nothing moves for somebody who has asked for less motion, or when
+   there is an error to read.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .print {
+    animation: lay-down 700ms var(--ease-out) 60ms backwards;
+  }
+
+  .print-shoe {
+    animation-delay: 220ms;
+  }
+
+  .print-bag::after {
+    animation: appear 300ms ease-out 480ms backwards;
+  }
+
+  /* On a layer of its own, so the linen isn't drawn anew for each frame */
+  .thread {
+    will-change: transform;
+  }
+
+  .thread-shade,
+  .thread-yarn {
+    stroke-dasharray: 700; /* the whole length: pathLength in login.php */
+    animation: run 1000ms ease-in-out 420ms backwards;
+  }
+
+  .thread-twist {
+    animation: appear 350ms ease-out 1300ms backwards;
+  }
+
+  .needle {
+    animation: appear 350ms ease-out 1200ms backwards;
+  }
+
+  .scene-caption {
+    animation: appear 600ms ease-out 700ms backwards;
+  }
+
+  .login:has(.message-error) .scene *,
+  .login:has(.message-error) .print::after {
+    animation: none;
+  }
+}
+
+@keyframes lay-down {
+  from {
+    opacity: 0;
+    translate: 0 calc(-26 * var(--u));
+    rotate: calc(var(--turn) * 2.2);
+    scale: 1.04;
+  }
+}
+
+@keyframes run {
+  from {
+    stroke-dashoffset: 700;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }
