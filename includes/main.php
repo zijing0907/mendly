@@ -8,50 +8,7 @@
             <p class="hero-lead">Find local artisans to restore the things you love.</p>
         </div>
 
-        <!-- The search leads to Browse Services, also without scripts. With them it
-             offers suggestions while somebody types (assets/js/main.js). -->
-        <form class="hero-search" action="pages/browse-services.php" method="get" role="search">
-            <div class="search-field">
-                <?php echo icon('search'); ?>
-                <label for="heroSearch" class="visually-hidden">What needs fixing?</label>
-                <input
-                    id="heroSearch"
-                    type="text"
-                    name="search"
-                    placeholder="What needs fixing?"
-                    maxlength="100"
-                    autocomplete="off"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    enterkeyhint="search"
-                    role="combobox"
-                    aria-autocomplete="list"
-                    aria-expanded="false"
-                    aria-controls="searchOptions"
-                >
-                <button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden><?php echo icon('close'); ?></button>
-            </div>
-
-            <div class="search-panel" id="searchPanel" hidden>
-                <ul class="search-options" id="searchOptions" role="listbox" aria-label="Suggestions"></ul>
-                <p class="search-note" id="searchNote"></p>
-            </div>
-            <p class="visually-hidden" id="searchStatus" role="status"></p>
-
-            <div class="search-place">
-                <?php echo icon('map-pin'); ?>
-                <label for="heroLocation" class="visually-hidden">Location</label>
-                <select id="heroLocation" name="location">
-                    <option value="">All Malaysia</option>
-                    <?php foreach (searchStates($conn) as $state): ?>
-                        <option value="<?php echo e($state); ?>"><?php echo e($state); ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <?php echo icon('chevron-down'); ?>
-            </div>
-
-            <button type="submit" class="btn btn-main">Search</button>
-        </form>
+        <?php include __DIR__ . '/home-search.php'; ?>
 
         <p class="hero-popular">
             <span>Popular:</span>

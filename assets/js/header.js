@@ -1,6 +1,7 @@
 /* ==========================================================================
    HEADER & NAVIGATION INTERACTIVE LOGIC (header.js)
-   Site-wide: mobile drawer open/close and the desktop profile dropdown
+   Site-wide: mobile drawer open/close and the desktop profile dropdown.
+   The home page and Browse Services also have a menu of crafts.
    ========================================================================== */
 
 // Headers for fetch() calls that change data. Adds this session's CSRF
@@ -57,7 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
   closeDrawerBtn?.addEventListener("click", () => setDrawer(false));
   drawerOverlay?.addEventListener("click", () => setDrawer(false));
 
-  // "Ask Mendly" and "How it works" in the drawer (home page): first close it, then
+  // "Ask Mendly" and "How it works" in the home page's drawer: first close it, then
   // the help panel opens (assistant.js), or the page scrolls (main.js), with the focus
   mobileDrawer?.addEventListener(
     "click",
@@ -127,4 +128,35 @@ document.addEventListener("DOMContentLoaded", () => {
       avatarBtn.focus();
     }
   });
+
+  // ----------------------------------------------------------------------
+  // 4. THE CRAFTS, in the header and in the phone's menu (home page and Browse Services)
+  // ----------------------------------------------------------------------
+  const isOpen = (button) => button.getAttribute("aria-expanded") === "true";
+
+  function setMenu(button, open) {
+    button.setAttribute("aria-expanded", String(open));
+    document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+  }
+
+  const craftsButton = document.getElementById("craftsButton");
+  const drawerCraftsButton = document.getElementById("drawerCraftsButton");
+  [craftsButton, drawerCraftsButton].forEach((button) => {
+    button?.addEventListener("click", () => setMenu(button, !isOpen(button)));
+  });
+
+  // The one in the header closes when somebody goes on elsewhere, or with Escape
+  if (craftsButton) {
+    const menu = craftsButton.parentElement;
+    const leave = (e) => {
+      if (isOpen(craftsButton) && !menu.contains(e.target)) setMenu(craftsButton, false);
+    };
+    document.addEventListener("click", leave, true);
+    document.addEventListener("focusin", leave);
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !isOpen(craftsButton)) return;
+      setMenu(craftsButton, false);
+      craftsButton.focus();
+    });
+  }
 });

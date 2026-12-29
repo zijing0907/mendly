@@ -1,10 +1,10 @@
 <?php
 // The eight crafts, and the search for services. The home page shows the crafts and
-// featuredServices(), Browse Services finds with searchCondition(), and
+// featuredServices(), Browse Services finds with searchCondition() (see browse.php), and
 // api/search-suggestions.php offers searchSuggestions() while somebody types.
 
 // The key is the category_id (database/mendly-data.sql).
-//   label:   its short name on the home page; the full one is in the database
+//   label:   its short name on the home page and in the filters; the full one is in the database
 //   photo:   its picture in assets/images/home/
 //   repairs: what people often look for, offered as suggestions. A search for one
 //            finds every service of the craft, however the expert has worded it.
@@ -127,6 +127,21 @@ function searchCondition(string $search): array
     return ["($sql)", $values];
 }
 
+// How well a service answers a search, for ORDER BY: the words as they were typed in its
+// title count most, then each word in the title, then each one in the description. A
+// service that is only of the right craft comes last.
+// Returns the SQL and the values for its question marks, like searchCondition().
+function searchScore(string $search): array
+{
+    $sql    = '(s.title LIKE ?) * 50';
+    $values = ['%' . likeText($search) . '%'];
+    foreach (searchTerms($search) as $term) {
+        $sql .= " + (s.title LIKE ?) * 5 + COALESCE(s.description LIKE ?, 0)";
+        array_push($values, '%' . likeText($term) . '%', '%' . likeText($term) . '%');
+    }
+    return ["($sql)", $values];
+}
+
 // Where people can search: every state that has an expert. An account from before there
 // were two fields may not have one (database/mendly-update-state-city.sql).
 function searchStates(mysqli $conn): array
@@ -177,8 +192,27 @@ function featuredPhoto(?string $photo): string
         : ($photo ?: 'assets/images/logo.png');
 }
 
+// The project has one photo for all leather goods, so a handbag and a wallet would look
+// like the same service. The title tells which of these pictures in assets/images/browse/
+// fits better, if it is there. A photo that an expert has uploaded always stays.
+const LEATHER_PHOTOS = ['bag' => 'handbag-repair', 'wallet' => 'wallet-repair'];
+
+function fittingPhoto(?string $photo, string $title): ?string
+{
+    if ($photo === 'assets/images/services/bag-refurbishment.jpg') {
+        foreach (LEATHER_PHOTOS as $item => $name) {
+            $better = "assets/images/browse/$name.webp";
+            if (stripos($title, $item) !== false && is_file(__DIR__ . "/../$better")) {
+                return $better;
+            }
+        }
+    }
+    return $photo;
+}
+
 // What to offer while somebody types, the best first: common repairs, services of that
 // name, and the craft itself. Each one leads to at least one service in the chosen state.
+// A service also has its photo and its place, which Browse Services shows.
 function searchSuggestions(mysqli $conn, string $typed, string $state = ''): array
 {
     $terms = searchTerms($typed);
@@ -220,8 +254,23 @@ function searchSuggestions(mysqli $conn, string $typed, string $state = ''): arr
         $named .= ' AND (s.title LIKE ? OR s.title LIKE ?)';
         array_push($values, likeText($term) . '%', '% ' . likeText($term) . '%');
     }
-    foreach (searchRows($conn, "SELECT DISTINCT s.title $services$named ORDER BY s.title LIMIT 3", $values) as $row) {
-        $found[] = ['label' => $row['title'], 'kind' => 'service', 'filter' => ['search' => $row['title']]];
+    $rows = searchRows($conn, "SELECT s.title, same.number, u.city, u.state,
+            COALESCE((SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order LIMIT 1), c.image_path) AS photo
+        FROM (SELECT MIN(s.service_id) AS service_id, COUNT(*) AS number $services$named GROUP BY s.title ORDER BY s.title LIMIT 3) same
+        INNER JOIN services s ON s.service_id = same.service_id
+        INNER JOIN experts u ON u.expert_id = s.expert_id
+        INNER JOIN categories c ON c.category_id = s.category_id
+        ORDER BY s.title", $values);
+    foreach ($rows as $row) {
+        $found[] = [
+            'label'  => $row['title'],
+            'kind'   => 'service',
+            'filter' => ['search' => $row['title']],
+            'more'   => [
+                'photo' => featuredPhoto(fittingPhoto($row['photo'], $row['title'])),
+                'place' => $row['number'] > 1 ? $row['number'] . ' services' : placeName($row),
+            ],
+        ];
     }
 
     // 3. The craft
@@ -231,12 +280,12 @@ function searchSuggestions(mysqli $conn, string $typed, string $state = ''): arr
 
     // The same words only once, and at most six
     $suggestions = [];
-    foreach ($found as ['label' => $label, 'kind' => $kind, 'filter' => $filter]) {
-        $suggestions[mb_strtolower($label)] ??= [
-            'label' => $label,
-            'kind'  => $kind,
-            'url'   => 'pages/browse-services.php?' . http_build_query($filter + ($state !== '' ? ['location' => $state] : [])),
-        ];
+    foreach ($found as $one) {
+        $suggestions[mb_strtolower($one['label'])] ??= [
+            'label' => $one['label'],
+            'kind'  => $one['kind'],
+            'url'   => 'pages/browse-services.php?' . http_build_query($one['filter'] + ($state !== '' ? ['location' => $state] : [])),
+        ] + ($one['more'] ?? []);
     }
     return array_slice(array_values($suggestions), 0, 6);
 }

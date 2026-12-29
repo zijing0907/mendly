@@ -156,6 +156,44 @@ checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/browse-services.php?search=%25")
 [[ "$page" != *'service-details.php?id='* ]] || fail "a search for % finds everything"
 
+# When a filter changes, Browse Services asks for its results again: the same services as
+# on the page, an address that leaves out what isn't possible, and how many there are
+checks=$((checks + 2))
+choice='category%5B%5D=7&category%5B%5D=5&min_price=100&max_price=20&location=Atlantis&sort=price_low'
+shown() { grep -oE 'service-details\.php\?id=[0-9]+'; }
+page=$(curl -s "$BASE/pages/browse-services.php?$choice" | shown)
+reply=$(curl -s "$BASE/api/browse-services.php?$choice")
+found=$(wc -l <<< "$page")
+[[ -n "$page" && "$(shown <<< "$reply")" == "$page" && "$reply" == '{"url":"pages\/browse-services.php?category%5B%5D=5&category%5B%5D=7&min_price=20&max_price=100&sort=price_low","count":'"$found,"* ]] \
+  || fail "Browse Services gets different results after a change: ${reply:0:300}"
+reply=$(curl -s "$BASE/api/browse-services.php?only=count&$choice")
+[[ "$reply" == "{\"count\":$found}" ]] || fail "Browse Services finds $found services, but counts $reply"
+
+# Every service is there once, also without reviews. A number of stars finds only those that
+# really have them, and the price slider keeps its ends, whatever is chosen.
+checks=$((checks + 3))
+page=$(curl -s "$BASE/pages/browse-services.php")
+[[ $(grep -oE 'id="service[0-9]+"' <<< "$page" | sort -u | wc -l) == $(grep -c 'class="result"' <<< "$page") && "$page" == *'No reviews yet'* ]] \
+  || fail "Browse Services shows a service twice, or leaves out those without reviews"
+four=$(curl -s "$BASE/api/browse-services.php?rating=4")
+five=$(curl -s "$BASE/api/browse-services.php?rating=5")
+[[ "$four" == *'"count":5,'*'(1 review)'* && "$five" == *'"count":4,'* && "$four$five" != *'No reviews yet'* ]] \
+  || fail "the minimum rating doesn't go by the reviews: ${four:0:120} ${five:0:120}"
+slider=$(curl -s "$BASE/pages/browse-services.php?min_price=50&max_price=60" | grep -oE 'type="range" min="[0-9]+" max="[0-9]+"' | sort -u)
+[[ "$slider" == 'type="range" min="35" max="120"' ]] || fail "the price slider doesn't go from the lowest to the highest price: $slider"
+
+# Where a state has none, it offers the rest of Malaysia, and only if there are some
+checks=$((checks + 1))
+page=$(curl -s "$BASE/pages/browse-services.php?search=book&location=Johor")
+none=$(curl -s "$BASE/pages/browse-services.php?search=qqqq&location=Johor")
+[[ "$page" == *'href="pages/browse-services.php?search=book"'*'Search all Malaysia'* && "$none" != *'Search all Malaysia'* ]] \
+  || fail "'Search all Malaysia' is missing, or leads to nothing"
+
+# Service Details leads back to the list as it was
+checks=$((checks + 1))
+page=$(curl -s -g -e "$BASE/pages/browse-services.php?search=bag&category[]=7" "$BASE/pages/service-details.php?id=1")
+[[ "$page" == *'href="pages/browse-services.php?search=bag&amp;category%5B%5D=7"'* ]] || fail "Service Details forgets the search it was found with"
+
 echo "== Customer"
 C="$WORK/customer"
 login "$C" emily@gmail.com
@@ -268,7 +306,7 @@ page=$(curl -s -b "$F" "$BASE/pages/my-services.php")
 expect "$F" "pages/service-details.php?id=$farah_service" 200        # she can preview her own listing
 expect "$G" "pages/service-details.php?id=$farah_service" 302 browse-services.php
 checks=$((checks + 1))
-page=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php")
+page=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php" "$BASE/api/browse-services.php")
 [[ "$page" == *Farah* || "$page" == *Songket* ]] && fail "a pending expert is visible on the Experts or Browse pages"
 checks=$((checks + 1))
 page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1" "$BASE/pages/my-services.php?msg=activated")
@@ -317,7 +355,7 @@ expect "$G" "pages/service-details.php?id=$farah_service" 200
 # The About page must count the experts and services that customers can see now
 checks=$((checks + 1))
 experts=$(curl -s "$BASE/pages/experts.php" | grep -c '<article class="expert-card"')
-services=$(curl -s "$BASE/pages/browse-services.php" | grep -oE 'Showing <strong>[0-9]+' | grep -oE '[0-9]+$')
+services=$(curl -s "$BASE/pages/browse-services.php" | grep -oE 'id="resultCount"[^>]*>[0-9]+' | grep -oE '[0-9]+$')
 figures=$(curl -s "$BASE/pages/about.php" | grep -oE 'class="figure">[^<]+' | head -2 | sed 's/.*>//' | tr '\n' ' ')
 [[ "$figures" == "$experts $services " ]] \
   || fail "the About page counts '$figures', but customers can see $experts experts and $services services"

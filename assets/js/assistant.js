@@ -53,23 +53,29 @@ document.addEventListener("DOMContentLoaded", () => {
   history.forEach((m) => addBubble(m.role, m.text));
   if (history.length) suggestions.hidden = true;
 
-  // The home page has more buttons for it: in the phone's menu and in a banner
-  const openers = [launcher, ...document.querySelectorAll("[data-open-assistant]")];
+  // The home page and Browse Services have more buttons for it, in the phone's menu and on
+  // the page. Some of them come later, so clicks are caught on the whole page.
+  const OPENERS = "#assistantLauncher, [data-open-assistant]";
   let opener = launcher;
 
   function setOpen(open) {
     panel.hidden = !open;
-    openers.forEach((button) => button.setAttribute("aria-expanded", String(open)));
+    document
+      .querySelectorAll(OPENERS)
+      .forEach((button) => button.setAttribute("aria-expanded", String(open)));
     if (open) return input.focus();
-    opener.focus();
-    // A button in a closed menu can't take the focus, but the menu's own can
-    if (document.activeElement !== opener) document.getElementById("burger-menu")?.focus();
-  }
-  openers.forEach((button) => {
-    button.addEventListener("click", () => {
-      opener = button;
-      setOpen(panel.hidden);
+    // A button that is gone, or in a closed menu, can't take the focus
+    const others = [document.getElementById("burger-menu"), launcher];
+    [opener, ...others].find((button) => {
+      button?.focus();
+      return document.activeElement === button;
     });
+  }
+  document.addEventListener("click", (e) => {
+    const button = e.target.closest(OPENERS);
+    if (!button) return;
+    opener = button;
+    setOpen(panel.hidden);
   });
   closeBtn.addEventListener("click", () => setOpen(false));
   panel.addEventListener("keydown", (e) => {

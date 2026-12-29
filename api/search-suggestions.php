@@ -4,11 +4,13 @@ session_write_close();   // it only reads, so quick questions don't wait for eac
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/search.php';
 
-// JSON endpoint for the search on the home page (assets/js/main.js). Open to
-// everyone, and it only tells what Browse Services shows anyway.
+// JSON endpoint for the search on the home page and on Browse Services
+// (assets/js/search.js). Open to everyone, and it only tells what Browse Services
+// shows anyway.
 //
 // Request:  ?q=bag&location=Penang (without a location: all of Malaysia)
 // Response: {"suggestions": [{"label": "Bag repair", "kind": "repair"|"service"|"category", "url": "pages/..."}, ...]}
+//           A service also has its "photo" and its "place".
 
 header('Content-Type: application/json');
 

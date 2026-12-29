@@ -24,6 +24,7 @@ $featured    = featuredServices($conn, currentRole() === 'customer' ? (int) $_SE
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/service-card.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/home-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/home.css'); ?>">
 </head>
 
@@ -32,6 +33,7 @@ $featured    = featuredServices($conn, currentRole() === 'customer' ? (int) $_SE
     <?php include __DIR__ . '/includes/main.php'; ?>
     <?php include __DIR__ . '/includes/home-footer.php'; ?>
     <script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/search.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/main.js'); ?>"></script>
 </body>
 
