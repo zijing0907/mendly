@@ -86,7 +86,8 @@ login() {
 echo "== Guest"
 G="$WORK/guest"
 for page in index.php pages/browse-services.php "pages/browse-services.php?category%5B%5D=4" \
-            "pages/browse-services.php?expert=2&sort=price_low" pages/experts.php "pages/experts.php?category=leather" \
+            "pages/browse-services.php?expert=2&sort=price_low" "pages/browse-services.php?search%5B%5D=x&location%5B%5D=x" \
+            pages/experts.php "pages/experts.php?category=leather" \
             "pages/service-details.php?id=1" "pages/expert-review.php?expert_id=1" pages/about.php pages/contact.php \
             pages/login.php pages/create-account.php pages/register-customer.php pages/register-expert.php \
             pages/terms.php pages/forgot-password.php "pages/reset-password.php?token=invalid" admin/login.php; do
@@ -103,6 +104,57 @@ expect "$G" "pages/service-details.php?id=99999" 302 browse-services.php
 checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/browse-services.php?location=Penang")
 [[ "$page" == *'George Town, Penang'* && "$page" != *', Johor'* ]] || fail "the location filter doesn't find the experts of a state"
+
+echo "== Search"
+# finds <address>: Browse Services shows at least one service there
+finds() {
+  checks=$((checks + 1))
+  page=$(curl -s -g "$BASE/$1")
+  [[ "$page" == *'service-details.php?id='* ]] || fail "$1 shows no service"
+}
+# suggestions <what is typed, as part of an address>: where the suggestions for it lead
+suggestions() {
+  curl -s "$BASE/api/search-suggestions.php?q=$1" | grep -oE '"url":"[^"]+' | sed -E 's/^"url":"//; s#\\/#/#g'
+}
+
+# The home page shows the eight crafts, and its links lead to services
+checks=$((checks + 1))
+home=$(curl -s "$BASE/index.php")
+[[ $(grep -c 'class="craft"' <<< "$home") == 8 ]] || fail "the home page doesn't show the eight crafts"
+while read -r link; do finds "$link"; done \
+  < <(grep -oE 'pages/browse-services\.php\?(category\[\]|search)=[^"]+' <<< "$home" | sort -u)
+# Then four different services, none of them by an expert who isn't approved yet,
+# the steps that "How it works" leads to, and the invitation for new experts
+checks=$((checks + 2))
+featured=$(grep -oE 'pages/service-details\.php\?id=[0-9]+' <<< "$home" | sort -u)
+[[ $(grep -c 'class="featured-card"' <<< "$home") == 4 && $(wc -l <<< "$featured") == 4 && "$home" != *Songket* ]] \
+  || fail "the home page doesn't show four different services of approved experts"
+while read -r link; do expect "$G" "$link" 200; done <<< "$featured"
+[[ "$home" == *'href="index.php#how-it-works"'*'id="how-it-works"'*'class="join"'* ]] \
+  || fail "the home page lacks 'How it works' or the invitation for experts"
+
+# Suggestions: what people look for comes first, and none of them leads to an empty page
+checks=$((checks + 1))
+reply=$(curl -s "$BASE/api/search-suggestions.php?q=bag")
+[[ "$reply" == '{"suggestions":[{"label":"Bag repair",'*'"Bag zipper replacement"'*'"Leather restoration"'* ]] \
+  || fail "the suggestions for 'bag' are $reply"
+for typed in al zip teddy 'photo&location=Penang' 'shoe&location=Johor'; do
+  links=$(suggestions "$typed")
+  checks=$((checks + 1))
+  [[ -n "$links" ]] || fail "there are no suggestions for '$typed'"
+  while read -r link; do finds "$link"; done <<< "$links"
+done
+checks=$((checks + 2))
+[[ -z "$(suggestions 'bag&location=Penang')" ]] || fail "suggestions ignore the location"
+code=$(curl -s -g -o /dev/null -w '%{http_code}' "$BASE/api/search-suggestions.php?q[]=bag")
+[[ "$code" == 400 ]] || fail "suggestions for a list of words -> HTTP $code (expected 400)"
+
+# Each word of a search counts, in any order, and "%" is a sign like any other
+finds 'pages/browse-services.php?search=leather+wallet+repair'
+finds 'pages/browse-services.php?search=repair+my+old+teddy+bears'
+checks=$((checks + 1))
+page=$(curl -s "$BASE/pages/browse-services.php?search=%25")
+[[ "$page" != *'service-details.php?id='* ]] || fail "a search for % finds everything"
 
 echo "== Customer"
 C="$WORK/customer"
@@ -123,6 +175,12 @@ checks=$((checks + 1))
 reply=$(curl -s -b "$C" -H "X-CSRF-Token: $CT" -d service_id=3 "$BASE/api/toggle-favorite.php")
 [[ "$reply" == *'"favorited"'* ]] \
   || fail "api/toggle-favorite.php rejected a request with a valid CSRF token"
+# The hearts on the home page show it, and customers aren't invited to become experts
+checks=$((checks + 1))
+saved=$(grep -oE 'true|false' <<< "$reply" | head -1)
+page=$(curl -s -b "$C" "$BASE/index.php" | tr -s '[:space:]' ' ')
+[[ "$page" == *"aria-pressed=\"$saved\" data-service-id=\"3\""* && "$page" == *'aria-pressed="true" data-service-id="1"'* \
+   && "$page" != *'class="join"'* ]] || fail "the home page doesn't show what a customer has saved"
 checks=$((checks + 1))
 page=$(curl -s -b "$C" "$BASE/api/chat-fetch.php?action=list")
 [[ "$page" == *'"conversation_id"'* ]] || fail "api/chat-fetch.php returned no conversations for a customer"
@@ -155,6 +213,10 @@ done
 expect "$E" "pages/add-service.php?id=2" 302 my-services.php   # another expert's service
 expect "$E" pages/my-requests.php 302 index.php
 expect "$E" "pages/submit-request.php?service=2" 302 service-details.php
+checks=$((checks + 1))   # only customers have favorites
+page=$(curl -s -b "$E" "$BASE/index.php")
+[[ "$page" == *'class="featured-card"'* && "$page" != *wishlist-heart* && "$page" != *'class="join"'* ]] \
+  || fail "the home page shows an expert hearts or the invitation to become one"
 checks=$((checks + 1))
 ET=$(token "$E" pages/my-requests-expert.php)
 reply=$(curl -s -b "$E" -H "X-CSRF-Token: $ET" -d request_id=1 -d status=Completed "$BASE/api/update-request-status.php")
@@ -705,7 +767,7 @@ collect_links() {
   local jar="$1"; shift
   for page in "$@"; do
     curl -s -b "$jar" "$BASE/$page" \
-      | grep -oE '(href|action|src)="[^"#?:]+\.(php|css|js|jpg|jpeg|png)' \
+      | grep -oE '(href|action|src)="[^"#?:]+\.(php|css|js|jpg|jpeg|png|webp)' \
       | sed -E 's/^[a-z]+="//'
   done
 }

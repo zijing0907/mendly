@@ -1,616 +1,1741 @@
 /* ==========================================================================
-   HOME PAGE (index.php + includes/main.php)
-   1. Hero   2. Quilt of crafts   3. Join band   4. Tablet and phone
+   HOME PAGE (index.php, includes/home-header.php, main.php, home-footer.php)
+   1. Tokens   2. Header and menus   3. Hero   4. Search   5. Categories
+   6. Ask Mendly   7. Featured services   8. How it works   9. Share your craft
+   10. Footer   11. Tablet and small laptop   12. Phone
    ========================================================================== */
 
 /* ==========================================================================
-   1. HERO
-   A photo of the work with a woven label sewn across its lower edge. The rose
-   cloth is the section's own background, showing below the photo.
+   1. TOKENS
    ========================================================================== */
-.hero {
+/* The headline's second line. The regular italic belongs to login.css. */
+@font-face {
+  font-family: "Besley";
+  src: url("../fonts/besley-bold-italic-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* The brand's exact colours. The other pages have the shades of global.css,
+     which are close to them. */
+  --color-light: #f9f6f1; /* cream */
+  --color-dark: #463533; /* dark brown */
+  --color-accent: #763c48; /* burgundy */
+  --color-paper-2: #eee7db; /* sand */
+  --color-paper-3: #dabfbe; /* soft pink */
+  --color-white: #fff; /* fields and menus */
+  --color-line: rgb(70 53 51 / 0.16);
+  --color-hint: #75605e;
+
+  --container: 1440px;
+  --gutter: clamp(20px, 3.2vw, 46px);
+  --main-header-height: 80px;
+
+  --radius-soft: 12px; /* buttons and small photos */
+  --radius-large: 16px; /* the search, the banner and the large photo */
+  --shadow-soft:
+    0 1px 2px rgb(70 53 51 / 0.06), 0 8px 24px rgb(70 53 51 / 0.09);
+  --shadow-menu:
+    0 2px 6px rgb(70 53 51 / 0.08), 0 16px 40px rgb(70 53 51 / 0.14);
+  --dur: 200ms;
+}
+
+/* ==========================================================================
+   2. HEADER AND MENUS
+   ========================================================================== */
+.home-header {
+  border-bottom: 0;
+}
+
+/* The line below it, a little shorter than the window */
+.home-header::after {
+  content: "";
+  position: absolute;
+  inset: auto
+    max(
+      calc(var(--gutter) / 2),
+      calc((100% - var(--container)) / 2 + var(--gutter) / 2)
+    )
+    0;
+  height: 1px;
+  background-color: var(--color-line);
+}
+
+.home-header .header-container {
+  gap: clamp(18px, 2vw, 32px);
+}
+
+.home-logo {
+  flex-shrink: 0;
+}
+
+.home-logo img {
+  width: auto;
+  height: 60px;
+  margin-left: -4px; /* the file has a clear margin */
+}
+
+.home-nav {
+  margin-inline: clamp(0px, 1.6vw, 28px) auto;
+}
+
+.home-nav > ul {
+  display: flex;
+  gap: clamp(18px, 2.4vw, 40px);
+}
+
+.home-nav > ul > li > a,
+.home-nav > ul > li > button,
+.home-login {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.home-nav > ul > li > a:hover,
+.home-nav > ul > li > button:hover,
+.home-nav > ul > li > button[aria-expanded="true"],
+.home-login:hover {
+  color: var(--color-accent);
+}
+
+.home-header [aria-expanded] .icon-chevron-down {
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.home-header [aria-expanded="true"] .icon-chevron-down {
+  transform: rotate(180deg);
+}
+
+/* --- The crafts --- */
+.crafts-menu {
   position: relative;
+}
+
+.crafts-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -20px;
+  width: 400px;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-menu);
+  animation: appear var(--dur) var(--ease-out);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.crafts-panel ul {
   display: grid;
-  grid-template-rows: minmax(200px, 1fr) auto; /* on a low screen the photo still shows */
-  min-height: min(calc(100svh - var(--main-header-height)), 860px);
-  padding-bottom: var(--space-xl);
-  background-color: var(--color-paper-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
 }
 
-.hero-photo {
-  position: absolute;
-  inset: 0 0 130px;
-  overflow: hidden;
+.crafts-panel li a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-weight: 500;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
 }
 
-/* A little taller than its frame and lined up at the bottom, so the photo
-   always starts just under the cobbler's beard and the lamp, whatever the
-   shape of the screen */
-.hero-photo img {
-  position: absolute;
-  inset: auto 0 0;
+.crafts-panel li a:hover {
+  background-color: var(--color-paper-2);
+  color: var(--color-accent);
+}
+
+.crafts-panel .view-all {
+  display: flex;
+  margin-top: 8px;
+  padding: 8px 12px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+/* --- Ask Mendly, a fine line, and the account --- */
+.home-header .assistant-launcher {
+  border-radius: var(--radius-soft);
+  color: var(--color-accent);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  transition-duration: var(--dur);
+}
+
+.home-header .assistant-launcher:hover,
+.home-header .assistant-launcher[aria-expanded="true"] {
+  background-color: var(--color-paper-2);
+}
+
+.home-header .assistant-launcher .icon {
+  width: 1.375em;
+  height: 1.375em;
+  stroke-width: 1.75;
+}
+
+.home-header .header-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 1.6vw, 24px);
+}
+
+.home-header .header-right::before {
+  content: "";
+  width: 1px;
+  height: 30px;
+  background-color: var(--color-line);
+}
+
+.home-header .btn,
+.home .btn {
+  border-width: 1.5px;
+  border-radius: var(--radius-soft);
+  transition-duration: var(--dur);
+}
+
+.home-header .header-right .btn {
+  padding-inline: 22px;
+  font-size: 1.0625rem;
+}
+
+.home-header .profile-dropdown-menu {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-menu);
+}
+
+/* --- The menu of tablets and phones --- */
+.home-header .bar {
+  width: 24px;
+  height: 2px;
+}
+
+.home-header #burger-menu {
+  gap: 6px;
+  margin-right: -10px;
+}
+
+.home-header .mobile-drawer {
+  padding-inline: 20px;
+  box-shadow: var(--shadow-menu);
+  --dur-long: 250ms;
+}
+
+.home-header .drawer-links > li > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  height: 123%;
-  object-fit: cover;
-  object-position: 50% 19%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-out);
 }
 
-.hero-label {
-  grid-row: 2;
-  width: min(100% - 2 * var(--gutter), var(--container) - 2 * var(--gutter));
+.home-header .drawer-links > li > :is(a, button):hover {
+  color: var(--color-accent);
+}
+
+.home-header .drawer-links .icon-chevron-down {
+  margin-left: auto;
+}
+
+.home-header .drawer-links > li > .drawer-ask {
+  color: var(--color-accent);
+}
+
+.drawer-crafts {
+  margin-bottom: 8px;
+  padding-left: 14px;
+  border-left: 2px solid var(--color-paper-3);
+}
+
+.drawer-crafts a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.drawer-account {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.drawer-account .btn {
+  min-height: 48px;
+}
+
+.drawer-account .btn-quiet {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* ==========================================================================
+   3. HERO
+   Two halves: the words and the search in the middle of the left one, the photo
+   on the right
+   ========================================================================== */
+.home {
+  width: 100%;
+  max-width: var(--container);
   margin-inline: auto;
-  padding: var(--space-xl) var(--space-2xl);
-  background-color: var(--color-paper);
+  padding-inline: var(--gutter);
+}
+
+.hero {
+  display: grid;
+  grid-template:
+    ". photo" 1fr
+    "copy photo"
+    "search photo"
+    "popular photo"
+    ". photo" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: clamp(28px, 2.8vw, 40px);
+  padding-block: 48px 60px;
 }
 
 .hero-copy {
-  container-type: inline-size; /* the headline is sized by the label, not the screen */
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: var(--space-xl) var(--space-2xl);
+  grid-area: copy;
+}
+
+.hero-label {
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .hero h1 {
-  grid-column: 1 / -1;
-  font-size: 9.1cqi; /* exactly fills one line of the label */
+  margin-top: 12px;
+  font-size: clamp(4rem, 5.56vw, 5rem);
   letter-spacing: -0.02em;
-  line-height: 1;
-  white-space: nowrap;
+  word-spacing: -0.06em;
+  line-height: 1.1;
+}
+
+.hero h1 em {
+  display: block;
+  color: var(--color-accent);
 }
 
 .hero-lead {
-  font-size: var(--text-lead);
+  margin-top: 18px;
+  font-size: clamp(1.125rem, 1.4vw, 1.25rem);
   line-height: 1.5;
 }
 
-.hero-lead strong {
-  font-weight: 600;
-}
-
-.hero .search-row {
-  margin-bottom: var(--space-sm);
-}
-
-.hero-links {
+.hero-popular {
+  grid-area: popular;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-lg); /* on two lines, room for a finger between them */
+  column-gap: 12px;
+  margin-top: 22px;
+  font-size: 1.0625rem;
+  font-weight: 500;
 }
 
-/* On load the label is sewn on, once round from the top left corner */
-@property --sewn {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 360deg;
+.hero-popular a {
+  position: relative;
+  color: var(--color-accent);
+  font-weight: 400;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-thickness var(--dur) var(--ease-out);
 }
 
-@keyframes sew {
-  from {
-    --sewn: 0deg;
-  }
+/* A taller target for fingers, without moving the text */
+.hero-popular a::after {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hero-label::before,
-  .hero-label::after {
-    background: conic-gradient(from -75deg, var(--color-thread) var(--sewn), transparent 0);
-    animation: sew var(--dur-sew) var(--ease-out) 1 backwards;
-  }
+.hero-popular a:hover {
+  text-decoration-thickness: 2px;
 }
 
-/* ==========================================================================
-   2. QUILT OF CRAFTS
-   Three groups with no gaps between them, like patches. Each craft is one
-   link: a photo and a cloth label, joined by a seam. This section is how the
-   patches look; section 4 lays them out for desktop, tablet and phone.
-   ========================================================================== */
-.quilt {
-  container-type: inline-size; /* 100cqi is the width of the quilt */
+/* --- The photo, with a small print and a thread that leads to it --- */
+.hero-photo {
+  grid-area: photo;
+  position: relative;
+  align-self: center;
+}
+
+.hero-picture {
   width: 100%;
-  max-width: var(--container);
-  margin: calc(var(--space-3xl) + var(--space-lg)) auto 0;
-  padding-inline: var(--gutter);
-
-  /* A label shows its stitches only along the edge that meets the photo:
-     "seam" is that edge. The other stitches wait out of sight at "start"
-     and are sewn on when the craft is pointed at. */
-  --seam-left: inset(0 calc(100% - 16px) 0 0);
-  --start-left: inset(0 100% 0 0);
-  --seam-right: inset(0 0 0 calc(100% - 16px));
-  --start-right: inset(0 0 0 100%);
-  --seam-top: inset(0 0 calc(100% - 16px) 0);
-  --start-top: inset(0 0 100% 0);
-  --seam-bottom: inset(calc(100% - 16px) 0 0 0);
-  --start-bottom: inset(100% 0 0 0);
+  height: auto;
+  border-radius: var(--radius-large);
+  background-color: var(--color-paper-2);
 }
 
-/* --- Group headings: plain coloured cloth --- */
-.patch-head {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--space-md);
-  padding: var(--space-2xl) var(--space-lg) var(--space-xl);
-}
-
-.patch-head h2 {
-  font-size: clamp(2.125rem, 4cqi, 3.25rem);
-}
-
-.patch-intro {
-  max-width: 34em;
-  font-size: var(--text-lead);
-  line-height: 1.5;
-}
-
-.patch-intro p {
-  margin-bottom: var(--space-sm);
-}
-
-.patch-intro .text-link {
-  color: inherit;
-  font-size: var(--text-md);
-  text-decoration-color: var(--color-thread-light);
-}
-
-.patch-intro .text-link:hover {
-  text-decoration-color: currentColor;
-}
-
-.patches-textiles .patch-head {
-  --color-focus: var(--color-on-dark);
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
-}
-
-.patches-toys .patch-head {
-  --color-focus: var(--color-on-dark);
-  background-color: var(--color-ink);
-  color: var(--color-on-dark);
-}
-
-.patches-leather .patch-head {
-  background-color: var(--color-paper-3);
-}
-
-.patches-leather .text-link {
-  text-decoration-color: var(--color-accent);
-}
-
-/* --- One craft --- */
-.craft {
-  position: relative;
-  display: grid;
-}
-
-/* Above its neighbours, so the stitches and the outline show in full */
-.craft:hover,
-.craft:focus-visible {
-  z-index: calc(var(--z-raised) + 1);
-}
-
-.craft-photo {
-  position: relative;
-  background-color: var(--color-paper-3); /* a plain patch if the photo can't load */
-  overflow: hidden;
-}
-
-.craft-photo img {
+.hero-thread {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: var(--crop, 50% 50%);
+  overflow: visible; /* it starts below the photo */
+  fill: none;
+  stroke: var(--color-paper-3);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.craft-label {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--space-xs);
-  order: var(--label-order, 0); /* -1 puts the label before the photo */
-  min-width: 0;
-  padding: var(--space-xl) var(--space-lg) var(--space-lg);
-  background-color: var(--color-paper-2);
-  transition: background-color var(--dur-short) var(--ease-out);
-}
-
-.craft-label p {
-  max-width: 34em;
-  line-height: 1.5;
-}
-
-.craft:active .craft-label {
-  background-color: var(--color-paper-3);
-}
-
-/* --sides and --ends are set in section 4, with the layouts. Pointing at a
-   craft, or reaching it with the keyboard, sews on the rest. */
-.craft-label::before,
-.craft-label::after {
-  clip-path: var(--sides);
-  transition: clip-path var(--dur-long) var(--ease-out);
-}
-
-.craft-label::after {
-  clip-path: var(--ends);
-}
-
-.craft:hover .craft-label::before,
-.craft:hover .craft-label::after,
-.craft:focus-visible .craft-label::before,
-.craft:focus-visible .craft-label::after {
-  clip-path: inset(0);
-}
-
-/* The part of each photo that matters, for its crop */
-.craft-traditional {
-  --crop: 42% 60%;
-}
-
-.craft-tailoring {
-  --crop: 52% 60%;
-}
-
-.craft-home {
-  --crop: 44% 80%;
-}
-
-.craft-plushie {
-  --crop: 34% 50%;
-}
-
-.craft-books {
-  --crop: 70% 60%;
-}
-
-.craft-paper {
-  --crop: 20% 70%;
-}
-
-.craft-bags {
-  --crop: 28% 50%;
-}
-
-/* The hero is a close-up of this photo, so here the whole of it shows: the
-   cobbler, the lamp and the bench */
-.craft-shoes .craft-photo {
-  aspect-ratio: 16 / 9;
+.hero-polaroid {
+  position: absolute;
+  left: 70.7%;
+  top: 56.4%;
+  width: 29.5%;
+  height: auto;
+  border: clamp(6px, 0.7vw, 10px) solid var(--color-white);
+  box-shadow: 0 6px 20px rgb(70 53 51 / 0.22);
+  rotate: 8deg;
 }
 
 /* ==========================================================================
-   3. JOIN BAND (visitors who are not logged in)
+   4. SEARCH
    ========================================================================== */
-.join {
-  --color-focus: var(--color-ink);
+.hero-search {
+  grid-area: search;
+  position: relative;
+  z-index: 2; /* the suggestions lie over the photo's edge */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  margin-top: 34px;
+  padding: 9px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-soft);
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 52px;
+  padding-left: 13px;
+}
+
+.hero-search .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.search-field input {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 8px 0 13px;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font-size: 1.0625rem;
+  text-overflow: ellipsis;
+}
+
+.search-field input::placeholder {
+  color: var(--color-hint);
+  opacity: 1;
+}
+
+/* The whole box shows that its field is in use */
+@supports selector(:has(input)) {
+  .search-field input:focus-visible {
+    outline: none;
+  }
+
+  .hero-search:has(input:focus-visible) {
+    border-color: var(--color-accent);
+    outline: 3px solid rgb(118 60 72 / 0.22);
+  }
+}
+
+.search-clear {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100cqi / 6);
-  padding: var(--space-xl) var(--space-lg);
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-family: var(--font-display);
-  font-size: var(--text-statement);
-  font-weight: 700;
-  letter-spacing: var(--tracking-display);
-  line-height: 1.05;
-  text-align: center;
-  text-decoration: none;
-  text-wrap: balance;
-  transition: background-color var(--dur-short) var(--ease-out);
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-soft);
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
 }
 
-/* The logo's running stitch, one row under the words */
-.join span {
+.search-clear:hover {
+  background-color: var(--color-paper-2);
+}
+
+/* --- The location: one box, with the list as large as the box --- */
+.search-place {
   position: relative;
-  padding-bottom: 0.38em;
+  height: 44px;
+  border-left: 1px solid var(--color-line);
 }
 
-.join span::after {
+.search-place .icon {
+  position: absolute;
+  top: calc(50% - 11px);
+  pointer-events: none;
+}
+
+.search-place .icon-map-pin {
+  left: 12px;
+}
+
+.search-place .icon-chevron-down {
+  right: 12px;
+}
+
+.search-place select {
+  width: clamp(
+    190px,
+    14.9vw,
+    214px
+  ); /* "Kuala Lumpur" fits, on a large screen "Negeri Sembilan" too */
+  height: 100%;
+  padding: 0 36px 0 42px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-ink);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+}
+
+.search-place select:focus-visible {
+  outline-offset: -2px;
+}
+
+.hero-search .btn {
+  min-width: clamp(96px, 8.4vw, 118px);
+  height: 52px;
+  font-size: 1.0625rem;
+}
+
+/* --- Suggestions --- */
+.search-panel {
+  position: absolute;
+  inset: calc(100% + 8px) -1px auto;
+  max-height: min(400px, 60svh);
+  padding-block: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-menu);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: appear var(--dur) var(--ease-out);
+}
+
+.search-options li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 46px;
+  padding: 6px 22px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.search-options li + li::before {
   content: "";
   position: absolute;
-  inset: auto 0 0;
-  height: 0.08em;
-  background-color: var(--color-thread-light);
-  mask: var(--stitch-run) 0 0 / 0.54em 0.08em round no-repeat;
+  inset: 0 12px auto;
+  height: 1px;
+  background-color: var(--color-line);
 }
 
-.join:hover {
-  background-color: var(--color-ink);
+.search-options li:hover {
+  background-color: var(--color-light);
 }
 
-.join:active {
-  background-color: var(--color-ink-deep);
+.search-options li[aria-selected="true"] {
+  background-color: var(--color-paper-2);
+}
+
+.search-options .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.search-options small {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--color-hint);
+  font-size: var(--text-xs);
+}
+
+.search-note {
+  padding: 10px 22px;
+  color: var(--color-hint);
 }
 
 /* ==========================================================================
-   4. SCREEN SIZES
+   5. CATEGORIES
    ========================================================================== */
-/* --- Desktop: the full quilt, on twelve columns of squares --- */
+.crafts {
+  padding-block: 36px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.crafts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.home h2 {
+  font-size: clamp(2rem, 2.8vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--color-accent);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.view-all .icon {
+  transition: translate var(--dur) var(--ease-out);
+}
+
+.view-all:hover .icon {
+  translate: 4px;
+}
+
+.view-all-below {
+  display: none;
+}
+
+.craft-list {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 24px clamp(10px, 1vw, 14px);
+  margin-top: 24px;
+}
+
+.craft {
+  display: block;
+  border-radius: var(--radius-soft);
+  font-size: clamp(1rem, 1.18vw, 1.0625rem);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.craft-photo {
+  display: block;
+  margin-bottom: 12px;
+  aspect-ratio: 1;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-paper-2);
+  overflow: hidden;
+}
+
+.craft-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale var(--dur) var(--ease-out);
+}
+
+.craft:hover {
+  color: var(--color-accent);
+}
+
+.craft:hover img {
+  scale: 1.04;
+}
+
+/* ==========================================================================
+   6. ASK MENDLY
+   ========================================================================== */
+.ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 116px;
+  margin-top: 56px;
+  padding: 24px clamp(32px, 4.4vw, 64px);
+  border-radius: var(--radius-large);
+  background-color: var(--color-paper-3);
+}
+
+/* The stitches of .sewn, but not around the corners, because these are round */
+.ask.sewn::before {
+  inset-block: 20px;
+}
+
+.ask.sewn::after {
+  inset-inline: 20px;
+}
+
+.ask .btn {
+  gap: 10px;
+  min-height: 58px;
+  padding-inline: clamp(28px, 3vw, 44px);
+  border-color: var(--color-accent);
+  background-color: rgb(249 246 241 / 0.5);
+  color: var(--color-accent);
+  font-size: 1.25rem;
+}
+
+.ask .btn:hover {
+  background-color: var(--color-light);
+}
+
+.ask .btn .icon {
+  width: 1.375em;
+  height: 1.375em;
+  stroke-width: 1.75;
+}
+
+/* ==========================================================================
+   7. FEATURED SERVICES
+   The heart comes from service-card.css
+   ========================================================================== */
+.featured,
+.how {
+  margin-top: 56px;
+  padding-top: 36px;
+  border-top: 1px solid var(--color-line);
+}
+
+.featured-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.4vw, 20px);
+  margin-top: 24px;
+}
+
+.featured-card {
+  --inside: clamp(12px, 1.3vw, 18px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+
+.featured-photo {
+  flex-shrink: 0;
+  margin: -1px -1px 14px; /* over the card's border */
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-large);
+  background-color: var(--color-paper-2);
+  overflow: hidden;
+}
+
+.featured-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale var(--dur) var(--ease-out);
+}
+
+.featured-card .wishlist-heart {
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  background-clip: padding-box;
+  transition-duration: var(--dur);
+}
+
+.featured-card .wishlist-heart:hover {
+  background-color: var(--color-paper-2);
+}
+
+/* The ring is inside the circle, where a dark photo can't hide it */
+.featured-card .wishlist-heart:focus-visible {
+  outline-offset: -6px;
+}
+
+.featured-card h3 {
+  display: -webkit-box;
+  margin-inline: var(--inside);
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.3;
+  text-wrap: wrap;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.featured-expert {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.85em;
+  margin: 4px var(--inside) 12px;
+  font-size: clamp(0.9375rem, 1.18vw, 1.0625rem);
+  line-height: 1.4;
+  overflow: hidden; /* no dot at the start of a line */
+  overflow-wrap: anywhere;
+}
+
+.featured-expert span + span {
+  position: relative;
+}
+
+.featured-expert span + span::before {
+  content: "·";
+  content: "·" / ""; /* not read out */
+  position: absolute;
+  right: 100%;
+  width: 0.85em;
+  text-align: center;
+}
+
+/* At the bottom of every card, so the prices stand in one line */
+.featured-price {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: auto var(--inside) 0;
+  padding-block: 6px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: clamp(0.9375rem, 1.4vw + 0.25rem, 1.25rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.featured-price a {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  width: 44px;
+  height: 44px;
+  margin-left: -20px; /* the arrow is on the right side of its box */
+}
+
+/* The arrow's target is the whole card */
+.featured-price a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-large);
+}
+
+.featured-price .icon {
+  width: 24px;
+  height: 24px;
+  transition: translate var(--dur) var(--ease-out);
+}
+
+.featured-price a:focus-visible {
+  outline: 0; /* the card shows it, see above */
+}
+
+.featured-price a:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.featured-card:hover {
+  box-shadow: var(--shadow-soft);
+}
+
+.featured-card:hover img {
+  scale: 1.04;
+}
+
+.featured-card:hover .featured-price .icon {
+  translate: 4px;
+}
+
+.featured-dots {
+  display: none;
+}
+
+/* ==========================================================================
+   8. HOW IT WORKS
+   ========================================================================== */
+.how {
+  scroll-margin-top: -64px; /* its upper line meets the header, see scroll-padding-top in base.css */
+  text-align: center;
+}
+
+.how h2 {
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.how-steps {
+  --icon: 128px;
+  --between: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--between);
+  margin-top: 28px;
+  list-style: none;
+}
+
+.how-steps li {
+  position: relative;
+}
+
+.how-steps svg {
+  display: block;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.how-steps svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+.how-icon {
+  width: var(--icon);
+  height: auto;
+  margin-inline: auto;
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+/* From one picture to the next */
+.how-thread {
+  position: absolute;
+  top: calc(var(--icon) * 0.3);
+  left: calc(50% + var(--icon) * 0.56);
+  width: calc(100% + var(--between) - var(--icon) * 1.16);
+  height: auto;
+}
+
+.how-thread,
+.how-thread-down {
+  stroke: var(--color-thread);
+  stroke-width: 2;
+  stroke-dasharray: 7 6;
+}
+
+.how-steps .how-thread-down {
+  display: none;
+}
+
+.how-steps h3 {
+  margin-top: 14px;
+  font-size: clamp(1.25rem, 1.7vw, 1.5rem);
+  line-height: 1.3;
+}
+
+.how-steps p {
+  margin-top: 4px;
+  font-size: 1.0625rem;
+  text-wrap: balance;
+}
+
+/* ==========================================================================
+   9. SHARE YOUR CRAFT (visitors who are not logged in)
+   ========================================================================== */
+.join {
+  display: grid;
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(20px, 2.6vw, 36px);
+  min-height: 144px;
+  margin-top: 56px;
+  padding-right: clamp(20px, 2.6vw, 36px);
+  border-radius: var(--radius-large);
+  background-color: var(--color-paper-2);
+}
+
+/* As high as the banner, whatever is written in it */
+.join img {
+  width: 100%;
+  height: 0;
+  min-height: 100%;
+  border-radius: var(--radius-large);
+  object-fit: cover;
+}
+
+.join p {
+  margin-top: 6px;
+  font-size: 1.0625rem;
+}
+
+.home .join h2 {
+  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+}
+
+.join .btn {
+  gap: 8px;
+  min-height: 56px;
+  padding-inline: clamp(18px, 2vw, 28px);
+  font-size: 1.0625rem;
+}
+
+.join .btn .icon {
+  transition: translate var(--dur) var(--ease-out);
+}
+
+.join .btn:hover .icon {
+  translate: 4px;
+}
+
+/* ==========================================================================
+   10. FOOTER
+   ========================================================================== */
+.home-footer {
+  --color-focus: var(--color-light);
+  margin-top: 56px;
+  background-color: var(--color-ink);
+  color: var(--color-light);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.home-footer-row {
+  display: flex;
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: 24px var(--gutter);
+}
+
+/* A fine line before each part but the first */
+.home-footer-row > * + * {
+  margin-left: clamp(16px, 3.4vw - 16px, 36px);
+  padding-left: clamp(16px, 3.4vw - 16px, 36px);
+  border-left: 1px solid rgb(249 246 241 / 0.24);
+}
+
+.home-footer-logo,
+.home-footer-row > p {
+  align-self: center;
+}
+
+.home-footer-logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  margin-left: -4px; /* the file has a clear margin */
+}
+
+.home-footer-logo img {
+  width: auto;
+  height: 50px;
+}
+
+.home-footer-row > p {
+  margin-right: auto;
+  padding-block: 14px;
+  white-space: nowrap;
+}
+
+.home-footer h2 {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.home-footer li a {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  white-space: nowrap;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--dur) var(--ease-out);
+}
+
+.home-footer li a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The pictures, not their targets, line up with the words and the page */
+.home-footer-social {
+  margin-right: -10px;
+}
+
+.home-footer .social-icons {
+  margin-left: -10px;
+}
+
+.home-footer .social-icons a {
+  border-radius: var(--radius-soft);
+  color: inherit;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.home-footer .social-icons a:hover {
+  background-color: rgb(249 246 241 / 0.12);
+}
+
+/* Beside the round chat button of logged-in users */
 @media (min-width: 1025px) {
-  .patches {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-auto-rows: minmax(calc(100cqi / 12), auto); /* squares, unless the text needs more */
-  }
-
-  .craft-label h3 {
-    font-size: clamp(1.125rem, 1.76cqi, 1.5625rem); /* grows with the patches, not the screen */
-  }
-
-  /* Label to the right of its photo */
-  .craft-traditional,
-  .craft-paper {
-    --sides: var(--seam-left);
-    --ends: var(--start-left);
-  }
-
-  /* ... to the left */
-  .craft-tailoring,
-  .craft-home,
-  .craft-books {
-    --sides: var(--seam-right);
-    --ends: var(--start-right);
-    --label-order: -1;
-  }
-
-  /* ... below */
-  .craft-plushie,
-  .craft-bags {
-    --sides: var(--start-top);
-    --ends: var(--seam-top);
-  }
-
-  /* ... above */
-  .craft-shoes {
-    --sides: var(--start-bottom);
-    --ends: var(--seam-bottom);
-    --label-order: -1;
-  }
-
-  /* grid-area: row start / column start / row end / column end */
-  .patches-textiles .patch-head {
-    grid-area: 1 / 1 / 5 / 5;
-  }
-
-  .craft-traditional {
-    grid-area: 1 / 5 / 5 / 13;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  }
-
-  .craft-tailoring {
-    grid-area: 5 / 1 / 8 / 7;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .craft-home {
-    grid-area: 5 / 7 / 8 / 13;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .patches-toys .patch-head {
-    grid-area: 1 / 5 / 4 / 13;
-  }
-
-  .craft-plushie {
-    grid-area: 1 / 1 / 10 / 5;
-    grid-template-rows: minmax(0, 7fr) minmax(auto, 2fr);
-  }
-
-  .craft-books {
-    grid-area: 4 / 5 / 7 / 13;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .craft-paper {
-    grid-area: 7 / 5 / 10 / 13;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  }
-
-  /* Two halves, so the text lines up with the label below it */
-  .patches-leather .patch-head {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: end;
-    gap: calc(2 * var(--space-lg));
-    grid-area: 1 / 1 / 3 / 13;
-  }
-
-  .craft-bags {
-    grid-area: 3 / 1 / 9 / 7;
-    grid-template-rows: minmax(0, 2fr) minmax(auto, 1fr);
-  }
-
-  .craft-shoes {
-    grid-area: 3 / 7 / 9 / 13;
-    grid-template-rows: minmax(auto, 1fr) auto;
+  body:has(#launcher) .home-footer-row {
+    padding-right: 104px;
   }
 }
 
-/* --- Tablet and phone --- */
-@media (max-width: 1024px) {
-  .hero-label {
-    padding: var(--space-xl);
-  }
-
-  .hero-copy {
-    column-gap: var(--space-xl);
+/* Fingers need more room than a mouse */
+@media (any-pointer: coarse), (max-width: 1024px) {
+  .home-footer li a {
+    min-height: 44px;
   }
 }
 
-/* --- Tablet: the quilt on two columns, photos and labels like a checkerboard --- */
-@media (min-width: 641px) and (max-width: 1024px) {
-  .patches {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* ==========================================================================
+   11. TABLET AND SMALL LAPTOP
+   ========================================================================== */
+/* Just wide enough for the full header */
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .home-logo img {
+    height: 52px;
   }
 
-  .patch-head,
-  .craft-traditional {
-    grid-column: 1 / -1;
+  .home-header .header-container {
+    gap: 14px;
   }
 
-  /* The label takes the space the photo leaves */
-  .craft {
-    grid-template-rows: auto minmax(auto, 1fr);
+  .home-nav > ul {
+    gap: 20px;
   }
 
-  .craft-photo {
-    width: 100%;
-    aspect-ratio: 3 / 2;
+  .home-nav > ul > li > :is(a, button),
+  .home-header .assistant-launcher,
+  .home-login,
+  .home-header .header-right .btn,
+  .search-field input,
+  .search-place select {
+    font-size: 1rem;
   }
 
-  /* Label to the right of its photo */
-  .craft-traditional {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-    grid-template-rows: auto;
-    --sides: var(--seam-left);
-    --ends: var(--start-left);
+  .home-header .header-right .btn {
+    padding-inline: 18px;
   }
 
-  /* ... below */
-  .craft-home,
-  .craft-plushie,
-  .craft-bags {
-    --sides: var(--start-top);
-    --ends: var(--seam-top);
+  .search-field {
+    padding-left: 9px;
   }
 
-  /* ... above */
-  .craft-tailoring,
-  .craft-books,
-  .craft-paper,
-  .craft-shoes {
-    grid-template-rows: minmax(auto, 1fr) auto;
-    --sides: var(--start-bottom);
-    --ends: var(--seam-bottom);
-    --label-order: -1;
+  .search-field input {
+    padding: 0 4px 0 10px;
   }
 
-  /* The teddy bears are as tall as the two crafts beside them */
-  .craft-plushie {
-    grid-row: span 2;
-    grid-template-rows: minmax(0, 1fr) auto;
+  .search-place select {
+    width: 184px;
   }
 
-  .craft-plushie .craft-photo {
-    aspect-ratio: auto;
+  .hero-search .btn {
+    min-width: 88px;
   }
 }
 
-@media (max-width: 767px) {
-  .hero-copy {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--space-lg);
-  }
-}
-
-/* --- Phone --- */
-@media (max-width: 640px) {
-  /* The photo comes first and the label overlaps its lower edge */
+/* The words beside the photo, and the search below both, as wide as the page */
+@media (max-width: 1100px) {
   .hero {
-    grid-template-rows: auto auto;
-    min-height: 0;
-    padding-bottom: var(--space-lg);
+    grid-template:
+      "copy photo"
+      "search search"
+      "popular popular" / minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    padding-block: 36px 44px;
   }
 
-  .hero-photo {
-    position: relative;
-    inset: auto;
-    height: clamp(220px, 36svh, 340px);
+  .hero-lead {
+    text-wrap: balance;
   }
 
-  .hero-photo img {
-    object-position: 88% 50%;
+  .search-place select {
+    width: 214px;
+  }
+}
+
+/* The menu is a drawer */
+@media (max-width: 1024px) {
+  :root {
+    --main-header-height: 64px;
   }
 
-  .hero-label {
-    margin-top: calc(var(--space-xl) * -1);
-    padding: var(--space-lg);
+  .home-logo img {
+    height: 50px;
+  }
+
+  .home-nav,
+  .home-header .header-right {
+    display: none; /* the drawer has these instead */
   }
 
   .hero h1 {
-    font-size: 14.2cqi; /* two lines, broken at the comma */
-    white-space: normal;
+    font-size: clamp(2.25rem, 5.9vw, 4rem);
   }
 
-  .hero h1 span {
-    white-space: nowrap;
+  .craft-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 20px;
   }
 
-  /* The quilt runs to both edges of the screen */
-  .quilt {
-    margin-top: var(--space-2xl);
-    padding-inline: 0;
-    overflow-x: clip; /* stitches that would cross the edge of the screen */
+  .how {
+    scroll-margin-top: -24px;
   }
 
-  /* Five crafts are rows, where the label gets the larger share */
-  .craft {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    --sides: var(--seam-left);
-    --ends: var(--start-left);
+  .how-steps {
+    --icon: 104px;
+    --between: 16px;
+  }
+
+  .how-icon {
+    stroke-width: 2.5;
+  }
+
+  /* Finer stitches, because the hearts are smaller */
+  .how-thread,
+  .how-thread-down {
+    stroke-width: 1.75;
+    stroke-dasharray: 3.5 4;
+  }
+
+  .how-steps p {
+    font-size: 1rem;
+  }
+
+  /* "Not sure what needs fixing?" fits beside its button */
+  .home h2 {
+    font-size: clamp(1.75rem, 3.6vw, 2rem);
+  }
+
+  .join {
+    grid-template-columns: minmax(0, 32%) minmax(0, 1fr) auto;
+  }
+
+  /* The year stands below the logo */
+  .home-footer-row {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) auto auto auto;
+  }
+
+  .home-footer-row > nav,
+  .home-footer-social {
+    grid-row: 1 / 3;
+  }
+
+  .home-footer-row > p {
+    grid-area: 2 / 1;
+    align-self: start;
+    margin: 0;
+    padding: 12px 0;
+    border: 0;
+  }
+}
+
+/* The featured services in one row to swipe, two at a time */
+@media (max-width: 767px) {
+  .featured-list {
+    display: flex;
+    gap: 12px;
+    margin: 12px -4px 0;
+    padding: 4px; /* room for the ring around the card in use */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 4px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .featured-card {
+    flex: 0 0 calc(50% - 6px);
+  }
+
+  .featured-card:nth-child(odd) {
+    scroll-snap-align: start; /* a swipe goes on by two */
+  }
+
+  .featured-dots {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .featured-dots button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-soft);
+    background: none;
+    cursor: pointer;
+  }
+
+  .featured-dots button::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    border-radius: var(--radius-round);
+    background-color: var(--color-paper-3);
+    transition: background-color var(--dur) var(--ease-out);
+  }
+
+  .featured-dots button[aria-current="true"]::before {
+    background-color: var(--color-accent);
+  }
+
+  /* Just two dots stand closer together than their targets are wide */
+  .featured-dots button:first-child:nth-last-child(2)::before {
+    translate: 11px;
+  }
+
+  .featured-dots button:last-child:nth-child(2)::before {
+    translate: -11px;
+  }
+
+  /* Logo and icons, the links in two columns, and the year */
+  .home-footer-row {
+    grid-template: auto / repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+    padding-block: 20px 14px;
+  }
+
+  .home-footer-row > * + * {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .home-footer-row > nav {
+    grid-row: 2;
+  }
+
+  .home-footer-logo,
+  .home-footer-social,
+  .home-footer-row > p {
+    grid-column: 1 / -1;
+  }
+
+  .home-footer-logo img {
+    height: 38px;
+  }
+
+  .home-footer-logo,
+  .home-footer-social {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .home-footer-social {
+    justify-self: end;
+  }
+
+  .home-footer-social h2 {
+    display: none; /* each icon has its own name */
+  }
+
+  .home-footer-row > p {
+    grid-row: 3;
+    padding-block: 10px;
+    border-top: 1px solid rgb(249 246 241 / 0.24);
+  }
+}
+
+/* ==========================================================================
+   12. PHONE
+   ========================================================================== */
+@media (max-width: 640px) {
+  :root {
+    --gutter: 20px;
+  }
+
+  .home-header .assistant-launcher,
+  .hero-label,
+  .hero-popular,
+  .search-options small,
+  .crafts-head .view-all {
+    display: none;
+  }
+
+  .home-header #burger-menu {
+    margin-left: auto;
+  }
+
+  .hero {
+    display: block;
+    padding-block: 20px 28px;
+  }
+
+  .hero h1 {
+    margin-top: 0;
+    font-size: clamp(2.25rem, 11.3vw, 2.75rem);
+  }
+
+  .hero-lead {
+    max-width: 14em; /* two lines: "Find local artisans to restore" is the first */
+    margin-top: 10px;
+    font-size: 1.125rem;
+    text-wrap: wrap;
+  }
+
+  /* The field, and below it the location beside the button. Suggestions open
+     between them, so both stay in sight. */
+  .hero-search {
+    grid-template-columns: minmax(0, 1fr) clamp(90px, 43vw - 47px, 160px);
+    gap: 12px;
+    margin-top: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    scroll-margin-top: -12px; /* 12px below the header, see scroll-padding-top in base.css */
+  }
+
+  .search-field,
+  .search-place {
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    background-color: var(--color-white);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .search-field {
+    grid-column: 1 / -1;
+    padding-left: 16px;
+    transition: border-color var(--dur) var(--ease-out);
+  }
+
+  @supports selector(:has(input)) {
+    .hero-search:has(input:focus-visible) {
+      outline: none;
+    }
+
+    .search-field:has(input:focus-visible) {
+      border-color: var(--color-accent);
+      outline: 3px solid rgb(118 60 72 / 0.18);
+    }
+  }
+
+  .search-panel {
+    position: static;
+    grid-column: 1 / -1;
+    max-height: max(
+      98px,
+      calc(var(--room, 100svh) - 210px)
+    ); /* what the header, the field and the row below leave */
+    margin-top: -6px;
+    padding-block: 0;
+    border-radius: 14px;
+  }
+
+  .search-options li {
+    padding-inline: 18px;
+  }
+
+  .search-note {
+    padding-inline: 18px;
+  }
+
+  .search-place,
+  .hero-search .btn {
+    height: 50px;
+  }
+
+  .search-place select {
+    width: 100%;
+    padding: 0 30px 0 38px;
+    border-radius: 14px;
+    font-size: clamp(1rem, 4.6vw, 1.0625rem);
+  }
+
+  .search-place .icon {
+    width: 20px;
+    height: 20px;
+    top: calc(50% - 10px);
+  }
+
+  .search-place .icon-map-pin {
+    left: 11px;
+  }
+
+  .search-place .icon-chevron-down {
+    right: 9px;
+  }
+
+  .hero-search .btn {
+    min-width: 0;
+    padding-inline: 8px;
+    border-radius: 14px;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .hero-photo {
+    margin-top: 24px;
+  }
+
+  .crafts {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* "Featured repair services" fits in one line */
+  .home h2 {
+    font-size: clamp(1.3125rem, 6.7vw, 1.875rem);
+  }
+
+  .hero-thread {
+    stroke-width: 3; /* the drawing is smaller here */
+  }
+
+  .craft-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+    margin-top: 16px;
   }
 
   .craft-photo {
-    min-height: 220px;
+    margin-bottom: 8px;
+    aspect-ratio: 4 / 3;
   }
 
-  .craft-label {
-    padding: var(--space-lg) var(--space-md);
+  .view-all-below {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
   }
 
-  .craft-label h3 {
-    font-size: clamp(1.0625rem, 4.85cqi, var(--text-title)); /* three lines at most from 360px */
-  }
-
-  /* Label to the left of its photo, its text in line with the headings */
-  .craft-tailoring,
-  .craft-paper {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    --sides: var(--seam-right);
-    --ends: var(--start-right);
-    --label-order: -1;
-  }
-
-  .craft-tailoring .craft-label,
-  .craft-paper .craft-label {
-    padding-left: var(--space-lg);
-  }
-
-  /* One craft in each group gets a photo as wide as the screen, with its label
-     below on the lighter cloth, so it doesn't run into the label after it */
-  .craft-traditional,
-  .craft-books,
-  .craft-shoes {
-    grid-template-columns: minmax(0, 1fr);
-    --sides: var(--start-top);
-    --ends: var(--seam-top);
-  }
-
-  .craft-traditional .craft-photo,
-  .craft-books .craft-photo {
-    aspect-ratio: 3 / 2;
-  }
-
-  .craft-traditional .craft-photo,
-  .craft-books .craft-photo,
-  .craft-shoes .craft-photo {
+  .ask {
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
     min-height: 0;
+    margin-top: 24px;
+    padding: 24px 16px;
+    text-align: center;
   }
 
-  .craft-traditional .craft-label,
-  .craft-books .craft-label,
-  .craft-shoes .craft-label {
-    padding: var(--space-lg) var(--space-lg) var(--space-xl);
-    background-color: var(--color-paper);
+  .home .ask h2 {
+    font-size: clamp(1.1875rem, 5.4vw, 1.5625rem);
   }
 
-  .craft-traditional h3,
-  .craft-books h3,
-  .craft-shoes h3 {
-    font-size: var(--text-title);
+  .ask .btn {
+    min-height: 48px;
+    padding-inline: 28px;
+    font-size: 1.0625rem;
+  }
+
+  .featured,
+  .how {
+    margin-top: 40px;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .featured-card {
+    --inside: 10px;
+  }
+
+  .featured-card h3 {
+    font-size: 1rem;
+  }
+
+  /* Three figures fit beside the arrow */
+  .featured-price {
+    font-size: clamp(0.875rem, 3.85vw, 1rem);
+  }
+
+  .featured-photo {
+    margin-bottom: 10px;
+  }
+
+  /* The white circle is smaller than the button */
+  .featured-card .wishlist-heart {
+    top: 4px;
+    right: 4px;
+    border: 5px solid transparent;
+  }
+
+  .featured-card .wishlist-heart:focus-visible {
+    outline-offset: -10px;
+  }
+
+  .how {
+    margin-top: 24px;
+    scroll-margin-top: 0;
+  }
+
+  /* One step below the other, with the pictures on the left */
+  .how-steps {
+    --icon: 78px;
+    display: block;
+    margin-top: 20px;
+    text-align: left;
+  }
+
+  .how-steps li {
+    display: grid;
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 20px;
+  }
+
+  .how-icon {
+    stroke-width: 2;
+  }
+
+  .how-steps .how-thread {
+    display: none;
+  }
+
+  .how-steps .how-thread-down {
+    display: block;
+    grid-row: 2;
+    width: 26px;
+    height: auto;
+    margin: 3px auto 3px 27px;
+  }
+
+  .how-steps h3 {
+    margin-top: 0;
+    font-size: 1.1875rem;
+  }
+
+  .how-steps p {
+    margin-top: 2px;
+    text-wrap: pretty;
+  }
+
+  .join {
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    gap: 10px 14px;
+    min-height: 0;
+    margin-top: 40px;
+    padding: 12px;
+  }
+
+  .join img {
+    grid-row: 1 / 3;
+    border-radius: var(--radius-soft);
+  }
+
+  .home .join h2 {
+    font-size: clamp(1.125rem, 5.1vw, 1.5rem);
+  }
+
+  .join p {
+    margin-top: 2px;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .join .btn {
+    min-height: 46px;
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+
+  .home-footer {
+    margin-top: 40px;
+  }
+}
+
+/* Small phones */
+@media (max-width: 374px) {
+  .join {
+    grid-template-columns: minmax(0, 31%) minmax(0, 1fr);
+  }
+
+  .join img {
+    grid-row: 1;
+  }
+
+  .join .btn {
+    grid-column: 1 / -1;
+  }
+
+  .home-footer-social {
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .home-footer-row > nav {
+    grid-row: 3;
+  }
+
+  .home-footer-row > p {
+    grid-row: 4;
+  }
+}
+
+/* Too narrow for two cards beside each other */
+@media (max-width: 359px) {
+  .featured-card {
+    --inside: 14px;
+    flex-basis: 100%;
+    scroll-snap-align: start;
+  }
+
+  .featured-card :is(h3, .featured-price) {
+    font-size: 1.125rem;
+  }
+
+  .featured-expert {
+    font-size: 1rem;
   }
 }

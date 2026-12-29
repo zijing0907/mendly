@@ -5,11 +5,12 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     $pageTitle   = 'Browse Services';
     $currentPage = 'services';
     require_once __DIR__ . '/../includes/db.php';
+    require_once __DIR__ . '/../includes/search.php';
 
     // Get and process pagination, search, filter, and sorting parameters
     $perPage     = 12;
     $page        = max(1, (int) ($_GET['page'] ?? 1));
-    $search      = trim($_GET['search'] ?? '');
+    $search      = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
     $categoryIds = [];
     if (isset($_GET['category'])) {
     $categoryIds = array_map('intval', (array) $_GET['category']);
@@ -17,7 +18,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
         return $id > 0;
     }));
     }
-    $location  = trim($_GET['location'] ?? '');
+    $location  = is_string($_GET['location'] ?? null) ? trim($_GET['location']) : '';
     $expertId  = max(0, (int) ($_GET['expert'] ?? 0));
     $minPrice  = max(0, (float) ($_GET['min_price'] ?? 0));
     $maxPrice  = max(0, (float) ($_GET['max_price'] ?? 0));
@@ -42,10 +43,10 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     $params = [];
 
     if ($search !== '') {
-    $where[]   = '(s.title LIKE ? OR s.description LIKE ?)';
-    $types    .= 'ss';
-    $params[]  = "%$search%";
-    $params[]  = "%$search%";
+    [$searchSql, $searchValues] = searchCondition($search);
+    $where[]   = $searchSql;
+    $types    .= str_repeat('s', count($searchValues));
+    array_push($params, ...$searchValues);
     }
     if (! empty($categoryIds)) {
     $placeholders  = implode(',', array_fill(0, count($categoryIds), '?'));
@@ -121,9 +122,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
     mysqli_stmt_execute($stmt);
     $result         = mysqli_stmt_get_result($stmt);
     $categoryResult = mysqli_query($conn, 'SELECT category_id, category_name FROM categories ORDER BY category_id');
-    // Offer every state that has an expert. An account from before there were
-    // two fields may not have one (database/mendly-update-state-city.sql).
-    $stateResult = mysqli_query($conn, "SELECT DISTINCT state FROM experts WHERE approval_status = 'approved' AND state <> '' ORDER BY state");
+    $states = searchStates($conn);
 
     // When arriving from the Experts page (?expert=ID), show whose services these are
     $expertName = null;
@@ -267,7 +266,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
                     <span class="select-wrap">
                         <select id="location" class="field" name="location">
                             <option value="">All locations</option>
-                            <?php foreach (mysqli_fetch_all($stateResult) as [$state]) {?>
+                            <?php foreach ($states as $state) {?>
                                 <option
                                     value="<?php echo htmlspecialchars($state); ?>"
                                     <?php echo $location === $state ? 'selected' : ''; ?>

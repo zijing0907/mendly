@@ -57,11 +57,22 @@ document.addEventListener("DOMContentLoaded", () => {
   closeDrawerBtn?.addEventListener("click", () => setDrawer(false));
   drawerOverlay?.addEventListener("click", () => setDrawer(false));
 
+  // "Ask Mendly" and "How it works" in the drawer (home page): first close it, then
+  // the help panel opens (assistant.js), or the page scrolls (main.js), with the focus
+  mobileDrawer?.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest('[data-open-assistant], a[href*="#"]')) setDrawer(false);
+    },
+    true
+  );
+
   // Tab stays inside the drawer while it is open: after the last link it
   // goes back to the first button, and the other way round
   mobileDrawer?.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
-    const stops = mobileDrawer.querySelectorAll("a, button");
+    // Not the links of a list that is folded away
+    const stops = [...mobileDrawer.querySelectorAll("a, button")].filter((stop) => stop.offsetParent);
     const first = stops[0];
     const last = stops[stops.length - 1];
     if (e.shiftKey && document.activeElement === first) {
