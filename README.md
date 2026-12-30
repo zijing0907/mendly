@@ -23,7 +23,8 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - Browse and search services with filters for category, location, price and rating, plus sorting and pagination
 - Service detail pages with a photo gallery, expert profile and reviews
 - Favourites / wishlist, toggled in place with `fetch()`
-- Submit repair requests with up to 5 reference photos; cancel while still pending
+- Request a repair with up to 5 photos, a preferred date and a way to hand the item over; cancel while still
+  pending
 - Track request status: Pending → Accepted → In Progress → Ready for Collection → Completed
 - Leave a review with star rating, tags and photo/video attachments
 - Floating chat widget for messaging experts, with image/video attachments
@@ -150,8 +151,11 @@ licence, their size and the site's Content-Security-Policy have been checked.
    runs as a different user from you.
 5. Visit <http://localhost/mendly/>.
 
-> **Updating an older copy?** Its database has one location where this version has a state and a city. Replace the
-> files, then import `database/mendly-update-state-city.sql` once instead of step 3. Every account stays.
+> **Updating an older copy?** Replace the files, then import what its database is missing instead of step 3. Every
+> account and request stays.
+>
+> - `mendly-update-state-city.sql`, once, if accounts have one location instead of a state and a city
+> - `mendly-update-request-details.sql`, if repair requests have no preferred date and no handover yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -217,7 +221,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, or broken link (about 200 checks). Run it against a freshly seeded database. CI runs the same
+location rule, or broken link (more than 300 checks). Run it against a freshly seeded database. CI runs the same
 script on every push.
 
 ## Project structure
@@ -238,12 +242,13 @@ script on every push.
 │   ├── login-guard.php  brute-force protection for logins and password resets
 │   ├── mailer.php       minimal SMTP client for password-reset emails
 │   ├── ai.php           Gemini API client, daily limits, photo safety check
+│   ├── requests.php     repair requests: what the form offers, how it is checked and saved, dates and photos
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, chat-widget.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue
 ├── assets/          css/, js/, images/, fonts/
-├── database/        schema, seed data and an update for older databases (blocked by .htaccess)
+├── database/        schema, seed data and updates for older databases (blocked by .htaccess)
 ├── tests/           end-to-end smoke test
 ├── docs/            README screenshots, licence of the Lucide icons
 └── uploads/         user uploads, git-ignored; scripts can't run here

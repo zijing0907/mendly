@@ -1,0 +1,245 @@
+<?php
+// Repair requests: what their form offers and how one is saved (pages/submit-request.php),
+// and what the customer and the expert see of it (pages/my-requests.php and
+// pages/my-requests-expert.php).
+require_once __DIR__ . '/search.php';   // fittingPhoto()
+
+// What fits into the fields of the form (and into the database)
+const REQUEST_LENGTHS    = ['item_name' => 150, 'brand' => 100, 'repair_description' => 1000];
+const MAX_REQUEST_PHOTOS = 5;
+
+// The ways to hand the item over: what is in the database => its name, its icon, and the
+// last line of "What happens next?". That line only says what is still to be arranged,
+// because the expert hasn't agreed to anything yet.
+const HANDOVER_METHODS = [
+    'chat'     => ['Arrange in chat', 'message', 'You arrange the handover with %s.'],
+    'drop_off' => ['Drop off', 'map-pin', 'You arrange the drop-off with %s.'],
+    'courier'  => ['Courier', 'package', 'You arrange the courier with %s.'],
+];
+
+// ---------------------------------------------------------------------
+// The item
+// ---------------------------------------------------------------------
+// What people bring, one of each. Names of two words come before their last word alone.
+const ITEMS = [
+    'baju kurung', 'baju melayu', 'sofa cover', 'cushion cover', 'teddy bear', 'soft toy',
+    'album', 'backpack', 'bag', 'bedsheet', 'belt', 'blanket', 'blazer', 'blouse', 'boot', 'book', 'briefcase',
+    'carpet', 'certificate', 'cheongsam', 'coat', 'curtain', 'cushion', 'diary', 'doll', 'dress', 'gown', 'handbag',
+    'jacket', 'jean', 'kebaya', 'lehenga', 'loafer', 'painting', 'pant', 'photo', 'photograph', 'pillow', 'plushie',
+    'poster', 'purse', 'quilt', 'rug', 'samfu', 'sandal', 'saree', 'shirt', 'shoe', 'skirt', 'slipper', 'sneaker',
+    'sofa', 'suit', 'suitcase', 'sweater', 'tablecloth', 'trouser', 'uniform', 'wallet',
+];
+
+// Nobody has only one of these repaired
+const PAIRS = ['boot', 'jean', 'loafer', 'pant', 'sandal', 'shoe', 'slipper', 'sneaker', 'trouser'];
+
+// Words in front of an item that belong to its name. "Luxury" or "vintage" is how the
+// expert describes their work, and may not be true of the customer's item.
+const KINDS = ['bridal', 'canvas', 'denim', 'evening', 'leather', 'linen', 'school', 'silk', 'suede', 'wedding', 'wool'];
+
+// What a service is most likely about, to start with in the form: "Wedding Dress
+// Alteration" is about a wedding dress. If its title names several items ("Curtain &
+// Cushion Repair") or none, the customer has to say it.
+function itemFromTitle(string $title): string
+{
+    $pattern = '/\b((?:(?:' . implode('|', KINDS) . ') )*)(' . implode('|', ITEMS) . ')(?:e?s)?\b/i';
+    preg_match_all($pattern, $title, $found);
+
+    $items = array_unique(array_map('strtolower', $found[2]));
+    if (count($items) !== 1) {
+        return '';
+    }
+    return ucfirst(strtolower($found[1][0]) . $items[0] . (in_array($items[0], PAIRS, true) ? 's' : ''));
+}
+
+// Examples for the empty fields, by category_id: an item, a brand, and what is wrong
+const REQUEST_EXAMPLES = [
+    1 => ['Linen trousers', 'Uniqlo', 'They are about 3 cm too long, and the zip sticks.'],
+    2 => ['Baju kurung', 'Jakel', 'The lining is torn at the left sleeve, and a few beads are missing.'],
+    3 => ['Curtain', 'IKEA', 'The hem has come undone, and there is a small tear near the top.'],
+    4 => ['Teddy bear', 'Steiff', 'One arm is loose, and the left eye is missing.'],
+    5 => ['Hardcover novel', 'Penguin Books', 'The spine is cracked, and about ten pages are loose.'],
+    6 => ['Family photo', 'Kodak', 'There is a crease across the middle, and one corner is torn.'],
+    7 => ['Handbag', 'Coach', 'The strap has come off on one side, and the corners are scuffed.'],
+    8 => ['Leather boots', 'Clarks', 'The soles are worn through, and the left heel is loose.'],
+];
+const WEDDING_EXAMPLE = ['Wedding dress', 'Pronovias', 'The hem is about 5 cm too long. I’d also like the waist taken in slightly.'];
+
+function requestExamples(int $categoryId, string $title): array
+{
+    return preg_match('/\b(wedding|bridal)\b/i', $title) && $categoryId === 1
+        ? WEDDING_EXAMPLE
+        : REQUEST_EXAMPLES[$categoryId] ?? REQUEST_EXAMPLES[1];
+}
+
+// ---------------------------------------------------------------------
+// What was sent
+// ---------------------------------------------------------------------
+// The fields of the form as they were sent, without space around the words. Whatever isn't
+// there is empty; without a choice, the handover is arranged in the chat.
+function sentRequest(): array
+{
+    $sent = function (string $field): string {
+        $text = is_string($_POST[$field] ?? null) ? str_replace("\r\n", "\n", mb_scrub($_POST[$field])) : '';
+        return preg_replace('/^[\s\p{Z}\p{Cf}]+|[\s\p{Z}\p{Cf}]+$/u', '', $text);
+    };
+    return [
+        'item_name'          => $sent('item_name'),
+        'brand'              => $sent('brand'),
+        'repair_description' => $sent('repair_description'),
+        'preferred_date'     => $sent('preferred_date'),
+        'handover_method'    => $sent('handover_method') ?: 'chat',
+    ];
+}
+
+// What is wrong with them: field => message. The page says the same about the two fields
+// that are needed (assets/js/submit-request.js).
+function requestMistakes(array $values): array
+{
+    $mistakes = [];
+    foreach (REQUEST_LENGTHS as $field => $length) {
+        if (mb_strlen($values[$field]) > $length) {
+            $mistakes[$field] = 'Please use up to ' . number_format($length) . ' characters.';
+        }
+    }
+    if ($values['item_name'] === '') {
+        $mistakes['item_name'] = 'Please name the item.';
+    }
+    if ($values['repair_description'] === '') {
+        $mistakes['repair_description'] = 'Please describe what needs fixing.';
+    }
+    if ($values['preferred_date'] !== '' && !isComingDate($values['preferred_date'])) {
+        $mistakes['preferred_date'] = 'Please choose today or a later date.';
+    }
+    if (!isset(HANDOVER_METHODS[$values['handover_method']])) {
+        $mistakes['handover_method'] = 'Please choose one of these.';
+    }
+    return $mistakes;
+}
+
+// ---------------------------------------------------------------------
+// Dates
+// ---------------------------------------------------------------------
+// Mendly is in Malaysia, wherever its server and its visitors are
+function malaysianTime(string $when = 'now'): DateTimeImmutable
+{
+    return (new DateTimeImmutable($when, new DateTimeZone('Asia/Kuala_Lumpur')))->setTimezone(new DateTimeZone('Asia/Kuala_Lumpur'));
+}
+
+// Is "2027-02-20" a day in the calendar, and not in the past? Such dates can be compared
+// like words.
+function isComingDate(string $date): bool
+{
+    return preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $date, $part) === 1
+        && checkdate((int) $part[2], (int) $part[3], (int) $part[1])
+        && $date >= malaysianTime()->format('Y-m-d');
+}
+
+// "2027-02-20" as people write it: 20 February 2027
+function dateInWords(string $date): string
+{
+    return malaysianTime($date)->format('j F Y');
+}
+
+// When a request was sent: "today", "yesterday" or "on 28 Dec 2026". It takes a UNIX time
+// (UNIX_TIMESTAMP in the query), because the database may keep another time than PHP.
+function sentWhen(int $time): string
+{
+    $sent = malaysianTime("@$time");
+    return match ($sent->format('Y-m-d')) {
+        malaysianTime()->format('Y-m-d')            => 'today',
+        malaysianTime('yesterday')->format('Y-m-d') => 'yesterday',
+        default                                     => 'on ' . $sent->format('j M Y'),
+    };
+}
+
+// ---------------------------------------------------------------------
+// Photos
+// ---------------------------------------------------------------------
+// The picture of a service: its first photo, or that of its category if there is none or
+// if the file is gone
+function servicePhoto(?string $photo, ?string $categoryPhoto, string $title): string
+{
+    foreach ([$photo, $categoryPhoto] as $file) {
+        $file = (string) fittingPhoto($file, $title);
+        if ($file !== '' && is_file(__DIR__ . '/../' . $file)) {
+            return $file;
+        }
+    }
+    return 'assets/images/logo.png';
+}
+
+// The photos that came with the form, checked, in the customer's order: a print of what is
+// in the file => [temporary file, extension]. The same photo twice counts once. The type
+// comes from the file itself, never from its name: keeping that would let somebody upload
+// "photo.php" and run it. $problem says what is wrong with one of them.
+function sentPhotos(int $maxMegabytes, ?string &$problem): array
+{
+    $files  = $_FILES['reference_images'] ?? null;
+    $photos = [];
+    foreach (is_array($files['name'] ?? null) ? $files['name'] : [] as $i => $name) {
+        ['error' => [$i => $error], 'size' => [$i => $size], 'tmp_name' => [$i => $file]] = $files;
+        if ($error === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+
+        $name      = mb_strimwidth(mb_scrub($name), 0, 40, '…');
+        $extension = $error === UPLOAD_ERR_OK ? safeImageExtension($file) : null;
+        $problem   = match (true) {
+            $error === UPLOAD_ERR_INI_SIZE || $size > $maxMegabytes * 1024 * 1024 => "$name is larger than $maxMegabytes MB.",
+            $error !== UPLOAD_ERR_OK => "$name couldn’t be uploaded. Please try again.",
+            $extension === null      => "$name isn’t a JPG, PNG or WebP photo.",
+            default                  => null,
+        };
+        if ($problem !== null) {
+            return [];
+        }
+        $photos[hash_file('sha256', $file)] ??= [$file, $extension];
+    }
+    if (count($photos) > MAX_REQUEST_PHOTOS) {
+        $problem = 'You can add up to ' . MAX_REQUEST_PHOTOS . ' photos.';
+        return [];
+    }
+    return $photos;
+}
+
+// ---------------------------------------------------------------------
+// Saving
+// ---------------------------------------------------------------------
+// The request together with its photos, or nothing at all. $values are the fields of the
+// form, $photos come from sentPhotos(). Returns its number, or null if it couldn't be saved.
+function saveRequest(mysqli $conn, int $customerId, int $serviceId, array $values, array $photos): ?int
+{
+    mysqli_begin_transaction($conn);
+
+    $values = array_map(fn(string $value): ?string => $value === '' ? null : $value, $values);
+    $stmt   = prepareOrFail($conn, 'INSERT INTO repair_requests
+            (customer_id, service_id, item_name, brand, repair_description, preferred_date, handover_method)
+        VALUES (?, ?, ?, ?, ?, ?, ?)');
+    mysqli_stmt_bind_param($stmt, 'iisssss', $customerId, $serviceId, $values['item_name'], $values['brand'],
+        $values['repair_description'], $values['preferred_date'], $values['handover_method']);
+    $isSaved   = mysqli_stmt_execute($stmt);
+    $requestId = (int) mysqli_insert_id($conn);
+
+    $root = dirname(__DIR__) . '/';
+    if ($photos && !is_dir($root . 'uploads/request-images')) {
+        mkdir($root . 'uploads/request-images', 0755, true);
+    }
+    $stmt  = prepareOrFail($conn, 'INSERT INTO request_images (request_id, image_path, display_order) VALUES (?, ?, ?)');
+    $paths = [];
+    foreach ($photos as [$file, $extension]) {
+        $path    = $paths[] = "uploads/request-images/request_{$requestId}_" . bin2hex(random_bytes(8)) . ".$extension";
+        $order   = count($paths);
+        $isSaved = $isSaved && move_uploaded_file($file, $root . $path)
+            && mysqli_stmt_bind_param($stmt, 'isi', $requestId, $path, $order) && mysqli_stmt_execute($stmt);
+    }
+
+    if (!$isSaved || !mysqli_commit($conn)) {
+        mysqli_rollback($conn);
+        foreach ($paths as $path) {
+            @unlink($root . $path);
+        }
+        return null;
+    }
+    return $requestId;
+}

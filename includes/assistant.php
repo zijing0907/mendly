@@ -31,11 +31,11 @@ function assistantCatalogue(): array
 
 // Facts about how Mendly works, shared by the AI prompt and the FAQ fallback
 const MENDLY_FAQ = [
-    'request'  => "To get something repaired, open a service, press \"Submit Repair Request\", describe the problem and add up to 5 photos. You need a free customer account.",
+    'request'  => "To get something repaired, open a service, press \"Request a repair\", describe the problem and add up to 5 photos. You need a free customer account.",
     'price'    => "Each service shows a starting price. The expert confirms the final quote after looking at your item, before any work starts.",
-    'status'   => "You can follow each request on My Requests: Pending -> Accepted -> In Progress -> Ready for Collection -> Completed. You also get a chat message at every step.",
-    'cancel'   => "You can cancel a request yourself while it's still Pending, from My Requests. After the expert accepts it, message them in the chat.",
-    'pickup'   => "Drop-off, pickup and payment are arranged directly with the expert in the chat.",
+    'status'   => "You can follow each request on My requests: Awaiting quote -> Accepted -> In Progress -> Ready for Collection -> Completed. You also get a chat message at every step.",
+    'cancel'   => "You can cancel a request yourself until the expert accepts it, from My requests. After that, message them in the chat.",
+    'pickup'   => "In your request you can say if you'd like to drop the item off, send it by courier or arrange it in the chat. The details, pickup and payment are arranged directly with the expert in the chat.",
     'expert'   => "Repair experts can join for free: choose \"Repair Expert\" on the Create Account page, then add services from My Services.",
     'review'   => "After a repair is Completed you can rate the expert and add photos on the Write a Review page.",
     'contact'  => "For anything else, use the form on the Contact page and the Mendly team will reply.",

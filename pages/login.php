@@ -2,6 +2,14 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/passwords.php';   // eyeButton()
 require_once __DIR__ . '/../includes/social-login.php';
+require_once __DIR__ . '/../includes/auth.php';   // keepWish()
+
+// "Request a repair", "Chat" or "Save" on Service Details brought them here. Somebody who
+// has logged in meanwhile, in another tab, goes right on.
+keepWish();
+if (currentRole() !== 'guest' && isset($_SESSION['wish'])) {
+    redirect(pageAfterLogin());
+}
 
 $errorMessages = [
     'missing_fields'      => 'Please enter your email and password.',

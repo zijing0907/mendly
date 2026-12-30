@@ -7,14 +7,12 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/requests.php';   // the handover and dates in words
 
 $expertId    = requireRole('expert');
 $currentPage = 'expert_requests';
 
-$sql = "SELECT rq.request_id, rq.item_name, rq.brand, rq.repair_description,
-               rq.additional_notes, rq.status, rq.request_date,
-               c.full_name AS customer_name, s.title AS service_title,
-               rq.quoted_price,
+$sql = "SELECT rq.*, c.full_name AS customer_name, s.title AS service_title,
                -- Shown when the customer sent no photos of the item: the
                -- service photo, or else the category photo
                COALESCE(
@@ -121,6 +119,11 @@ $nextSteps = [
         $step    = array_search($status, $steps, true);
         $photos  = $photosByRequest[$id] ?? [];
         $total   = count($photos);
+        // What the customer would like. Older requests don't have it.
+        $wishes = array_filter([
+          'Preferred date' => isset($req['preferred_date']) ? dateInWords($req['preferred_date']) : null,
+          'Handover'       => HANDOVER_METHODS[$req['handover_method'] ?? ''][0] ?? null,
+        ]);
         // Where there is room, two photos share one row. With more, the first
         // has a row of its own and the others share the one below it.
         $columns = $total > 2 ? $total - 1 : $total;
@@ -166,6 +169,14 @@ $nextSteps = [
 
               <?php if ($req['additional_notes']): ?>
                 <p class="request-notes">Notes: <?php echo nl2br(htmlspecialchars($req['additional_notes'])); ?></p>
+              <?php endif; ?>
+
+              <?php if ($wishes): ?>
+                <p class="request-meta request-notes">
+                  <?php foreach ($wishes as $name => $wish): ?>
+                    <?php echo $name; ?>: <strong><?php echo $wish; ?></strong><br>
+                  <?php endforeach; ?>
+                </p>
               <?php endif; ?>
             </div>
 

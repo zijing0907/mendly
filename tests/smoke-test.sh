@@ -194,6 +194,32 @@ checks=$((checks + 1))
 page=$(curl -s -g -e "$BASE/pages/browse-services.php?search=bag&category[]=7" "$BASE/pages/service-details.php?id=1")
 [[ "$page" == *'href="pages/browse-services.php?search=bag&amp;category%5B%5D=7"'* ]] || fail "Service Details forgets the search it was found with"
 
+# Its buttons belong to this service, and one without reviews says so instead of showing 0
+checks=$((checks + 1))
+page=$(curl -s "$BASE/pages/service-details.php?id=6")
+[[ "$page" == *'"pages/submit-request.php?service=6"'* && "$page" == *'"pages/login.php?service=6&amp;then=chat"'* \
+  && "$page" == *'No reviews yet'* && "$page" == *'No reviews for this service yet.'* && "$page" != *'class="stars'* ]] \
+  || fail "Service Details has the buttons of another service, or a rating nobody gave"
+
+echo "== What a visitor wanted before the login"
+# wish <service> <word> [email]: the page after logging in for it
+wish() {
+  local jar="$WORK/wish"
+  rm -f "$jar"
+  curl -s -o /dev/null -w '%{redirect_url}' -c "$jar" -b "$jar" \
+    --data-urlencode "email=${3:-michael@gmail.com}" --data-urlencode "password=$PASSWORD" \
+    --data-urlencode "csrf_token=$(token "$jar" "pages/login.php?service=$1&then=$2")" \
+    "$BASE/actions/process-login.php"
+}
+checks=$((checks + 5))
+[[ "$(wish 6 request)" == */pages/submit-request.php?service=6 ]] || fail "a login doesn't lead on to the repair request"
+[[ "$(wish 6 chat)" == */pages/service-details.php?id=6#chat ]] || fail "a login doesn't lead on to the chat with the expert"
+[[ "$(wish 6 save)" == */pages/service-details.php?id=6 \
+  && "$(curl -s -b "$WORK/wish" "$BASE/pages/service-details.php?id=6")" == *'data-service-id="6"'*'aria-pressed="true"'* ]] \
+  || fail "a login doesn't save the service that was chosen"
+[[ "$(wish 6 request alex@mendly.com)" == */pages/service-details.php?id=6 ]] || fail "an expert's login doesn't lead back to the service"
+[[ "$(wish 6 https://example.com)" == */index.php ]] || fail "a link can choose the page after the login"
+
 echo "== Customer"
 C="$WORK/customer"
 login "$C" emily@gmail.com
@@ -360,20 +386,70 @@ figures=$(curl -s "$BASE/pages/about.php" | grep -oE 'class="figure">[^<]+' | he
 [[ "$figures" == "$experts $services " ]] \
   || fail "the About page counts '$figures', but customers can see $experts experts and $services services"
 
-echo "== Request photos"
+echo "== Repair requests"
+# ask <field=value>...: sends the form of service 1 as the customer. With ACCEPT=application/json it
+# prints the answer that the page's script gets, otherwise where the form goes.
+ask() {
+  local fields=() field
+  for field in "$@"; do fields+=(--form-string "$field"); done
+  curl -s -w '%{redirect_url}' -b "$C" -H "Accept: ${ACCEPT:-text/html}" --form-string "csrf_token=$CT" "${fields[@]}" \
+    "${PHOTOS[@]}" "$BASE/pages/submit-request.php?service=1"
+}
+requests() { curl -s -b "$C" "$BASE/pages/my-requests.php"; }
+PHOTOS=()
+
+# What is missing or can't be is refused, field by field, and nothing is saved
+before=$(requests | grep -c '<article class="request-card"')
+checks=$((checks + 1))
+reply=$(ACCEPT=application/json ask "item_name= " repair_description= "brand=$(printf 'x%.0s' {1..101})" \
+  preferred_date=2020-02-29 handover_method=drone)
+[[ "$reply" == '{"errors":{'*'"brand":'*'"item_name":'*'"repair_description":'*'"preferred_date":'*'"handover_method":'* ]] \
+  || fail "a request with five mistakes is answered with: $reply"
+checks=$((checks + 1))
+reply=$(ACCEPT=application/json ask "item_name=Bag" "repair_description=Torn" preferred_date=2999-02-29)
+[[ "$reply" == *'"preferred_date":'* ]] || fail "a repair can be asked for on a day that isn't in the calendar: $reply"
+# A browser without scripts gets the page again, with the words that were typed
+checks=$((checks + 1))
+page=$(ask "item_name=Bag <b>" repair_description=)
+[[ "$page" == *'value="Bag &lt;b&gt;"'*'Please describe what needs fixing.'* ]] || fail "the form loses what was typed after a mistake"
+checks=$((checks + 1))
+cp "$0" "$WORK/script.png"
+PHOTOS=(-F "reference_images[]=@$WORK/script.png")
+reply=$(ACCEPT=application/json ask "item_name=Bag" "repair_description=Torn")
+[[ "$reply" == *'"reference_images":"script.png '* ]] || fail "a file that only calls itself a photo is answered with: $reply"
+checks=$((checks + 1))
+[[ "$(requests | grep -c '<article class="request-card"')" == "$before" ]] || fail "a request with mistakes was saved"
+
 # A customer sends five photos: the expert must get every one, in that order,
 # and other experts none
-photos=(x facebook instagram facebook-colored instagram-colored)
-form=(--form-string "csrf_token=$CT" --form-string "item_name=Smoke test bag"
-      --form-string "repair_description=The strap is torn.")
-for name in "${photos[@]}"; do
+PHOTOS=()
+for name in x facebook instagram facebook-colored instagram-colored; do
   curl -s -o "$WORK/$name.png" "$BASE/assets/images/$name.png"
   cat "$WORK/$name.png" >> "$WORK/photos-sent"
-  form+=(-F "reference_images[]=@$WORK/$name.png")
+  PHOTOS+=(-F "reference_images[]=@$WORK/$name.png")
 done
+soon=$(php -r 'echo date("Y-m-d", strtotime("+40 days"));')
+soon_in_words=$(php -r 'echo date("j F Y", strtotime("+40 days"));')
+request=("item_name=Smoke test bag" "brand=Smoke & Sons" "repair_description=The strap is torn."
+         "preferred_date=$soon" handover_method=courier)
 checks=$((checks + 1))
-where=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$C" "${form[@]}" "$BASE/pages/submit-request.php?service=1")
-[[ "$where" == *"my-requests.php?success=1"* ]] || fail "a request with five photos wasn't accepted (went to '$where')"
+where=$(ask "${request[@]}")
+[[ "$where" == */pages/my-requests.php ]] || fail "a request with five photos wasn't accepted (went to '$where')"
+# It is the first one on My requests, which says once that it was sent
+checks=$((checks + 1))
+page=$(requests)
+first=${page#*'<article class="request-card"'}
+first=${first%%'</article>'*}
+[[ "$page" == *'class="request-sent"'*'Alex will review your request'* && "$first" == *'Smoke test bag'*'Awaiting quote'*Courier*'Smoke &amp; Sons'*"$soon_in_words"* \
+   && "$first" != *'Quoted price'* && "$(grep -c 'class="card-photos"' <<< "$first")" == 1 ]] || fail "My requests doesn't show the new request first"
+checks=$((checks + 1))
+[[ "$(requests)" != *'class="request-sent"'* ]] || fail "My requests says again that a request was sent"
+# A second click, or a reload, sends the same request
+checks=$((checks + 1))
+reply=$(ACCEPT=application/json ask "${request[@]}")
+[[ "$reply" == *'"next":'*'my-requests.php'* && "$(requests | grep -c '<article class="request-card"')" == $((before + 1)) ]] \
+  || fail "the same request can be sent twice: $reply"
+
 checks=$((checks + 1))
 page=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")
 for path in $(grep -oE 'uploads/request-images/[^"]+' <<< "$page"); do
@@ -382,11 +458,30 @@ done
 cmp -s "$WORK/photos-sent" "$WORK/photos-shown" \
   || fail "the expert doesn't see the five photos of a request, in the customer's order"
 checks=$((checks + 1))
+[[ "$page" == *'Smoke test bag'*"$soon_in_words"*Courier* ]] || fail "the expert doesn't see the preferred date and the handover"
+checks=$((checks + 1))
 O="$WORK/other-expert"
 login "$O" sarah@mendly.com
 page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
 [[ "$page" == *request-card* && "$page" != *uploads/request-images/* ]] \
   || fail "an expert sees photos that were sent to someone else"
+
+# Only the customer can cancel it, only once, and the expert is told in the chat
+cancel() { curl -s -o /dev/null -w '%{redirect_url}' -b "$1" -d request_id="$request_id" -d csrf_token="$2" "$BASE/actions/cancel-request.php"; }
+request_id=$(grep -oE 'name="request_id" value="[0-9]+"' <<< "$first" | grep -oE '[0-9]+')
+M="$WORK/michael"
+login "$M" michael@gmail.com
+MT=$(token "$M" pages/my-requests.php)
+checks=$((checks + 1))
+[[ "$(cancel "$M" "$MT")" == *cancel_error=1 && "$(cancel "$C" "$CT")" == *cancelled=1 && "$(cancel "$C" "$CT")" == *cancel_error=1 ]] \
+  || fail "a request can be cancelled by someone else, not at all, or twice"
+checks=$((checks + 1))
+page=$(requests)
+first=${page#*'<article class="request-card"'}
+[[ "${first%%'</article>'*}" == *'Smoke test bag'*'>Cancelled<'* && "${first%%'</article>'*}" != *'cancel-form'* ]] || fail "a cancelled request isn't shown as cancelled"
+checks=$((checks + 1))
+page=$(curl -s -b "$E" "$BASE/api/chat-fetch.php?action=list")
+[[ "$page" == *'cancelled my repair request for Smoke test bag'* ]] || fail "the expert isn't told that a request was cancelled"
 
 echo "== Sign-up, passwords and open logins"
 # One new password of each kind that must be refused, and the answers in that order

@@ -1,8 +1,9 @@
 /* ==========================================================================
-   SHARED BY THE HOME PAGE AND BROWSE SERVICES (loaded before their own files)
-   includes/home-header.php, home-search.php and home-footer.php
+   SHARED BY THE HOME PAGE, BROWSE SERVICES, SERVICE DETAILS, REQUEST A REPAIR AND MY
+   REQUESTS (loaded before their own files): includes/home-header.php, home-search.php and
+   home-footer.php
    1. Tokens   2. The page and its links   3. Header and menus   4. Search
-   5. Footer   6. Tablet and small laptop   7. Phone
+   5. Footer   6. Short messages   7. Tablet and small laptop   8. Phone
    ========================================================================== */
 
 /* ==========================================================================
@@ -19,6 +20,7 @@
   --color-white: #fff; /* fields and menus */
   --color-line: rgb(70 53 51 / 0.16);
   --color-hint: #75605e;
+  --color-star: #b06800; /* gold */
 
   --container: 1440px;
   --gutter: clamp(20px, 3.2vw, 46px);
@@ -46,7 +48,8 @@
 
 .home-header .btn,
 .home .btn,
-.browse .btn {
+.browse .btn,
+.details .btn {
   border-width: 1.5px;
   border-radius: var(--radius-soft);
   transition-duration: var(--dur);
@@ -639,7 +642,81 @@
 }
 
 /* ==========================================================================
-   6. TABLET AND SMALL LAPTOP
+   6. SHORT MESSAGES at the bottom of the window
+   ========================================================================== */
+.toasts {
+  position: fixed;
+  inset: auto 0 24px;
+  z-index: calc(var(--z-widget) + 1);
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding-inline: var(--gutter);
+  pointer-events: none;
+}
+
+.toasts > * {
+  width: min(100%, 26rem);
+}
+
+.toast {
+  --color-focus: var(--color-light);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 2px 18px;
+  border: 1px solid rgb(249 246 241 / 0.3); /* it may lie over the footer */
+  border-radius: var(--radius-soft);
+  background-color: var(--color-ink);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-light);
+  line-height: 1.35;
+  pointer-events: auto;
+  animation: rise var(--dur) var(--ease-out);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.toast p {
+  flex: 1;
+  padding-block: 10px;
+}
+
+.toast button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toast button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.toast-done::before {
+  content: "";
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  mask: var(--mark-right) center / contain no-repeat;
+}
+
+/* ==========================================================================
+   7. TABLET AND SMALL LAPTOP
    ========================================================================== */
 /* Just wide enough for the full header */
 @media (min-width: 1025px) and (max-width: 1200px) {
@@ -689,6 +766,11 @@
 @media (max-width: 1024px) {
   :root {
     --main-header-height: 64px;
+  }
+
+  /* Above the round chat button of logged-in users */
+  body:has(#launcher) .toasts {
+    bottom: 96px;
   }
 
   .home-logo img {
@@ -770,11 +852,15 @@
 }
 
 /* ==========================================================================
-   7. PHONE
+   8. PHONE
    ========================================================================== */
 @media (max-width: 640px) {
   :root {
     --gutter: 20px;
+  }
+
+  .toasts {
+    bottom: 20px;
   }
 
   .home-header .assistant-launcher,

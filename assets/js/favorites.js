@@ -1,13 +1,16 @@
-// The heart on a service card, and "Save to Favorites" on Service Details. Clicks are
-// caught on the whole page, so cards that Browse Services adds later work too. That page
-// also says what happened, with a way back (#favoriteToast).
+// The heart on a service card, and "Save" on Service Details. Clicks are caught on the whole
+// page, so cards that Browse Services adds later work too. These two pages also say what
+// happened, with a way back (#favoriteToast).
 document.addEventListener('DOMContentLoaded', () => {
   const toast = document.getElementById('favoriteToast');
   const SHOWN = 6000; // ms, and longer while somebody points at it
+  const HEARTS = '.wishlist-heart, .favorite-btn';
+  const heartsOf = (id) =>
+    [...document.querySelectorAll(HEARTS)].filter((h) => h.dataset.serviceId === id);
   let timer;
 
   document.addEventListener('click', (e) => {
-    const button = e.target.closest('.wishlist-heart, .favorite-btn');
+    const button = e.target.closest(HEARTS);
 
     if (button?.dataset.serviceId) {
       toggle(button.dataset.serviceId, button);
@@ -31,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       if (response.status === 401) {
-        window.location.href = 'pages/login.php';
+        window.location.href = button?.dataset.login ?? 'pages/login.php';
         return;
       }
 
@@ -41,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const isFavorited = Boolean((await response.json()).favorited);
 
-      showState(button, isFavorited);
+      heartsOf(serviceId).forEach((heart) => showState(heart, isFavorited));
       say(
         isFavorited ? 'Saved to favourites' : 'Removed from favourites',
         isUndo ? null : serviceId
@@ -60,21 +63,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // The heart fills in (service-card.css, service-details.css) and the Service Details
-  // button also changes its words
+  // The heart fills in (service-card.css, service-details.css). Service Details has two of
+  // them, and the one on the page also changes its word.
   function showState(button, isFavorited) {
-    if (!button) {
-      return;
-    }
-
     button.classList.toggle('active', isFavorited);
     button.setAttribute('aria-pressed', isFavorited ? 'true' : 'false');
-    button.setAttribute('aria-label', isFavorited ? 'Remove from favorites' : 'Save to favorites');
 
-    const words = button.querySelector('.favorite-text');
+    const word = button.querySelector('.favorite-text');
 
-    if (words) {
-      words.textContent = isFavorited ? 'Saved to Favorites' : 'Save to Favorites';
+    if (word) {
+      word.textContent = isFavorited ? 'Saved' : 'Save';
+    } else {
+      button.setAttribute(
+        'aria-label',
+        isFavorited ? 'Remove from favorites' : 'Save to favorites'
+      );
     }
   }
 
@@ -94,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
         textContent: 'Undo',
       });
       undo.addEventListener('click', () => {
-        const heart = document.querySelector(`.wishlist-heart[data-service-id="${serviceId}"]`);
+        const heart = heartsOf(serviceId)[0];
         heart?.focus({ preventScroll: true }); // the button goes
         toggle(serviceId, heart, true);
       });

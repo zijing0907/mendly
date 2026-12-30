@@ -1,145 +1,532 @@
-/* Hallmark · page: My Repair Requests · shape: a ledger of jobs, open ones with a thread that shows how far they are · redesign: full · system: design.md */
+/* ==========================================================================
+   MY REQUESTS (pages/my-requests.php), after home-shared.css and details-shared.css
+   1. The page, and what has just happened   2. A request   3. What is folded away
+   4. What can be done   5. Asking before cancelling   6. Tablet   7. Phone
+   ========================================================================== */
 
 /* ==========================================================================
-   MY REPAIR REQUESTS
-   One row for each job: photo, item, status, the job, what can be done.
+   1. THE PAGE, AND WHAT HAS JUST HAPPENED
    ========================================================================== */
 .requests {
-  padding-top: var(--space-xl);
+  max-width: 960px;
+  padding-bottom: 56px;
 }
 
-.request {
+.requests h1 {
+  margin-block: 28px 20px;
+  font-size: clamp(2.125rem, 3.8vw, 3rem);
+  line-height: 1.1;
+}
+
+/* Pale pink cloth, sewn along its upper edge */
+.request-sent {
+  position: relative;
   display: grid;
-  grid-template:
-    "photo head status" auto
-    "photo body actions" 1fr / 240px minmax(0, 1fr) minmax(200px, auto);
-  gap: var(--space-md) var(--space-xl);
-  padding-block: var(--space-xl);
-  border-top: 1px solid var(--color-rule);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  margin-bottom: 20px;
+  padding: 24px 48px 16px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-blush);
 }
 
-.request:first-child,
-.message + .request {
-  padding-top: 0;
-  border-top: 0;
+.request-sent::before {
+  content: "";
+  position: absolute;
+  inset: 9px 14px auto;
+  height: 2px;
+  background-color: var(--color-thread);
+  mask: var(--stitch-fine) 0 0 / 14px 2px round no-repeat;
 }
 
-.request-photo {
-  grid-area: photo;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+.request-sent img {
+  width: 116px;
+  height: auto;
 }
 
-.request-head {
-  grid-area: head;
-}
-
-.request-head h2 {
-  font-size: var(--text-subhead);
+.request-sent h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.75rem;
   line-height: 1.2;
 }
 
-.request-head p {
-  margin-top: var(--space-2xs);
-  color: var(--color-muted);
-  font-size: var(--text-sm);
+.request-sent h2 .icon {
+  flex-shrink: 0;
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--color-accent);
 }
 
-.request-status {
-  grid-area: status;
+.request-sent p {
+  margin-top: 6px;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
-/* --- The job on the left, the customer's own words on the right --- */
-.request-body {
-  grid-area: body;
+.requests .message {
+  padding: 14px 18px;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-blush);
+}
+
+.requests .message-error {
+  background-color: var(--color-error-paper);
+}
+
+.requests .empty-note {
+  border: 1px solid var(--color-paper-3);
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+}
+
+/* ==========================================================================
+   2. A REQUEST
+   ========================================================================== */
+.request-card {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-lg) var(--space-xl);
+  grid-template:
+    "head head head" auto
+    "progress progress progress" auto
+    "photo service actions" auto
+    "photo rows actions" auto
+    "photo words actions" 1fr / 220px minmax(0, 1fr) 232px;
+  column-gap: 28px;
+  padding: 24px 28px 20px;
+  border: 1px solid var(--color-paper-3);
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-soft);
+  overflow-wrap: anywhere;
 }
 
-.request-body .progress {
-  grid-column: 1 / -1;
+.request-card + .request-card {
+  margin-top: 20px;
 }
 
-.request-job h3 {
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.55;
+.card-head {
+  grid-area: head;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 20px;
+  margin-bottom: 20px;
 }
 
-.request-job strong {
-  font-weight: 600;
+.card-head h2 {
+  font-size: 1.875rem;
+  line-height: 1.2;
 }
 
-.request-prices {
+.card-head p:not([class]) {
+  margin-top: 4px;
+  color: var(--color-hint);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.card-head .status-badge {
+  grid-area: 1 / 2 / 3 / 3;
+  padding: 5px 14px;
+  border-radius: 99px;
+  font-size: 0.9375rem;
+}
+
+/* No quote yet: soft amber */
+.status-waiting {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs) var(--space-lg);
-  margin-top: var(--space-sm);
+  align-items: center;
+  gap: 7px;
+  border-color: transparent;
+  background-color: #ffebca;
+  color: #543200;
 }
 
-.request dt {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
+.status-waiting .icon {
+  width: 17px;
+  height: 17px;
 }
 
-.request-prices dd {
+.request-card .progress {
+  grid-area: progress;
+  margin-bottom: 22px;
+}
+
+.card-photo {
+  grid-area: photo;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-photo);
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.card-service {
+  grid-area: service;
+}
+
+.card-service h3 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.card-service p {
+  margin-top: 3px;
+  line-height: 1.4;
+}
+
+.card-rows {
+  grid-area: rows;
+  margin-top: 12px;
+}
+
+.card-rows div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 9px;
+  border-top: 1px solid var(--color-paper-3);
+  line-height: 1.35;
+}
+
+.card-rows dd {
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
-.request-words dd + dt {
-  margin-top: var(--space-sm);
+.card-words {
+  grid-area: words;
+  padding-top: 11px;
+  border-top: 1px solid var(--color-paper-3);
 }
 
-.request-words dd {
-  max-width: 34em;
+.card-words h3 {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
 }
 
-.request-actions {
+.card-words > p {
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   3. WHAT IS FOLDED AWAY
+   ========================================================================== */
+.card-words summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--color-accent);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.card-words summary::-webkit-details-marker {
+  display: none;
+}
+
+.card-words summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.card-words summary .icon {
+  width: 18px;
+  height: 18px;
+  transition: rotate var(--dur) var(--ease-out);
+}
+
+.card-words [open] summary .icon {
+  rotate: 180deg;
+}
+
+.card-words dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 24px;
+  padding-block: 2px 4px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.card-words dt {
+  color: var(--color-hint);
+}
+
+.card-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 88px));
+  gap: 8px;
+}
+
+.card-photos a {
+  display: block;
+  border-radius: 8px;
+}
+
+.card-photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: inherit;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   4. WHAT CAN BE DONE
+   ========================================================================== */
+.card-actions {
   grid-area: actions;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-md);
+  gap: 10px;
 }
 
-@media (max-width: 1024px) {
-  .request {
+.card-actions .btn-quiet {
+  color: var(--color-accent);
+}
+
+.cancel-form {
+  text-align: center;
+}
+
+.cancel-form button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--color-hint);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.cancel-form button:hover {
+  color: var(--color-accent);
+  text-decoration-thickness: 2px;
+}
+
+/* ==========================================================================
+   5. ASKING BEFORE CANCELLING
+   ========================================================================== */
+.cancel-dialog {
+  --dur: 180ms;
+  width: min(440px, 100% - 40px);
+  margin: auto;
+  padding: 28px;
+  border: 0;
+  border-radius: 20px;
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    translate var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+.cancel-dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.cancel-dialog::backdrop {
+  background-color: var(--color-shade);
+}
+
+@starting-style {
+  .cancel-dialog[open] {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.cancel-dialog h2 {
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.cancel-dialog p {
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
+.cancel-dialog div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.cancel-dialog .btn {
+  padding-inline: 10px;
+}
+
+/* ==========================================================================
+   6. TABLET: the actions in a row below the request
+   ========================================================================== */
+@media (max-width: 899px) {
+  .request-card {
     grid-template:
-      "photo head status" auto
-      "photo body body" auto
-      "photo actions actions" auto / 160px minmax(0, 1fr) auto;
-    gap: var(--space-md) var(--space-lg);
+      "head head" auto
+      "progress progress" auto
+      "photo service" auto
+      "photo rows" auto
+      "photo words" 1fr
+      "actions actions" auto / 200px minmax(0, 1fr);
+    column-gap: 24px;
+    padding: 22px 24px 12px;
   }
 
-  .request-photo {
-    aspect-ratio: 1;
-  }
-
-  .request-actions {
+  .card-actions {
     flex-flow: row wrap;
-    align-items: center;
-    gap: var(--space-md) var(--space-lg);
+    margin-top: 18px;
+  }
+
+  .card-actions .btn {
+    flex: 1 1 200px;
+  }
+
+  .cancel-form {
+    flex-basis: 100%;
+  }
+
+  .request-card:not(:has(.cancel-form)) {
+    padding-bottom: 24px;
   }
 }
 
+/* The round button of the chat would lie on the requests, and every request has a button
+   that opens the chat */
+@media (max-width: 1099px) {
+  body:has(.card-actions [data-expert-id]) #launcher {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   7. PHONE
+   ========================================================================== */
 @media (max-width: 640px) {
-  .request {
-    grid-template:
-      "photo head" auto
-      "photo status" 1fr
-      "body body" auto
-      "actions actions" auto / 96px minmax(0, 1fr);
-    gap: var(--space-xs) var(--space-md);
+  .requests {
+    padding-bottom: 40px;
   }
 
-  .request-body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-md);
-    margin-block: var(--space-sm) var(--space-xs);
+  .requests h1 {
+    margin-block: 18px 16px;
+    font-size: clamp(1.875rem, 9.6vw, 2.25rem);
+  }
+
+  .request-sent {
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 18px 12px 10px;
+  }
+
+  .request-sent::before {
+    inset: 7px 11px auto;
+  }
+
+  .request-sent img {
+    width: 90px;
+  }
+
+  .request-sent h2 {
+    gap: 8px;
+    font-size: clamp(1.125rem, 5.6vw, 1.3125rem);
+  }
+
+  .request-sent p {
+    margin-top: 4px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .request-card {
+    grid-template:
+      "head head" auto
+      "progress progress" auto
+      "photo service" auto
+      "rows rows" auto
+      "words words" auto
+      "actions actions" auto / 89px minmax(0, 1fr);
+    column-gap: 13px;
+    padding: 16px 16px 8px;
+  }
+
+  .request-card:not(:has(.cancel-form)) {
+    padding-bottom: 16px;
+  }
+
+  .request-card + .request-card {
+    margin-top: 14px;
+  }
+
+  /* The status beside the date, or below it if there is no room */
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+    margin-bottom: 12px;
+  }
+
+  .card-head h2 {
+    flex-basis: 100%;
+    font-size: 1.75rem;
+  }
+
+  .card-head p:not([class]) {
+    margin: 0;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  .card-head .status-badge {
+    padding-inline: 11px;
+    font-size: 0.875rem;
+  }
+
+  .card-photo {
+    aspect-ratio: 5 / 4;
+    border-radius: 8px;
+  }
+
+  .card-service {
+    align-self: center;
+  }
+
+  .card-service h3 {
+    font-size: 1.0625rem;
+  }
+
+  .card-actions {
+    flex-flow: column;
+    gap: 9px;
+    margin-top: 4px;
+  }
+
+  .card-actions .btn {
+    flex: none;
+  }
+
+  .card-actions .btn-main {
+    min-height: 52px;
   }
 }

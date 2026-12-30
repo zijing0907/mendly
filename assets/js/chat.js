@@ -1,6 +1,10 @@
 let activeId = null;
 let conversations = [];
 
+// The expert somebody has chosen with a button on the page, as long as they have no
+// conversation yet. The first message starts it.
+let newContact = null; // { contact_id, contact_name }
+
 const launcher = document.getElementById("launcher");
 const popup = document.getElementById("popup");
 const listItems = document.getElementById("listItems");
@@ -68,6 +72,7 @@ function formatDateSep(sqlDateTime) {
 function setComposerVisible(visible) {
   if (!composerEl) return;
   composerEl.classList.toggle("is-hidden", !visible);
+  attachBtn.hidden = Boolean(newContact); // a file needs a conversation to go to
 }
 
 // Renders a placeholder in the message pane when no conversation is open.
@@ -77,10 +82,31 @@ function renderEmptyConversation() {
   setComposerVisible(false);
 }
 
+// Before the first message to an expert
+function renderNewConversation() {
+  renderConvHeader(newContact);
+  convMessages.innerHTML = `<div class="conv-empty">Write to ${escapeHtml(newContact.contact_name)} about your repair</div>`;
+  setComposerVisible(true);
+}
+
 async function loadConversations() {
   const res = await fetch("api/chat-fetch.php?action=list");
   if (!res.ok) return;
   conversations = await res.json();
+
+  // The chosen expert may have a conversation already
+  const known = newContact && conversations.find(c => c.contact_id === newContact.contact_id);
+  if (known) {
+    known.unread_count = 0;
+    activeId = known.conversation_id;
+    newContact = null;
+  }
+
+  if (newContact) {
+    renderList();
+    renderNewConversation();
+    return;
+  }
 
   if (!conversations.length) {
     activeId = null;
@@ -125,10 +151,9 @@ function renderList() {
       `;
       button.onclick = () => {
         activeId = c.conversation_id;
+        newContact = null;
         c.unread_count = 0;
-        pendingFiles.forEach(entry => URL.revokeObjectURL(entry.previewUrl));
-        pendingFiles = [];
-        renderStagedAttachments();
+        clearStagedAttachments();
         renderList();
         setComposerVisible(true);
         loadMessages(activeId);
@@ -174,6 +199,12 @@ function renderStagedAttachments() {
     item.appendChild(removeBtn);
     stagedAttachments.appendChild(item);
   });
+}
+
+function clearStagedAttachments() {
+  pendingFiles.forEach(entry => URL.revokeObjectURL(entry.previewUrl));
+  pendingFiles = [];
+  renderStagedAttachments();
 }
 
 async function uploadPendingFile(entry) {
@@ -294,7 +325,7 @@ function autoResizeComposer() {
 async function sendMessage() {
   const text = composerInput.value.trim();
   if (!text && pendingFiles.length === 0) return;
-  if (!activeId) return;
+  if (!activeId && !newContact) return;
 
   sendBtn.disabled = true;
   attachBtn.disabled = true;
@@ -305,25 +336,28 @@ async function sendMessage() {
     for (const entry of pendingFiles) {
       await uploadPendingFile(entry);
     }
-    pendingFiles.forEach(entry => URL.revokeObjectURL(entry.previewUrl));
-    pendingFiles = [];
-    renderStagedAttachments();
+    clearStagedAttachments();
 
+    const isFirst = !activeId;
     if (text) {
       const res = await fetch("api/chat-send.php", {
         method: "POST",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ conversation_id: activeId, text })
+        body: JSON.stringify(isFirst ? { target_id: newContact.contact_id, text } : { conversation_id: activeId, text })
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Failed to send message");
       }
+      if (isFirst) {
+        activeId = (await res.json()).conversation_id;
+        newContact = null;
+      }
     }
 
     composerInput.value = "";
     autoResizeComposer();
-    await loadMessages(activeId);
+    if (!isFirst) await loadMessages(activeId);
     await loadConversations();
   } catch (err) {
     alert(err.message || "Something went wrong while sending.");
@@ -370,17 +404,49 @@ if (attachBtn && attachInput) {
   });
 }
 
-launcher.onclick = () => {
+let chatOpener = null; // the button on the page, if one has opened the window
+function openPopup() {
   popup.classList.add("open");
   launcher.classList.add("hidden");
+}
+launcher.onclick = () => {
+  chatOpener = null;
+  openPopup();
   loadConversations();
 };
 document.getElementById("minimize").onclick = () => {
   popup.classList.remove("open");
   launcher.classList.remove("hidden");
+  chatOpener?.focus({ preventScroll: true });
 };
 
 // Hide the composer immediately on load, before any conversation data
 // has come back — avoids a flash of the input box before loadConversations()
 // resolves.
 setComposerVisible(false);
+
+// "Chat with Sarah" on Service Details and "Message Sarah" on My requests: the same
+// window, on the conversation with that expert
+document.querySelectorAll("[data-expert-id]").forEach(button => {
+  button.addEventListener("click", async () => {
+    activeId = null;
+    newContact = {
+      contact_id: Number(button.dataset.expertId),
+      contact_name: button.dataset.expertName
+    };
+    chatOpener = button;
+    clearStagedAttachments();
+    openPopup();
+    renderNewConversation();
+    await loadConversations();
+    // With a finger the keyboard would cover the messages at once
+    (matchMedia("(pointer: fine)").matches ? composerInput : convMessages).focus();
+  });
+});
+
+// After a login, Service Details opens it by itself (#chat, see includes/auth.php)
+const chatWithExpert = document.getElementById("chatWithExpert");
+if (chatWithExpert && location.hash === "#chat") {
+  history.replaceState(history.state, "", location.pathname + location.search);
+  chatWithExpert.click();
+}
