@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 
     require_once __DIR__ . '/../includes/db.php';
+    require_once __DIR__ . '/../includes/browse.php';   // browseReturnUrl()
 
 
     if (! isset($_GET['id']) || ! is_numeric($_GET['id'])) {
@@ -131,6 +132,11 @@ ORDER BY r.review_date DESC
     $imageList[] = ['image_path' => $service['category_image'], 'caption' => $service['category_name']];
     }
 
+    // The same photo as on the card that led here
+    foreach ($imageList as $number => $image) {
+        $imageList[$number]['image_path'] = fittingPhoto($image['image_path'], $service['title']);
+    }
+
     // Expert avatars are stored as image bytes in the database; no photo
     // means we show their initials instead
     $expertAvatar = imageDataUri($service['avatar'], $service['avatar_mime']);
@@ -190,7 +196,7 @@ ORDER BY r.review_date DESC
                 <nav class="breadcrumb" aria-label="Breadcrumb">
                     <ol>
                         <li><a href="index.php">Home</a></li>
-                        <li><a href="pages/browse-services.php">Browse Services</a></li>
+                        <li><a href="<?php echo e(browseReturnUrl($conn)); ?>">Browse Services</a></li>
                         <li aria-current="page"><?php echo htmlspecialchars($service['title']); ?></li>
                     </ol>
                 </nav>

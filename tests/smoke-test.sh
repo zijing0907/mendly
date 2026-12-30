@@ -86,7 +86,8 @@ login() {
 echo "== Guest"
 G="$WORK/guest"
 for page in index.php pages/browse-services.php "pages/browse-services.php?category%5B%5D=4" \
-            "pages/browse-services.php?expert=2&sort=price_low" pages/experts.php "pages/experts.php?category=leather" \
+            "pages/browse-services.php?expert=2&sort=price_low" "pages/browse-services.php?search%5B%5D=x&location%5B%5D=x" \
+            pages/experts.php "pages/experts.php?category=leather" \
             "pages/service-details.php?id=1" "pages/expert-review.php?expert_id=1" pages/about.php pages/contact.php \
             pages/login.php pages/create-account.php pages/register-customer.php pages/register-expert.php \
             pages/terms.php pages/forgot-password.php "pages/reset-password.php?token=invalid" admin/login.php; do
@@ -103,6 +104,95 @@ expect "$G" "pages/service-details.php?id=99999" 302 browse-services.php
 checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/browse-services.php?location=Penang")
 [[ "$page" == *'George Town, Penang'* && "$page" != *', Johor'* ]] || fail "the location filter doesn't find the experts of a state"
+
+echo "== Search"
+# finds <address>: Browse Services shows at least one service there
+finds() {
+  checks=$((checks + 1))
+  page=$(curl -s -g "$BASE/$1")
+  [[ "$page" == *'service-details.php?id='* ]] || fail "$1 shows no service"
+}
+# suggestions <what is typed, as part of an address>: where the suggestions for it lead
+suggestions() {
+  curl -s "$BASE/api/search-suggestions.php?q=$1" | grep -oE '"url":"[^"]+' | sed -E 's/^"url":"//; s#\\/#/#g'
+}
+
+# The home page shows the eight crafts, and its links lead to services
+checks=$((checks + 1))
+home=$(curl -s "$BASE/index.php")
+[[ $(grep -c 'class="craft"' <<< "$home") == 8 ]] || fail "the home page doesn't show the eight crafts"
+while read -r link; do finds "$link"; done \
+  < <(grep -oE 'pages/browse-services\.php\?(category\[\]|search)=[^"]+' <<< "$home" | sort -u)
+# Then four different services, none of them by an expert who isn't approved yet,
+# the steps that "How it works" leads to, and the invitation for new experts
+checks=$((checks + 2))
+featured=$(grep -oE 'pages/service-details\.php\?id=[0-9]+' <<< "$home" | sort -u)
+[[ $(grep -c 'class="featured-card"' <<< "$home") == 4 && $(wc -l <<< "$featured") == 4 && "$home" != *Songket* ]] \
+  || fail "the home page doesn't show four different services of approved experts"
+while read -r link; do expect "$G" "$link" 200; done <<< "$featured"
+[[ "$home" == *'href="index.php#how-it-works"'*'id="how-it-works"'*'class="join"'* ]] \
+  || fail "the home page lacks 'How it works' or the invitation for experts"
+
+# Suggestions: what people look for comes first, and none of them leads to an empty page
+checks=$((checks + 1))
+reply=$(curl -s "$BASE/api/search-suggestions.php?q=bag")
+[[ "$reply" == '{"suggestions":[{"label":"Bag repair",'*'"Bag zipper replacement"'*'"Leather restoration"'* ]] \
+  || fail "the suggestions for 'bag' are $reply"
+for typed in al zip teddy 'photo&location=Penang' 'shoe&location=Johor'; do
+  links=$(suggestions "$typed")
+  checks=$((checks + 1))
+  [[ -n "$links" ]] || fail "there are no suggestions for '$typed'"
+  while read -r link; do finds "$link"; done <<< "$links"
+done
+checks=$((checks + 2))
+[[ -z "$(suggestions 'bag&location=Penang')" ]] || fail "suggestions ignore the location"
+code=$(curl -s -g -o /dev/null -w '%{http_code}' "$BASE/api/search-suggestions.php?q[]=bag")
+[[ "$code" == 400 ]] || fail "suggestions for a list of words -> HTTP $code (expected 400)"
+
+# Each word of a search counts, in any order, and "%" is a sign like any other
+finds 'pages/browse-services.php?search=leather+wallet+repair'
+finds 'pages/browse-services.php?search=repair+my+old+teddy+bears'
+checks=$((checks + 1))
+page=$(curl -s "$BASE/pages/browse-services.php?search=%25")
+[[ "$page" != *'service-details.php?id='* ]] || fail "a search for % finds everything"
+
+# When a filter changes, Browse Services asks for its results again: the same services as
+# on the page, an address that leaves out what isn't possible, and how many there are
+checks=$((checks + 2))
+choice='category%5B%5D=7&category%5B%5D=5&min_price=100&max_price=20&location=Atlantis&sort=price_low'
+shown() { grep -oE 'service-details\.php\?id=[0-9]+'; }
+page=$(curl -s "$BASE/pages/browse-services.php?$choice" | shown)
+reply=$(curl -s "$BASE/api/browse-services.php?$choice")
+found=$(wc -l <<< "$page")
+[[ -n "$page" && "$(shown <<< "$reply")" == "$page" && "$reply" == '{"url":"pages\/browse-services.php?category%5B%5D=5&category%5B%5D=7&min_price=20&max_price=100&sort=price_low","count":'"$found,"* ]] \
+  || fail "Browse Services gets different results after a change: ${reply:0:300}"
+reply=$(curl -s "$BASE/api/browse-services.php?only=count&$choice")
+[[ "$reply" == "{\"count\":$found}" ]] || fail "Browse Services finds $found services, but counts $reply"
+
+# Every service is there once, also without reviews. A number of stars finds only those that
+# really have them, and the price slider keeps its ends, whatever is chosen.
+checks=$((checks + 3))
+page=$(curl -s "$BASE/pages/browse-services.php")
+[[ $(grep -oE 'id="service[0-9]+"' <<< "$page" | sort -u | wc -l) == $(grep -c 'class="result"' <<< "$page") && "$page" == *'No reviews yet'* ]] \
+  || fail "Browse Services shows a service twice, or leaves out those without reviews"
+four=$(curl -s "$BASE/api/browse-services.php?rating=4")
+five=$(curl -s "$BASE/api/browse-services.php?rating=5")
+[[ "$four" == *'"count":5,'*'(1 review)'* && "$five" == *'"count":4,'* && "$four$five" != *'No reviews yet'* ]] \
+  || fail "the minimum rating doesn't go by the reviews: ${four:0:120} ${five:0:120}"
+slider=$(curl -s "$BASE/pages/browse-services.php?min_price=50&max_price=60" | grep -oE 'type="range" min="[0-9]+" max="[0-9]+"' | sort -u)
+[[ "$slider" == 'type="range" min="35" max="120"' ]] || fail "the price slider doesn't go from the lowest to the highest price: $slider"
+
+# Where a state has none, it offers the rest of Malaysia, and only if there are some
+checks=$((checks + 1))
+page=$(curl -s "$BASE/pages/browse-services.php?search=book&location=Johor")
+none=$(curl -s "$BASE/pages/browse-services.php?search=qqqq&location=Johor")
+[[ "$page" == *'href="pages/browse-services.php?search=book"'*'Search all Malaysia'* && "$none" != *'Search all Malaysia'* ]] \
+  || fail "'Search all Malaysia' is missing, or leads to nothing"
+
+# Service Details leads back to the list as it was
+checks=$((checks + 1))
+page=$(curl -s -g -e "$BASE/pages/browse-services.php?search=bag&category[]=7" "$BASE/pages/service-details.php?id=1")
+[[ "$page" == *'href="pages/browse-services.php?search=bag&amp;category%5B%5D=7"'* ]] || fail "Service Details forgets the search it was found with"
 
 echo "== Customer"
 C="$WORK/customer"
@@ -123,6 +213,12 @@ checks=$((checks + 1))
 reply=$(curl -s -b "$C" -H "X-CSRF-Token: $CT" -d service_id=3 "$BASE/api/toggle-favorite.php")
 [[ "$reply" == *'"favorited"'* ]] \
   || fail "api/toggle-favorite.php rejected a request with a valid CSRF token"
+# The hearts on the home page show it, and customers aren't invited to become experts
+checks=$((checks + 1))
+saved=$(grep -oE 'true|false' <<< "$reply" | head -1)
+page=$(curl -s -b "$C" "$BASE/index.php" | tr -s '[:space:]' ' ')
+[[ "$page" == *"aria-pressed=\"$saved\" data-service-id=\"3\""* && "$page" == *'aria-pressed="true" data-service-id="1"'* \
+   && "$page" != *'class="join"'* ]] || fail "the home page doesn't show what a customer has saved"
 checks=$((checks + 1))
 page=$(curl -s -b "$C" "$BASE/api/chat-fetch.php?action=list")
 [[ "$page" == *'"conversation_id"'* ]] || fail "api/chat-fetch.php returned no conversations for a customer"
@@ -155,6 +251,10 @@ done
 expect "$E" "pages/add-service.php?id=2" 302 my-services.php   # another expert's service
 expect "$E" pages/my-requests.php 302 index.php
 expect "$E" "pages/submit-request.php?service=2" 302 service-details.php
+checks=$((checks + 1))   # only customers have favorites
+page=$(curl -s -b "$E" "$BASE/index.php")
+[[ "$page" == *'class="featured-card"'* && "$page" != *wishlist-heart* && "$page" != *'class="join"'* ]] \
+  || fail "the home page shows an expert hearts or the invitation to become one"
 checks=$((checks + 1))
 ET=$(token "$E" pages/my-requests-expert.php)
 reply=$(curl -s -b "$E" -H "X-CSRF-Token: $ET" -d request_id=1 -d status=Completed "$BASE/api/update-request-status.php")
@@ -206,7 +306,7 @@ page=$(curl -s -b "$F" "$BASE/pages/my-services.php")
 expect "$F" "pages/service-details.php?id=$farah_service" 200        # she can preview her own listing
 expect "$G" "pages/service-details.php?id=$farah_service" 302 browse-services.php
 checks=$((checks + 1))
-page=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php")
+page=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php" "$BASE/api/browse-services.php")
 [[ "$page" == *Farah* || "$page" == *Songket* ]] && fail "a pending expert is visible on the Experts or Browse pages"
 checks=$((checks + 1))
 page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1" "$BASE/pages/my-services.php?msg=activated")
@@ -255,7 +355,7 @@ expect "$G" "pages/service-details.php?id=$farah_service" 200
 # The About page must count the experts and services that customers can see now
 checks=$((checks + 1))
 experts=$(curl -s "$BASE/pages/experts.php" | grep -c '<article class="expert-card"')
-services=$(curl -s "$BASE/pages/browse-services.php" | grep -oE 'Showing <strong>[0-9]+' | grep -oE '[0-9]+$')
+services=$(curl -s "$BASE/pages/browse-services.php" | grep -oE 'id="resultCount"[^>]*>[0-9]+' | grep -oE '[0-9]+$')
 figures=$(curl -s "$BASE/pages/about.php" | grep -oE 'class="figure">[^<]+' | head -2 | sed 's/.*>//' | tr '\n' ' ')
 [[ "$figures" == "$experts $services " ]] \
   || fail "the About page counts '$figures', but customers can see $experts experts and $services services"
@@ -705,7 +805,7 @@ collect_links() {
   local jar="$1"; shift
   for page in "$@"; do
     curl -s -b "$jar" "$BASE/$page" \
-      | grep -oE '(href|action|src)="[^"#?:]+\.(php|css|js|jpg|jpeg|png)' \
+      | grep -oE '(href|action|src)="[^"#?:]+\.(php|css|js|jpg|jpeg|png|webp)' \
       | sed -E 's/^[a-z]+="//'
   done
 }

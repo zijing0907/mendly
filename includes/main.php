@@ -1,144 +1,151 @@
-<main id="main-content">
+<main id="main-content" class="home">
 
-    <!-- Hero: what Mendly is, plus a quick search into Browse Services -->
+    <!-- Hero: what Mendly is, the search, and a photo of the work -->
     <section class="hero">
-        <div class="hero-photo">
-            <img src="assets/images/services/footwear-repair.jpg" alt="A cobbler stitching the sole of a leather shoe" width="1600" height="893" fetchpriority="high">
+        <div class="hero-copy">
+            <p class="hero-label">Malaysia’s craft repair marketplace</p>
+            <h1>Repair, <em>don’t replace.</em></h1>
+            <p class="hero-lead">Find local artisans to restore the things you love.</p>
         </div>
 
-        <div class="hero-label sewn">
-            <div class="hero-copy">
-                <h1>Repair, <span>don’t replace.</span></h1>
+        <?php include __DIR__ . '/home-search.php'; ?>
 
-                <p class="hero-lead">
-                    <strong>Malaysia’s craft repair marketplace.</strong>
-                    Find skilled local artisans to restore the things you love, from heirloom
-                    cheongsams and childhood teddy bears to vintage books and leather bags.
-                </p>
+        <p class="hero-popular">
+            <span>Popular:</span>
+            <?php foreach (['Bag repair', 'Alterations', 'Plushie repair'] as $number => $term): ?>
+                <span><a href="pages/browse-services.php?<?php echo e(http_build_query(['search' => $term])); ?>"><?php echo $term; ?></a><?php echo $number < 2 ? ',' : ''; ?></span>
+            <?php endforeach; ?>
+        </p>
 
-                <div class="hero-find">
-                    <form class="hero-search" action="pages/browse-services.php" method="get" role="search">
-                        <label for="heroSearch" class="field-label">What needs fixing?</label>
-                        <div class="search-row">
-                            <input id="heroSearch" class="field" type="search" name="search" placeholder="e.g. bag, shoes, doll">
-                            <button type="submit" class="btn btn-main">Search</button>
-                        </div>
-                    </form>
-                    <div class="hero-links">
-                        <a href="pages/browse-services.php" class="text-link">Browse all services</a>
-                        <?php if (!isset($_SESSION['user_id'])): ?>
-                            <a href="pages/register-expert.php" class="text-link">Join as a repair expert</a>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
+        <div class="hero-photo">
+            <img
+                class="hero-picture"
+                src="assets/images/home/hero-artisan.webp"
+                srcset="assets/images/home/hero-artisan-720.webp 720w, assets/images/home/hero-artisan.webp 1308w"
+                sizes="(max-width: 640px) calc(100vw - 40px), (max-width: 1440px) 46vw, 654px"
+                alt="An artisan in a floral headscarf and glasses sewing the edge of a brown leather bag by hand"
+                width="1308"
+                height="955"
+                fetchpriority="high"
+            >
+            <!-- One thread, tied into a heart on its way under the small photo -->
+            <svg class="hero-thread" viewBox="0 0 544 397" aria-hidden="true" focusable="false"><path d="M173 410c25-11 39-16 53-16 26 0 44 15 74 12 18-2 29-5 40-13 12-10 24-20 24-32 0-10-6-16-13-16s-11 5-11 11c-1-6-5-11-12-11s-13 6-13 16c0 12 12 22 25 32 12 9 26 13 40 11 16-3 24-12 29-20"/></svg>
+            <img class="hero-polaroid" src="assets/images/home/polaroid-teddy.webp" alt="A teddy bear with a gingham heart sewn onto its chest" width="400" height="426" loading="lazy">
         </div>
     </section>
 
-    <!-- The quilt: eight crafts in three groups. Every craft is one link to the
-         services in its category; the number is the category_id. -->
-    <div class="quilt">
+    <!-- The eight crafts: each one is a link to its services -->
+    <section class="crafts">
+        <div class="crafts-head">
+            <h2>Browse by category</h2>
+            <a href="pages/browse-services.php" class="view-all">View all services <?php echo icon('arrow-right'); ?></a>
+        </div>
 
-        <!-- ================= TEXTILES & APPAREL (categories 1 to 3) ================= -->
-        <section class="patches patches-textiles">
-            <div class="patch-head">
-                <h2>Textiles & Apparel Restoration</h2>
-                <div class="patch-intro">
-                    <p>Expert care for everyday garments, heritage traditional wear, and home fabrics.</p>
-                    <a href="pages/browse-services.php?category[]=1&category[]=2&category[]=3" class="text-link">More textile and apparel services</a>
-                </div>
-            </div>
+        <ul class="craft-list">
+            <?php foreach (CRAFTS as $id => $craft): ?>
+                <li>
+                    <a class="craft" href="pages/browse-services.php?category[]=<?php echo $id; ?>">
+                        <span class="craft-photo"><img
+                            src="assets/images/home/<?php echo $craft['photo']; ?>.webp"
+                            srcset="assets/images/home/<?php echo $craft['photo']; ?>-360.webp 360w, assets/images/home/<?php echo $craft['photo']; ?>.webp 600w"
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 14vw"
+                            alt=""
+                            width="600"
+                            height="500"
+                            loading="lazy"
+                        ></span>
+                        <?php echo e($craft['label']); ?>
 
-            <a class="craft craft-traditional" href="pages/browse-services.php?category[]=2">
-                <div class="craft-photo"><img src="assets/images/services/traditional-wear.jpg" alt="" width="1600" height="1066" loading="lazy"></div>
-                <div class="craft-label sewn">
-                    <h3>Cultural & Traditional Wear Restoration</h3>
-                    <p>Delicate embroidery fixing and fitting for Cheongsam, Baju Melayu, and heritage attire.</p>
-                </div>
-            </a>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
 
-            <a class="craft craft-tailoring" href="pages/browse-services.php?category[]=1">
-                <div class="craft-photo"><img src="assets/images/services/clothing-alteration.jpg" alt="" width="1600" height="1068" loading="lazy"></div>
-                <div class="craft-label sewn">
-                    <h3>General Clothing Alteration & Tailoring</h3>
-                    <p>Resizing, zipper replacement, hem adjustments, and seamless garment repair.</p>
-                </div>
-            </a>
+        <!-- On a phone the link comes after the pictures -->
+        <a href="pages/browse-services.php" class="view-all view-all-below">View all services <?php echo icon('arrow-right'); ?></a>
+    </section>
 
-            <a class="craft craft-home" href="pages/browse-services.php?category[]=3">
-                <div class="craft-photo"><img src="assets/images/services/home-textiles.jpg" alt="" width="1600" height="893" loading="lazy"></div>
-                <div class="craft-label sewn">
-                    <h3>Home Textiles & Furnishing Repair</h3>
-                    <p>Restoration for curtains, carpets, cushions, and sofa covers to extend their lifespan.</p>
-                </div>
-            </a>
+    <section class="ask sewn">
+        <h2>Not sure what needs fixing?</h2>
+        <button type="button" class="btn" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('message'); ?> Ask Mendly</button>
+    </section>
+
+    <!-- Four services, the best rated first (includes/search.php). On a phone it is a row
+         to swipe, with a dot for each pair of cards (assets/js/main.js). -->
+    <?php if ($featured): ?>
+        <section class="featured">
+            <h2>Featured repair services</h2>
+            <ul class="featured-list" id="featuredList" role="list">
+                <?php foreach ($featured as $service): ?>
+                    <li class="featured-card">
+                        <div class="featured-photo"><img src="<?php echo e(featuredPhoto($service['photo'])); ?>" alt="" width="720" height="480" loading="lazy"></div>
+                        <?php if (currentRole() !== 'expert'): // only customers have favorites, and a visitor can log in ?>
+                            <button
+                                class="wishlist-heart<?php echo $service['is_favorite'] ? ' active' : ''; ?>"
+                                type="button"
+                                aria-label="<?php echo $service['is_favorite'] ? 'Remove from favorites' : 'Save to favorites'; ?>"
+                                aria-describedby="featured<?php echo $service['service_id']; ?>"
+                                aria-pressed="<?php echo $service['is_favorite'] ? 'true' : 'false'; ?>"
+                                data-service-id="<?php echo $service['service_id']; ?>"
+                            ><?php echo icon('heart'); ?></button>
+                        <?php endif; ?>
+                        <h3 id="featured<?php echo $service['service_id']; ?>"><?php echo e($service['title']); ?></h3>
+                        <p class="featured-expert"><span><?php echo e($service['full_name']); ?></span> <span><?php echo e($service['city'] ?: $service['state']); ?></span></p>
+                        <p class="featured-price">
+                            From RM&nbsp;<?php echo number_format($service['starting_price'], fmod($service['starting_price'], 1) ? 2 : 0); ?>
+
+                            <a href="pages/service-details.php?id=<?php echo $service['service_id']; ?>"><span class="visually-hidden">View details of <?php echo e($service['title']); ?></span><?php echo icon('arrow-right'); ?></a>
+                        </p>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <div class="featured-dots" id="featuredDots" role="group" aria-label="Choose the services to show"></div>
         </section>
+    <?php endif; ?>
 
-        <!-- ================= TOYS & MEMORABILIA (categories 4 to 6) ================= -->
-        <section class="patches patches-toys">
-            <div class="patch-head">
-                <h2>Toys & Memorabilia Conservation</h2>
-                <div class="patch-intro">
-                    <p>Preserving cherished childhood memories, vintage plushies, antique books, and paper art.</p>
-                    <a href="pages/browse-services.php?category[]=4&category[]=5&category[]=6" class="text-link">More toy and memorabilia services</a>
-                </div>
+    <!-- Three steps, sewn together: one thread goes from picture to picture and ties a
+         heart on its way. "How it works" in the menu leads here. -->
+    <section class="how" id="how-it-works">
+        <h2 tabindex="-1">How it works</h2>
+        <ol class="how-steps" role="list">
+            <?php foreach ([
+                [
+                    'Find an expert', 'Search by item and location.',
+                    '<circle cx="66" cy="42" r="30"/><path d="M66 57.5C57 51 52.5 46.5 52.5 40.5a7 7 0 0 1 13.5-2.5 7 7 0 0 1 13.5 2.5C79.5 46.5 75 51 66 57.5z"/><path d="M44.8 63.2 39.5 68.5M40.8 67.2l4.9 4.9a2.5 2.5 0 0 1 0 3.5L30.4 90.9a5.97 5.97 0 0 1-8.4-8.4L37.3 67.2a2.5 2.5 0 0 1 3.5 0z"/><path d="M100 16.5l6-9.5M106 22.5l10.5-7M108.5 30.5h11.5"/>',
+                ],
+                [
+                    'Request a repair', 'Describe the damage and add photos.',
+                    '<path d="M96 32V20a8 8 0 0 0-8-8H20a8 8 0 0 0-8 8v62a8 8 0 0 0 8 8h68a8 8 0 0 0 8-8v-6"/><path d="M30 35h44M30 49h34M30 63h24"/><path d="M69 80l4.2-14.8L107 31.4a4.5 4.5 0 0 1 6.4 0l4.2 4.2a4.5 4.5 0 0 1 0 6.4L83.8 75.8zM73.2 65.2l10.6 10.6M100.5 37.9l10.6 10.6"/>',
+                ],
+                [
+                    'Track your repair', 'See when your item is ready to collect.',
+                    '<path d="M36 17H25a8 8 0 0 0-8 8v60a8 8 0 0 0 8 8h60a8 8 0 0 0 8-8V25a8 8 0 0 0-8-8H74"/><path d="M40 27h30a4 4 0 0 0 4-4v-6a4 4 0 0 0-4-4h-5.5a9.5 9.5 0 0 0-19 0H40a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4z"/><path d="M39 59l11.5 12L72 45"/><path d="M103 16.5l5.5-9.5M108.5 23l10.5-6.5M110.5 31h11.5"/>',
+                ],
+            ] as $number => [$title, $text, $drawing]): ?>
+                <li>
+                    <svg class="how-icon" viewBox="0 0 128 100" aria-hidden="true" focusable="false"><?php echo $drawing; ?></svg>
+                    <?php if ($number < 2): ?>
+                        <svg class="how-thread" viewBox="0 0 382 80" aria-hidden="true" focusable="false"><path d="M2 48c24 15 56 24 90 24 32 0 58-8 82-24 15-10 22-19 21-30-1-9-8-13-14-11-4 1-6 4-7 9-2-5-5-8-9-9-6-1-12 4-12 12 0 12 10 21 23 31 13 9 24 13 38 12 42-2 78-37 124-37 16 0 30 5 42 10"/></svg>
+                        <svg class="how-thread-down" viewBox="0 0 30 44" aria-hidden="true" focusable="false"><path d="M15 1v14M15 32C8 27 4.5 23.5 4.5 18.5a5.5 5.5 0 0 1 10.5-2 5.5 5.5 0 0 1 10.5 2C25.5 23.5 22 27 15 32v11"/></svg>
+                    <?php endif; ?>
+                    <div class="how-words">
+                        <h3><?php echo $title; ?></h3>
+                        <p><?php echo $text; ?></p>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    </section>
+
+    <?php if (!isset($_SESSION['user_id'])): ?>
+        <section class="join">
+            <img src="assets/images/home/artisan-shoe.webp" alt="An artisan repairing the sole of a leather shoe" width="1060" height="374" loading="lazy">
+            <div>
+                <h2>Share your craft</h2>
+                <p>Reach new customers across Malaysia.</p>
             </div>
-
-            <a class="craft craft-plushie" href="pages/browse-services.php?category[]=4">
-                <div class="craft-photo"><img src="assets/images/services/plushie-doctor.jpg" alt="" width="1600" height="1066" loading="lazy"></div>
-                <div class="craft-label sewn">
-                    <h3>Plushie & Doll Doctor Services</h3>
-                    <p>Cotton re-stuffing, limb re-attachment, cleaning, and delicate seam repairs for stuffed toys.</p>
-                </div>
-            </a>
-
-            <a class="craft craft-books" href="pages/browse-services.php?category[]=5">
-                <div class="craft-photo"><img src="assets/images/services/book-restoration.jpg" alt="" width="1600" height="893" loading="lazy"></div>
-                <div class="craft-label sewn">
-                    <h3>Second-hand & Antique Book Restoration</h3>
-                    <p>Spine re-binding, damaged cover restoration, and page reinforcement for old reads.</p>
-                </div>
-            </a>
-
-            <a class="craft craft-paper" href="pages/browse-services.php?category[]=6">
-                <div class="craft-photo"><img src="assets/images/services/paper-memorabilia.jpg" alt="" width="1600" height="893" loading="lazy"></div>
-                <div class="craft-label sewn">
-                    <h3>Paper Memorabilia & Artwork Conservation</h3>
-                    <p>Restoring old photographs, vintage certificates, calligraphy, and historic paper documents.</p>
-                </div>
-            </a>
+            <a href="pages/register-expert.php" class="btn btn-main">Become an expert <?php echo icon('arrow-right'); ?></a>
         </section>
-
-        <!-- ================= LEATHER & ACCESSORIES (categories 7 and 8) ================= -->
-        <section class="patches patches-leather">
-            <div class="patch-head">
-                <h2>Leather Goods & Accessories Repair</h2>
-                <div class="patch-intro">
-                    <p>Professional reconditioning and craftsmanship for leather bags, shoes, and luxury accessories.</p>
-                    <a href="pages/browse-services.php?category[]=7&category[]=8" class="text-link">More leather services</a>
-                </div>
-            </div>
-
-            <a class="craft craft-bags" href="pages/browse-services.php?category[]=7">
-                <div class="craft-photo"><img src="assets/images/services/bag-refurbishment.jpg" alt="" width="1600" height="893" loading="lazy"></div>
-                <div class="craft-label sewn">
-                    <h3>Bag & Leather Goods Refurbishment</h3>
-                    <p>Color restoration, leather deep cleaning, edge paint repair, and hardware polish.</p>
-                </div>
-            </a>
-
-            <a class="craft craft-shoes" href="pages/browse-services.php?category[]=8">
-                <div class="craft-photo"><img src="assets/images/services/footwear-repair.jpg" alt="" width="1600" height="893" loading="lazy"></div>
-                <div class="craft-label sewn">
-                    <h3>Footwear Repair & Sole Replacement</h3>
-                    <p>Resoling, heel tip restoration, leather stitching, and protective rubber sole addition.</p>
-                </div>
-            </a>
-        </section>
-
-        <?php if (!isset($_SESSION['user_id'])): ?>
-            <a href="pages/register-expert.php" class="join"><span>Join as a repair expert</span></a>
-        <?php endif; ?>
-    </div>
+    <?php endif; ?>
 
 </main>

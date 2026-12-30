@@ -1,476 +1,189 @@
 <?php
-require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
+require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), currentRole()
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/browse.php';    // the search, the filters and the services for them
+$currentPage = 'services';
 
-    // Initialize session, page title, and database connection
-    $pageTitle   = 'Browse Services';
-    $currentPage = 'services';
-    require_once __DIR__ . '/../includes/db.php';
+[
+    'choices'    => $choices,
+    'count'      => $count,
+    'pages'      => $pages,
+    'services'   => $services,
+    'expertName' => $expertName,
+] = browseResults($conn, $_GET);
+$filterCount = filterCount($choices);
 
-    // Get and process pagination, search, filter, and sorting parameters
-    $perPage     = 12;
-    $page        = max(1, (int) ($_GET['page'] ?? 1));
-    $search      = trim($_GET['search'] ?? '');
-    $categoryIds = [];
-    if (isset($_GET['category'])) {
-    $categoryIds = array_map('intval', (array) $_GET['category']);
-    $categoryIds = array_values(array_filter($categoryIds, function ($id) {
-        return $id > 0;
-    }));
-    }
-    $location  = trim($_GET['location'] ?? '');
-    $expertId  = max(0, (int) ($_GET['expert'] ?? 0));
-    $minPrice  = max(0, (float) ($_GET['min_price'] ?? 0));
-    $maxPrice  = max(0, (float) ($_GET['max_price'] ?? 0));
-    $minRating = max(0, min(5, (float) ($_GET['rating'] ?? 0)));
-    $sort      = $_GET['sort'] ?? 'newest';
-    // Define sorting options for the service list
-    $sortSql = [
-    'rating'     => 'average_rating DESC, s.created_at DESC',
-    'price_low'  => 's.starting_price ASC, s.created_at DESC',
-    'price_high' => 's.starting_price DESC, s.created_at DESC',
-    'newest'     => 's.created_at DESC',
-    ];
-    // Prevent invalid sorting parameters
-    if (! isset($sortSql[$sort])) {
-    $sort = 'newest';
-    }
-
-    // Build dynamic SQL conditions and parameters
-    // Only active services from experts an admin has approved
-    $where  = ["s.status = 'active'", "u.approval_status = 'approved'"];
-    $types  = '';
-    $params = [];
-
-    if ($search !== '') {
-    $where[]   = '(s.title LIKE ? OR s.description LIKE ?)';
-    $types    .= 'ss';
-    $params[]  = "%$search%";
-    $params[]  = "%$search%";
-    }
-    if (! empty($categoryIds)) {
-    $placeholders  = implode(',', array_fill(0, count($categoryIds), '?'));
-    $where[]       = "s.category_id IN ($placeholders)";
-    $types        .= str_repeat('i', count($categoryIds));
-    foreach ($categoryIds as $categoryId) {
-        $params[] = $categoryId;
-    }
-    }
-    if ($expertId > 0) {
-    $where[]   = 's.expert_id = ?';
-    $types    .= 'i';
-    $params[]  = $expertId;
-    }
-    if ($location !== '') {
-    $where[]   = 'u.state = ?';
-    $types    .= 's';
-    $params[]  = $location;
-    }
-    if ($minPrice > 0) {
-    $where[]   = 's.starting_price >= ?';
-    $types    .= 'd';
-    $params[]  = $minPrice;
-    }
-    if ($maxPrice > 0) {
-    $where[]   = 's.starting_price <= ?';
-    $types    .= 'd';
-    $params[]  = $maxPrice;
-    }
-    if ($minRating > 0) {
-    $where[]   = 'COALESCE(review_summary.average_rating, 0) >= ?';
-    $types    .= 'd';
-    $params[]  = $minRating;
-    }
-    $whereSql = implode(' AND ', $where);
-
-    // Calculate average rating and total reviews for each service
-    $reviewJoin = "LEFT JOIN (
-    SELECT rq.service_id, ROUND(AVG(r.rating), 1) AS average_rating, COUNT(r.review_id) AS total_reviews
-    FROM repair_requests rq INNER JOIN reviews r ON r.request_id = rq.request_id GROUP BY rq.service_id
-) review_summary ON review_summary.service_id = s.service_id";
-
-    // Count filtered services to calculate pagination
-    $countSql   = "SELECT COUNT(*) AS total FROM services s INNER JOIN experts u ON s.expert_id = u.expert_id $reviewJoin WHERE $whereSql";
-    $countStmt  = mysqli_prepare($conn, $countSql);
-    if ($types !== '') {
-    mysqli_stmt_bind_param($countStmt, $types, ...$params);
-    }
-
-    mysqli_stmt_execute($countStmt);
-    // Calculate total pages, current page, and SQL offset
-    $totalServices = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($countStmt))['total'];
-    $totalPages    = max(1, (int) ceil($totalServices / $perPage));
-    $page          = min($page, $totalPages);
-    $offset        = ($page - 1) * $perPage;
-
-    // Only customers have favorites — an expert browsing services shouldn't
-    // have their expert_id accidentally matched against favorites.customer_id
-    $currentUserId  = (($_SESSION['role'] ?? '') === 'customer') ? (int) ($_SESSION['user_id'] ?? 0) : 0;
-    $favoriteJoin   = $currentUserId > 0 ? 'LEFT JOIN favorites f ON f.service_id = s.service_id AND f.customer_id = ?' : '';
-    $favoriteColumn = $currentUserId > 0 ? ', f.favorite_id IS NOT NULL AS is_favorite' : ', 0 AS is_favorite';
-    $sql            = "SELECT s.service_id, s.title, s.starting_price, s.estimated_duration, u.full_name, u.state, u.city,
-    c.category_name,
-    COALESCE((SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order LIMIT 1), c.image_path) AS thumbnail,
-    review_summary.average_rating, COALESCE(review_summary.total_reviews, 0) AS total_reviews $favoriteColumn
-    FROM services s INNER JOIN experts u ON s.expert_id = u.expert_id
-    INNER JOIN categories c ON s.category_id = c.category_id $reviewJoin $favoriteJoin
-    WHERE $whereSql ORDER BY {$sortSql[$sort]} LIMIT ? OFFSET ?";
-    $stmt          = mysqli_prepare($conn, $sql);
-    $serviceTypes  = ($currentUserId > 0 ? 'i' : '') . $types . 'ii';
-    $serviceParams = $currentUserId > 0 ? array_merge([$currentUserId], $params, [$perPage, $offset]) : array_merge($params, [$perPage, $offset]);
-    mysqli_stmt_bind_param($stmt, $serviceTypes, ...$serviceParams);
-    mysqli_stmt_execute($stmt);
-    $result         = mysqli_stmt_get_result($stmt);
-    $categoryResult = mysqli_query($conn, 'SELECT category_id, category_name FROM categories ORDER BY category_id');
-    // Offer every state that has an expert. An account from before there were
-    // two fields may not have one (database/mendly-update-state-city.sql).
-    $stateResult = mysqli_query($conn, "SELECT DISTINCT state FROM experts WHERE approval_status = 'approved' AND state <> '' ORDER BY state");
-
-    // When arriving from the Experts page (?expert=ID), show whose services these are
-    $expertName = null;
-    if ($expertId > 0) {
-    $expertStmt = mysqli_prepare($conn, 'SELECT COALESCE(NULLIF(business_name, \'\'), full_name) AS name FROM experts WHERE expert_id = ? AND approval_status = \'approved\'');
-    mysqli_stmt_bind_param($expertStmt, 'i', $expertId);
-    mysqli_stmt_execute($expertStmt);
-    $expertName = mysqli_fetch_assoc(mysqli_stmt_get_result($expertStmt))['name'] ?? null;
-    }
-
-    function browseUrl($overrides = [])
-    {
-    return htmlspecialchars('pages/browse-services.php?' . http_build_query(array_merge($_GET, $overrides)));
-    }
+// The price slider: its two ends, and where a price is between them (0 to 1)
+[$lowest, $highest] = priceBounds($conn);
+$share = fn(float $price): float => round((max($lowest, min($highest, $price)) - $lowest) / ($highest - $lowest), 4);
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <!-- All relative links on this page resolve from the project root -->
     <base href="<?php echo e(url()); ?>">
     <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Browse Services | Mendly</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repair services | Mendly</title>
     <meta name="description" content="Find a skilled local expert for the repair your item needs.">
-
+    <!-- Fetch the fonts early so the headings don't change shape while loading -->
+    <link rel="preload" href="assets/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/service-card.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/home-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/browse-services.css'); ?>">
 </head>
 
 <body>
 
-<?php include __DIR__ . '/../includes/header.php'; ?>
+<?php include __DIR__ . '/../includes/home-header.php'; ?>
 
-<main>
+<main id="main-content" class="browse">
 
-    <!-- Page title on rose cloth, with the search sewn over its lower edge -->
-    <div class="page-head page-head-rose browse-head">
-        <div class="wrap">
-
-            <div>
-                <nav class="breadcrumb" aria-label="Breadcrumb">
-                    <ol>
-                        <li><a href="index.php">Home</a></li>
-                        <li aria-current="page">Browse Services</li>
-                    </ol>
-                </nav>
-
-                <h1>Browse Repair Services</h1>
-                <p class="page-lead">Find a skilled local expert for the repair your item needs.</p>
-            </div>
-
-            <!-- Search -->
-            <form method="get" class="search-form sewn" role="search">
-                <label class="field-label" for="searchInput">Search services</label>
-                <div class="search-row">
-                    <input id="searchInput" class="field" type="search" name="search" value="<?php echo htmlspecialchars($search); ?>" placeholder="e.g. bag, shoes, doll">
-                    <button class="btn btn-main" type="submit">Search</button>
-                </div>
-
-                <!-- Keep current filters when searching -->
-                <?php foreach ($categoryIds as $selectedCategoryId) {?>
-                    <input type="hidden" name="category[]" value="<?php echo $selectedCategoryId; ?>">
-                <?php }?>
-                <input type="hidden" name="location" value="<?php echo htmlspecialchars($location); ?>">
-                <input type="hidden" name="min_price" value="<?php echo $minPrice ?: ''; ?>">
-                <input type="hidden" name="max_price" value="<?php echo $maxPrice ?: ''; ?>">
-                <input type="hidden" name="rating" value="<?php echo $minRating ?: ''; ?>">
-                <input type="hidden" name="sort" value="<?php echo htmlspecialchars($sort); ?>">
-                <?php if ($expertId > 0) {?>
-                    <input type="hidden" name="expert" value="<?php echo $expertId; ?>">
-                <?php }?>
-
-                <?php if ($search !== '') {?>
-                    <a class="text-link clear-search" href="<?php echo browseUrl(['search' => '', 'page' => 1]); ?>">Clear search</a>
-                <?php }?>
-            </form>
-
-        </div>
+    <div class="browse-head">
+        <h1>Repair services</h1>
+        <?php include __DIR__ . '/../includes/home-search.php'; ?>
     </div>
 
-    <div class="wrap browse-layout">
+    <!-- All filters and the order belong to the search form above (form="searchForm"), so
+         they are sent together, also without scripts. With them every change shows its
+         services at once (assets/js/browse-services.js). -->
+    <div class="browse-layout">
 
-        <!-- Filters: a column on wide screens, behind a button on small ones -->
-        <aside class="filter-panel">
+        <!-- Filters: a column on wide screens. On small ones the groups move into the sheet
+             at the end of this page while it is open. -->
+        <aside class="filter-side" aria-label="Filters">
+            <div class="filter-column">
+                <h2><?php echo icon('sliders'); ?> Filters</h2>
 
-            <div class="filter-heading">
-                <h2>Filter</h2>
-                <button class="filter-toggle" type="button" aria-expanded="false" aria-controls="filterForm" aria-label="Show filters">
-                    <?php echo icon('chevron-down'); ?>
-                </button>
+                <!-- Each group can be folded by its name, and the categories are until one is chosen.
+                     In the sheet only they can: the others have a heading there. -->
+                <div id="filterGroups">
+                    <details class="filter-group"<?php echo $choices['category'] ? ' open' : ''; ?>>
+                        <summary>Category <?php echo icon('chevron-down'); ?></summary>
+                        <div role="group" aria-label="Category">
+                            <?php foreach (CRAFTS as $id => $craft): ?>
+                                <label class="filter-check">
+                                    <input type="checkbox" name="category[]" value="<?php echo $id; ?>" form="searchForm"<?php echo in_array($id, $choices['category'], true) ? ' checked' : ''; ?>>
+                                    <?php echo e($craft['label']); ?>
+
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+
+                    <!-- An empty field means no limit, and shows how far the prices go -->
+                    <details class="filter-group" open>
+                        <summary>Starting price <?php echo icon('chevron-down'); ?></summary>
+                        <h3 class="filter-name">Starting price</h3>
+                        <button type="button" class="browse-link price-clear" id="clearPrice" aria-label="Clear starting price" hidden>Clear</button>
+                        <div class="price-fields" role="group" aria-label="Starting price in RM" aria-describedby="priceHint">
+                            <?php foreach (['min' => $lowest, 'max' => $highest] as $name => $end): ?>
+                                <div>
+                                    <label for="<?php echo $name; ?>Price"><?php echo ucfirst($name); ?></label>
+                                    <div class="price-field">
+                                        <input class="browse-field" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="10" name="<?php echo $name; ?>_price" id="<?php echo $name; ?>Price" value="<?php echo $choices[$name . '_price'] ?: ''; ?>" placeholder="<?php echo $end ?: ''; ?>" form="searchForm">
+                                        <span aria-hidden="true">RM</span>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php if ($lowest < $highest): // with only one price there is nothing to slide ?>
+                            <div class="price-slider" id="priceSlider" style="--from: <?php echo $share($choices['min_price'] ?: $lowest); ?>; --to: <?php echo $share($choices['max_price'] ?: $highest); ?>">
+                                <input type="range" min="<?php echo $lowest; ?>" max="<?php echo $highest; ?>" value="<?php echo $lowest; ?>" autocomplete="off" aria-label="Minimum starting price">
+                                <input type="range" min="<?php echo $lowest; ?>" max="<?php echo $highest; ?>" value="<?php echo $highest; ?>" autocomplete="off" aria-label="Maximum starting price">
+                                <span></span>
+                            </div>
+                        <?php endif; ?>
+                        <p class="filter-hint" id="priceHint" role="status"></p>
+                    </details>
+
+                    <details class="filter-group" open>
+                        <summary>Minimum rating <?php echo icon('chevron-down'); ?></summary>
+                        <h3 class="filter-name">Minimum rating</h3>
+                        <div role="radiogroup" aria-label="Minimum rating">
+                            <?php foreach (['' => 'Any rating'] + MINIMUM_RATINGS as $stars => $label): ?>
+                                <label class="filter-rating">
+                                    <input type="radio" name="rating" value="<?php echo $stars; ?>" form="searchForm"<?php echo $choices['rating'] === (int) $stars ? ' checked' : ''; ?>>
+                                    <?php if ($stars): ?>
+                                        <span class="filter-stars"><?php echo str_repeat(icon('star', 'icon-fill'), $stars) . str_repeat(icon('star'), 5 - $stars); ?></span>
+                                        <span class="visually-hidden">Stars: </span>
+                                    <?php endif; ?>
+                                    <?php echo e($label); ?>
+
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+
+                    <noscript><button type="submit" class="btn btn-main filter-submit" form="searchForm">Show services</button></noscript>
+                </div>
+
+                <?php include __DIR__ . '/../includes/browse-help.php'; ?>
             </div>
-
-            <!-- Service filter form -->
-            <form method="get" class="filters" id="filterForm">
-
-                <input type="hidden" name="search" value="<?php echo htmlspecialchars($search); ?>">
-                <?php if ($expertId > 0) {?>
-                    <input type="hidden" name="expert" value="<?php echo $expertId; ?>">
-                <?php }?>
-
-                <!-- Category filter -->
-                <fieldset class="filter-category">
-                    <legend class="form-legend">Category</legend>
-
-                    <?php while ($category = mysqli_fetch_assoc($categoryResult)) {?>
-                        <label class="check">
-                            <input
-                                type="checkbox"
-                                name="category[]"
-                                value="<?php echo $category['category_id']; ?>"
-                                <?php echo in_array((int) $category['category_id'], $categoryIds, true) ? 'checked' : ''; ?>
-                            >
-                            <span><?php echo htmlspecialchars($category['category_name']); ?></span>
-                        </label>
-                    <?php }?>
-
-                    <label class="check">
-                        <input
-                            type="checkbox"
-                            name="category_all"
-                            value="1"
-                            <?php echo empty($categoryIds) ? 'checked' : ''; ?>
-                        >
-                        <span>All categories</span>
-                    </label>
-                </fieldset>
-
-                <!-- Location filter -->
-                <div class="form-field">
-                    <label class="field-label" for="location">Location</label>
-                    <span class="select-wrap">
-                        <select id="location" class="field" name="location">
-                            <option value="">All locations</option>
-                            <?php foreach (mysqli_fetch_all($stateResult) as [$state]) {?>
-                                <option
-                                    value="<?php echo htmlspecialchars($state); ?>"
-                                    <?php echo $location === $state ? 'selected' : ''; ?>
-                                >
-                                    <?php echo htmlspecialchars($state); ?>
-                                </option>
-                            <?php }?>
-                        </select>
-                    </span>
-                </div>
-
-                <!-- Price filter -->
-                <fieldset class="form-field">
-                    <legend class="form-legend">Price range (RM)</legend>
-                    <div class="price-inputs">
-                        <input type="number" class="field" min="0" name="min_price" value="<?php echo $minPrice ?: ''; ?>" placeholder="Min" aria-label="Lowest price in RM">
-                        <span aria-hidden="true">to</span>
-                        <input type="number" class="field" min="0" name="max_price" value="<?php echo $maxPrice ?: ''; ?>" placeholder="Max" aria-label="Highest price in RM">
-                    </div>
-                </fieldset>
-
-                <!-- Minimum rating filter -->
-                <fieldset>
-                    <legend class="form-legend">Minimum rating</legend>
-
-                    <?php for ($rating = 5; $rating >= 1; $rating--) {?>
-                        <label class="check">
-                            <input
-                                type="radio"
-                                name="rating"
-                                value="<?php echo $rating; ?>"
-                                <?php echo $minRating == $rating ? 'checked' : ''; ?>
-                            >
-                            <?php echo starRating($rating); ?>
-                        </label>
-                    <?php }?>
-
-                    <label class="check">
-                        <input
-                            type="radio"
-                            name="rating"
-                            value=""
-                            <?php echo $minRating == 0 ? 'checked' : ''; ?>
-                        >
-                        <span>Any rating</span>
-                    </label>
-                </fieldset>
-
-                <input type="hidden" name="sort" value="<?php echo htmlspecialchars($sort); ?>">
-
-                <div class="filter-actions">
-                    <button class="btn btn-quiet" type="submit">Apply filters</button>
-                    <a class="text-link" href="pages/browse-services.php">Reset filters</a>
-                </div>
-
-            </form>
         </aside>
 
-        <!-- Service Card area -->
-        <div class="services-area">
+        <section class="browse-results" id="browseResults" aria-labelledby="resultCount">
+            <button type="button" class="filter-open" id="openFilters" aria-haspopup="dialog"><?php echo icon('sliders'); ?> <span>Filters<span id="filterCount"><?php echo $filterCount ? " ($filterCount)" : ''; ?></span></span></button>
 
-            <!-- Service count and sorting toolbar -->
-            <div class="toolbar">
-                <p>
-                    Showing <strong><?php echo $totalServices; ?></strong> <?php echo $totalServices === 1 ? 'service' : 'services'; ?>
-                    <?php if ($expertName !== null) {?>
-                        by <strong><?php echo htmlspecialchars($expertName); ?></strong>
-                        (<a class="text-link" href="<?php echo browseUrl(['expert' => null, 'page' => 1]); ?>">show all</a>)
-                    <?php }?>
-                </p>
-
-                <form method="get" class="sort-form">
-                    <input type="hidden" name="search" value="<?php echo htmlspecialchars($search); ?>">
-                    <?php foreach ($categoryIds as $selectedCategoryId) {?>
-                        <input type="hidden" name="category[]" value="<?php echo $selectedCategoryId; ?>">
-                    <?php }?>
-                    <input type="hidden" name="location" value="<?php echo htmlspecialchars($location); ?>">
-                    <input type="hidden" name="min_price" value="<?php echo $minPrice ?: ''; ?>">
-                    <input type="hidden" name="max_price" value="<?php echo $maxPrice ?: ''; ?>">
-                    <input type="hidden" name="rating" value="<?php echo $minRating ?: ''; ?>">
-                    <?php if ($expertId > 0) {?>
-                        <input type="hidden" name="expert" value="<?php echo $expertId; ?>">
-                    <?php }?>
-
-                    <label for="sort">Sort by</label>
-                    <span class="select-wrap">
-                        <select id="sort" class="field" name="sort">
-                            <?php foreach (['newest' => 'Newest', 'rating' => 'Highest rated', 'price_low' => 'Price: low to high', 'price_high' => 'Price: high to low'] as $value => $label) {?>
-                                <option value="<?php echo $value; ?>" <?php echo $sort === $value ? 'selected' : ''; ?>>
-                                    <?php echo $label; ?>
-                                </option>
-                            <?php }?>
-                        </select>
-                    </span>
-                </form>
+            <div class="browse-sort">
+                <label for="sortOrder">Sort by</label>
+                <span class="browse-select">
+                    <!-- The usual order has no value, so it isn't part of the address -->
+                    <select class="browse-field" name="sort" id="sortOrder" form="searchForm">
+                        <?php foreach (sortOrders($choices) as $order => $label): ?>
+                            <option value="<?php echo $order === usualOrder($choices) ? '' : $order; ?>"<?php echo $order === $choices['sort'] ? ' selected' : ''; ?>><?php echo $label; ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php echo icon('chevron-down'); ?>
+                </span>
             </div>
+            <input type="hidden" name="expert" id="expertFilter" value="<?php echo $choices['expert'] ?: ''; ?>" form="searchForm">
 
-            <!-- Display an empty-state message when no services match the filters -->
-            <?php if ($totalServices === 0) {?>
-
-                <div class="empty-note">
-                    <h2>No services found</h2>
-                    <p>Try changing or <a class="text-link" href="pages/browse-services.php">clearing your filters</a>.</p>
-                </div>
-
-            <?php } else {?>
-
-                <!-- Service card grid -->
-                <div class="service-grid">
-
-                    <!-- Display each service as a card -->
-                    <?php $cardNumber = 0; ?>
-                    <?php while ($row = mysqli_fetch_assoc($result)) {?>
-
-                        <!-- Individual service card -->
-                        <article class="service-card">
-
-                            <!-- Service image and favorite button -->
-                            <div class="card-image">
-                                <img
-                                    src="<?php echo htmlspecialchars($row['thumbnail'] ?: 'assets/images/logo.png'); ?>"
-                                    alt=""
-                                    width="640"
-                                    height="480"
-                                    <?php echo ++$cardNumber > 3 ? 'loading="lazy"' : ''; ?>
-                                >
-
-                                <button
-                                    class="wishlist-heart <?php echo $row['is_favorite'] ? 'active' : ''; ?>"
-                                    type="button"
-                                    aria-label="<?php echo $row['is_favorite'] ? 'Remove from favorites' : 'Save to favorites'; ?>"
-                                    aria-pressed="<?php echo $row['is_favorite'] ? 'true' : 'false'; ?>"
-                                    data-service-id="<?php echo $row['service_id']; ?>"
-                                ><?php echo icon('heart'); ?></button>
-                            </div>
-
-                            <div class="card-label sewn">
-                                <div>
-                                    <h2 class="service-name"><?php echo htmlspecialchars($row['title']); ?></h2>
-                                    <p class="service-tag"><?php echo htmlspecialchars($row['category_name']); ?></p>
-                                </div>
-
-                                <!-- Rating, expert, duration and place -->
-                                <div class="card-facts">
-                                    <?php if ($row['average_rating'] === null) {?>
-                                        <p class="with-icon"><?php echo icon('star'); ?> New</p>
-                                    <?php } else {?>
-                                        <p class="with-icon"><?php echo icon('star', 'icon-fill'); ?> <?php echo number_format($row['average_rating'], 1) . ' (' . $row['total_reviews'] . ')'; ?></p>
-                                    <?php }?>
-                                    <p class="with-icon"><?php echo icon('clock'); ?> <?php echo htmlspecialchars($row['estimated_duration']); ?></p>
-                                    <p class="with-icon"><?php echo icon('user'); ?> <?php echo htmlspecialchars($row['full_name']); ?></p>
-                                    <p class="with-icon"><?php echo icon('map-pin'); ?> <?php echo htmlspecialchars(placeName($row)); ?></p>
-                                </div>
-
-                                <!-- Starting service price -->
-                                <div class="card-price">
-                                    <span class="service-price">from <strong class="figure">RM<?php echo number_format($row['starting_price'], 0); ?>+</strong></span>
-                                    <a href="pages/service-details.php?id=<?php echo $row['service_id']; ?>" class="text-link">View details<span class="visually-hidden"> of <?php echo htmlspecialchars($row['title']); ?></span></a>
-                                </div>
-                            </div>
-                        </article>
-
-                    <?php }?>
-                </div>
-
-                <!-- Service pagination navigation -->
-                <?php if ($totalPages > 1) {?>
-                <nav class="pagination" aria-label="Services pages">
-
-                    <!-- Previous page -->
-                    <?php if ($page > 1) {?>
-                        <a href="<?php echo browseUrl(['page' => $page - 1]); ?>" aria-label="Previous page"><?php echo icon('chevron-left'); ?></a>
-                    <?php }?>
-
-                    <!-- Page number list -->
-                    <?php for ($number = 1; $number <= $totalPages; $number++) {?>
-                        <a
-                            class="<?php echo $number === $page ? 'current' : ''; ?>"
-                            href="<?php echo browseUrl(['page' => $number]); ?>"
-                            aria-current="<?php echo $number === $page ? 'page' : 'false'; ?>"
-                        >
-                            <?php echo $number; ?>
-                        </a>
-                    <?php }?>
-
-                    <!-- Next page -->
-                    <?php if ($page < $totalPages) {?>
-                        <a href="<?php echo browseUrl(['page' => $page + 1]); ?>" aria-label="Next page"><?php echo icon('chevron-right'); ?></a>
-                    <?php }?>
-
-                </nav>
-                <?php }?>
-
-            <?php }?>
-
-        </div>
+            <div class="browse-found" id="browseFound" data-url="<?php echo e(browseUrl($choices, ['page' => $choices['page']])); ?>" data-count="<?php echo $count; ?>">
+                <?php include __DIR__ . '/../includes/browse-results.php'; ?>
+            </div>
+        </section>
     </div>
+
+    <?php include __DIR__ . '/../includes/browse-help.php'; ?>
 </main>
 
-<?php include __DIR__ . '/../includes/footer.php'; ?>
+<!-- Filters on small screens. Nothing changes until "Show ... services" is pressed. -->
+<dialog class="filter-sheet" id="filterSheet" aria-labelledby="sheetTitle">
+    <div class="sheet-head" id="sheetHead">
+        <h2 id="sheetTitle" tabindex="-1"><?php echo icon('sliders'); ?> Filters</h2>
+        <button type="button" class="sheet-close" id="closeFilters" aria-label="Close filters"><?php echo icon('close'); ?></button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-actions">
+        <p id="sheetNote" role="status"></p>
+        <button type="button" class="browse-link" id="resetFilters">Reset</button>
+        <button type="button" class="btn btn-main" id="showServices">Show services</button>
+    </div>
+</dialog>
 
-<script src="<?php echo asset('assets/js/browse-services.js'); ?>"></script>
+<!-- Short messages: how many services there are (for screen readers), "Saved to favourites"
+     (assets/js/favorites.js), and what to do without a connection -->
+<p class="visually-hidden" id="browseStatus" role="status"></p>
+<div class="toasts">
+    <div id="favoriteToast" role="status"></div>
+    <div class="toast" id="browseProblem" role="alert" hidden>
+        <p>The services couldn’t be loaded. Please check your connection.</p>
+        <button type="button" id="retry">Try again</button>
+    </div>
+</div>
+
+<?php include __DIR__ . '/../includes/home-footer.php'; ?>
+
 <script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/search.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/browse-services.js'); ?>"></script>
 
 </body>
 </html>

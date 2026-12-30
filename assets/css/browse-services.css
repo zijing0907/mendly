@@ -1,230 +1,1775 @@
-/* Hallmark · page: Browse Services · shape: catalogue, a filter column beside sewn cards · redesign: full · system: design.md */
-/* Hallmark · waive 78 · the second-level heads are the names on nine cards and one filter column · they are labels in a grid to compare, not the heads of sections */
-/* Hallmark · dropped pages/browse-services.php?page=1 · a lone page number no longer shows when there is only one page */
-/* Hallmark · reworded "Search repair services..." to "e.g. bag, shoes, doll" · 19 names the hint that repeats its label; the example is the home page's own */
-/* Hallmark · reworded "View details" to "View details of (the service)" · for screen readers only, so nine links have nine names */
-
 /* ==========================================================================
-   BROWSE SERVICES (the cards themselves are in service-card.css)
-   1. Title and search   2. Filters and results   3. Small screens
+   BROWSE SERVICES (pages/browse-services.php). Its colours, header, search and footer
+   are in home-shared.css, and the heart comes from service-card.css.
+   1. Heading and search   2. Fields and links   3. Filters   4. Above the services
+   5. The services   6. Pages   7. Nothing found   8. Need help choosing?
+   9. The sheet of filters   10. Short messages   11. Small screens   12. Phone
    ========================================================================== */
+:root {
+  --color-blush: #f3e5e2; /* a light tint of the soft pink: the filters in use, and the help */
+  --color-field-line: rgb(70 53 51 / 0.3);
+  --color-star: #b06800; /* gold */
+}
 
 /* ==========================================================================
-   1. TITLE AND SEARCH
-   The search is a label sewn on the rose cloth.
+   1. HEADING AND SEARCH
    ========================================================================== */
 .browse-head {
-  margin-bottom: var(--space-2xl);
-}
-
-.browse-head .wrap {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(430px, 5fr);
-  align-items: end;
-  gap: var(--space-xl) var(--space-2xl);
-}
-
-.search-form {
-  padding: var(--space-lg) var(--space-xl) var(--space-xl);
-  background-color: var(--color-paper);
-}
-
-.clear-search {
-  display: inline-block;
-  margin-top: var(--space-sm);
-}
-
-/* ==========================================================================
-   2. FILTERS AND RESULTS
-   ========================================================================== */
-.browse-layout {
-  display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-xl) var(--space-2xl);
-}
-
-.filter-heading {
-  position: relative;
-  display: flex;
+  grid-template-columns: 31% minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  min-height: 48px; /* level with the sorting beside it */
+  padding-block: 20px;
+  border-bottom: 1px solid var(--color-line);
 }
 
-.filter-heading h2 {
-  font-size: var(--text-subhead);
+.browse-head h1 {
+  font-size: clamp(2.0625rem, 3.06vw, 2.75rem);
+  line-height: 1.15;
 }
 
-.filter-toggle {
+/* The search bar of the home page, a little lower */
+@media (min-width: 641px) {
+  .browse .hero-search {
+    padding: 5px;
+  }
+
+  .browse .search-field,
+  .browse .hero-search .btn {
+    height: 46px;
+  }
+}
+
+/* --- Its suggestions: repairs, then services with their photo and place --- */
+.browse .search-options li::before {
   display: none;
 }
 
-.filters {
-  display: grid;
-  gap: var(--space-lg);
-  margin-top: var(--space-lg);
+.browse .search-options li:not([data-kind="service"]) + [data-kind="service"],
+.browse .search-options [data-kind="service"] + li:not([data-kind="service"]) {
+  margin-top: 13px;
 }
 
-.filters fieldset {
+/* A line between the two kinds */
+.browse
+  .search-options
+  li:not([data-kind="service"])
+  + [data-kind="service"]::before,
+.browse
+  .search-options
+  [data-kind="service"]
+  + li:not([data-kind="service"])::before {
+  display: block;
+  inset-block-start: -7px;
+}
+
+.browse .search-options [data-kind="service"] {
+  gap: 16px;
+  padding-block: 8px;
+}
+
+.search-options img {
+  flex-shrink: 0;
+  width: 96px;
+  height: 72px;
+  border-radius: 10px;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.search-options strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.25;
+}
+
+.search-options strong + span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+}
+
+.search-options .icon-map-pin,
+.result-place .icon {
+  color: var(--color-accent);
+}
+
+/* ==========================================================================
+   2. FIELDS AND LINKS
+   ========================================================================== */
+.browse-field {
+  width: 100%;
   min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-soft);
+  background-color: var(--color-white);
+  color: var(--color-ink);
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.browse-field:hover {
+  border-color: var(--color-ink);
+}
+
+.browse-field::placeholder {
+  color: var(--color-hint);
+  opacity: 1;
+}
+
+.browse-field[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+/* A list with our own arrow */
+.browse-select {
+  position: relative;
+  display: block;
+}
+
+.browse-select select {
+  padding-right: 38px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.browse-select .icon {
+  position: absolute;
+  top: calc(50% - 10px);
+  right: 12px;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+
+/* A link in burgundy, or a button that looks like one */
+.browse-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.browse-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.browse-link .icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+/* ==========================================================================
+   3. FILTERS
+   ========================================================================== */
+.browse-layout {
+  display: grid;
+  grid-template-columns: 21% minmax(0, 1fr);
+  column-gap: 22px;
+  isolation: isolate; /* the suggestions lie over everything here */
+}
+
+.filter-side {
+  margin-top: 24px;
+  padding-right: 20px;
+  border-right: 1px solid var(--color-line);
+}
+
+/* It stays in the window, and scrolls on its own if it is taller. The space around it
+   is for stitches and outlines, which would be cut off otherwise. */
+.filter-column {
+  position: sticky;
+  top: calc(var(--main-header-height) + 4px);
+  max-height: calc(100svh - var(--main-header-height) - 8px);
+  margin: -12px -14px 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.filter-column h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  font-size: 1.4375rem;
+  line-height: 1.2;
+}
+
+.filter-column h2 .icon {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.75;
+}
+
+.filter-group {
+  position: relative;
+  padding-block: 4px 18px;
+  border-top: 1px solid var(--color-line);
+}
+
+.filter-group:not([open]) {
+  padding-bottom: 4px;
+}
+
+/* In the sheet the prices and the ratings have a plain heading instead of this */
+.filter-name {
+  display: none;
+}
+
+.filter-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  font-weight: 700;
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+
+.filter-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-group summary:hover {
+  color: var(--color-accent);
+}
+
+.filter-group summary:focus-visible {
+  border-radius: 8px;
+  outline: 3px solid var(--color-focus);
+}
+
+.filter-group summary .icon {
+  width: 20px;
+  height: 20px;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.filter-group[open] summary .icon {
+  transform: rotate(180deg);
+}
+
+.filter-check {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 30px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .filter-check:hover {
+    color: var(--color-accent);
+  }
+}
+
+.filter-check input {
+  display: grid;
+  flex-shrink: 0;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin-bottom: 2px; /* level with the letters */
+  border: 1.5px solid var(--color-ink);
+  border-radius: 5px;
+  background-color: var(--color-white);
+  appearance: none;
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+
+.filter-check input::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background-color: var(--color-white);
+  mask: var(--mark-right) center / contain no-repeat;
+  scale: 0;
+  transition: scale var(--dur) var(--ease-out);
+}
+
+.filter-check input:checked {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+}
+
+.filter-check input:checked::before {
+  scale: 1;
+}
+
+/* --- The starting price: two fields, and the slider that shows the same --- */
+.price-clear {
+  position: absolute;
+  top: 4px;
+  right: 30px; /* beside the arrow */
+  justify-content: center;
+  min-width: 44px;
+  font-size: 0.9375rem;
+}
+
+.price-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 14px);
+}
+
+.price-fields label {
+  display: block;
+  margin: 0 0 4px 4px;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.price-field {
+  --inset: clamp(9px, 1vw, 14px);
+  position: relative;
+}
+
+.price-field input {
+  padding: 0 2px 0 calc(var(--inset) + 1.9em); /* "RM" stands there */
+}
+
+.price-field span {
+  position: absolute;
+  inset: 0 auto 0 var(--inset);
+  display: flex;
+  align-items: center;
+  line-height: normal;
+  pointer-events: none;
+}
+
+/* Nothing is chosen: the field only shows how far the prices go */
+.price-field:has(input:placeholder-shown) span {
+  color: var(--color-hint);
+}
+
+/* The browser's own sliders lie invisibly over the drawn one, so fingers and keys work as
+   always. --from and --to are the places of the handles, from 0 to 1. */
+.price-slider {
+  --circle: 24px;
+  --grip: 44px; /* what a finger can take hold of */
+  --way: calc(100% - var(--grip));
+  position: relative;
+  height: var(--grip);
+  margin: 6px calc((var(--circle) - var(--grip)) / 2) 0;
+}
+
+.price-slider::before,
+.price-slider span {
+  content: "";
+  position: absolute;
+  top: calc(50% - 2.5px);
+  height: 5px;
+  border-radius: 3px;
+}
+
+.price-slider::before {
+  inset-inline: calc((var(--grip) - var(--circle)) / 2);
+  background-color: rgb(70 53 51 / 0.2);
+}
+
+.price-slider span {
+  right: calc(var(--grip) / 2 + var(--way) * (1 - var(--to)));
+  left: calc(var(--grip) / 2 + var(--way) * var(--from));
+  background-color: var(--color-accent);
+}
+
+.price-slider span::before,
+.price-slider span::after {
+  content: "";
+  position: absolute;
+  top: calc((5px - var(--circle)) / 2);
+  box-sizing: border-box;
+  width: var(--circle);
+  height: var(--circle);
+  border: 2.5px solid var(--color-accent);
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+}
+
+.price-slider span::before {
+  left: calc(var(--circle) / -2);
+}
+
+.price-slider span::after {
+  right: calc(var(--circle) / -2);
+}
+
+.price-slider input {
+  --border: calc(var(--grip) / 2 + var(--way) * var(--middle, 0.5));
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Each has the half that is nearer to its handle */
+.price-slider input:first-child {
+  clip-path: inset(0 calc(100% - var(--border)) 0 0);
+}
+
+.price-slider input:nth-child(2) {
+  clip-path: inset(0 0 0 var(--border));
+}
+
+.price-slider input::-webkit-slider-thumb {
+  width: var(--grip);
+  height: var(--grip);
+  appearance: none;
+}
+
+.price-slider input::-moz-range-thumb {
+  width: var(--grip);
+  height: var(--grip);
   border: 0;
 }
 
-.filters .check {
+/* A finger that scrolls often starts between the handles */
+@media (pointer: coarse) {
+  .price-slider input {
+    pointer-events: none;
+  }
+
+  .price-slider input::-webkit-slider-thumb {
+    pointer-events: auto;
+  }
+
+  .price-slider input::-moz-range-thumb {
+    pointer-events: auto;
+  }
+}
+
+.price-slider input:first-child:focus-visible ~ span::before,
+.price-slider input:nth-child(2):focus-visible ~ span::after {
+  z-index: 1;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (scripting: none) {
+  .price-slider {
+    display: none;
+  }
+}
+
+/* It has its place already, so nothing moves when it comes */
+.filter-hint {
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  color: var(--color-error);
+  font-size: 0.8125rem;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.price-fields:has(+ .filter-hint) {
+  margin-bottom: 10px;
+}
+
+/* --- The rating: one row for each number of stars --- */
+.filter-rating {
+  display: flex;
   align-items: center;
-  font-size: var(--text-sm);
+  gap: clamp(8px, 0.95vw, 14px);
+  min-height: 36px;
+  padding-inline: 8px;
+  margin-inline: -8px;
+  border-radius: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
 }
 
-.filters .check input {
-  margin-top: 0;
+@media (hover: hover) {
+  .filter-rating:hover {
+    color: var(--color-accent);
+  }
 }
 
-.price-inputs {
+.filter-rating:has(:checked) {
+  background-color: var(--color-blush);
+}
+
+.filter-rating input {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-xs);
+  flex-shrink: 0;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  appearance: none;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-out);
 }
 
-.filter-actions {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-md);
+.filter-rating input::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+  background-color: var(--color-accent);
+  scale: 0;
+  transition: scale var(--dur) var(--ease-out);
 }
 
-.filter-actions .btn {
+.filter-rating input:checked {
+  border-color: var(--color-accent);
+}
+
+.filter-rating input:checked::before {
+  scale: 1;
+}
+
+.filter-stars {
+  display: flex;
+  gap: 2px;
+  color: var(--color-star);
+}
+
+.filter-stars .icon {
+  width: clamp(15px, 1.3vw, 19px);
+  height: clamp(15px, 1.3vw, 19px);
+  stroke-width: 1.75;
+}
+
+@media (forced-colors: active) {
+  .filter-check input,
+  .filter-rating input {
+    appearance: auto;
+  }
+
+  .price-slider input {
+    opacity: 1;
+    appearance: auto;
+  }
+
+  .price-slider::before,
+  .price-slider span {
+    display: none;
+  }
+}
+
+.filter-submit {
   width: 100%;
+  margin-bottom: 18px;
 }
 
-.toolbar {
+/* ==========================================================================
+   4. ABOVE THE SERVICES
+   How many there are, the filters in use, and the order: one row on a wide screen
+   ========================================================================== */
+.browse-results {
+  display: grid;
+  grid-template:
+    "count chips sort" auto "list list list" auto "pages pages pages" auto / auto minmax(
+      0,
+      1fr
+    )
+    auto;
+  align-content: start;
+  column-gap: 20px;
+  margin-top: 20px;
+}
+
+.browse-found {
+  display: contents;
+}
+
+.browse-results h2:focus {
+  outline: 0; /* the scripts put the focus there; there is nothing to press */
+}
+
+.result-count {
+  grid-area: count;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  font-size: clamp(1.5rem, 2vw, 1.8125rem);
+  white-space: nowrap;
+}
+
+.filter-open {
+  display: none;
+}
+
+.browse-sort {
+  grid-area: sort;
+  display: flex;
+  align-items: center;
+  align-self: start; /* it stays there when the filters in use need two lines */
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.browse-sort select {
+  width: 188px;
+}
+
+/* --- The filters in use --- */
+.chips {
+  grid-area: chips;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+}
+
+/* Without a number of services they begin at the edge */
+.chips:has(+ .nothing) {
+  grid-column: 1 / 3;
+}
+
+.chips li {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  height: 44px;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 34px;
+  padding-inline: 14px 10px;
+  border-radius: 17px;
+  background-color: var(--color-blush);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+/* A taller target for fingers */
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+
+.chip:hover {
+  background-color: var(--color-paper-3);
+}
+
+.chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.chips .browse-link {
+  margin-left: 4px;
+  font-size: 1rem;
+}
+
+/* ==========================================================================
+   5. THE SERVICES
+   ========================================================================== */
+.results {
+  grid-area: list;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(14px, 1.25vw, 18px);
+  margin-top: 18px;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+/* The parts of the cards in a row line up: photo, title, expert, place, price */
+.result {
+  --inside: clamp(14px, 1.35vw, 19px);
+  position: relative;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  align-content: start;
+  min-width: 0;
+  margin-bottom: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+  box-shadow: 0 1px 3px rgb(70 53 51 / 0.07);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+
+.result:hover {
+  box-shadow: var(--shadow-soft);
+}
+
+.result-photo {
+  margin: -1px -1px 12px; /* over the card's border */
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-large);
+  background-color: var(--color-paper-2);
+  overflow: hidden;
+}
+
+.result-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale var(--dur) var(--ease-out);
+}
+
+.result:hover img {
+  scale: 1.03;
+}
+
+.result > :not(.result-photo, button) {
+  margin-inline: var(--inside);
+}
+
+.result h3 {
+  font-size: clamp(1.125rem, 1.43vw, 1.3125rem);
+  line-height: 1.25;
+  text-wrap: wrap;
+}
+
+.result h3 a {
+  display: -webkit-box;
+  padding-bottom: 0.12em; /* room for the tails of "g" and "y" */
+  margin-bottom: -0.12em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* The link's target is the whole card, and so is its outline */
+.result h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-raised);
+  border-radius: var(--radius-large);
+}
+
+.result h3 a:focus-visible {
+  outline: 0;
+}
+
+.result h3 a:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.result p {
+  line-height: 1.4;
+}
+
+.result-expert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 10px;
+  min-height: 26px;
+  margin-top: 7px;
+}
+
+.result-expert > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-rating,
+.result-unrated {
+  white-space: nowrap;
+}
+
+.result-rating .icon {
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 2px;
+}
+
+.result-unrated {
+  color: var(--color-hint);
+  font-size: 0.9375rem;
+}
+
+.result-place {
+  display: flex;
+  gap: 8px;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.result-place .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.result-price {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm) var(--space-lg);
-  margin-bottom: var(--space-lg);
+  gap: 2px 8px;
+  align-self: start; /* level with the prices beside it, however long a duration is */
+  margin-block: 12px 16px;
+  padding-top: 11px;
+  border-top: 1px solid var(--color-line);
 }
 
-.sort-form {
+/* "From" is small beside the price itself */
+.result-price b {
+  color: var(--color-accent);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.result-price strong {
+  font-size: clamp(1.25rem, 1.6vw, 1.4375rem);
+  font-weight: 700;
+}
+
+.result-price > span {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  font-weight: 600;
-  white-space: nowrap;
+  gap: 7px;
 }
 
-.sort-form .field {
-  height: 48px;
-  font-size: var(--text-md);
+.result-price .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--color-star);
 }
 
+/* Browsers without subgrid: the price keeps to the bottom */
+@supports not (grid-template-rows: subgrid) {
+  .result {
+    display: flex;
+    flex-direction: column;
+    grid-row: auto;
+  }
+
+  .result-price {
+    align-self: auto;
+    margin-top: auto;
+  }
+}
+
+/* --- The heart: a white circle --- */
+.result .wishlist-heart {
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  background-clip: padding-box;
+  transition-duration: var(--dur);
+}
+
+.result .wishlist-heart:hover {
+  background-color: var(--color-paper-2);
+}
+
+/* The ring is inside the circle, where a dark photo can't hide it */
+.result .wishlist-heart:focus-visible {
+  outline-offset: -6px;
+}
+
+/* --- While something else is loading: paler, with a running thread above --- */
+.browse-results[aria-busy="true"] :is(.results, .nothing) {
+  opacity: 0.55;
+}
+
+.browse-results[aria-busy="true"]::before {
+  content: "";
+  grid-area: list;
+  align-self: start;
+  height: 3px;
+  margin-top: 8px;
+  background-color: var(--color-thread);
+  mask: var(--stitch-run) 0 0 / 20px 3px repeat-x;
+  animation: run 600ms linear infinite;
+}
+
+@keyframes run {
+  to {
+    mask-position: 20px 0;
+  }
+}
+
+/* ==========================================================================
+   6. PAGES
+   ========================================================================== */
 .pagination {
+  grid-area: pages;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: var(--space-xs);
-  margin-top: var(--space-2xl);
+  gap: 6px;
+  margin-top: 16px;
 }
 
-.pagination a {
+.pagination > * {
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;
   height: 44px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-soft);
   font-weight: 600;
+}
+
+.pagination a {
+  transition: background-color var(--dur) var(--ease-out);
 }
 
 .pagination a:hover {
   background-color: var(--color-paper-2);
 }
 
-.pagination a:active {
-  background-color: var(--color-paper-3);
-}
-
 .pagination a.current {
-  background-color: var(--color-ink);
-  color: var(--color-on-dark);
+  background-color: var(--color-accent);
+  color: var(--color-light);
 }
 
 /* ==========================================================================
-   3. SMALL SCREENS
+   7. NOTHING FOUND
    ========================================================================== */
-@media (max-width: 1024px) {
-  .browse-head .wrap {
+.nothing {
+  grid-area: list;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 28px;
+  text-align: center;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.nothing img {
+  width: min(100%, 380px);
+}
+
+.nothing h2 {
+  max-width: 100%;
+  margin-top: 22px;
+  font-size: clamp(1.625rem, 2.2vw, 2rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.nothing p {
+  max-width: 24em;
+  margin-top: 10px;
+  font-size: 1.125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.nothing .btn {
+  gap: 10px;
+  min-width: min(100%, 300px);
+  min-height: 48px;
+  margin-block: 20px 6px;
+  font-size: 1.125rem;
+}
+
+/* ==========================================================================
+   8. NEED HELP CHOOSING?
+   Below the filters, and on small screens below the services
+   ========================================================================== */
+.browse-help {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin: 14px 5px 5px;
+  padding: 14px 12px 12px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-blush);
+}
+
+/* The stitches of .sewn, smaller, and not around the corners, because these are round */
+.browse-help.sewn::before {
+  inset: 14px -5px;
+  mask:
+    var(--stitch-v) 0 0 / 11px 14px no-repeat round,
+    var(--stitch-v) 100% 0 / 11px 14px no-repeat round;
+}
+
+.browse-help.sewn::after {
+  inset: -5px 14px;
+  mask:
+    var(--stitch-h) 0 0 / 14px 11px round no-repeat,
+    var(--stitch-h) 0 100% / 14px 11px round no-repeat;
+}
+
+.browse-help h2 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.browse-help .browse-link {
+  font-size: 1rem;
+}
+
+.browse > .browse-help {
+  display: none;
+}
+
+/* The words are beside the teddy and above the end of its thread */
+.filter-column .browse-help img {
+  grid-area: 1 / 1 / 3 / 3;
+  align-self: end;
+  width: calc(
+    (100% - 118px) * 1.68
+  ); /* the teddy has the room that the words leave */
+}
+
+.filter-column .browse-help h2 {
+  grid-area: 1 / 2;
+  display: block;
+  padding: 4px 0 0;
+}
+
+.filter-column .browse-help .browse-link {
+  grid-area: 2 / 2;
+  justify-self: start;
+  margin-bottom: 26px;
+}
+
+/* ==========================================================================
+   9. THE SHEET OF FILTERS (small screens)
+   ========================================================================== */
+.filter-sheet {
+  inset: auto 0 var(--keyboard, 0px);
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(min(88svh, 780px) - var(--keyboard, 0px));
+  margin-inline: auto;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  translate: 0 100%;
+  transition:
+    translate 250ms var(--ease-out),
+    overlay 250ms allow-discrete,
+    display 250ms allow-discrete;
+}
+
+.filter-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  translate: 0 0;
+}
+
+.filter-sheet.pulled {
+  transition: none;
+}
+
+.filter-sheet::backdrop {
+  background-color: transparent;
+  transition:
+    background-color 250ms var(--ease-out),
+    overlay 250ms allow-discrete,
+    display 250ms allow-discrete;
+}
+
+.filter-sheet[open]::backdrop {
+  background-color: var(--color-shade);
+}
+
+@starting-style {
+  .filter-sheet[open] {
+    translate: 0 100%;
+  }
+
+  .filter-sheet[open]::backdrop {
+    background-color: transparent;
+  }
+}
+
+/* The handle to pull it down, the title, and the X */
+.sheet-head {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: var(--gutter);
+  padding-block: 28px 10px;
+  border-bottom: 1px solid var(--color-line);
+  touch-action: none;
+}
+
+.sheet-head::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: calc(50% - 27px);
+  width: 54px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: rgb(70 53 51 / 0.28);
+}
+
+.sheet-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 1.6875rem;
+  line-height: 1.2;
+}
+
+.sheet-head h2 .icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.75;
+}
+
+.sheet-head h2:focus {
+  outline: 0;
+}
+
+.sheet-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: 0;
+  border-radius: var(--radius-soft);
+  background: none;
+  color: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.sheet-close:hover {
+  background-color: var(--color-paper-2);
+}
+
+.sheet-body {
+  min-height: 0; /* it gets smaller and scrolls. With "flex: 1" it would have no height in Safari. */
+  padding: 0 var(--gutter) 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet-body .filter-group:first-child {
+  border-top: 0;
+}
+
+.sheet-body .filter-group summary {
+  min-height: 52px;
+  font-size: 1.125rem;
+}
+
+.sheet-body summary:has(+ .filter-name) {
+  display: none;
+}
+
+.sheet-body .filter-name {
+  display: block;
+  font: 700 1.125rem/52px var(--font-body);
+}
+
+.sheet-body .price-clear {
+  top: 8px;
+  right: 0;
+  justify-content: flex-end;
+  font-size: 1rem;
+}
+
+.sheet-body .filter-check,
+.sheet-body .filter-rating {
+  gap: 18px;
+  min-height: 44px;
+  font-size: 1.0625rem;
+}
+
+.sheet-body .price-fields {
+  gap: 14px;
+}
+
+.sheet-body .browse-field {
+  height: 48px;
+  font-size: 1.0625rem;
+}
+
+.sheet-body .price-field {
+  --inset: 15px;
+}
+
+.sheet-body .price-field span {
+  font-size: 1.0625rem;
+}
+
+.sheet-body .filter-stars .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-line);
+}
+
+.sheet-actions p {
+  flex-basis: 100%;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.sheet-actions .browse-link {
+  padding-inline: 8px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sheet-actions .btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-soft);
+  font-size: 1.125rem;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.sheet-actions .btn[aria-busy="true"] {
+  opacity: 0.75;
+}
+
+/* ==========================================================================
+   10. SHORT MESSAGES at the bottom of the window
+   ========================================================================== */
+.toasts {
+  position: fixed;
+  inset: auto 0 24px;
+  z-index: calc(var(--z-widget) + 1);
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding-inline: var(--gutter);
+  pointer-events: none;
+}
+
+.toasts > * {
+  width: min(100%, 26rem);
+}
+
+.toast {
+  --color-focus: var(--color-light);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 2px 18px;
+  border: 1px solid rgb(249 246 241 / 0.3); /* it may lie over the footer */
+  border-radius: var(--radius-soft);
+  background-color: var(--color-ink);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-light);
+  line-height: 1.35;
+  pointer-events: auto;
+  animation: rise var(--dur) var(--ease-out);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.toast p {
+  flex: 1;
+  padding-block: 10px;
+}
+
+.toast button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toast button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.toast-done::before {
+  content: "";
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  mask: var(--mark-right) center / contain no-repeat;
+}
+
+/* ==========================================================================
+   11. SMALL SCREENS
+   ========================================================================== */
+/* In a narrow column the words are below the teddy */
+@media (max-width: 1200px) {
+  .filter-column .browse-help {
     grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-bottom: 4px;
+    text-align: center;
+  }
+
+  .filter-column .browse-help :is(img, h2, .browse-link) {
+    grid-area: auto;
+    justify-self: center;
+    margin: 0;
+  }
+
+  .filter-column .browse-help img {
+    width: 120px;
+  }
+
+  .filter-column .browse-help h2 {
+    padding-top: 8px;
+    font-size: 1.125rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .filter-group summary {
+    font-size: 0.9375rem;
+  }
+
+  .price-clear {
+    right: 23px;
+    justify-content: flex-end;
+  }
+
+  .results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .result h3 {
+    font-size: 1.25rem;
+  }
+}
+
+/* The filters are in the sheet, behind a button */
+@media (max-width: 960px) {
+  .browse-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 18px 20px;
   }
 
   .browse-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-lg);
   }
 
-  /* "Filter" is one wide button. Without scripts there is no way to press
-     it, so then the form simply stays open. */
-  .filter-heading {
-    padding-inline: var(--space-md);
-    background-color: var(--color-paper-2);
+  .filter-side {
+    display: none;
   }
 
-  @media (scripting: enabled) {
-    .filter-toggle {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 44px;
-      height: 44px;
-      margin-right: calc(var(--space-sm) * -1);
-      border: 0;
-      border-radius: var(--radius-card);
-      background: none;
-      color: var(--color-ink);
-      font-size: 1.25rem;
-      cursor: pointer;
-    }
-
-    .filter-toggle::after {
-      content: "";
-      position: absolute;
-      inset: 0; /* the whole row opens it */
-    }
-
-    .filter-toggle .icon {
-      transition: transform var(--dur-short) var(--ease-out);
-    }
-
-    .filter-toggle[aria-expanded="true"] .icon {
-      transform: rotate(180deg);
-    }
-
-    .filter-panel:has(.filter-toggle[aria-expanded="false"]) .filters {
-      display: none;
-    }
+  .browse-results {
+    grid-template:
+      "count . filters sort" auto
+      "chips chips chips chips" auto
+      "list list list list" auto
+      "pages pages pages pages" auto / auto minmax(0, 1fr) auto auto;
   }
 
-  .filters {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-    padding-inline: var(--space-md);
-  }
-
-  .filter-actions {
+  .chips,
+  .chips:has(+ .nothing) {
     grid-column: 1 / -1;
+    margin-top: 6px;
+  }
+
+  .filter-open {
+    grid-area: filters;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 18px 0 14px;
+    border: 1px solid var(--color-field-line);
+    border-radius: var(--radius-soft);
+    background-color: var(--color-white);
+    color: var(--color-ink);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color var(--dur) var(--ease-out);
+  }
+
+  .filter-open:hover {
+    border-color: var(--color-ink);
+  }
+
+  .filter-open .icon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.75;
+  }
+
+  .browse > .browse-help {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: clamp(8px, 3vw, 24px);
+    justify-content: center;
+    max-width: 520px;
+    margin: 24px auto 0;
+    padding: 12px;
+  }
+
+  .browse > .browse-help img {
+    grid-row: 1 / 3;
+    width: clamp(92px, 28vw, 150px);
+  }
+
+  .browse > .browse-help h2 {
+    align-self: end;
+    padding-top: 6px;
+  }
+
+  .browse > .browse-help br {
+    display: none;
+  }
+
+  .browse > .browse-help .browse-link {
+    justify-self: start;
+    font-size: 1.0625rem;
+  }
+
+  /* There is the same button right above it */
+  .browse-layout:has(.nothing) + .browse-help {
+    display: none;
   }
 }
 
+/* Without scripts there is no sheet: the filters stay on the page */
+@media (max-width: 960px) and (scripting: none) {
+  .filter-side {
+    display: block;
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .filter-column {
+    position: static;
+    max-height: none;
+  }
+
+  .filter-column .browse-help,
+  .filter-open {
+    display: none;
+  }
+}
+
+/* Fingers need more room than a mouse */
+@media (any-pointer: coarse) {
+  .filter-check,
+  .filter-rating {
+    min-height: 44px;
+  }
+}
+
+/* ==========================================================================
+   12. PHONE
+   ========================================================================== */
 @media (max-width: 640px) {
   .browse-head {
-    margin-bottom: var(--space-xl);
+    gap: 12px;
+    padding-block: 14px 0;
+    border-bottom: 0;
   }
 
-  .browse-head .wrap {
-    row-gap: var(--space-lg);
+  /* Here the suggestions push the page down, so nothing lies over the rows below */
+  .browse .hero-search {
+    z-index: auto;
   }
 
-  .search-form {
-    padding: var(--space-md) var(--space-lg) var(--space-lg);
+  .browse .search-options [data-kind="service"] {
+    padding-inline: 14px;
+  }
+
+  .browse-results {
+    grid-template:
+      "filters sort" auto
+      "chips chips" auto
+      "count count" auto
+      "list list" auto
+      "pages pages" auto / auto minmax(0, 1fr);
+    column-gap: 12px;
+    margin-top: 12px;
+  }
+
+  .browse-sort {
+    justify-self: end;
+    width: min(100%, 178px);
+  }
+
+  .browse-sort label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .browse-sort .browse-select,
+  .browse-sort select {
+    width: 100%;
+  }
+
+  .browse-sort select {
+    padding: 0 32px 0 12px;
+  }
+
+  .browse-sort .icon {
+    right: 9px;
+  }
+
+  .chips {
+    column-gap: 6px;
+  }
+
+  .chip {
+    gap: 6px;
+    padding-inline: 11px 8px;
+    font-size: 0.875rem;
+  }
+
+  .chip .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .chips .browse-link {
+    margin-left: 0;
+    font-size: 0.9375rem;
+  }
+
+  .result-count {
+    height: auto;
+    margin-top: 16px;
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+
+  /* In a search a line parts the services from it */
+  .result-count.searched,
+  .nothing {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .chips + :is(.searched, .nothing) {
+    margin-top: 6px;
+  }
+
+  /* --- The cards: the photo on the left, the rest beside it --- */
+  .results {
+    display: block;
+    margin-top: 12px;
+  }
+
+  .result {
+    display: grid;
+    grid-template: auto auto auto 1fr / 37% minmax(0, 1fr);
+    column-gap: 12px;
+    margin-bottom: 14px;
+    padding-right: 11px;
+  }
+
+  .result-photo {
+    grid-row: 1 / -1;
+    position: relative;
+    min-height: 124px;
+    margin: -1px 0 -1px -1px;
+    aspect-ratio: auto;
+  }
+
+  .result-photo img {
+    position: absolute;
+    inset: 0;
+  }
+
+  .result > :not(.result-photo, button) {
+    grid-column: 2;
+    margin-inline: 0;
+  }
+
+  .result h3 {
+    margin-top: 9px;
+    font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+
+  .result-expert {
+    column-gap: 8px;
+    min-height: 22px;
+    margin-top: 3px;
+  }
+
+  .result p {
+    font-size: 0.9375rem;
+  }
+
+  .result-rating,
+  .result-unrated {
+    font-size: 0.875rem;
+  }
+
+  .result-place {
+    gap: 5px;
+    margin-top: 1px;
+  }
+
+  .result-place .icon,
+  .result-price .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .result-price {
+    align-self: end; /* at the bottom, also when the photo is taller than the words */
+    margin-block: 7px 9px;
+    padding-top: 6px;
+    column-gap: 4px;
+  }
+
+  .result-price b {
+    font-size: 0.875rem;
+  }
+
+  .result-price strong {
+    font-size: 1.125rem;
+  }
+
+  .result-price > span {
+    gap: 5px;
+    font-size: 0.875rem;
+  }
+
+  /* The white circle is smaller than the button */
+  .result .wishlist-heart {
+    top: 2px;
+    right: auto;
+    left: 2px;
+    border: 6px solid transparent;
+    font-size: 1.125rem;
+  }
+
+  .result .wishlist-heart:focus-visible {
+    outline-offset: -11px;
+  }
+
+  .nothing {
+    padding-bottom: 8px;
+  }
+
+  .nothing img {
+    width: min(92%, 330px);
+  }
+
+  .nothing h2 {
+    margin-top: 16px;
+  }
+
+  .browse > .browse-help {
+    margin: 22px 5px 0;
+  }
+
+  .browse > .browse-help h2 {
+    font-size: 1.125rem;
+  }
+
+  .toasts {
+    bottom: 20px;
+  }
+}
+
+/* Above the round chat button of logged-in users */
+@media (max-width: 1024px) {
+  body:has(#launcher) .toasts {
+    bottom: 96px;
+  }
+}
+
+/* Small phones */
+@media (max-width: 374px) {
+  .result {
+    grid-template-columns: 35% minmax(0, 1fr);
+    column-gap: 10px;
+  }
+
+  .result h3 {
+    font-size: 1rem;
+  }
+
+  .result p {
+    font-size: 0.875rem;
+  }
+
+  .result-price strong {
+    font-size: 1.0625rem;
+  }
+
+  .result-price > span {
+    font-size: 0.8125rem;
+  }
+
+  .filter-open {
+    gap: 7px;
+    padding: 0 12px 0 10px;
   }
 }
