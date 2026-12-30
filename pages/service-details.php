@@ -131,6 +131,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/home-shared.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/service-details.css'); ?>">
     <?php if ($photoOfExpert): ?>
         <style>.expert-photo { background: url("<?php echo e($photoOfExpert); ?>") center / cover; }</style>
@@ -240,7 +241,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
 
     <div class="details-more">
         <!-- A thread, tied into a heart. On a phone it lies between the service and the expert. -->
-        <svg class="details-thread" viewBox="0 0 1280 44" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M0 32H466C500 32 506 38 540 38C582 38 616 38 640 31C649 26 655 19 655 13C655 9 652 6 648 6C644 6 641 8 640 12C639 8 636 6 632 6C628 6 625 9 625 13C625 19 631 26 640 31C660 41 672 27 702 27C730 27 742 32 776 32H1280"/></svg>
+        <?php echo heartThread(); ?>
 
         <section class="about-service">
             <h2>About this service</h2>

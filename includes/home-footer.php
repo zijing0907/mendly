@@ -1,6 +1,6 @@
 <?php
-// The footer of the home page, Browse Services and Service Details: one low row on wide
-// screens. All other pages use includes/footer.php. Both bring the chat and "Ask Mendly".
+// The footer of the pages with includes/home-header.php: one low row on wide screens. All
+// other pages use includes/footer.php. Both bring the chat and "Ask Mendly".
 ?>
 <footer class="home-footer">
     <div class="home-footer-row">

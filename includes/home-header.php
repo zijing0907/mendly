@@ -1,6 +1,7 @@
 <?php
-// The header of the home page, Browse Services and Service Details: the wide logo, the
-// crafts in a menu, and "Log in" beside "Sign up". All other pages use includes/header.php.
+// The header of the home page, Browse Services, Service Details, Request a repair and My
+// requests: the wide logo, the crafts in a menu, and "Log in" beside "Sign up". All other
+// pages use includes/header.php.
 // Both have the same links for each role (nav-links.php) and the same account menu.
 require __DIR__ . '/nav-links.php';
 require_once __DIR__ . '/search.php';   // CRAFTS

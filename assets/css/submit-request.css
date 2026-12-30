@@ -1,251 +1,1326 @@
-/* Hallmark · page: Submit Repair Request · shape: a job card pinned beside the order form · redesign: full · system: design.md */
-/* Hallmark · dropped 📷 · 30a names the emoji; the photo box now has a line icon */
-/* Hallmark · reworded "Describe the damage, missing parts, stains, scratches, or anything else that will help the repair expert understand the problem." to "Describe the damage, missing parts, stains, scratches, or anything else that will help the repair expert understand the problem." · same words, now under the field so they stay visible while typing */
-
 /* ==========================================================================
-   SUBMIT REPAIR REQUEST
-   1. The service asked for   2. The form   3. How it works, tips
-   4. Small screens
+   REQUEST A REPAIR (pages/submit-request.php), after forms.css, home-shared.css and
+   details-shared.css
+   1. The page   2. Fields   3. The preferred date   4. The handover   5. Photos
+   6. Sending   7. The service   8. What happens next   9. The calendar
+   10. Wide screens   11. Phones
    ========================================================================== */
-/* The form on the left; the service and the help beside it on the right. In
-   the page itself the service comes first, so on a phone it is on top. */
-.request-layout {
-  display: grid;
-  grid-template:
-    "form job" auto
-    "form help" 1fr / minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-2xl);
-  padding-top: var(--space-2xl);
+:root {
+  --radius-field: 8px;
 }
 
 /* ==========================================================================
-   1. THE SERVICE ASKED FOR: its photo and label, as on the service cards
+   1. THE PAGE
+   One column. The service and the form give their parts to it, so that the service is
+   above the fields, and what happens next above the button.
    ========================================================================== */
-.job {
-  grid-area: job;
-}
-
-.job-photo {
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-}
-
-.job-label {
-  padding: var(--space-lg) var(--space-lg) var(--space-md);
-  background-color: var(--color-paper-2);
-}
-
-/* Only the edge that meets the photo is sewn */
-.job-label::before {
-  content: none;
-}
-
-.job-label::after {
-  clip-path: inset(0 0 calc(100% - 16px) 0);
-}
-
-.job-label h2 {
-  font-size: var(--text-title);
-  line-height: 1.15;
-}
-
-.job-category {
-  color: var(--color-muted);
-}
-
-.job-expert {
-  margin-top: var(--space-sm);
-}
-
-.job-expert strong {
-  font-weight: 600;
-}
-
-.job-label .icon-star {
-  color: var(--color-star);
-}
-
-.job-summary {
-  padding: var(--space-xs) var(--space-lg) var(--space-lg);
-  background-color: var(--color-paper-2);
-}
-
-.job-summary h3 {
-  padding-bottom: var(--space-xs);
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.job-summary dl div {
+.request {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--space-md);
-  padding-block: var(--space-xs);
-  border-top: 1px solid var(--color-seam);
+  flex-direction: column;
+  max-width: 680px;
+  padding-bottom: 36px;
 }
 
-.job-summary dd {
-  font-weight: 600;
+.request-side,
+.request-form {
+  display: contents;
+}
+
+.service-card {
+  order: 1;
+}
+
+.request-fields {
+  order: 2;
+}
+
+.next-steps {
+  order: 3;
+}
+
+.request-send {
+  order: 4;
+}
+
+.request-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 20px;
+}
+
+.request-head .details-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.request-head h1 {
+  grid-column: 1 / -1;
+  font-size: clamp(2.125rem, 3.8vw, 3rem);
+  line-height: 1.1;
+}
+
+.request-lead {
+  margin-top: 6px;
+  font-size: 1.125rem;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-/* ==========================================================================
-   2. THE FORM
-   ========================================================================== */
-.request-form {
-  grid-area: form;
-  display: grid;
-  align-content: start;
-  gap: var(--space-xl);
+.request-required {
+  color: var(--color-hint);
+  font-size: 0.875rem;
 }
 
-.request-form h2 {
-  margin-bottom: var(--space-md);
-  font-size: var(--text-subhead);
-  line-height: 1.2;
-}
-
-.request-form h2 + p {
-  margin: calc(var(--space-xs) * -1) 0 var(--space-md);
-}
-
-/* Side by side only when the longest example text fits */
-.request-form .form-row {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-}
-
-.request-form .form-actions {
-  margin-top: 0;
+.request .field-required {
+  color: var(--color-accent);
+  font-weight: 700;
 }
 
 /* ==========================================================================
-   3. HOW IT WORKS, TIPS
+   2. FIELDS
    ========================================================================== */
-.request-help {
-  grid-area: help;
+.request-fields {
   display: grid;
-  align-content: start;
-  gap: var(--space-xl);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  margin-top: 14px;
 }
 
-.request-help h2 {
-  margin-bottom: var(--space-md);
-  font-size: var(--text-subhead);
-  line-height: 1.2;
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 23px;
 }
 
-/* Four steps joined by the thread, like the progress on My Repair Requests */
-.steps {
-  counter-reset: step;
-  list-style: none;
+.request .form-field {
+  margin: 0;
 }
 
-.steps li {
+.request .field-label {
+  margin-bottom: 4px;
+}
+
+.request .field-optional {
+  color: inherit;
+}
+
+.request .field {
+  height: 44px;
+  padding-inline: 15px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-field);
+  background-color: var(--color-white);
+  font-size: 1rem;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+.request .field::placeholder {
+  color: var(--color-hint);
+}
+
+.request .form-field textarea.field {
+  height: auto;
+  min-height: 68px;
+  max-height: 340px;
+  padding: 10px 15px;
+  field-sizing: content; /* it grows with the words */
+}
+
+/* The field in use. The outline is only seen where colours are replaced (high contrast). */
+.request .field:focus-visible,
+.request [aria-expanded="true"].field {
+  border-color: var(--color-accent);
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    0 0 0 4px var(--color-blush);
+}
+
+/* No ticks here: a field is right as long as nothing is said below it. The mark of a mistake
+   stays, except where the calendar's icon is. */
+.request .form-field.is-right:has(.field)::after,
+.request .form-field:has(.date-field)::after {
+  content: none;
+}
+
+.request .form-field.is-wrong:has(.field)::after {
+  margin-top: 12px;
+}
+
+.request .is-right .field {
+  border-color: var(--color-edge);
+}
+
+.request .is-right .field:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.request .is-wrong .field {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 1px var(--color-error);
+}
+
+.request .field-note,
+.request .field-error {
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
+
+.request .field-note {
+  color: var(--color-hint);
+}
+
+.request .field-error:empty {
+  display: none;
+}
+
+/* ==========================================================================
+   3. THE PREFERRED DATE
+   ========================================================================== */
+.date-field {
   position: relative;
-  padding: 0 0 var(--space-xl) var(--space-xl);
-  counter-increment: step;
 }
 
-.steps li::before {
-  content: counter(step);
+.request .date-field button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+}
+
+.request .date-field [hidden] {
+  display: none;
+}
+
+.request .date-field .is-empty {
+  color: var(--color-hint);
+}
+
+.date-field .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+  color: var(--color-accent);
+}
+
+/* With the button in its place, the browser's own field only keeps the date */
+.date-field input[tabindex="-1"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   4. THE HANDOVER, and the photos below it in the same three columns
+   ========================================================================== */
+.handover {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.handover-cards,
+.photo-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.handover-cards label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-field);
+  background-color: var(--color-white);
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+
+.handover-cards label:hover {
+  background-color: var(--color-blush);
+}
+
+.handover-cards span {
+  flex: 1;
+}
+
+.handover-cards .icon {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.75;
+  color: var(--color-accent);
+}
+
+/* An empty circle, or a ring of burgundy around white */
+.handover-cards input {
+  flex-shrink: 0;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  outline: 0;
+  cursor: pointer;
+  transition: border-width var(--dur) var(--ease-out);
+}
+
+.handover-cards label:has(:checked) {
+  border-color: var(--color-accent);
+  background-color: var(--color-blush);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.handover-cards :checked {
+  border: 6px solid var(--color-accent);
+}
+
+.handover-cards label:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   5. PHOTOS
+   ========================================================================== */
+.request-photos {
+  position: relative;
+}
+
+.request .request-photos .field-label {
+  margin-bottom: 0;
+}
+
+.request-photos .field-note {
+  display: block; /* it stays while there is a message below the photos */
+  margin-top: 0;
+  padding-right: 60px;
+}
+
+.photo-count {
+  position: absolute;
+  top: 24px;
+  right: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-tiles {
+  margin-top: 8px;
+}
+
+.photo-tiles li {
+  position: relative;
+  aspect-ratio: 214 / 146;
+  border-radius: 10px;
+}
+
+.photo-tiles img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+/* The X: a white circle in the corner, and a target of 44px around it */
+.photo-tiles button {
   position: absolute;
   top: 0;
-  left: 0;
-  width: 20px;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.3;
+  right: 0;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-ink);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.photo-tiles button::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+}
+
+.photo-tiles button .icon {
+  position: relative;
+}
+
+.photo-tiles button:hover {
+  color: var(--color-accent);
+}
+
+.photo-tiles button:focus-visible {
+  outline-offset: -3px;
+}
+
+.photo-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: 1px dashed var(--color-thread);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+
+.photo-add:hover,
+.is-over .photo-add {
+  border-color: var(--color-accent);
+  background-color: var(--color-blush);
+}
+
+.photo-add .icon {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  stroke-width: 1.5;
+  color: var(--color-accent);
+}
+
+.photo-add strong {
+  color: var(--color-accent);
+  font-size: 1rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.photo-add input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 0; /* the browser's own button has another cursor */
+  opacity: 0;
+  cursor: pointer;
+}
+
+.photo-add:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.is-wrong .photo-add {
+  border-color: var(--color-error);
+}
+
+.photo-types {
+  margin-top: 5px;
+  color: var(--color-hint);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   6. SENDING
+   ========================================================================== */
+.request-send {
+  margin-top: 16px;
   text-align: center;
 }
 
-.steps li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 26px;
-  bottom: 0;
-  left: 9px;
-  width: 3px;
-  background-color: var(--color-thread);
-  mask: var(--stitch-down) 0 0 / 3px 20px no-repeat round;
+.request-send .message {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-field);
+  text-align: left;
 }
 
-.steps li:last-child {
-  padding-bottom: 0;
+.request-send .btn {
+  width: 100%;
+  border-radius: var(--radius-field);
 }
 
-.tips li {
-  padding-block: var(--space-xs);
-  border-top: 1px solid var(--color-rule);
+.request-send .btn + p {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
 /* ==========================================================================
-   4. SMALL SCREENS
+   7. THE SERVICE. Its layout for wide screens is in section 10.
    ========================================================================== */
-@media (max-width: 1024px) {
-  .request-layout {
-    grid-template: "job" auto "form" auto "help" auto / minmax(0, 1fr);
-    gap: var(--space-xl);
-    padding-top: var(--space-xl);
+.service-card {
+  position: relative;
+  display: grid;
+  border: 1px solid var(--color-paper-3);
+  background-color: var(--color-white);
+  overflow-wrap: anywhere;
+}
+
+.card-photo {
+  object-fit: cover;
+}
+
+.card-expert {
+  display: grid;
+}
+
+.verified .icon,
+.card-facts .icon {
+  stroke-width: 1.75;
+}
+
+.card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+.card-facts li {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.card-facts .icon {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  color: var(--color-accent);
+}
+
+.verified,
+.card-facts,
+.card-note {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.card-price {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+
+.card-price strong {
+  color: var(--color-accent);
+}
+
+.card-more {
+  display: none;
+}
+
+/* On small screens: the photo on the left, the words beside it */
+@media (max-width: 1099px) {
+  .service-card {
+    grid-template-columns: 127px minmax(0, 1fr) 22px;
+    align-content: start;
+    column-gap: 14px;
+    margin-top: 14px;
+    padding: 10px;
+    border-radius: var(--radius-photo);
   }
 
-  /* The service lies on its side: photo, name, summary */
-  .job {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr);
-  }
-
-  .job-photo {
+  .card-photo {
+    grid-area: 1 / 1 / 4 / 2;
+    width: 100%;
     height: 100%;
-    aspect-ratio: auto;
+    min-height: 136px;
+    max-height: 180px;
+    border-radius: 10px;
   }
 
-  .job-label::before {
-    content: "";
-    clip-path: inset(0 calc(100% - 16px) 0 0);
+  .service-card h2 {
+    grid-column: 2 / 4;
+    align-self: end;
+    padding-top: 4px;
+    font-size: 1.1875rem;
+    line-height: 1.18;
   }
 
-  .job-label::after {
-    content: none;
+  .card-expert {
+    grid-area: 2 / 2;
+    margin-top: 4px;
+    font-size: 0.9375rem;
+    line-height: 1.6;
   }
 
-  .job-summary {
-    padding-top: var(--space-lg);
+  .card-expert .avatar {
+    display: none;
   }
 
-  .request-help {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .card-price {
+    grid-area: 3 / 2 / 4 / 4;
+    align-self: start;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+
+  .card-price strong {
+    margin-left: 2px;
+    font-size: 1.3125rem;
+  }
+
+  .card-price .no-price {
+    margin: 0;
+    font-size: 1.0625rem;
+  }
+
+  .card-facts,
+  .card-note {
+    grid-column: 1 / -1;
+    padding-inline: 4px;
+  }
+
+  .card-facts {
+    margin-top: 10px;
+  }
+
+  .card-note {
+    margin-top: 4px;
   }
 }
 
+/* There an arrow shows the place, the duration and the note. The whole card can be
+   pressed. Without scripts they are always there. */
+@media (max-width: 1099px) and (scripting: enabled) {
+  .card-more {
+    grid-area: 2 / 3;
+    display: grid;
+    place-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+
+  .card-more::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-photo);
+  }
+
+  .card-more:focus-visible {
+    outline: 0;
+  }
+
+  .card-more:focus-visible::before {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .card-more .icon {
+    transition: rotate var(--dur) var(--ease-out);
+  }
+
+  .card-more[aria-expanded="true"] .icon {
+    rotate: 180deg;
+  }
+
+  .service-card:has([aria-expanded="false"]) :is(.card-facts, .card-note) {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   8. WHAT HAPPENS NEXT
+   ========================================================================== */
+.next-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 14px;
+  margin-top: 18px;
+}
+
+.next-steps .details-thread {
+  margin-block: 0 10px;
+}
+
+.next-steps h2 {
+  grid-column: 1 / -1;
+  font-size: 1.5625rem;
+  line-height: 1.2;
+}
+
+.next-steps ol {
+  counter-reset: step;
+  margin-top: 8px;
+  list-style: none;
+}
+
+.next-steps li {
+  position: relative;
+  padding-left: 24px;
+  counter-increment: step;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.next-steps li + li {
+  margin-top: 8px;
+}
+
+.next-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.next-steps img {
+  align-self: center;
+  width: 150px;
+  height: auto;
+}
+
+/* ==========================================================================
+   9. THE CALENDAR
+   Below its field, where the script puts it. On a phone it is a sheet at the bottom.
+   ========================================================================== */
+.calendar {
+  --dur: 180ms;
+  --day: 46px;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: min(380px, calc(100% - 16px));
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  border: 0;
+  border-radius: 20px;
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-ink);
+  overflow: hidden;
+  opacity: 0;
+  translate: 0 -8px;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    translate var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+.calendar[open] {
+  display: flex;
+  opacity: 1;
+  translate: 0 0;
+}
+
+.calendar::backdrop {
+  background-color: transparent;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+@starting-style {
+  .calendar[open] {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+.calendar-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.calendar button {
+  cursor: pointer;
+}
+
+.calendar-head {
+  display: none;
+}
+
+/* The days scroll where a window is too low for them; the two buttons stay */
+.calendar-body {
+  padding: 18px 17px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.calendar-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 4px;
+}
+
+.calendar-month h3 {
+  font-size: 1.3125rem;
+  line-height: 1.2;
+}
+
+/* A circle of 40px in a target of 44px */
+.calendar-month button {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background-color: var(--color-light);
+  color: var(--color-accent);
+  font-size: 1.25rem;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.calendar-month button::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+.calendar-month button:hover {
+  background-color: var(--color-blush);
+}
+
+.calendar-month [aria-disabled="true"] {
+  background-color: transparent;
+  color: var(--color-paper-3);
+  cursor: default;
+}
+
+.calendar table {
+  width: 100%;
+  margin-top: 13px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendar th {
+  height: 26px;
+  padding: 0;
+  color: var(--color-hint);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.calendar td {
+  height: var(--week, var(--day));
+  padding: 0;
+}
+
+/* The cell is the target, the circle inside shows what it is */
+.calendar td button {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: var(--week, var(--day));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+}
+
+.calendar td button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(50% - var(--circle, 20px));
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-round);
+  transition:
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+
+.calendar td:not([aria-selected="true"]) button:hover::before {
+  background-color: var(--color-blush);
+}
+
+.calendar [aria-current="date"]::before {
+  border-color: var(--color-accent);
+}
+
+.calendar [aria-selected="true"] button {
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+.calendar [aria-selected="true"] button::before {
+  background-color: var(--color-accent);
+}
+
+.calendar td button:disabled {
+  color: var(--color-hint);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.calendar td button:disabled:disabled::before {
+  background-color: transparent;
+}
+
+.calendar td button:focus-visible {
+  outline: 0;
+}
+
+.calendar td button:focus-visible::before {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* With a mouse, a month of six weeks is as high as one of five, so the arrows stay below the
+   pointer. A finger needs the full height. */
+@media (min-width: 641px) and (pointer: fine) {
+  .calendar tbody:has(tr:nth-child(6)) {
+    --week: calc(var(--day) * 5 / 6);
+    --circle: 17px;
+  }
+}
+
+.calendar-actions {
+  position: relative;
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 8px;
+  padding: 16px 17px 17px;
+}
+
+/* Sewn between the days and the buttons */
+.calendar-actions::before {
+  content: "";
+  position: absolute;
+  inset: 0 16px auto;
+  height: 2px;
+  background-color: var(--color-paper-3);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.calendar-actions button {
+  min-height: 48px;
+  border-radius: var(--radius-soft);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+#clearDate {
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+}
+
+#clearDate:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+#applyDate:disabled {
+  border-color: var(--color-off);
+  background-color: var(--color-off);
+  color: var(--color-off-ink);
+  cursor: default;
+}
+
 @media (max-width: 640px) {
-  .request-layout {
-    padding-top: var(--space-lg);
+  .calendar {
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    max-height: calc(100dvh - 24px);
+    border-radius: 20px 20px 0 0;
+    opacity: 1;
+    translate: 0 100%;
   }
 
-  .job {
-    grid-template-columns: 112px minmax(0, 1fr);
+  .calendar[open]::backdrop {
+    background-color: var(--color-shade);
   }
 
-  .job-label {
-    padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
+  .calendar.pulled {
+    transition: none;
   }
 
-  .job-summary {
-    grid-column: 1 / -1;
-    padding: var(--space-md);
-    border-top: 1px solid var(--color-seam);
+  @starting-style {
+    .calendar[open] {
+      opacity: 1;
+      translate: 0 100%;
+    }
+
+    .calendar[open]::backdrop {
+      background-color: transparent;
+    }
   }
 
-  .request-help {
+  /* The handle to pull it down, the title, and the X */
+  .calendar-head {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 10px 5px 20px;
+    border-bottom: 1px solid var(--color-line);
+    touch-action: none;
+  }
+
+  .calendar-head::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: var(--color-paper-3);
+  }
+
+  .calendar-head h2 {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .calendar-head button {
+    display: grid;
+    place-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: none;
+    color: inherit;
+    font-size: 1.5rem;
+  }
+
+  .calendar-head button:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .calendar-body {
+    padding: 14px calc((100% - min(100%, 420px)) / 2 + 6px) 6px;
+  }
+
+  .calendar-month {
+    padding-inline: 14px;
+  }
+
+  .calendar-actions {
+    padding: 16px 20px calc(20px + var(--safe-bottom));
+  }
+}
+
+/* A window that is too low for all days at 46px */
+@media (max-height: 520px) {
+  .calendar {
+    --day: 44px;
+  }
+
+  .calendar-body {
+    padding-top: 8px;
+  }
+
+  .calendar-actions {
+    padding-block: 10px calc(10px + var(--safe-bottom));
+  }
+}
+
+/* With a mouse the days can be closer together: at 900px the calendar still fits below its
+   field without scrolling */
+@media (min-width: 641px) and (max-height: 920px) and (pointer: fine) {
+  .calendar {
+    --day: 41px;
+  }
+}
+
+/* ==========================================================================
+   10. WIDE SCREENS: the form on the left, the service and what happens next on the right
+   ========================================================================== */
+@media (min-width: 1100px) {
+  .request {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 58fr) minmax(0, 42fr);
+    column-gap: clamp(32px, 2.9vw, 40px);
+    max-width: 1280px;
+  }
+
+  .request-head {
+    margin-bottom: 14px;
+  }
+
+  .request-head .details-link {
+    margin-bottom: -4px;
+  }
+
+  .request-form {
+    grid-area: 2 / 1;
+    display: block;
+  }
+
+  .request-fields {
+    margin: 0;
+  }
+
+  .request-side {
+    grid-area: 1 / 2 / 3 / 3;
+    display: block;
+    align-self: start;
+    padding-top: 54px; /* beside the heading */
+  }
+
+  .handover-cards {
+    font-size: clamp(0.9375rem, 1.35vw, 1.0625rem);
+  }
+
+  .handover-cards label {
+    gap: clamp(6px, 0.7vw, 9px);
+    padding-inline: clamp(9px, 1vw, 13px);
+  }
+
+  /* --- The service: a card below its photo, sewn along the edge --- */
+  .service-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 25px 20px;
+    border-radius: var(--radius-large);
+  }
+
+  .card-photo {
+    width: calc(100% + 50px);
+    max-width: none;
+    height: auto;
+    aspect-ratio: 462 / 207;
+    margin-inline: -25px;
+    border-radius: calc(var(--radius-large) - 1px)
+      calc(var(--radius-large) - 1px) 0 0;
+  }
+
+  .service-card h2 {
+    position: relative;
+    padding-top: 26px;
+    font-size: clamp(1.625rem, 2.4vw, 1.9375rem);
+  }
+
+  .service-card h2::before {
+    content: "";
+    position: absolute;
+    inset: 8px -10px auto;
+    height: 2px;
+    background-color: var(--color-thread);
+    mask: var(--stitch-fine) 0 0 / 14px 2px round no-repeat;
+  }
+
+  .card-expert {
+    --avatar-size: 54px;
+    grid-template: auto auto / auto minmax(0, 1fr);
+    column-gap: 16px;
+    margin-top: 12px;
+  }
+
+  .card-expert .avatar {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .card-expert b {
+    align-self: end;
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.35;
+  }
+
+  .card-expert b:last-child {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .card-facts {
+    margin-top: 14px;
+  }
+
+  .card-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-paper-3);
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .card-price strong {
+    font-size: clamp(2.125rem, 3.1vw, 2.5rem);
+  }
+
+  .card-price .no-price {
+    font-size: 1.625rem;
+  }
+
+  .card-note {
+    margin-top: 2px;
+  }
+
+  .next-steps {
+    grid-template: auto auto / minmax(0, 1fr) auto;
+    column-gap: 20px;
+    margin-top: 14px;
+  }
+
+  .next-steps img {
+    grid-row: 2 / 4;
+    grid-column: 2;
+    align-self: end;
+    width: clamp(130px, 12vw, 164px);
+  }
+
+  .next-steps h2 {
+    grid-column: 1;
+  }
+}
+
+/* It stays in view where the window is high enough for it */
+@media (min-width: 1100px) and (min-height: 860px) {
+  .request-side {
+    position: sticky;
+    top: calc(var(--main-header-height) - 30px);
+  }
+}
+
+/* ==========================================================================
+   11. PHONES
+   ========================================================================== */
+@media (max-width: 640px) {
+  .request-head {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .request-form .btn-main {
-    width: 100%;
+  .request-head .details-link {
+    margin-top: 4px;
+  }
+
+  .request-head h1 {
+    font-size: clamp(1.875rem, 9.6vw, 2.25rem);
+  }
+
+  .request-lead {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+  }
+
+  .request-required {
+    margin-top: 4px;
+  }
+
+  .field-pair,
+  .handover-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .handover-cards {
+    gap: 9px;
+  }
+
+  .handover-cards label {
+    padding-inline: 16px;
+    gap: 11px;
+  }
+
+  .request .field,
+  .handover-cards label {
+    min-height: 46px;
+  }
+
+  .request .form-field textarea.field {
+    min-height: 84px;
+  }
+
+  .photo-tiles {
+    gap: 10px;
+  }
+
+  .photo-tiles li {
+    aspect-ratio: 1;
+  }
+
+  .photo-count {
+    top: 0;
+    line-height: 1.6;
+  }
+
+  .request-photos .field-note {
+    padding: 0;
+  }
+
+  /* Nothing is dropped on a phone */
+  .photo-add {
+    padding: 2px;
+  }
+
+  .photo-add span {
+    display: none;
+  }
+
+  .photo-add strong {
+    font-size: 0.875rem;
+  }
+
+  .next-steps img {
+    width: 132px;
+  }
+
+  .request-send .btn {
+    min-height: 52px;
+  }
+}
+
+@media (max-width: 359px) {
+  .service-card {
+    grid-template-columns: 96px minmax(0, 1fr) 20px;
+    column-gap: 10px;
+  }
+
+  .next-steps img {
+    width: 104px;
+  }
+}
+
+/* The round button of the chat would lie on the fields and on "Send request" */
+@media (max-width: 1099px) {
+  body:has(.request) #launcher {
+    display: none;
   }
 }

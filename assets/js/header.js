@@ -1,7 +1,7 @@
 /* ==========================================================================
    HEADER & NAVIGATION INTERACTIVE LOGIC (header.js)
    Site-wide: mobile drawer open/close and the desktop profile dropdown.
-   The home page, Browse Services and Service Details also have a menu of crafts.
+   Pages with includes/home-header.php also have a menu of crafts.
    ========================================================================== */
 
 // Headers for fetch() calls that change data. Adds this session's CSRF

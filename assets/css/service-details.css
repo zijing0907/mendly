@@ -1,66 +1,21 @@
 /* ==========================================================================
    SERVICE DETAILS (pages/service-details.php). Its colours, header, footer and short
-   messages are in home-shared.css.
-   1. The page and its links   2. Photos   3. Name, expert and price   4. The thread
+   messages are in home-shared.css; its links, buttons and the thread in details-shared.css.
+   1. The page   2. Photos   3. Name, expert and price   4. Below the thread
    5. About the service   6. The expert   7. Reviews   8. More services   9. Full screen
    10. Small screens   11. Phones
    ========================================================================== */
 :root {
   --color-night: #2b1714; /* behind the enlarged photos */
-  --radius-photo: 14px;
-
-  /* The page reaches the edges of a phone's screen (viewport-fit=cover), so that the bar
-     at the bottom can. Everything else keeps clear of the notch and the home line. */
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ==========================================================================
-   1. THE PAGE AND ITS LINKS
+   1. THE PAGE
    ========================================================================== */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth; /* from the rating to the reviews */
   }
-}
-
-body {
-  padding-inline: var(--safe-left) var(--safe-right);
-}
-
-#popup,
-#launcher,
-.assistant-panel,
-.toasts {
-  margin: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
-}
-
-.home-header .mobile-drawer {
-  padding-right: calc(20px + var(--safe-right));
-}
-
-.details {
-  width: min(100% - 2 * var(--gutter), 1280px);
-  margin-inline: auto;
-  padding-bottom: 28px;
-}
-
-/* Its colour goes on beside a notch */
-.home-footer {
-  margin-top: 0;
-  box-shadow:
-    calc(-1 * var(--safe-left)) 0 var(--color-ink),
-    var(--safe-right) 0 var(--color-ink);
-}
-
-/* A message never lies on the chat or the help. While the chat is open it comes at the top. */
-.toasts {
-  z-index: calc(var(--z-widget) - 1);
-}
-
-body:has(#popup.open) .toasts {
-  inset-block: 96px auto;
 }
 
 .details h2 {
@@ -80,65 +35,9 @@ body:has(#popup.open) .toasts {
   outline-offset: 3px;
 }
 
-/* A link in burgundy, 44px high. The line is below its words and their arrow, also when
-   they need two rows. */
-.details-link {
-  display: inline-block;
-  padding-block: 9px;
-  color: var(--color-accent);
-  font-weight: 500;
-  line-height: 26px;
-  overflow-wrap: anywhere;
-}
-
-.details-link > span {
-  padding-bottom: 1px;
-  border-bottom: 1px solid;
-}
-
-.details-link:hover > span {
-  box-shadow: 0 1px;
-}
-
-.details-link .icon {
-  width: 1.3em;
-  height: 1.3em;
-  vertical-align: -0.3em;
-  stroke-width: 1.75;
-}
-
-.details-link > .icon {
-  margin-right: 5px;
-}
-
-.details-link > span > .icon {
-  margin-left: 4px;
-  transition: translate var(--dur) var(--ease-out);
-}
-
-.details-link:hover > span > .icon {
-  translate: 4px;
-}
-
-/* --- A person: their photo or initials, and whether we have checked them --- */
-.details .initials-avatar {
-  background-color: var(--color-paper-3);
-  color: var(--color-accent);
-  font-family: var(--font-display);
-  font-weight: 700;
-}
-
-.verified {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
+/* The mark of an expert we have checked is a filled circle here */
 .verified .icon {
-  width: 18px;
-  height: 18px;
   fill: var(--color-accent);
-  color: var(--color-accent);
 }
 
 .verified .icon path {
@@ -504,29 +403,6 @@ body:has(#popup.open) .toasts {
   margin-top: 24px;
 }
 
-.details .btn {
-  min-height: 48px;
-  gap: 10px;
-  font-size: 1.0625rem;
-  font-weight: 500;
-}
-
-.details .btn .icon {
-  width: 1.375em;
-  height: 1.375em;
-  stroke-width: 1.75;
-}
-
-.details .btn-quiet {
-  border-color: var(--color-accent);
-}
-
-.details .btn > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .details-signed-in {
   order: 2;
   margin-top: 20px;
@@ -536,24 +412,12 @@ body:has(#popup.open) .toasts {
 }
 
 /* ==========================================================================
-   4. THE THREAD
+   4. BELOW THE THREAD: two columns
    ========================================================================== */
 .details-more {
   display: grid;
   grid-template-columns: minmax(0, 497fr) minmax(0, 478fr);
   column-gap: 5.2%;
-}
-
-.details-thread {
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 44px;
-  margin-block: 11px 23px;
-  fill: none;
-  stroke: var(--color-thread);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* ==========================================================================

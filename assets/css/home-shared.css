@@ -1,6 +1,7 @@
 /* ==========================================================================
-   SHARED BY THE HOME PAGE, BROWSE SERVICES AND SERVICE DETAILS (loaded before their own
-   files): includes/home-header.php, home-search.php and home-footer.php
+   SHARED BY THE HOME PAGE, BROWSE SERVICES, SERVICE DETAILS, REQUEST A REPAIR AND MY
+   REQUESTS (loaded before their own files): includes/home-header.php, home-search.php and
+   home-footer.php
    1. Tokens   2. The page and its links   3. Header and menus   4. Search
    5. Footer   6. Short messages   7. Tablet and small laptop   8. Phone
    ========================================================================== */

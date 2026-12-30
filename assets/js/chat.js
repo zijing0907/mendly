@@ -1,8 +1,8 @@
 let activeId = null;
 let conversations = [];
 
-// The expert somebody has chosen on Service Details, as long as they have no conversation
-// yet. The first message starts it.
+// The expert somebody has chosen with a button on the page, as long as they have no
+// conversation yet. The first message starts it.
 let newContact = null; // { contact_id, contact_name }
 
 const launcher = document.getElementById("launcher");
@@ -404,7 +404,7 @@ if (attachBtn && attachInput) {
   });
 }
 
-let chatOpener = null; // the button of Service Details, if it has opened the window
+let chatOpener = null; // the button on the page, if one has opened the window
 function openPopup() {
   popup.classList.add("open");
   launcher.classList.add("hidden");
@@ -425,23 +425,27 @@ document.getElementById("minimize").onclick = () => {
 // resolves.
 setComposerVisible(false);
 
-// "Chat with Sarah" on Service Details: the same window, on the conversation with that
-// expert. After a login the page opens it by itself (#chat, see includes/auth.php).
-const chatWithExpert = document.getElementById("chatWithExpert");
-chatWithExpert?.addEventListener("click", async () => {
-  activeId = null;
-  newContact = {
-    contact_id: Number(chatWithExpert.dataset.expertId),
-    contact_name: chatWithExpert.dataset.expertName
-  };
-  chatOpener = chatWithExpert;
-  clearStagedAttachments();
-  openPopup();
-  renderNewConversation();
-  await loadConversations();
-  // With a finger the keyboard would cover the messages at once
-  (matchMedia("(pointer: fine)").matches ? composerInput : convMessages).focus();
+// "Chat with Sarah" on Service Details and "Message Sarah" on My requests: the same
+// window, on the conversation with that expert
+document.querySelectorAll("[data-expert-id]").forEach(button => {
+  button.addEventListener("click", async () => {
+    activeId = null;
+    newContact = {
+      contact_id: Number(button.dataset.expertId),
+      contact_name: button.dataset.expertName
+    };
+    chatOpener = button;
+    clearStagedAttachments();
+    openPopup();
+    renderNewConversation();
+    await loadConversations();
+    // With a finger the keyboard would cover the messages at once
+    (matchMedia("(pointer: fine)").matches ? composerInput : convMessages).focus();
+  });
 });
+
+// After a login, Service Details opens it by itself (#chat, see includes/auth.php)
+const chatWithExpert = document.getElementById("chatWithExpert");
 if (chatWithExpert && location.hash === "#chat") {
   history.replaceState(history.state, "", location.pathname + location.search);
   chatWithExpert.click();

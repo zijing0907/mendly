@@ -124,6 +124,8 @@ CREATE TABLE repair_requests (
     brand                 VARCHAR(100),
     repair_description   TEXT,
     additional_notes      TEXT,
+    preferred_date        DATE,                                  -- NULL: no date asked for
+    handover_method       ENUM('chat', 'drop_off', 'courier'),   -- NULL: an older request
     reference_image      VARCHAR(255),
     quoted_price          DECIMAL(10,2),
 

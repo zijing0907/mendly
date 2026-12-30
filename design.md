@@ -58,10 +58,11 @@ Space is a 4px scale (`--space-2xs` to `--space-3xl`). Type is `--text-xs` to `-
 
 A new page takes the parts above and a shape of its own.
 
-- Home: a quilt of photos and labels. About: a headline in four patches, then an index of values. Contact: the address sewn to the map.
-- Browse: the search sewn on rose cloth, then a filter column beside sewn cards. Service: one label between photo and cloth. Experts: one craftsperson to a row. Reviews: the customers' words, large.
+- Home, Browse, Service, Request a Repair and My Requests are newer and softer than the rest: `home-shared.css` has their exact brand colours, 12 to 16px corners and soft shadows, `details-shared.css` what the last three share. Home opens with the search and shows the crafts as photos. Browse has its filters beside the cards, or in a sheet on a phone. Service: the gallery beside the price and the expert. Request a Repair: the form beside a card of the service and what happens next; on a phone one column, the service first. A field there has 8px corners and no tick, and its calendar opens below it, or as a sheet on a phone. My Requests: a white card for each request, the newest first, with the progress thread once the expert has accepted it.
+- About: a headline in four patches, then an index of values. Contact: the address sewn to the map.
+- Experts: one craftsperson to a row. Reviews: the customers' words, large.
 - Login and Forgot Password: one label across photo and cloth. Reset Password: one card, sewn on in the middle of oat cloth. Account type: two photo doors. Customer and expert registration (`register.css`): a photo as high as the window, with a label of woven cloth sewn on near its lower corner, beside a form in two or three steps; only the form's side changes, and a phone shows just the form. The expert's business photo is one card: preview, what is allowed, and the button. Terms and Privacy: two headings, each beside its own list.
-- My Requests: a ledger with the progress thread. Submit Request: a job card beside the order form. Wishlist: the count and filter in the band, cards below. Write a Review: one sheet per finished repair. My Account: settings in one column, the person's label beside them.
+- Wishlist: the count and filter in the band, cards below. Write a Review: one sheet per finished repair. My Account: settings in one column, the person's label beside them.
 - My Services: a table. Add a Service: words on the left, photos on the right. Repair Requests: job tickets, with all photos of the item in one patch. A photo opens large on brown cloth, its label sewn on below it.
 - Admin: a dark bar over plain tables.
 
