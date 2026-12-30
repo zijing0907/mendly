@@ -1,6 +1,6 @@
 <?php
 // Who is visiting, and the links that go with it. Both headers use them:
-// includes/nav.php, and includes/home-header.php on the home page and Browse Services.
+// includes/nav.php, and includes/home-header.php (home page, Browse Services, Service Details).
 require_once __DIR__ . '/helpers.php';
 
 $isLoggedIn = isset($_SESSION['user_id']);

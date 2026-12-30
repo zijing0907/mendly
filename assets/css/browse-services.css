@@ -1,14 +1,13 @@
 /* ==========================================================================
-   BROWSE SERVICES (pages/browse-services.php). Its colours, header, search and footer
-   are in home-shared.css, and the heart comes from service-card.css.
+   BROWSE SERVICES (pages/browse-services.php). Its colours, header, search, footer and
+   short messages are in home-shared.css, and the heart comes from service-card.css.
    1. Heading and search   2. Fields and links   3. Filters   4. Above the services
    5. The services   6. Pages   7. Nothing found   8. Need help choosing?
-   9. The sheet of filters   10. Short messages   11. Small screens   12. Phone
+   9. The sheet of filters   10. Small screens   11. Phone
    ========================================================================== */
 :root {
   --color-blush: #f3e5e2; /* a light tint of the soft pink: the filters in use, and the help */
   --color-field-line: rgb(70 53 51 / 0.3);
-  --color-star: #b06800; /* gold */
 }
 
 /* ==========================================================================
@@ -1282,81 +1281,7 @@
 }
 
 /* ==========================================================================
-   10. SHORT MESSAGES at the bottom of the window
-   ========================================================================== */
-.toasts {
-  position: fixed;
-  inset: auto 0 24px;
-  z-index: calc(var(--z-widget) + 1);
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-  padding-inline: var(--gutter);
-  pointer-events: none;
-}
-
-.toasts > * {
-  width: min(100%, 26rem);
-}
-
-.toast {
-  --color-focus: var(--color-light);
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 48px;
-  padding: 2px 18px;
-  border: 1px solid rgb(249 246 241 / 0.3); /* it may lie over the footer */
-  border-radius: var(--radius-soft);
-  background-color: var(--color-ink);
-  box-shadow: var(--shadow-menu);
-  color: var(--color-light);
-  line-height: 1.35;
-  pointer-events: auto;
-  animation: rise var(--dur) var(--ease-out);
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
-.toast p {
-  flex: 1;
-  padding-block: 10px;
-}
-
-.toast button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.toast button:hover {
-  text-decoration-thickness: 2px;
-}
-
-.toast-done::before {
-  content: "";
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  background-color: currentColor;
-  mask: var(--mark-right) center / contain no-repeat;
-}
-
-/* ==========================================================================
-   11. SMALL SCREENS
+   10. SMALL SCREENS
    ========================================================================== */
 /* In a narrow column the words are below the teddy */
 @media (max-width: 1200px) {
@@ -1522,7 +1447,7 @@
 }
 
 /* ==========================================================================
-   12. PHONE
+   11. PHONE
    ========================================================================== */
 @media (max-width: 640px) {
   .browse-head {
@@ -1731,17 +1656,6 @@
 
   .browse > .browse-help h2 {
     font-size: 1.125rem;
-  }
-
-  .toasts {
-    bottom: 20px;
-  }
-}
-
-/* Above the round chat button of logged-in users */
-@media (max-width: 1024px) {
-  body:has(#launcher) .toasts {
-    bottom: 96px;
   }
 }
 

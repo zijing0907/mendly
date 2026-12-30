@@ -84,10 +84,23 @@ if ($passwordOk) {
         mysqli_stmt_close($markDoneStmt);
     }
 
+    // A visitor who has pressed "Save" on a service finds it saved
+    [$wishedService, $wish] = $_SESSION['wish'] ?? [0, ''];
+    if ($wish === 'save' && $role === 'customer') {
+        $saveStmt = mysqli_prepare($conn, "INSERT IGNORE INTO favorites (customer_id, service_id)
+            SELECT ?, s.service_id FROM services s INNER JOIN experts e ON e.expert_id = s.expert_id
+            WHERE s.service_id = ? AND s.status = 'active' AND e.approval_status = 'approved'");
+        $customerId = (int) $account['id'];
+        mysqli_stmt_bind_param($saveStmt, 'ii', $customerId, $wishedService);
+        mysqli_stmt_execute($saveStmt);
+        mysqli_stmt_close($saveStmt);
+    }
+
     mysqli_close($conn);
 
-    header('Location: ' . url($sendToAddService ? 'pages/add-service.php?welcome=1' : 'index.php'));
-    exit;
+    // Everybody else goes to the home page, or to what they wanted (includes/auth.php)
+    $nextPage = pageAfterLogin();
+    redirect($sendToAddService ? 'pages/add-service.php?welcome=1' : $nextPage);
 } else {
     mysqli_close($conn);
 

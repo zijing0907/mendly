@@ -4,10 +4,10 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';
 
-// Only signed-in customers can submit requests. Guests are sent to log in,
-// experts back to the service page (they can't hire other experts).
+// Only signed-in customers can submit requests. Guests are sent to log in and
+// come back here, experts back to the service page (they can't hire other experts).
 if (!isset($_SESSION['user_id'])) {
-  header('Location: ' . url("pages/login.php"));
+  header('Location: ' . url("pages/login.php?service=" . (int) ($_GET['service'] ?? 0) . "&then=request"));
   exit();
 }
 

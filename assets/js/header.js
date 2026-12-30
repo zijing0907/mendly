@@ -1,7 +1,7 @@
 /* ==========================================================================
    HEADER & NAVIGATION INTERACTIVE LOGIC (header.js)
    Site-wide: mobile drawer open/close and the desktop profile dropdown.
-   The home page and Browse Services also have a menu of crafts.
+   The home page, Browse Services and Service Details also have a menu of crafts.
    ========================================================================== */
 
 // Headers for fetch() calls that change data. Adds this session's CSRF
@@ -130,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ----------------------------------------------------------------------
-  // 4. THE CRAFTS, in the header and in the phone's menu (home page and Browse Services)
+  // 4. THE CRAFTS, in the header and in the phone's menu (includes/home-header.php)
   // ----------------------------------------------------------------------
   const isOpen = (button) => button.getAttribute("aria-expanded") === "true";
 

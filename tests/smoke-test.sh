@@ -194,6 +194,32 @@ checks=$((checks + 1))
 page=$(curl -s -g -e "$BASE/pages/browse-services.php?search=bag&category[]=7" "$BASE/pages/service-details.php?id=1")
 [[ "$page" == *'href="pages/browse-services.php?search=bag&amp;category%5B%5D=7"'* ]] || fail "Service Details forgets the search it was found with"
 
+# Its buttons belong to this service, and one without reviews says so instead of showing 0
+checks=$((checks + 1))
+page=$(curl -s "$BASE/pages/service-details.php?id=6")
+[[ "$page" == *'"pages/submit-request.php?service=6"'* && "$page" == *'"pages/login.php?service=6&amp;then=chat"'* \
+  && "$page" == *'No reviews yet'* && "$page" == *'No reviews for this service yet.'* && "$page" != *'class="stars'* ]] \
+  || fail "Service Details has the buttons of another service, or a rating nobody gave"
+
+echo "== What a visitor wanted before the login"
+# wish <service> <word> [email]: the page after logging in for it
+wish() {
+  local jar="$WORK/wish"
+  rm -f "$jar"
+  curl -s -o /dev/null -w '%{redirect_url}' -c "$jar" -b "$jar" \
+    --data-urlencode "email=${3:-michael@gmail.com}" --data-urlencode "password=$PASSWORD" \
+    --data-urlencode "csrf_token=$(token "$jar" "pages/login.php?service=$1&then=$2")" \
+    "$BASE/actions/process-login.php"
+}
+checks=$((checks + 5))
+[[ "$(wish 6 request)" == */pages/submit-request.php?service=6 ]] || fail "a login doesn't lead on to the repair request"
+[[ "$(wish 6 chat)" == */pages/service-details.php?id=6#chat ]] || fail "a login doesn't lead on to the chat with the expert"
+[[ "$(wish 6 save)" == */pages/service-details.php?id=6 \
+  && "$(curl -s -b "$WORK/wish" "$BASE/pages/service-details.php?id=6")" == *'data-service-id="6"'*'aria-pressed="true"'* ]] \
+  || fail "a login doesn't save the service that was chosen"
+[[ "$(wish 6 request alex@mendly.com)" == */pages/service-details.php?id=6 ]] || fail "an expert's login doesn't lead back to the service"
+[[ "$(wish 6 https://example.com)" == */index.php ]] || fail "a link can choose the page after the login"
+
 echo "== Customer"
 C="$WORK/customer"
 login "$C" emily@gmail.com

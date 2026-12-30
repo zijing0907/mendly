@@ -45,6 +45,43 @@ function loginUser(mysqli $conn, string $role, int $userId): bool
     return true;
 }
 
+// What a visitor can want on Service Details, and the page that has it. All of it needs a
+// customer account, so those buttons lead to pages/login.php?service=<number>&then=<word>.
+const AFTER_LOGIN = [
+    'request' => 'pages/submit-request.php?service=%d',
+    'chat'    => 'pages/service-details.php?id=%d#chat',
+    'save'    => 'pages/service-details.php?id=%d',
+];
+
+// The login page keeps that wish in the session until somebody has logged in: also after a
+// mistake, a new password or a new account. Any other visit to it forgets the wish. Only
+// the number and the word are kept, never an address, so no link can lead to another site.
+function keepWish(): void
+{
+    $service = filter_var($_GET['service'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $then    = $_GET['then'] ?? null;
+    $from    = basename((string) parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_PATH));
+
+    if ($service && is_string($then) && isset(AFTER_LOGIN[$then])) {
+        $_SESSION['wish'] = [$service, $then];
+    } elseif (!isset($_GET['error']) && !isset($_GET['registered'])
+        && !preg_match('/^(login|create-account|register-\w+|forgot-password|reset-password)\.php$/', $from)) {
+        unset($_SESSION['wish']);
+    }
+}
+
+// The page to go on to, once. An expert can't do any of this and comes back to the
+// service, which says so. Without a wish it's the home page.
+function pageAfterLogin(): string
+{
+    [$service, $then] = $_SESSION['wish'] ?? [0, ''];
+    unset($_SESSION['wish']);
+    if (!$service) {
+        return 'index.php';
+    }
+    return sprintf(AFTER_LOGIN[$_SESSION['role'] === 'customer' ? $then : 'save'], $service);
+}
+
 // Which password a session belongs to: a fingerprint of the stored hash, not
 // the password and not the hash itself.
 function loginKey(string $passwordHash): string
