@@ -23,22 +23,30 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - Browse and search services with filters for category, location, price and rating, plus sorting and pagination
 - Service detail pages with a photo gallery, expert profile and reviews
 - Favourites / wishlist, toggled in place with `fetch()`
-- Request a repair with up to 5 photos, a preferred date and a way to hand the item over; cancel while still
-  pending
-- Track request status: Pending → Accepted → In Progress → Ready for Collection → Completed
+- Request a repair with up to 5 photos, a preferred date and a way to hand the item over; cancel until a quote is
+  accepted
+- **My requests:** tabs, search and sorting, with what needs an answer first. Each card opens to show how far the
+  repair is, from Submitted, Quoted, Accepted, In progress and Ready for collection to Completed
+- **Quotes:** see every part of the repair and what it costs, then accept, or decline with a reason and wait for a
+  new one. No repair starts before that
+- **Collection:** when a repair is ready, ask to pick it up or have it sent by courier. The message goes to the
+  expert in the chat
 - Leave a review with star rating, tags and photo/video attachments
-- Floating chat widget for messaging experts, with image/video attachments
+- Floating chat widget for messaging experts, with image/video attachments. A message can say which repair it is
+  about, and what couldn't be sent stays in the field to try again
 
 **Repair experts**
 - Self-registration with a business profile; first login goes straight to creating a listing
 - **Admin approval:** new experts can set up services straight away, but customers only see them once an
   admin approves the account. Until then they see a "being reviewed" banner, or the reason if rejected.
 - **My Services** dashboard: create, edit, deactivate and delete listings, with up to 6 photos each
-- Manage incoming requests and open every photo the customer sent; each status change posts an automatic chat
-  message to the customer
+- Manage incoming requests and open every photo the customer sent. Send a quotation in parts, with the time the
+  repair takes, and a new one if the customer declines it
+- Move an accepted request on, step by step; the customer gets an automatic chat message each time
 - Public reviews page
 
 **Everyone / admin**
+- Mendly takes no money: customers and experts arrange payment and courier fees with each other in the chat
 - Registration and login for two account types, with **Remember me** (stays signed in for 30 days)
 - Profile editing with photo upload, password change, account deletion
 - Password reset by email over SMTP, or an on-screen link in demo mode when no mail server is configured
@@ -90,7 +98,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 | --- | --- |
 | Front end | HTML5, CSS3 (custom properties, Grid/Flexbox, media queries), JavaScript (`fetch`, DOM APIs), Lucide icons |
 | Back end | PHP 8 (procedural, `mysqli` prepared statements, sessions) |
-| Database | MySQL 8 / MariaDB, 19 tables with foreign keys and cascades |
+| Database | MySQL 8 / MariaDB, 22 tables with foreign keys and cascades |
 | AI | Google Gemini API over plain REST (cURL): system instructions, image input, JSON-schema output |
 | Tooling | GitHub Actions CI: PHP lint on 8.1–8.3 plus an end-to-end smoke test against a real MySQL |
 
@@ -125,6 +133,9 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - **Access control:** every page and endpoint checks the role, and every write is scoped to the owner
   (`WHERE ... AND expert_id = ?`), so changing an ID in a request can't touch someone else's data. Customers
   can start a chat with any approved expert, experts only with customers who sent them a repair request.
+- **Quotations:** `includes/lifecycle.php` has the only code that changes a request, and it knows who may take which
+  step. The server adds up the parts. A request is locked while it changes, only the last quotation can be
+  answered, and a message sent twice is saved once, so two clicks or two open tabs can't do any harm.
 - **CSRF:** every form and `fetch()` call carries a per-session secret token. One check in `helpers.php`,
   which every PHP file loads first, rejects any POST without it, so new forms are protected automatically.
 - **Remember me:** the cookie holds a random selector and validator, and only a SHA-256 hash of the validator
@@ -156,6 +167,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 >
 > - `mendly-update-state-city.sql`, once, if accounts have one location instead of a state and a city
 > - `mendly-update-request-details.sql`, if repair requests have no preferred date and no handover yet
+> - `mendly-update-quotations.sql`, if there is no table `quotations` yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -221,8 +233,8 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, or broken link (more than 300 checks). Run it against a freshly seeded database. CI runs the same
-script on every push.
+location rule, broken quotation step, or broken link (350 checks). Run it against a freshly seeded database. CI
+runs the same script on every push.
 
 ## Project structure
 
@@ -230,7 +242,7 @@ script on every push.
 ├── index.php        home page (the site's entry point)
 ├── pages/           every other page a visitor opens: browse, service details, login, profile, ...
 ├── actions/         form handlers: validate the POST, write to the database, redirect back
-├── api/             JSON endpoints called with fetch(): chat, favourites, reviews, request status
+├── api/             JSON endpoints called with fetch(): chat, favourites, reviews, quotations, request status
 ├── includes/        shared code, never requested directly (blocked by .htaccess)
 │   ├── db.php           connection, .env loading, shared database helpers
 │   ├── helpers.php      session, security headers, url()/redirect(), escaping, role checks, CSRF check
@@ -243,8 +255,11 @@ script on every push.
 │   ├── mailer.php       minimal SMTP client for password-reset emails
 │   ├── ai.php           Gemini API client, daily limits, photo safety check
 │   ├── requests.php     repair requests: what the form offers, how it is checked and saved, dates and photos
+│   ├── lifecycle.php    the way of a request: its stages, quotations and collection, and who may take which step
+│   ├── chat.php         conversations, and messages that are saved only once
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
+│   ├── request-card.php, request-dialogs.php, quotation-form.php, calendar.php, lightbox.php
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, chat-widget.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue
 ├── assets/          css/, js/, images/, fonts/
@@ -268,6 +283,10 @@ erDiagram
     services ||--o{ service_images : has
     services ||--o{ repair_requests : receives
     repair_requests ||--o{ request_images : has
+    repair_requests ||--o{ quotations : "quoted in"
+    quotations ||--o{ quotation_items : has
+    repair_requests ||--o{ collection_preferences : "collected as in"
+    repair_requests |o--o{ messages : "talked about in"
     repair_requests ||--o| reviews : "reviewed by"
     reviews ||--o{ review_tags : has
     reviews ||--o{ review_media : has

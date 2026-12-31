@@ -52,6 +52,48 @@ function prepareOrFail(mysqli $conn, string $sql): mysqli_stmt
     return $stmt;
 }
 
+// One statement with its values. What goes wrong is an exception here, so that a
+// transaction stops at once and a page can say it in its own words.
+function runSql(mysqli $conn, string $sql, array $values = []): mysqli_stmt
+{
+    $stmt = mysqli_prepare($conn, $sql);
+    if (!$stmt) {
+        throw new RuntimeException(mysqli_error($conn), mysqli_errno($conn));
+    }
+    if (!mysqli_stmt_execute($stmt, $values ?: null)) {
+        throw new RuntimeException(mysqli_stmt_error($stmt), mysqli_stmt_errno($stmt));
+    }
+    return $stmt;
+}
+
+// The rows of a query
+function allRows(mysqli $conn, string $sql, array $values = []): array
+{
+    return mysqli_fetch_all(mysqli_stmt_get_result(runSql($conn, $sql, $values)), MYSQLI_ASSOC);
+}
+
+// Everything that $work does is saved, or nothing of it. Two people who change the same rows
+// at the same moment can block each other. The database then stops one of them (error 1213),
+// who simply starts again.
+function inTransaction(mysqli $conn, callable $work): mixed
+{
+    for ($try = 1; ; $try++) {
+        mysqli_begin_transaction($conn);
+        try {
+            $result = $work();
+            if (!mysqli_commit($conn)) {
+                throw new RuntimeException(mysqli_error($conn), mysqli_errno($conn));
+            }
+            return $result;
+        } catch (Throwable $problem) {
+            mysqli_rollback($conn);
+            if ($problem->getCode() !== 1213 || $try === 3) {
+                throw $problem;
+            }
+        }
+    }
+}
+
 // Has an admin approved this expert yet? Customers only see approved experts
 // and their services (see admin/experts.php), so an expert still under review
 // must not be told that a service is live.
@@ -62,45 +104,4 @@ function expertApproval(mysqli $conn, int $expertId): ?array
     mysqli_stmt_bind_param($stmt, 'i', $expertId);
     mysqli_stmt_execute($stmt);
     return mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-}
-
-// Drops an automated/system message into the customer<->expert
-// conversation tied to a repair request, creating the conversation if this
-// pair doesn't have one yet. Uses the same "ON DUPLICATE KEY" pattern as
-// api/chat-send.php, so it never creates a duplicate conversation row.
-//
-// Automated messages are sent as sender_type='expert' by default since
-// they're mostly notifications about work the expert is doing ("your
-// request is pending", "we've started repairing it", etc). Pass
-// 'customer' for notices triggered by the customer, like a cancellation.
-function sendAutoMessage(mysqli $conn, int $customerId, int $expertId, string $text, string $senderType = 'expert'): int
-{
-    $senderType = $senderType === 'customer' ? 'customer' : 'expert';
-    $senderId   = $senderType === 'customer' ? $customerId : $expertId;
-
-    $convoStmt = prepareOrFail(
-        $conn,
-        "INSERT INTO conversations (customer_id, expert_id) VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE conversation_id = LAST_INSERT_ID(conversation_id)"
-    );
-    mysqli_stmt_bind_param($convoStmt, 'ii', $customerId, $expertId);
-    mysqli_stmt_execute($convoStmt);
-    $conversationId = mysqli_insert_id($conn);
-
-    $msgStmt = prepareOrFail(
-        $conn,
-        "INSERT INTO messages (conversation_id, sender_type, sender_id, message_text)
-         VALUES (?, ?, ?, ?)"
-    );
-    mysqli_stmt_bind_param($msgStmt, 'isis', $conversationId, $senderType, $senderId, $text);
-    mysqli_stmt_execute($msgStmt);
-
-    $updateStmt = prepareOrFail(
-        $conn,
-        "UPDATE conversations SET last_message_at = CURRENT_TIMESTAMP WHERE conversation_id = ?"
-    );
-    mysqli_stmt_bind_param($updateStmt, 'i', $conversationId);
-    mysqli_stmt_execute($updateStmt);
-
-    return $conversationId;
 }

@@ -45,9 +45,9 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
             <div>
                 <h3>The repair is between the customer and the expert</h3>
                 <p>
-                    Mendly only brings the two together. You agree on the price, the
-                    drop-off, the pickup and the payment with each other, in the
-                    chat. Mendly takes no money.
+                    Mendly only brings the two together. You agree on the price with
+                    a quote, and on the drop-off, the pickup and the payment with
+                    each other, in the chat. Mendly takes no money.
                 </p>
             </div>
 
@@ -62,8 +62,8 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
             <div>
                 <h3>Your requests</h3>
                 <p>
-                    You can cancel a request as long as it’s pending. Once the
-                    expert has accepted it, please ask them in the chat.
+                    You can cancel a request until you accept a quote. After that,
+                    please ask the expert in the chat.
                 </p>
             </div>
 
@@ -89,9 +89,10 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                 <h3>For repair experts: your repairs</h3>
                 <p>
                     Only offer repairs that you can do. The price of a service is
-                    where it starts, so agree on the final price with the customer
-                    before you begin. Take good care of their item, and keep the
-                    status of the request up to date, because they follow it.
+                    where it starts, so send the customer a quote for the final
+                    price, and begin only when they have accepted it. Take good care
+                    of their item, and keep the status of the request up to date,
+                    because they follow it.
                 </p>
             </div>
         </div>

@@ -140,6 +140,13 @@ CREATE TABLE repair_requests (
 
     request_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
+    -- When it reached the other steps. NULL: it hasn't, or nobody noted it at the time
+    accepted_at  TIMESTAMP NULL DEFAULT NULL,
+    started_at   TIMESTAMP NULL DEFAULT NULL,
+    ready_at     TIMESTAMP NULL DEFAULT NULL,
+    completed_at TIMESTAMP NULL DEFAULT NULL,
+    cancelled_at TIMESTAMP NULL DEFAULT NULL,
+
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
     FOREIGN KEY (service_id)  REFERENCES services(service_id)
 );
@@ -151,6 +158,34 @@ CREATE TABLE request_images (
     display_order INT DEFAULT 1,
 
     FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
+);
+
+-- What an expert asks for a repair. The highest version of a request is the one that counts,
+-- and the earlier ones stay as its history. The customer's yes makes the request 'Accepted'.
+CREATE TABLE quotations (
+    quotation_id       INT AUTO_INCREMENT PRIMARY KEY,
+    request_id         INT NOT NULL,
+    version            SMALLINT UNSIGNED NOT NULL,
+    total              DECIMAL(10,2) NOT NULL,        -- the sum of its items
+    estimated_duration VARCHAR(50),
+    status             ENUM('sent', 'accepted', 'declined', 'replaced') NOT NULL DEFAULT 'sent',
+    sent_at            TIMESTAMP NULL DEFAULT NULL,   -- NULL: a price from before there were quotations
+    accepted_at        TIMESTAMP NULL DEFAULT NULL,
+    declined_at        TIMESTAMP NULL DEFAULT NULL,
+    decline_reason     VARCHAR(500),
+
+    UNIQUE KEY unique_version (request_id, version),
+    FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
+);
+
+CREATE TABLE quotation_items (
+    item_id       INT AUTO_INCREMENT PRIMARY KEY,
+    quotation_id  INT NOT NULL,
+    description   VARCHAR(150) NOT NULL,
+    amount        DECIMAL(10,2) NOT NULL,
+    display_order INT NOT NULL DEFAULT 1,
+
+    FOREIGN KEY (quotation_id) REFERENCES quotations(quotation_id) ON DELETE CASCADE
 );
 
 CREATE TABLE reviews (
@@ -217,11 +252,29 @@ CREATE TABLE messages (
     attachment_path  VARCHAR(255) DEFAULT NULL,
     is_read          BOOLEAN DEFAULT FALSE,
     sent_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    request_id       INT DEFAULT NULL,      -- the repair it is about, if it is about one
+    send_key         CHAR(32) DEFAULT NULL, -- made up by the browser: sent twice, it is still one message
  
-    FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id) ON DELETE CASCADE
+    UNIQUE KEY unique_send (conversation_id, sender_type, send_key),
+    FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id) ON DELETE CASCADE,
+    FOREIGN KEY (request_id)      REFERENCES repair_requests(request_id)    ON DELETE SET NULL
 );
  
 CREATE INDEX idx_messages_conversation ON messages(conversation_id, sent_at);
+
+-- How a customer would like to get a finished repair back. The last row of a request counts.
+-- It is a wish: the two agree on the time, the place and the payment in the chat.
+CREATE TABLE collection_preferences (
+    preference_id  INT AUTO_INCREMENT PRIMARY KEY,
+    request_id     INT NOT NULL,
+    method         ENUM('pick_up', 'courier') NOT NULL,
+    preferred_date DATE,                              -- NULL: no date asked for
+    message_id     INT,                               -- what they wrote with it
+    created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE,
+    FOREIGN KEY (message_id) REFERENCES messages(message_id) ON DELETE SET NULL
+);
 
 -- ============================================================
 -- Review

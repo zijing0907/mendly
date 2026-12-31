@@ -1,9 +1,25 @@
+/* ==========================================================================
+   CHAT (chat.js)
+   The window on every page (includes/chat-widget.php). A message can belong to a repair, so
+   that two repairs with the same person can be told apart. Nothing is sent before somebody
+   presses "Send", and what couldn't be sent stays in the field.
+   ========================================================================== */
 let activeId = null;
 let conversations = [];
 
 // The expert somebody has chosen with a button on the page, as long as they have no
 // conversation yet. The first message starts it.
 let newContact = null; // { contact_id, contact_name }
+
+// The repairs that the two have together (api/chat-fetch.php?action=requests)
+let repairs = []; // { request_id, item, photo, state }
+
+// What has been written but not sent, for each contact, as long as the page is open:
+//   text, files ({ file, previewUrl, key }), requestId (the repair it is about, null for none,
+//   undefined as long as nobody has chosen), and the last try ({ content, key })
+const drafts = new Map();
+let draft = null; // the one of the contact that is shown
+let isSending = false;
 
 const launcher = document.getElementById("launcher");
 const popup = document.getElementById("popup");
@@ -15,11 +31,12 @@ const search = document.getElementById("search");
 const attachBtn = document.getElementById("attachBtn");
 const attachInput = document.getElementById("attachInput");
 const stagedAttachments = document.getElementById("stagedAttachments");
+const aboutBar = document.getElementById("aboutRequest");
+const aboutSelect = aboutBar.querySelector("select");
+const aboutPhoto = aboutBar.querySelector("img");
+const sendError = document.getElementById("sendError");
 const sendBtn = document.getElementById("sendBtn");
 const composerEl = document.querySelector("#popup .composer");
-
-// Files picked but not yet sent. Each entry: { file, previewUrl }
-let pendingFiles = [];
 
 const CHECK_SINGLE = '<svg width="14" height="14" viewBox="0 0 16 15" fill="none"><path d="M1 8l4 4L15 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHECK_DOUBLE = '<svg width="16" height="14" viewBox="0 0 18 14" fill="none"><path d="M1 7l4 4L14 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 7l4 4L19 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -73,6 +90,29 @@ function setComposerVisible(visible) {
   if (!composerEl) return;
   composerEl.classList.toggle("is-hidden", !visible);
   attachBtn.hidden = Boolean(newContact); // a file needs a conversation to go to
+  if (!visible) aboutBar.hidden = true;
+}
+
+// Every try to send has a key. The server saves a message with the same key only once.
+function newSendKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Puts what was written to this contact back into the field
+function showDraft(contactId) {
+  if (!drafts.has(contactId)) drafts.set(contactId, { text: "", files: [], tried: {} });
+  draft = drafts.get(contactId);
+  if (!draft.text && !draft.files.length) draft.requestId = undefined;
+  composerInput.value = draft.text;
+  autoResizeComposer();
+  renderStagedAttachments();
+  showSendError("");
+}
+
+function showSendError(text, canRetry = false) {
+  sendError.hidden = !text;
+  sendError.querySelector("span").textContent = text;
+  sendError.querySelector("button").hidden = !canRetry;
 }
 
 // Renders a placeholder in the message pane when no conversation is open.
@@ -89,10 +129,70 @@ function renderNewConversation() {
   setComposerVisible(true);
 }
 
+// ---- Which repair a message is about ----
+const repairName = r => `${r.item}, request #${r.request_id}`;
+
+async function loadRepairs(contactId) {
+  const res = await fetch(`api/chat-fetch.php?action=requests&contact_id=${contactId}`).catch(() => null);
+  return res?.ok ? res.json() : [];
+}
+
+// The list above the field: the repair of the button that opened the chat, or else that of
+// the last message, until somebody chooses another
+function renderAbout(messages = []) {
+  if (draft.requestId === undefined) {
+    draft.requestId = messages.findLast(m => m.request_id)?.request_id ?? null;
+  }
+  const chosen = repairs.find(r => r.request_id === draft.requestId);
+  aboutBar.hidden = !repairs.length;
+  aboutSelect.replaceChildren(
+    ...repairs.map(r => new Option(repairName(r), r.request_id, false, r === chosen)),
+    new Option("Something else", "", false, !chosen)
+  );
+  showAboutPhoto();
+}
+
+function showAboutPhoto() {
+  const chosen = repairs.find(r => r.request_id === draft.requestId);
+  aboutPhoto.hidden = !chosen;
+  if (chosen) aboutPhoto.src = chosen.photo;
+}
+
+aboutSelect.addEventListener("change", () => {
+  draft.requestId = Number(aboutSelect.value) || null;
+  showAboutPhoto();
+});
+
+// Above the first message about another repair: which one it is, and the way to it
+function buildRepairLabel(requestId) {
+  const repair = repairs.find(r => r.request_id === requestId);
+  const label = document.createElement(repair ? "a" : "div");
+  label.className = "msg-about";
+  if (!repair) {
+    label.textContent = requestId ? `Request #${requestId}` : "Something else";
+    return label;
+  }
+  label.href = popup.dataset.role === "expert"
+    ? `pages/my-requests-expert.php#request-${requestId}`
+    : `pages/my-requests.php?request=${requestId}#request-${requestId}`;
+  const photo = document.createElement("img");
+  photo.src = repair.photo;
+  photo.alt = "";
+  const name = document.createElement("span");
+  name.textContent = repairName(repair);
+  label.append(photo, name);
+  return label;
+}
+
 async function loadConversations() {
-  const res = await fetch("api/chat-fetch.php?action=list");
-  if (!res.ok) return;
+  const asked = newContact;
+  const res = await fetch("api/chat-fetch.php?action=list").catch(() => null);
+  if (!res?.ok) {
+    if (!newContact) renderProblem();
+    return;
+  }
   conversations = await res.json();
+  if (asked !== newContact) return; // somebody else has been chosen in between
 
   // The chosen expert may have a conversation already
   const known = newContact && conversations.find(c => c.contact_id === newContact.contact_id);
@@ -104,7 +204,8 @@ async function loadConversations() {
 
   if (newContact) {
     renderList();
-    renderNewConversation();
+    repairs = await loadRepairs(newContact.contact_id);
+    if (asked === newContact) renderAbout();
     return;
   }
 
@@ -122,7 +223,15 @@ async function loadConversations() {
   }
 
   renderList();
-  loadMessages(activeId);
+  await loadMessages(activeId);
+}
+
+// The list couldn't be loaded
+function renderProblem() {
+  convHeader.innerHTML = "";
+  convMessages.innerHTML = `<div class="conv-empty"><p>We couldn’t load your messages. <button type="button" class="read-more-btn">Try again</button></p></div>`;
+  convMessages.querySelector("button").onclick = loadConversations;
+  setComposerVisible(false);
 }
 
 function renderList() {
@@ -153,7 +262,7 @@ function renderList() {
         activeId = c.conversation_id;
         newContact = null;
         c.unread_count = 0;
-        clearStagedAttachments();
+        showDraft(c.contact_id);
         renderList();
         setComposerVisible(true);
         loadMessages(activeId);
@@ -175,7 +284,8 @@ const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024; // 15MB
 
 function renderStagedAttachments() {
   stagedAttachments.innerHTML = "";
-  pendingFiles.forEach((entry, index) => {
+  const { files } = draft;
+  files.forEach((entry, index) => {
     const item = document.createElement("div");
     item.className = "staged-item";
 
@@ -190,8 +300,9 @@ function renderStagedAttachments() {
     removeBtn.setAttribute("aria-label", "Remove");
     removeBtn.textContent = "×";
     removeBtn.onclick = () => {
+      if (isSending) return;
       URL.revokeObjectURL(entry.previewUrl);
-      pendingFiles.splice(index, 1);
+      files.splice(index, 1);
       renderStagedAttachments();
     };
 
@@ -201,16 +312,12 @@ function renderStagedAttachments() {
   });
 }
 
-function clearStagedAttachments() {
-  pendingFiles.forEach(entry => URL.revokeObjectURL(entry.previewUrl));
-  pendingFiles = [];
-  renderStagedAttachments();
-}
-
-async function uploadPendingFile(entry) {
+async function uploadPendingFile(entry, conversationId, requestId) {
   const formData = new FormData();
   formData.append("attachment", entry.file);
-  formData.append("conversation_id", activeId);
+  formData.append("conversation_id", conversationId);
+  formData.append("request_id", requestId ?? "");
+  formData.append("send_key", entry.key);
   const res = await fetch("api/chat-upload.php", { method: "POST", headers: csrfHeaders(), body: formData });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -289,16 +396,27 @@ function buildMessageRow(m) {
 }
 
 async function loadMessages(conversationId) {
-  const res = await fetch(`api/chat-fetch.php?action=messages&conversation_id=${conversationId}`);
-  if (!res.ok) return;
-  const messages = await res.json();
-
   const convo = conversations.find(c => c.conversation_id === conversationId);
+  const [res, theirs] = await Promise.all([
+    fetch(`api/chat-fetch.php?action=messages&conversation_id=${conversationId}`).catch(() => null),
+    loadRepairs(convo.contact_id)
+  ]);
+  if (conversationId !== activeId) return; // somebody else has been chosen in between
+  if (!res?.ok) {
+    renderProblem();
+    return;
+  }
+  const messages = await res.json();
+  if (conversationId !== activeId) return;
+
+  repairs = theirs;
   renderConvHeader(convo);
   setComposerVisible(true);
+  renderAbout(messages);
   convMessages.innerHTML = "";
 
   let lastDateKey = null;
+  let lastRequest = null;
   messages.forEach(m => {
     const dk = dateKey(m.sent_at);
     if (dk !== lastDateKey) {
@@ -307,6 +425,10 @@ async function loadMessages(conversationId) {
       sep.textContent = formatDateSep(m.sent_at);
       convMessages.appendChild(sep);
       lastDateKey = dk;
+    }
+    if (m.request_id !== lastRequest) {
+      convMessages.appendChild(buildRepairLabel(m.request_id));
+      lastRequest = m.request_id;
     }
     convMessages.appendChild(buildMessageRow(m));
   });
@@ -323,54 +445,81 @@ function autoResizeComposer() {
 }
 
 async function sendMessage() {
+  const mine = draft;
   const text = composerInput.value.trim();
-  if (!text && pendingFiles.length === 0) return;
-  if (!activeId && !newContact) return;
+  if (isSending || !mine || (!text && !mine.files.length)) return;
 
-  sendBtn.disabled = true;
-  attachBtn.disabled = true;
+  // The answer belongs to this contact, even if another one is chosen in between
+  const contact = newContact;
+  let conversationId = activeId;
+  if (!conversationId && !contact) return;
+
+  isSending = true;
+  [sendBtn, attachBtn, aboutSelect].forEach(control => (control.disabled = true));
+  composerInput.readOnly = true;
+  showSendError("");
 
   try {
     // Attachments go out first, each as its own message, in the order they
     // were staged; the caption (if any) follows as a separate text message.
-    for (const entry of pendingFiles) {
-      await uploadPendingFile(entry);
+    while (mine.files.length) {
+      const [entry] = mine.files;
+      await uploadPendingFile(entry, conversationId, mine.requestId);
+      URL.revokeObjectURL(entry.previewUrl);
+      mine.files.shift();
+      if (draft === mine) renderStagedAttachments();
     }
-    clearStagedAttachments();
 
-    const isFirst = !activeId;
     if (text) {
+      const message = { text, request_id: mine.requestId };
+      const content = JSON.stringify(message);
+      if (content !== mine.tried.content) mine.tried = { content, key: newSendKey() };
+
       const res = await fetch("api/chat-send.php", {
         method: "POST",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify(isFirst ? { target_id: newContact.contact_id, text } : { conversation_id: activeId, text })
+        body: JSON.stringify({
+          ...message,
+          ...(conversationId ? { conversation_id: conversationId } : { target_id: contact.contact_id }),
+          send_key: mine.tried.key
+        })
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Failed to send message");
+      const answer = await res.json().catch(() => ({}));
+      if (!res.ok || !answer.conversation_id) {
+        throw new Error(answer.error || "");
       }
-      if (isFirst) {
-        activeId = (await res.json()).conversation_id;
+      if (!conversationId && newContact === contact) {
+        activeId = answer.conversation_id;
         newContact = null;
       }
     }
 
-    composerInput.value = "";
-    autoResizeComposer();
-    if (!isFirst) await loadMessages(activeId);
+    mine.text = "";
+    mine.tried = {};
+    if (draft === mine) {
+      composerInput.value = "";
+      autoResizeComposer();
+    }
     await loadConversations();
   } catch (err) {
-    alert(err.message || "Something went wrong while sending.");
+    // A TypeError is what fetch says when there is no connection
+    const reason = err instanceof TypeError ? "" : err.message;
+    if (draft === mine) showSendError(`Not sent. ${reason || "Please check your connection."}`, true);
   } finally {
-    sendBtn.disabled = false;
-    attachBtn.disabled = false;
+    isSending = false;
+    [sendBtn, attachBtn, aboutSelect].forEach(control => (control.disabled = false));
+    composerInput.readOnly = false;
   }
 }
 
-document.getElementById("sendBtn").onclick = sendMessage;
-composerInput.addEventListener("input", autoResizeComposer);
+sendBtn.onclick = sendMessage;
+sendError.querySelector("button").onclick = sendMessage;
+composerInput.addEventListener("input", () => {
+  draft.text = composerInput.value;
+  autoResizeComposer();
+});
 composerInput.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     sendMessage();
   }
@@ -389,18 +538,16 @@ if (attachBtn && attachInput) {
 
     Array.from(attachInput.files).forEach(file => {
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        rejected.push(`${file.name} (${(file.size / (1024 * 1024)).toFixed(1)}MB — max 15MB)`);
+        rejected.push(`${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`);
         return;
       }
-      pendingFiles.push({ file, previewUrl: URL.createObjectURL(file) });
+      draft.files.push({ file, previewUrl: URL.createObjectURL(file), key: newSendKey() });
     });
 
     attachInput.value = ""; // reset so picking the same file(s) again still fires "change"
     renderStagedAttachments();
 
-    if (rejected.length) {
-      alert("Skipped (too large):\n" + rejected.join("\n"));
-    }
+    showSendError(rejected.length ? `Larger than 15 MB: ${rejected.join(", ")}` : "");
   });
 }
 
@@ -414,11 +561,16 @@ launcher.onclick = () => {
   openPopup();
   loadConversations();
 };
-document.getElementById("minimize").onclick = () => {
+// The keyboard goes back to where it came from
+function closePopup() {
   popup.classList.remove("open");
   launcher.classList.remove("hidden");
-  chatOpener?.focus({ preventScroll: true });
-};
+  (chatOpener ?? launcher).focus({ preventScroll: true });
+}
+document.getElementById("minimize").onclick = closePopup;
+popup.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !e.isComposing) closePopup();
+});
 
 // Hide the composer immediately on load, before any conversation data
 // has come back — avoids a flash of the input box before loadConversations()
@@ -426,23 +578,38 @@ document.getElementById("minimize").onclick = () => {
 setComposerVisible(false);
 
 // "Chat with Sarah" on Service Details and "Message Sarah" on My requests: the same
-// window, on the conversation with that expert
-document.querySelectorAll("[data-expert-id]").forEach(button => {
-  button.addEventListener("click", async () => {
-    activeId = null;
-    newContact = {
-      contact_id: Number(button.dataset.expertId),
-      contact_name: button.dataset.expertName
-    };
-    chatOpener = button;
-    clearStagedAttachments();
-    openPopup();
-    renderNewConversation();
-    await loadConversations();
-    // With a finger the keyboard would cover the messages at once
-    (matchMedia("(pointer: fine)").matches ? composerInput : convMessages).focus();
-  });
+// window, on the conversation with that expert, about that repair. This sends nothing.
+async function openChat({ id, name, requestId }) {
+  const contact = { contact_id: Number(id), contact_name: name };
+  activeId = null;
+  newContact = contact;
+  repairs = [];
+  showDraft(contact.contact_id);
+  if (requestId) draft.requestId = Number(requestId);
+  // The button may be in a dialog that has just closed. Then the keyboard is at the one that
+  // opened it.
+  chatOpener = document.activeElement === document.body ? null : document.activeElement;
+  openPopup();
+  renderNewConversation();
+  aboutBar.hidden = true;
+  await loadConversations();
+  // With a finger the keyboard would cover the messages at once
+  (matchMedia("(pointer: fine)").matches ? composerInput : convMessages).focus();
+}
+
+// Caught on the whole page, because My requests gets new cards
+document.addEventListener("click", ({ target }) => {
+  const button = target.closest("[data-expert-id]");
+  if (!button) return;
+  const { expertId, expertName, requestId } = button.dataset;
+  if (!button.closest("dialog")) button.focus({ preventScroll: true }); // Safari doesn't
+  openChat({ id: expertId, name: expertName, requestId });
 });
+
+// A page has just sent a message of its own (my-requests.js)
+function refreshChat() {
+  if (popup.classList.contains("open") && !isSending) loadConversations();
+}
 
 // After a login, Service Details opens it by itself (#chat, see includes/auth.php)
 const chatWithExpert = document.getElementById("chatWithExpert");

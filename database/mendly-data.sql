@@ -83,6 +83,14 @@ INSERT INTO repair_requests (customer_id, service_id, item_name, repair_descript
 (1, 4, 'Teddy Bear',        'Eye missing and torn arm.',             'uploads/request4.jpg', 45,  'Pending'),
 (2, 2, 'Wedding Dress',     'Need waist adjustment.',                'uploads/request5.jpg', 150, 'Accepted');
 
+-- Grace has quoted for the teddy bear, and Emily can accept it or not
+INSERT INTO quotations (request_id, version, total, estimated_duration, status, sent_at) VALUES
+(4, 1, 45, '3-5 Days', 'sent', NOW());
+SET @quotation = LAST_INSERT_ID();
+INSERT INTO quotation_items (quotation_id, description, amount, display_order) VALUES
+(@quotation, 'Replace missing eye', 15, 1),
+(@quotation, 'Restitch torn arm',   30, 2);
+
 INSERT INTO reviews (request_id, rating, comment) VALUES
 (1, 5, 'Amazing craftsmanship. My bag looks brand new.'),
 (2, 5, 'Professional restoration with great attention to detail.');
@@ -165,10 +173,10 @@ INSERT INTO conversations (customer_id, expert_id, last_message_at) VALUES
 (1, 1, '2026-08-20 15:32:00');
 SET @c1 = LAST_INSERT_ID();
 
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
-(@c1, 'customer', 1, 'Hi Alex, just checking in on my bag repair — any update?', 1, '2026-08-20 14:50:00'),
-(@c1, 'expert',   1, 'Thanks for your order, it''s being prepared!', 1, '2026-08-20 15:10:00'),
-(@c1, 'expert',   1, 'Should be ready for collection by Friday.', 0, '2026-08-20 15:32:00');
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
+(@c1, 'customer', 1, 'Hi Alex, just checking in on my bag repair — any update?', 1, '2026-08-20 14:50:00', 1),
+(@c1, 'expert',   1, 'Thanks for your order, it''s being prepared!', 1, '2026-08-20 15:10:00', 1),
+(@c1, 'expert',   1, 'Should be ready for collection by Friday.', 0, '2026-08-20 15:32:00', 1);
 
 -- Emily Tan (customer_id 1) <-> Grace Ng (expert_id 4) — Teddy bear repair
 INSERT INTO conversations (customer_id, expert_id, last_message_at) VALUES
@@ -304,78 +312,84 @@ SET @convEmilyAlex = (SELECT conversation_id FROM conversations WHERE customer_i
 -- ============================================================
 
 -- #1 Pending — only the initial auto-message has fired so far
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
 (@convEmilyAlex, 'expert', 1,
  '🔔 New repair request received: Chanel Flap Bag (Chanel).\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 0, NOW() - INTERVAL 10 MINUTE);
+ 0, NOW() - INTERVAL 10 MINUTE, @req1);
 
 -- #2 Accepted — Pending message, then Accepted message, with a normal
 -- reply from the customer in between (shows customer<->expert chatting
 -- alongside the automated notices, per your flow: pending -> chat -> repairing)
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
 (@convMichaelSarah, 'expert', 2,
  '🔔 New repair request received: Navy Blazer (Zara).\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 2 DAY - INTERVAL 5 MINUTE),
+ 1, NOW() - INTERVAL 2 DAY - INTERVAL 5 MINUTE, @req2),
 (@convMichaelSarah, 'customer', 2,
  'Hi, just to confirm — can the sleeves be shortened without affecting the shoulder fit?',
- 1, NOW() - INTERVAL 2 DAY - INTERVAL 2 MINUTE),
+ 1, NOW() - INTERVAL 2 DAY - INTERVAL 2 MINUTE, @req2),
 (@convMichaelSarah, 'expert', 2,
  '✅ Your repair request for Navy Blazer has been accepted. We\'ll begin work soon.',
- 0, NOW() - INTERVAL 2 DAY);
+ 0, NOW() - INTERVAL 2 DAY, @req2);
 
 -- #3 In Progress — full sequence: Pending -> chat -> Accepted -> In Progress
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
 (@convSitiAisyah, 'expert', 5,
  '🔔 New repair request received: Suede Chelsea Boots (Clarks).\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 4 DAY - INTERVAL 30 MINUTE),
+ 1, NOW() - INTERVAL 4 DAY - INTERVAL 30 MINUTE, @req3),
 (@convSitiAisyah, 'expert', 5,
  '✅ Your repair request for Suede Chelsea Boots has been accepted. We\'ll begin work soon.',
- 1, NOW() - INTERVAL 4 DAY - INTERVAL 10 MINUTE),
+ 1, NOW() - INTERVAL 4 DAY - INTERVAL 10 MINUTE, @req3),
 (@convSitiAisyah, 'expert', 5,
  '🔧 Your repair request for Suede Chelsea Boots is now In Progress — our expert has started repairing it.',
- 0, NOW() - INTERVAL 4 DAY);
+ 0, NOW() - INTERVAL 4 DAY, @req3);
 
 -- #4 Ready for Collection — full sequence through to ready-for-pickup
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
 (@convEmilyGrace, 'expert', 4,
  '🔔 New repair request received: Vintage Porcelain Doll.\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 6 DAY - INTERVAL 40 MINUTE),
+ 1, NOW() - INTERVAL 6 DAY - INTERVAL 40 MINUTE, @req4),
 (@convEmilyGrace, 'expert', 4,
  '✅ Your repair request for Vintage Porcelain Doll has been accepted. We\'ll begin work soon.',
- 1, NOW() - INTERVAL 6 DAY - INTERVAL 25 MINUTE),
+ 1, NOW() - INTERVAL 6 DAY - INTERVAL 25 MINUTE, @req4),
 (@convEmilyGrace, 'expert', 4,
  '🔧 Your repair request for Vintage Porcelain Doll is now In Progress — our expert has started repairing it.',
- 1, NOW() - INTERVAL 6 DAY - INTERVAL 10 MINUTE),
+ 1, NOW() - INTERVAL 6 DAY - INTERVAL 10 MINUTE, @req4),
 (@convEmilyGrace, 'expert', 4,
  '📦 Good news — your Vintage Porcelain Doll is repaired and ready for collection.',
- 0, NOW() - INTERVAL 6 DAY);
+ 0, NOW() - INTERVAL 6 DAY, @req4);
+
+-- Grace's quotation for the teddy bear, sent when this file is imported
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
+(@convEmilyGrace, 'expert', 4,
+ '🧾 Your quotation for Teddy Bear is ready: RM 45, estimated repair time 3–5 days. You can review it on My requests.',
+ 0, NOW(), 4);
 
 -- #5 Completed — full sequence ending in Completed
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
 (@convMichaelJason, 'expert', 3,
  '🔔 New repair request received: First Edition Hardcover.\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 12 DAY - INTERVAL 50 MINUTE),
+ 1, NOW() - INTERVAL 12 DAY - INTERVAL 50 MINUTE, @req5),
 (@convMichaelJason, 'expert', 3,
  '✅ Your repair request for First Edition Hardcover has been accepted. We\'ll begin work soon.',
- 1, NOW() - INTERVAL 12 DAY - INTERVAL 40 MINUTE),
+ 1, NOW() - INTERVAL 12 DAY - INTERVAL 40 MINUTE, @req5),
 (@convMichaelJason, 'expert', 3,
  '🔧 Your repair request for First Edition Hardcover is now In Progress — our expert has started repairing it.',
- 1, NOW() - INTERVAL 12 DAY - INTERVAL 20 MINUTE),
+ 1, NOW() - INTERVAL 12 DAY - INTERVAL 20 MINUTE, @req5),
 (@convMichaelJason, 'expert', 3,
  '📦 Good news — your First Edition Hardcover is repaired and ready for collection.',
- 1, NOW() - INTERVAL 12 DAY - INTERVAL 10 MINUTE),
+ 1, NOW() - INTERVAL 12 DAY - INTERVAL 10 MINUTE, @req5),
 (@convMichaelJason, 'expert', 3,
  '🎉 Your repair request for First Edition Hardcover is marked Completed. Thanks for using Mendly!',
- 1, NOW() - INTERVAL 12 DAY);
+ 1, NOW() - INTERVAL 12 DAY, @req5);
 
 -- #6 Cancelled — Pending, then Cancelled shortly after
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
 (@convSitiDaniel, 'expert', 6,
  '🔔 New repair request received: Leather Card Holder (Coach).\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 1 DAY - INTERVAL 20 MINUTE),
+ 1, NOW() - INTERVAL 1 DAY - INTERVAL 20 MINUTE, @req6),
 (@convSitiDaniel, 'expert', 6,
  '❌ Your repair request for Leather Card Holder has been cancelled. Reach out in chat if you have any questions.',
- 0, NOW() - INTERVAL 1 DAY);
+ 0, NOW() - INTERVAL 1 DAY, @req6);
 
 -- Keep each touched conversation's last_message_at in sync with its
 -- newest message, same as sendAutoMessage()/chat-send.php would.

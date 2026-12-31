@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';         // photoRejectionReason()
 require_once __DIR__ . '/../includes/browse.php';     // the service, its price and duration in words
 require_once __DIR__ . '/../includes/requests.php';   // what the form offers, checking and saving it
+require_once __DIR__ . '/../includes/chat.php';       // sendAutoMessage()
 $currentPage = 'services';
 
 $serviceId = is_numeric($_GET['service'] ?? null) ? (int) $_GET['service'] : 0;
@@ -76,14 +77,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['sent_requests'][$print] = $requestId;
 
                 // Let the customer know the request landed, in their chat with this expert
-                // (api/update-request-status.php goes on from here)
+                // (includes/lifecycle.php goes on from here). The request is saved either way.
                 $label = $values['item_name'] . ($values['brand'] !== '' ? " ({$values['brand']})" : '');
-                sendAutoMessage(
-                    $conn,
-                    $customerId,
-                    (int) $service['expert_id'],
-                    "🔔 New repair request received: {$label}.\nStatus: Pending — we'll review your item and get back to you shortly."
-                );
+                try {
+                    sendAutoMessage(
+                        $conn,
+                        ['request_id' => $requestId, 'customer_id' => $customerId, 'expert_id' => $service['expert_id']],
+                        "🔔 New repair request received: {$label}.\nStatus: Pending — we'll review your item and get back to you shortly."
+                    );
+                } catch (RuntimeException $problem) {
+                    error_log('Mendly: ' . $problem->getMessage());
+                }
             }
         }
     }
@@ -137,6 +141,7 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
     <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/home-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/request-fields.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/submit-request.css'); ?>">
 </head>
 
@@ -209,7 +214,7 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
         </section>
     </aside>
 
-    <form class="request-form" id="requestForm" method="post" action="pages/submit-request.php?service=<?php echo $serviceId; ?>" enctype="multipart/form-data">
+    <form class="request-form soft-fields" id="requestForm" method="post" action="pages/submit-request.php?service=<?php echo $serviceId; ?>" enctype="multipart/form-data">
         <div class="request-fields">
             <?php echo csrfField(); ?>
 
@@ -248,7 +253,7 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
 
             <fieldset class="form-field handover">
                 <legend class="field-label">Preferred handover method</legend>
-                <div class="handover-cards">
+                <div class="choice-cards">
                     <?php foreach (HANDOVER_METHODS as $method => [$words, $picture, $step]): ?>
                         <label>
                             <?php echo icon($picture); ?>
@@ -288,40 +293,12 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
     </form>
 </main>
 
-<!-- The calendar: below the field, or a sheet at the bottom of a phone (assets/js/date-picker.js) -->
-<dialog class="calendar" id="calendar" aria-labelledby="calendarName">
-    <div class="calendar-box">
-        <div class="calendar-head">
-            <h2 id="calendarName">Preferred date</h2>
-            <button type="button" id="closeCalendar" aria-label="Close"><?php echo icon('close'); ?></button>
-        </div>
-        <div class="calendar-body">
-            <div class="calendar-month">
-                <button type="button" id="earlierMonth" aria-label="Previous month"><?php echo icon('chevron-left'); ?></button>
-                <h3 id="calendarMonth" aria-live="polite"></h3>
-                <button type="button" id="laterMonth" aria-label="Next month"><?php echo icon('chevron-right'); ?></button>
-            </div>
-            <table role="grid" aria-labelledby="calendarMonth">
-                <thead>
-                    <tr>
-                        <?php foreach (['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as $weekday): ?>
-                            <th scope="col" abbr="<?php echo $weekday; ?>"><?php echo substr($weekday, 0, 3); ?></th>
-                        <?php endforeach; ?>
-                    </tr>
-                </thead>
-                <tbody id="calendarDays"></tbody>
-            </table>
-        </div>
-        <div class="calendar-actions">
-            <button type="button" id="clearDate">Clear</button>
-            <button type="button" class="btn btn-main" id="applyDate">Apply</button>
-        </div>
-    </div>
-</dialog>
+<?php include __DIR__ . '/../includes/calendar.php'; ?>
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/date-picker.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/submit-request.js'); ?>"></script>
 
