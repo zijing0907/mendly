@@ -126,6 +126,61 @@ function wantsJson(): bool
     return str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 }
 
+// Why something can't be done, in words for the person who wants it. $status is the HTTP
+// status: 400 or 422 for a mistake, 401 not logged in, 403 not theirs, 409 too late. $more
+// goes along in the answer, for example which field it is about.
+class Refusal extends RuntimeException
+{
+    public function __construct(string $message, int $status, public readonly array $more = [])
+    {
+        parent::__construct($message, $status);
+    }
+}
+
+// The answer of an endpoint in api/: what $work returns, or why it couldn't be done. What
+// goes wrong in the database is for the log, not for the visitor.
+function answerJson(callable $work): never
+{
+    header('Content-Type: application/json');
+    try {
+        $answer = $work();
+    } catch (Refusal $refusal) {
+        http_response_code($refusal->getCode());
+        $answer = ['error' => $refusal->getMessage()] + $refusal->more;
+    } catch (RuntimeException $problem) {
+        error_log('Mendly: ' . $problem->getMessage());
+        http_response_code(500);
+        $answer = ['error' => 'Something went wrong. Please try again.'];
+    }
+    echo json_encode($answer, JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+// Who sends this form, for an endpoint that only customers or only experts may use
+function sentBy(string $role): int
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        throw new Refusal('This only takes forms.', 405);
+    }
+    if (currentRole() !== $role) {
+        throw new Refusal('Please log in as ' . ($role === 'expert' ? 'an expert' : 'a customer') . ' first.', 401);
+    }
+    return (int) $_SESSION['user_id'];
+}
+
+// A text field of a form, without space around the words. Whatever isn't text is empty.
+function sentText(string $field): string
+{
+    $text = is_string($_POST[$field] ?? null) ? str_replace("\r\n", "\n", mb_scrub($_POST[$field])) : '';
+    return trimmed($text);
+}
+
+// Without the space at both ends, of any kind, also the marks that nobody can see
+function trimmed(string $text): string
+{
+    return preg_replace('/^[\s\p{Z}\p{Cf}]+|[\s\p{Z}\p{Cf}]+$/u', '', $text);
+}
+
 // Escape a value for HTML output. Accepts NULL (common for optional DB
 // columns) so pages don't trigger "passing null to htmlspecialchars"
 // deprecation warnings on PHP 8.1+.

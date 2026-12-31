@@ -132,6 +132,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/home-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/lightbox.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/service-details.css'); ?>">
     <?php if ($photoOfExpert): ?>
         <style>.expert-photo { background: url("<?php echo e($photoOfExpert); ?>") center / cover; }</style>
@@ -328,34 +329,10 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
 
 <?php if ($photoCount): ?>
     <!-- The photos full screen (assets/js/gallery.js) -->
-    <dialog class="lightbox" id="lightbox" aria-label="Photos of <?php echo e($service['title']); ?>">
-        <div class="lightbox-top">
-            <button type="button" id="closeLightbox" aria-label="Close" autofocus><?php echo icon('close'); ?></button>
-            <?php if ($photoCount > 1): ?>
-                <p role="status"><span class="visually-hidden">Photo </span><span data-number>1</span> <span aria-hidden="true">/</span><span class="visually-hidden">of</span> <?php echo $photoCount; ?></p>
-            <?php endif; ?>
-            <?php echo $role !== 'expert' ? $heart('', '') : ''; ?>
-        </div>
-        <div class="lightbox-track" data-track<?php echo $photoCount > 1 ? ' tabindex="0" role="group" aria-label="Photos"' : ''; ?>>
-            <?php foreach ($photos as $file => $caption): ?>
-                <figure>
-                    <img src="<?php echo e($file); ?>" alt="<?php echo e($caption === '' ? $service['title'] : ''); ?>" loading="lazy">
-                    <?php if ($caption !== ''): ?>
-                        <figcaption><?php echo e($caption); ?></figcaption>
-                    <?php endif; ?>
-                </figure>
-            <?php endforeach; ?>
-        </div>
-        <?php if ($photoCount > 1): ?>
-            <button type="button" class="lightbox-step previous" data-step="-1" aria-label="Previous photo"><?php echo icon('chevron-left'); ?></button>
-            <button type="button" class="lightbox-step next" data-step="1" aria-label="Next photo"><?php echo icon('chevron-right'); ?></button>
-            <ul class="photo-strip" role="list">
-                <?php foreach (array_values($photos) as $number => $caption): ?>
-                    <li><button type="button" data-photo aria-label="Photo <?php echo $number + 1; ?><?php echo $caption !== '' ? ': ' . e($caption) : ''; ?>" aria-current="<?php echo $number ? 'false' : 'true'; ?>"><img src="<?php echo e(array_keys($photos)[$number]); ?>" alt="" width="294" height="214" loading="lazy"></button></li>
-                <?php endforeach; ?>
-            </ul>
-        <?php endif; ?>
-    </dialog>
+    <?php
+    $lightbox = ['name' => $service['title'], 'photos' => $photos, 'more' => $role !== 'expert' ? $heart('', '') : ''];
+    include __DIR__ . '/../includes/lightbox.php';
+    ?>
 <?php endif; ?>
 
 <!-- "Saved to favourites" (assets/js/favorites.js) -->
@@ -364,6 +341,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
 <script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/lightbox.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/gallery.js'); ?>"></script>
 
 </body>

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/chat.php';
 require_once __DIR__ . '/../includes/ai.php';
 /** @var mysqli $conn */
 
@@ -24,13 +24,21 @@ if (!$conversationId) {
 
 // Confirm this user actually owns the conversation they're uploading into.
 $ownerCol = $role === 'customer' ? 'customer_id' : 'expert_id';
-$checkStmt = prepareOrFail($conn, "SELECT conversation_id FROM conversations WHERE conversation_id = ? AND $ownerCol = ?");
+$checkStmt = prepareOrFail($conn, "SELECT customer_id, expert_id FROM conversations WHERE conversation_id = ? AND $ownerCol = ?");
 mysqli_stmt_bind_param($checkStmt, 'ii', $conversationId, $userId);
 mysqli_stmt_execute($checkStmt);
 $checkResult = mysqli_stmt_get_result($checkStmt);
-if (!mysqli_fetch_assoc($checkResult)) {
+if (!($pair = mysqli_fetch_assoc($checkResult))) {
   http_response_code(403);
   echo json_encode(['error' => 'Not your conversation']);
+  exit;
+}
+
+// The repair it is about, if it is about one. The two must have it together.
+$requestId = (int) ($_POST['request_id'] ?? 0);
+if ($requestId && !isTheirRequest($conn, $requestId, (int) $pair['customer_id'], (int) $pair['expert_id'])) {
+  http_response_code(403);
+  echo json_encode(['error' => 'Not your request']);
   exit;
 }
 
@@ -96,21 +104,27 @@ if (!move_uploaded_file($file['tmp_name'], $destPath)) {
 // Stored as a relative web path so chat.js can drop it straight into <img src>.
 $attachmentPath = 'uploads/chat/' . $filename;
 
-$insertMsgStmt = prepareOrFail($conn, "INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, attachment_path)
-                                        VALUES (?, ?, ?, NULL, ?)");
-mysqli_stmt_bind_param($insertMsgStmt, 'isis', $conversationId, $role, $userId, $attachmentPath);
-if (!mysqli_stmt_execute($insertMsgStmt)) {
+try {
+  [$messageId, $isNew] = inTransaction($conn, fn(): array => saveMessage($conn, $conversationId, [
+    'sender_type' => $role,
+    'sender_id'   => $userId,
+    'attachment'  => $attachmentPath,
+    'request_id'  => $requestId ?: null,
+    'send_key'    => sentKey($_POST['send_key'] ?? null),
+  ]));
+} catch (RuntimeException $problem) {
   // The chat is gone if one of the two has just deleted their account
+  error_log('Mendly: ' . $problem->getMessage());
   @unlink($destPath);
   http_response_code(500);
   echo json_encode(['error' => 'Failed to save the uploaded file']);
   exit;
 }
-$messageId = mysqli_insert_id($conn);
-
-$updateStmt = prepareOrFail($conn, "UPDATE conversations SET last_message_at = CURRENT_TIMESTAMP WHERE conversation_id = ?");
-mysqli_stmt_bind_param($updateStmt, 'i', $conversationId);
-mysqli_stmt_execute($updateStmt);
+if (!$isNew) {
+  // Another try for a file that did arrive: the first copy stays
+  @unlink($destPath);
+  $attachmentPath = allRows($conn, 'SELECT attachment_path FROM messages WHERE message_id = ?', [$messageId])[0]['attachment_path'];
+}
 
 echo json_encode([
   'conversation_id' => $conversationId,

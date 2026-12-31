@@ -1,0 +1,568 @@
+/* ==========================================================================
+   THE FIELDS OF REQUEST A REPAIR AND OF ARRANGE COLLECTION (after forms.css, home-shared.css
+   and details-shared.css): white, with soft corners. .soft-fields is the <form> of both.
+   1. A field   2. A date   3. A choice of cards   4. The calendar (includes/calendar.php)
+   ========================================================================== */
+:root {
+  --radius-field: 8px;
+}
+
+/* ==========================================================================
+   1. A FIELD
+   ========================================================================== */
+.soft-fields .form-field {
+  margin: 0;
+}
+
+.soft-fields .field-label {
+  margin-bottom: 4px;
+}
+
+.soft-fields .field-optional {
+  color: inherit;
+}
+
+.soft-fields .field {
+  height: 44px;
+  padding-inline: 15px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-field);
+  background-color: var(--color-white);
+  font-size: 1rem;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+.soft-fields .field::placeholder {
+  color: var(--color-hint);
+}
+
+.soft-fields .form-field textarea.field {
+  height: auto;
+  min-height: 68px;
+  max-height: 340px;
+  padding: 10px 15px;
+  field-sizing: content; /* it grows with the words */
+}
+
+/* The field in use. The outline is only seen where colours are replaced (high contrast). */
+.soft-fields .field:focus-visible,
+.soft-fields [aria-expanded="true"].field {
+  border-color: var(--color-accent);
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    0 0 0 4px var(--color-blush);
+}
+
+/* No ticks here: a field is right as long as nothing is said below it. The mark of a mistake
+   stays, except where the calendar's icon is. */
+.soft-fields .form-field.is-right:has(.field)::after,
+.soft-fields .form-field:has(.date-field)::after {
+  content: none;
+}
+
+.soft-fields .form-field.is-wrong:has(.field)::after {
+  margin-top: 12px;
+}
+
+.soft-fields .is-right .field {
+  border-color: var(--color-edge);
+}
+
+.soft-fields .is-right .field:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.soft-fields .is-wrong .field {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 1px var(--color-error);
+}
+
+.soft-fields .field-note,
+.soft-fields .field-error {
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
+
+.soft-fields .field-note {
+  color: var(--color-hint);
+}
+
+.soft-fields .field-error:empty {
+  display: none;
+}
+
+/* ==========================================================================
+   2. A DATE
+   ========================================================================== */
+.date-field {
+  position: relative;
+}
+
+.soft-fields .date-field button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+}
+
+.soft-fields .date-field [hidden] {
+  display: none;
+}
+
+.soft-fields .date-field .is-empty {
+  color: var(--color-hint);
+}
+
+.date-field .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+  color: var(--color-accent);
+}
+
+/* With the button in its place, the browser's own field only keeps the date */
+.date-field input[tabindex="-1"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   3. A CHOICE OF CARDS
+   ========================================================================== */
+.choice-cards {
+  display: grid;
+  gap: 11px;
+}
+
+.choice-cards label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-field);
+  background-color: var(--color-white);
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+
+.choice-cards label:hover {
+  background-color: var(--color-blush);
+}
+
+.choice-cards span {
+  flex: 1;
+}
+
+.choice-cards .icon {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.75;
+  color: var(--color-accent);
+}
+
+/* An empty circle, or a ring of burgundy around white */
+.choice-cards input {
+  flex-shrink: 0;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  outline: 0;
+  cursor: pointer;
+  transition: border-width var(--dur) var(--ease-out);
+}
+
+.choice-cards label:has(:checked) {
+  border-color: var(--color-accent);
+  background-color: var(--color-blush);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.choice-cards :checked {
+  border: 6px solid var(--color-accent);
+}
+
+.choice-cards label:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   4. THE CALENDAR
+   Below its field, where the script puts it. On a phone it is a sheet at the bottom.
+   ========================================================================== */
+.calendar {
+  --dur: 180ms;
+  --day: 46px;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: min(380px, calc(100% - 16px));
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  border: 0;
+  border-radius: 20px;
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-ink);
+  overflow: hidden;
+  opacity: 0;
+  translate: 0 -8px;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    translate var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+.calendar[open] {
+  display: flex;
+  opacity: 1;
+  translate: 0 0;
+}
+
+.calendar::backdrop {
+  background-color: transparent;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+@starting-style {
+  .calendar[open] {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+.calendar-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.calendar button {
+  cursor: pointer;
+}
+
+.calendar-head {
+  display: none;
+}
+
+/* The days scroll where a window is too low for them; the two buttons stay */
+.calendar-body {
+  padding: 18px 17px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.calendar-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 4px;
+}
+
+.calendar-month h3 {
+  font-size: 1.3125rem;
+  line-height: 1.2;
+}
+
+/* A circle of 40px in a target of 44px */
+.calendar-month button {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background-color: var(--color-light);
+  color: var(--color-accent);
+  font-size: 1.25rem;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.calendar-month button::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+.calendar-month button:hover {
+  background-color: var(--color-blush);
+}
+
+.calendar-month [aria-disabled="true"] {
+  background-color: transparent;
+  color: var(--color-paper-3);
+  cursor: default;
+}
+
+.calendar table {
+  width: 100%;
+  margin-top: 13px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendar th {
+  height: 26px;
+  padding: 0;
+  color: var(--color-hint);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.calendar td {
+  height: var(--week, var(--day));
+  padding: 0;
+}
+
+/* The cell is the target, the circle inside shows what it is */
+.calendar td button {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: var(--week, var(--day));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+}
+
+.calendar td button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(50% - var(--circle, 20px));
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-round);
+  transition:
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+
+.calendar td:not([aria-selected="true"]) button:hover::before {
+  background-color: var(--color-blush);
+}
+
+.calendar [aria-current="date"]::before {
+  border-color: var(--color-accent);
+}
+
+.calendar [aria-selected="true"] button {
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+.calendar [aria-selected="true"] button::before {
+  background-color: var(--color-accent);
+}
+
+.calendar td button:disabled {
+  color: var(--color-hint);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.calendar td button:disabled:disabled::before {
+  background-color: transparent;
+}
+
+.calendar td button:focus-visible {
+  outline: 0;
+}
+
+.calendar td button:focus-visible::before {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* With a mouse, a month of six weeks is as high as one of five, so the arrows stay below the
+   pointer. A finger needs the full height. */
+@media (min-width: 641px) and (pointer: fine) {
+  .calendar tbody:has(tr:nth-child(6)) {
+    --week: calc(var(--day) * 5 / 6);
+    --circle: 17px;
+  }
+}
+
+.calendar-actions {
+  position: relative;
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 8px;
+  padding: 16px 17px 17px;
+}
+
+/* Sewn between the days and the buttons */
+.calendar-actions::before {
+  content: "";
+  position: absolute;
+  inset: 0 16px auto;
+  height: 2px;
+  background-color: var(--color-paper-3);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.calendar-actions button {
+  min-height: 48px;
+  border-radius: var(--radius-soft);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+#clearDate {
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+}
+
+#clearDate:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+#applyDate:disabled {
+  border-color: var(--color-off);
+  background-color: var(--color-off);
+  color: var(--color-off-ink);
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .calendar {
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    max-height: calc(100dvh - 24px);
+    border-radius: 20px 20px 0 0;
+    opacity: 1;
+    translate: 0 100%;
+  }
+
+  .calendar[open]::backdrop {
+    background-color: var(--color-shade);
+  }
+
+  .calendar.pulled {
+    transition: none;
+  }
+
+  @starting-style {
+    .calendar[open] {
+      opacity: 1;
+      translate: 0 100%;
+    }
+
+    .calendar[open]::backdrop {
+      background-color: transparent;
+    }
+  }
+
+  /* The handle to pull it down, the title, and the X */
+  .calendar-head {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 10px 5px 20px;
+    border-bottom: 1px solid var(--color-line);
+    touch-action: none;
+  }
+
+  .calendar-head::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: var(--color-paper-3);
+  }
+
+  .calendar-head h2 {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .calendar-head button {
+    display: grid;
+    place-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: none;
+    color: inherit;
+    font-size: 1.5rem;
+  }
+
+  .calendar-head button:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .calendar-body {
+    padding: 14px calc((100% - min(100%, 420px)) / 2 + 6px) 6px;
+  }
+
+  .calendar-month {
+    padding-inline: 14px;
+  }
+
+  .calendar-actions {
+    padding: 16px 20px calc(20px + var(--safe-bottom));
+  }
+}
+
+/* A window that is too low for all days at 46px */
+@media (max-height: 520px) {
+  .calendar {
+    --day: 44px;
+  }
+
+  .calendar-body {
+    padding-top: 8px;
+  }
+
+  .calendar-actions {
+    padding-block: 10px calc(10px + var(--safe-bottom));
+  }
+}
+
+/* With a mouse the days can be closer together: at 900px the calendar still fits below its
+   field without scrolling */
+@media (min-width: 641px) and (max-height: 920px) and (pointer: fine) {
+  .calendar {
+    --day: 41px;
+  }
+}

@@ -1,7 +1,12 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/chat.php';
 /** @var mysqli $conn */
+
+// Sends a message, as JSON: {"text": "...", "conversation_id": 7}, or a "target_id" (the
+// other one's number) in place of the conversation if there may be none yet. "request_id" is
+// the repair it is about, if it is about one. "send_key" makes another try safe: a message
+// with the same key is only saved once (see saveMessage).
 
 header('Content-Type: application/json');
 
@@ -15,9 +20,10 @@ $userId = (int) $_SESSION['user_id'];
 $role   = $_SESSION['role'] === 'expert' ? 'expert' : 'customer';
 
 $input = json_decode(file_get_contents('php://input'), true) ?? [];
-$text           = trim($input['text'] ?? '');
+$text           = is_string($input['text'] ?? null) ? trim($input['text']) : '';
 $conversationId = (int) ($input['conversation_id'] ?? 0);
 $targetId       = (int) ($input['target_id'] ?? 0); // only needed when starting a brand-new conversation
+$requestId      = (int) ($input['request_id'] ?? 0);
 
 if ($text === '') {
   http_response_code(400);
@@ -28,15 +34,16 @@ if ($text === '') {
 if ($conversationId) {
   // Sending into an existing conversation — confirm the user actually owns it.
   $ownerCol = $role === 'customer' ? 'customer_id' : 'expert_id';
-  $checkStmt = prepareOrFail($conn, "SELECT conversation_id FROM conversations WHERE conversation_id = ? AND $ownerCol = ?");
+  $checkStmt = prepareOrFail($conn, "SELECT customer_id, expert_id FROM conversations WHERE conversation_id = ? AND $ownerCol = ?");
   mysqli_stmt_bind_param($checkStmt, 'ii', $conversationId, $userId);
   mysqli_stmt_execute($checkStmt);
   $checkResult = mysqli_stmt_get_result($checkStmt);
-  if (!mysqli_fetch_assoc($checkResult)) {
+  if (!($pair = mysqli_fetch_assoc($checkResult))) {
     http_response_code(403);
     echo json_encode(['error' => 'Not your conversation']);
     exit;
   }
+  ['customer_id' => $customerId, 'expert_id' => $expertId] = $pair;
 } else {
   // Starting a new conversation. A customer can write to any approved expert
   // (e.g. "message this expert" from a service page), an expert only to a
@@ -68,27 +75,28 @@ if ($conversationId) {
       : 'You can only write to customers who sent you a request']);
     exit;
   }
-
-  // Reuses the existing conversation if this pair already has one.
-  $insertConvoStmt = prepareOrFail($conn, "INSERT INTO conversations (customer_id, expert_id) VALUES (?, ?)
-                                               ON DUPLICATE KEY UPDATE conversation_id = LAST_INSERT_ID(conversation_id)");
-  mysqli_stmt_bind_param($insertConvoStmt, 'ii', $customerId, $expertId);
-  mysqli_stmt_execute($insertConvoStmt);
-  $conversationId = mysqli_insert_id($conn);
 }
 
-$insertMsgStmt = prepareOrFail($conn, "INSERT INTO messages (conversation_id, sender_type, sender_id, message_text)
-                                         VALUES (?, ?, ?, ?)");
-mysqli_stmt_bind_param($insertMsgStmt, 'isis', $conversationId, $role, $userId, $text);
-mysqli_stmt_execute($insertMsgStmt);
-$messageId = mysqli_insert_id($conn);
+// A message can only be about a repair that the two have together
+if ($requestId && !isTheirRequest($conn, $requestId, (int) $customerId, (int) $expertId)) {
+  http_response_code(403);
+  echo json_encode(['error' => 'Not your request']);
+  exit;
+}
 
-$updateStmt = prepareOrFail($conn, "UPDATE conversations SET last_message_at = CURRENT_TIMESTAMP WHERE conversation_id = ?");
-mysqli_stmt_bind_param($updateStmt, 'i', $conversationId);
-mysqli_stmt_execute($updateStmt);
-
-echo json_encode([
-  'conversation_id' => $conversationId,
-  'message_id'      => $messageId,
-  'sent_at'         => date('c'),
-]);
+answerJson(fn(): array => inTransaction($conn, function () use ($conn, $conversationId, $customerId, $expertId, $role, $userId, $text, $requestId, $input): array {
+  // Reuses the existing conversation if this pair already has one.
+  $conversationId = $conversationId ?: conversationOf($conn, (int) $customerId, (int) $expertId);
+  [$messageId] = saveMessage($conn, $conversationId, [
+    'sender_type' => $role,
+    'sender_id'   => $userId,
+    'text'        => $text,
+    'request_id'  => $requestId ?: null,
+    'send_key'    => sentKey($input['send_key'] ?? null),
+  ]);
+  return [
+    'conversation_id' => $conversationId,
+    'message_id'      => $messageId,
+    'sent_at'         => date('c'),
+  ];
+}));

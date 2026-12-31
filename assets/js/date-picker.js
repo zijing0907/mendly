@@ -1,8 +1,8 @@
 /* ==========================================================================
    THE CALENDAR (date-picker.js)
-   For the preferred date of a request. The browser's own date field keeps the date, as
-   2027-02-20. The button in its place shows it in words and opens the calendar: below the
-   field, or as a sheet on a phone (section 9 of submit-request.css).
+   For the preferred date of a request, and of its collection. The browser's own date field
+   keeps the date, as 2027-02-20. The button in its place shows it in words and opens the
+   calendar: below the field, or as a sheet on a phone (section 4 of request-fields.css).
    Only "Apply" and "Clear" change the date. Closing in any other way changes nothing.
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let chosen; // the day marked in the calendar, or ''
   let current; // the day the keyboard is at. Its month is the one that is shown.
   let rows; // how many weeks the sheet has had room for since it was opened
+  let isHeld; // does the page stay put already, because the field is in a dialog?
 
   // ----------------------------------------------------------------------
   // 1. DAYS
@@ -81,6 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
   input.setAttribute('aria-hidden', 'true');
   input.addEventListener('focus', () => button.focus()); // forms.js goes to a mistake
   window.addEventListener('pageshow', showDate); // the browser may have kept a date
+  input.form.addEventListener('reset', () => setTimeout(showDate));
   showDate();
 
   // ----------------------------------------------------------------------
@@ -205,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const isSheet = () => getComputedStyle(calendar).position === 'fixed';
 
   function placeCalendar() {
-    page.classList.toggle('drawer-open', isSheet());
+    page.classList.toggle('drawer-open', isHeld || isSheet());
     calendar.style.inset = '';
     if (isSheet()) return;
 
@@ -230,6 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
   button.addEventListener('click', () => {
     chosen = input.value >= today() ? input.value : '';
     rows = 5;
+    isHeld = page.classList.contains('drawer-open');
     // The browser focuses something in the calendar and scrolls the page to it, unless it is
     // well in view. Its real place comes right after that.
     if (!isSheet()) {
@@ -244,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   calendar.addEventListener('close', () => {
-    page.classList.remove('drawer-open');
+    page.classList.toggle('drawer-open', isHeld);
     button.setAttribute('aria-expanded', 'false');
     button.focus({ preventScroll: true });
   });
@@ -256,35 +259,5 @@ document.addEventListener('DOMContentLoaded', () => {
     if (calendar.open) placeCalendar();
   });
 
-  // Beside the calendar: pressed and let go there
-  let isBeside = false;
-  calendar.addEventListener('pointerdown', ({ target }) => {
-    isBeside = target === calendar;
-  });
-  calendar.addEventListener('click', ({ target }) => {
-    if (isBeside && target === calendar) calendar.close();
-  });
-
-  // Pulling the sheet down by its head
-  let from = null;
-  head.addEventListener('pointerdown', (event) => {
-    if (event.button || event.target.closest('button')) return;
-    from = event.clientY;
-    head.setPointerCapture(event.pointerId);
-    calendar.classList.add('pulled');
-  });
-  head.addEventListener('pointermove', ({ clientY }) => {
-    if (from === null) return;
-    calendar.style.translate = `0 ${Math.max(0, clientY - from)}px`;
-  });
-  ['pointerup', 'pointercancel'].forEach((type) => {
-    head.addEventListener(type, ({ clientY }) => {
-      if (from === null) return;
-      const pulled = clientY - from;
-      from = null;
-      calendar.classList.remove('pulled');
-      calendar.style.translate = '';
-      if (type === 'pointerup' && pulled > 80) calendar.close();
-    });
-  });
+  closeByHand(calendar, head); // sheet.js
 });

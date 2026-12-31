@@ -1,18 +1,19 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-// Expert-side view of every repair request tied to their services, with a
-// status control per request. Mirrors pages/my-requests.php's read-only customer
-// view, but adds the ability to advance status (which fires the automated
-// chat message via api/update-request-status.php).
+// Expert-side view of every repair request tied to their services. For a new
+// request the expert sends a quotation (api/send-quotation.php). Once the
+// customer has accepted it, a status control moves the repair on
+// (api/update-request-status.php). Both send a message to the customer's chat.
 
 
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/requests.php';   // the handover and dates in words
+require_once __DIR__ . '/../includes/lifecycle.php';   // quotations, and what an expert may do next
 
 $expertId    = requireRole('expert');
 $currentPage = 'expert_requests';
 
-$sql = "SELECT rq.*, c.full_name AS customer_name, s.title AS service_title,
+$sql = "SELECT rq.*, UNIX_TIMESTAMP(rq.accepted_at) AS accepted_time, c.full_name AS customer_name,
+               s.title AS service_title, s.estimated_duration,
                -- Shown when the customer sent no photos of the item: the
                -- service photo, or else the category photo
                COALESCE(
@@ -52,20 +53,14 @@ foreach (mysqli_fetch_all(mysqli_stmt_get_result($photoStmt), MYSQLI_ASSOC) as $
   $photosByRequest[$row['request_id']][] = $row['image_path'];
 }
 mysqli_stmt_close($photoStmt);
+
+$requestIds = array_column($requests, 'request_id');
+$quotations = quotationsOf($conn, $requestIds);
+$wishes     = collectionWishes($conn, $requestIds);
 mysqli_close($conn);
 
 // The way of a repair, in order. An open request shows how far it is.
-$steps = ['Pending', 'Accepted', 'In Progress', 'Ready for Collection', 'Completed'];
-
-// What an expert is allowed to move a request to, from its current status.
-$nextSteps = [
-  'Pending'              => ['Accepted', 'Cancelled'],
-  'Accepted'             => ['In Progress', 'Cancelled'],
-  'In Progress'          => ['Ready for Collection', 'Cancelled'],
-  'Ready for Collection' => ['Completed'],
-  'Completed'            => [],
-  'Cancelled'            => [],
-];
+$steps = ['Pending', 'Quoted', 'Accepted', 'In Progress', 'Ready for Collection', 'Completed'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -113,22 +108,28 @@ $nextSteps = [
 
       <?php foreach ($requests as $req): ?>
         <?php
-        $id      = (int) $req['request_id'];
-        $status  = $req['status'];
-        $options = $nextSteps[$status] ?? [];
-        $step    = array_search($status, $steps, true);
-        $photos  = $photosByRequest[$id] ?? [];
-        $total   = count($photos);
-        // What the customer would like. Older requests don't have it.
-        $wishes = array_filter([
-          'Preferred date' => isset($req['preferred_date']) ? dateInWords($req['preferred_date']) : null,
-          'Handover'       => HANDOVER_METHODS[$req['handover_method'] ?? ''][0] ?? null,
+        $id        = (int) $req['request_id'];
+        $status    = $req['status'] ?: 'Pending';
+        $options   = EXPERT_STEPS[$status] ?? [];
+        $quotation = $quotations[$id][0] ?? null;   // the last one
+        $state     = requestState($status, $quotation['status'] ?? null);
+        $step      = REQUEST_STATES[$state]['stage'];
+        $photos    = $photosByRequest[$id] ?? [];
+        $total     = count($photos);
+        $customer  = firstName($req['customer_name']);
+        // What the two agreed on, and what the customer would like. Older
+        // requests don't have all of it.
+        $facts = array_filter([
+          'Preferred date'       => isset($req['preferred_date']) ? dateInWords($req['preferred_date']) : null,
+          'Handover'             => HANDOVER_METHODS[$req['handover_method'] ?? ''][0] ?? null,
+          'Agreed price'         => $status !== 'Pending' && $status !== 'Cancelled' && $req['quoted_price'] !== null ? ringgit((float) $req['quoted_price']) : null,
+          'Preferred collection' => $status === 'Ready for Collection' && isset($wishes[$id]) ? collectionInWords($wishes[$id]) : null,
         ]);
         // Where there is room, two photos share one row. With more, the first
         // has a row of its own and the others share the one below it.
         $columns = $total > 2 ? $total - 1 : $total;
         ?>
-        <article class="request-card <?php echo $options ? 'is-open' : ''; ?>" data-request-id="<?php echo $id; ?>">
+        <article class="request-card <?php echo $options ? 'is-open' : ''; ?>" id="request-<?php echo $id; ?>" data-request-id="<?php echo $id; ?>">
 
           <?php if ($photos): ?>
             <ul class="request-photos" style="--columns: <?php echo $columns; ?>">
@@ -171,17 +172,17 @@ $nextSteps = [
                 <p class="request-notes">Notes: <?php echo nl2br(htmlspecialchars($req['additional_notes'])); ?></p>
               <?php endif; ?>
 
-              <?php if ($wishes): ?>
+              <?php if ($facts): ?>
                 <p class="request-meta request-notes">
-                  <?php foreach ($wishes as $name => $wish): ?>
-                    <?php echo $name; ?>: <strong><?php echo $wish; ?></strong><br>
+                  <?php foreach ($facts as $name => $fact): ?>
+                    <?php echo $name; ?>: <strong><?php echo $fact; ?></strong><br>
                   <?php endforeach; ?>
                 </p>
               <?php endif; ?>
             </div>
 
             <p class="request-status">
-              <span class="status-badge status-<?php echo strtolower(str_replace(' ', '-', $status)); ?>"><?php echo htmlspecialchars($status); ?></span>
+              <span class="status-badge status-<?php echo strtolower(str_replace(' ', '-', $status)); ?>"><?php echo htmlspecialchars($state === 'quoted' ? 'Quotation sent' : $status); ?></span>
             </p>
 
             <?php if ($options): ?>
@@ -198,6 +199,10 @@ $nextSteps = [
                 <button type="button" class="btn btn-quiet confirm-status-btn" disabled>Update</button>
                 <span class="field-error" id="status-error-<?php echo $id; ?>" role="alert"></span>
               </div>
+
+              <?php if ($status === 'Pending'): ?>
+                <?php include __DIR__ . '/../includes/quotation-form.php'; ?>
+              <?php endif; ?>
 
               <ol class="progress" aria-label="Progress of this repair">
                 <?php foreach ($steps as $i => $name): ?>

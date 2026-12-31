@@ -120,6 +120,7 @@ $tags = ["Craftsmanship", "Communication", "Packaging", "Value", "Shipping speed
         ?>
         <article
           class="review-card"
+          id="request-<?= $id ?>"
           data-request-id="<?= $id ?>"
           <?= $isSubmitted ? 'data-submitted="1"' : '' ?>>
 

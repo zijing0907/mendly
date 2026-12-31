@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/lifecycle.php';   // the repairs that two people have together
 /** @var mysqli $conn */
 
 header('Content-Type: application/json');
@@ -23,7 +23,7 @@ if ($action === 'list') {
     $sql = "SELECT c.conversation_id, e.expert_id AS contact_id, e.full_name AS contact_name,
                        (SELECT message_text FROM messages m
                           WHERE m.conversation_id = c.conversation_id
-                          ORDER BY m.sent_at DESC LIMIT 1) AS last_message,
+                          ORDER BY m.sent_at DESC, m.message_id DESC LIMIT 1) AS last_message,
                        (SELECT COUNT(*) FROM messages m
                           WHERE m.conversation_id = c.conversation_id
                             AND m.sender_type = 'expert' AND m.is_read = 0) AS unread_count
@@ -35,7 +35,7 @@ if ($action === 'list') {
     $sql = "SELECT c.conversation_id, cu.customer_id AS contact_id, cu.full_name AS contact_name,
                        (SELECT message_text FROM messages m
                           WHERE m.conversation_id = c.conversation_id
-                          ORDER BY m.sent_at DESC LIMIT 1) AS last_message,
+                          ORDER BY m.sent_at DESC, m.message_id DESC LIMIT 1) AS last_message,
                        (SELECT COUNT(*) FROM messages m
                           WHERE m.conversation_id = c.conversation_id
                             AND m.sender_type = 'customer' AND m.is_read = 0) AS unread_count
@@ -74,8 +74,8 @@ if ($action === 'messages') {
     exit;
   }
 
-  $msgStmt = prepareOrFail($conn, "SELECT message_id, sender_type, sender_id, message_text, attachment_path, sent_at, is_read
-                                     FROM messages WHERE conversation_id = ? ORDER BY sent_at ASC");
+  $msgStmt = prepareOrFail($conn, "SELECT message_id, sender_type, sender_id, message_text, attachment_path, sent_at, is_read, request_id
+                                     FROM messages WHERE conversation_id = ? ORDER BY sent_at ASC, message_id ASC");
   mysqli_stmt_bind_param($msgStmt, 'i', $conversationId);
   mysqli_stmt_execute($msgStmt);
   $msgResult = mysqli_stmt_get_result($msgStmt);
@@ -88,6 +88,14 @@ if ($action === 'messages') {
 
   echo json_encode($messages);
   exit;
+}
+
+// ---- The repairs that the two have together, so that a message can say which one it is about ----
+if ($action === 'requests') {
+  $contactId = (int) ($_GET['contact_id'] ?? 0);
+  answerJson(fn(): array => $role === 'customer'
+    ? requestsOfPair($conn, $userId, $contactId)
+    : requestsOfPair($conn, $contactId, $userId));
 }
 
 http_response_code(400);

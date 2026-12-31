@@ -223,7 +223,8 @@ checks=$((checks + 5))
 echo "== Customer"
 C="$WORK/customer"
 login "$C" emily@gmail.com
-for page in index.php pages/my-requests.php pages/wishlist.php pages/review.php pages/profile.php \
+for page in index.php pages/my-requests.php "pages/my-requests.php?tab=active&search=bear&sort=oldest" \
+            pages/wishlist.php pages/review.php pages/profile.php \
             "pages/submit-request.php?service=3" "pages/service-details.php?id=1"; do
   expect "$C" "$page" 200
 done
@@ -395,7 +396,12 @@ ask() {
   curl -s -w '%{redirect_url}' -b "$C" -H "Accept: ${ACCEPT:-text/html}" --form-string "csrf_token=$CT" "${fields[@]}" \
     "${PHOTOS[@]}" "$BASE/pages/submit-request.php?service=1"
 }
-requests() { curl -s -b "$C" "$BASE/pages/my-requests.php"; }
+# My requests with the newest first (it begins with what needs an answer otherwise), and its first card
+requests() { curl -s -b "$C" "$BASE/pages/my-requests.php?sort=newest"; }
+first_card() {
+  local page="${1#*'<article class="request-card"'}"
+  printf '%s' "${page%%'</article>'*}"
+}
 PHOTOS=()
 
 # What is missing or can't be is refused, field by field, and nothing is saved
@@ -438,10 +444,10 @@ where=$(ask "${request[@]}")
 # It is the first one on My requests, which says once that it was sent
 checks=$((checks + 1))
 page=$(requests)
-first=${page#*'<article class="request-card"'}
-first=${first%%'</article>'*}
-[[ "$page" == *'class="request-sent"'*'Alex will review your request'* && "$first" == *'Smoke test bag'*'Awaiting quote'*Courier*'Smoke &amp; Sons'*"$soon_in_words"* \
-   && "$first" != *'Quoted price'* && "$(grep -c 'class="card-photos"' <<< "$first")" == 1 ]] || fail "My requests doesn't show the new request first"
+first=$(first_card "$page")
+[[ "$page" == *'class="request-sent"'*'Alex will review your request'* && "$first" == *'Smoke test bag'*'Awaiting quote'* \
+   && "$first" == *Courier* && "$first" == *'Smoke &amp; Sons'* && "$first" == *"$soon_in_words"* && "$first" == *uploads/request-images/* \
+   && "$first" != *data-review* ]] || fail "My requests doesn't show the new request with its details"
 checks=$((checks + 1))
 [[ "$(requests)" != *'class="request-sent"'* ]] || fail "My requests says again that a request was sent"
 # A second click, or a reload, sends the same request
@@ -468,7 +474,7 @@ page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
 
 # Only the customer can cancel it, only once, and the expert is told in the chat
 cancel() { curl -s -o /dev/null -w '%{redirect_url}' -b "$1" -d request_id="$request_id" -d csrf_token="$2" "$BASE/actions/cancel-request.php"; }
-request_id=$(grep -oE 'name="request_id" value="[0-9]+"' <<< "$first" | grep -oE '[0-9]+')
+request_id=$(grep -oE 'name="request_id" value="[0-9]+"' <<< "$first" | grep -oE '[0-9]+' | head -1)
 M="$WORK/michael"
 login "$M" michael@gmail.com
 MT=$(token "$M" pages/my-requests.php)
@@ -476,12 +482,79 @@ checks=$((checks + 1))
 [[ "$(cancel "$M" "$MT")" == *cancel_error=1 && "$(cancel "$C" "$CT")" == *cancelled=1 && "$(cancel "$C" "$CT")" == *cancel_error=1 ]] \
   || fail "a request can be cancelled by someone else, not at all, or twice"
 checks=$((checks + 1))
-page=$(requests)
-first=${page#*'<article class="request-card"'}
-[[ "${first%%'</article>'*}" == *'Smoke test bag'*'>Cancelled<'* && "${first%%'</article>'*}" != *'cancel-form'* ]] || fail "a cancelled request isn't shown as cancelled"
+first=$(first_card "$(requests)")
+[[ "$first" == *'Smoke test bag'*badge-cancelled* && "$first" != *cancel-form* && "$first" != *'class="stages"'* ]] || fail "a cancelled request isn't shown as cancelled"
 checks=$((checks + 1))
 page=$(curl -s -b "$E" "$BASE/api/chat-fetch.php?action=list")
 [[ "$page" == *'cancelled my repair request for Smoke test bag'* ]] || fail "the expert isn't told that a request was cancelled"
+
+echo "== Quotations and collection"
+# change <jar> <token> <endpoint> <field=value>...: prints the answer and its status
+change() {
+  local jar="$1" token="$2" endpoint="$3" fields=() field
+  shift 3
+  for field in "$@"; do fields+=(--form-string "$field"); done
+  curl -s -w ' HTTP %{http_code}' -b "$jar" -H "X-CSRF-Token: $token" "${fields[@]}" "$BASE/api/$endpoint.php"
+}
+# quote <jar> <token> <the version it follows> <amount>: two parts, and a total that isn't theirs
+quote() {
+  change "$1" "$2" send-quotation request_id="$purse" based_on="$3" "estimated_duration=3-5 days" total=1 \
+    "description[]=New zip" "amount[]=$4" "description[]=Clean <b>" "amount[]=RM 15.50"
+}
+answer() { change "$1" "$2" answer-quotation request_id="$purse" quotation_id="$3" answer="$4" "reason=${5:-}"; }
+step() { change "$E" "$ET" update-request-status request_id="$purse" status="$1"; }
+collect() {
+  change "$C" "$CT" arrange-collection request_id="$purse" method=courier preferred_date="$soon" "message=Courier for the purse, please" send_key="$(printf 'ab%.0s' {1..16})"
+}
+its_quotation() { grep -oE 'data-accept="[0-9]+"' <<< "$first" | grep -oE '[0-9]+'; }
+OT=$(token "$O" pages/my-requests-expert.php)
+PHOTOS=()
+ask "item_name=Smoke test purse" "repair_description=The zip is stuck." > /dev/null
+purse=$(first_card "$(requests)" | grep -oE 'id="request-[0-9]+"' | grep -oE '[0-9]+' | head -1)
+
+checks=$((checks + 1))
+[[ -n "$purse" && "$(step Accepted)" == *'HTTP 409' && "$(step 'In Progress')" == *'HTTP 409' ]] \
+  || fail "a repair can begin before the customer has accepted a quotation"
+checks=$((checks + 1))
+[[ "$(quote "$O" "$OT" 0 45)" == *'HTTP 403' && "$(quote "$C" "$CT" 0 45)" == *'HTTP 401' && "$(quote "$E" wrong 0 45)" == *'HTTP 403' \
+   && "$(quote "$E" "$ET" 0 45.555)" == *'"amount-0":'*'HTTP 422' ]] || fail "somebody else can send a quotation, or one with a wrong amount"
+# The server adds it up, and the customer can answer it
+checks=$((checks + 1))
+reply=$(quote "$E" "$ET" 0 1,045)
+first=$(first_card "$(requests)")
+[[ "$reply" == *'"success":true'* && "$first" == *'Quote ready'*1,060.50* && "$first" == *'Clean &lt;b&gt;'*15.50* && -n "$(its_quotation)" ]] \
+  || fail "the customer doesn't see the quotation of RM 1,060.50 (the expert got: $reply)"
+# A no leaves the request open, and the expert reads why
+checks=$((checks + 1))
+old=$(its_quotation)
+[[ "$(answer "$M" "$MT" "$old" accept)" == *'HTTP 403' && "$(answer "$C" "$CT" "$old" decline 'Too much <for> me')" == *'"success":true'* \
+   && "$(first_card "$(requests)")" == *'Awaiting quote'* && "$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")" == *'Too much &lt;for&gt; me'* ]] \
+  || fail "a quotation can be answered by someone else, or the customer can't decline it"
+# The next one takes its place: the old one can't be accepted any more, the new one only once
+checks=$((checks + 1))
+[[ "$(quote "$E" "$ET" 0 45)" == *'HTTP 409' && "$(quote "$E" "$ET" 1 45)" == *'"success":true'* ]] || fail "a new quotation can't follow, or one from an old page can"
+first=$(first_card "$(requests)")
+new=$(its_quotation)
+checks=$((checks + 1))
+[[ "$(answer "$C" "$CT" "$old" accept)" == *'HTTP 409' && "$(answer "$C" "$CT" "$new" accept)" == *'"success":true'* \
+   && "$(answer "$C" "$CT" "$new" decline)" == *'HTTP 409' && "$(quote "$E" "$ET" 2 60)" == *'HTTP 409' ]] || fail "an old quotation can be accepted, the last one can't, or it can change after that"
+checks=$((checks + 1))
+request_id="$purse"
+first=$(first_card "$(requests)")
+[[ "$first" == *badge-accepted*60.50* && "$first" != *cancel-form* && "$(cancel "$C" "$CT")" == *cancel_error=1 ]] || fail "an accepted request isn't shown as accepted, or can still be cancelled"
+# Only what is ready can be collected. The same message sent twice arrives once, about that request.
+checks=$((checks + 1))
+[[ "$(collect)" == *'HTTP 409' && "$(step 'In Progress')" == *'"success":true'* && "$(step 'Ready for Collection')" == *'"success":true'* ]] || fail "a repair can be collected before it is ready, or never gets there"
+checks=$((checks + 1))
+reply="$(collect) $(collect)"
+page=$(curl -s -b "$E" "$BASE/api/chat-fetch.php?action=messages&conversation_id=$(grep -oE '"conversation_id":[0-9]+' <<< "$reply" | head -1 | grep -oE '[0-9]+')")
+[[ "$reply" == *'"success":true'*'"success":true'* && "$(grep -o 'Courier for the purse, please' <<< "$page" | wc -l)" -eq 1 && "$page" == *'Courier for the purse, please'*"\"request_id\":$purse}"* \
+   && "$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")" == *"Courier, $soon_in_words"* && "$(first_card "$(requests)")" == *badge-ready* ]] \
+  || fail "the expert doesn't get the message about the collection, or more than once: $reply"
+checks=$((checks + 1))   # expert 2 has nothing to do with the purse
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$C" -H "X-CSRF-Token: $CT" -d "{\"target_id\":2,\"text\":\"Hello\",\"request_id\":$purse}" "$BASE/api/chat-send.php")
+[[ "$code" == 403 && "$(step Completed)" == *'"success":true'* && "$(first_card "$(requests)")" == *"pages/review.php#request-$purse"* ]] \
+  || fail "a message can be about the request of another expert (HTTP $code), or a finished repair can't be reviewed"
 
 echo "== Sign-up, passwords and open logins"
 # One new password of each kind that must be refused, and the answers in that order

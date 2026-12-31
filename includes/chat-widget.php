@@ -19,7 +19,14 @@
       <div class="conversation">
         <div class="conv-header" id="convHeader"></div>
         <div class="messages" id="convMessages" role="group" aria-label="Messages" tabindex="0"></div>
+        <!-- Which repair the next message is about, if the two have any together -->
+        <div class="about-request" id="aboutRequest" hidden>
+          <label for="aboutSelect">About</label>
+          <img src="data:," alt="" width="32" height="32" hidden>
+          <select id="aboutSelect"></select>
+        </div>
         <div class="staged-attachments" id="stagedAttachments"></div>
+        <p class="send-error" id="sendError" role="alert" hidden><span></span> <button type="button" class="read-more-btn">Try again</button></p>
         <div class="composer">
           <button id="attachBtn" class="icon-btn attach-btn" aria-label="Attach media" type="button">+</button>
           <input type="file" id="attachInput" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4" multiple hidden>

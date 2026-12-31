@@ -79,16 +79,12 @@ function requestExamples(int $categoryId, string $title): array
 // there is empty; without a choice, the handover is arranged in the chat.
 function sentRequest(): array
 {
-    $sent = function (string $field): string {
-        $text = is_string($_POST[$field] ?? null) ? str_replace("\r\n", "\n", mb_scrub($_POST[$field])) : '';
-        return preg_replace('/^[\s\p{Z}\p{Cf}]+|[\s\p{Z}\p{Cf}]+$/u', '', $text);
-    };
     return [
-        'item_name'          => $sent('item_name'),
-        'brand'              => $sent('brand'),
-        'repair_description' => $sent('repair_description'),
-        'preferred_date'     => $sent('preferred_date'),
-        'handover_method'    => $sent('handover_method') ?: 'chat',
+        'item_name'          => sentText('item_name'),
+        'brand'              => sentText('brand'),
+        'repair_description' => sentText('repair_description'),
+        'preferred_date'     => sentText('preferred_date'),
+        'handover_method'    => sentText('handover_method') ?: 'chat',
     ];
 }
 
@@ -141,16 +137,11 @@ function dateInWords(string $date): string
     return malaysianTime($date)->format('j F Y');
 }
 
-// When a request was sent: "today", "yesterday" or "on 28 Dec 2026". It takes a UNIX time
-// (UNIX_TIMESTAMP in the query), because the database may keep another time than PHP.
-function sentWhen(int $time): string
+// The day that something happened, short: 27 Dec 2026. It takes a UNIX time (UNIX_TIMESTAMP
+// in the query), because the database may keep another time than PHP.
+function shortDay(int $time): string
 {
-    $sent = malaysianTime("@$time");
-    return match ($sent->format('Y-m-d')) {
-        malaysianTime()->format('Y-m-d')            => 'today',
-        malaysianTime('yesterday')->format('Y-m-d') => 'yesterday',
-        default                                     => 'on ' . $sent->format('j M Y'),
-    };
+    return malaysianTime("@$time")->format('j M Y');
 }
 
 // ---------------------------------------------------------------------
@@ -167,6 +158,15 @@ function servicePhoto(?string $photo, ?string $categoryPhoto, string $title): st
         }
     }
     return 'assets/images/logo.png';
+}
+
+// The picture of a request: the customer's own first photo, or else that of the service.
+// $service has its title, service_photo and category_photo.
+function itemPhoto(?string $ownPhoto, array $service): string
+{
+    return $ownPhoto !== null && is_file(__DIR__ . '/../' . $ownPhoto)
+        ? $ownPhoto
+        : servicePhoto($service['service_photo'], $service['category_photo'], $service['title']);
 }
 
 // The photos that came with the form, checked, in the customer's order: a print of what is
