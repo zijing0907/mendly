@@ -1,102 +1,68 @@
 <?php
-require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-require_once __DIR__ . '/../includes/lifecycle.php';   // the repairs that two people have together
+require_once __DIR__ . '/../includes/helpers.php';    // starts the session, answerJson()
+require_once __DIR__ . '/../includes/messages.php';   // what the pages show of conversations
 /** @var mysqli $conn */
 
-header('Content-Type: application/json');
+// What there is to read in Messages, for a customer or an expert. It never changes anything:
+// what somebody has seen is up to api/chat-read.php. A conversation is asked for by its
+// number, or by the request or service it is about: conversation=7, request=5 or service=2.
+//
+//   ?action=list            their conversations. With search=... and tab=unread
+//   ?action=messages        what a conversation is about, and its last messages. With
+//                           before=120 the older ones
+//   ?action=poll            what is new since the last time. A page asks every few seconds:
+//                           after=131 is the last message it has. "about" and "list" are the
+//                           stamps it got with what it shows, and only what has changed since
+//                           comes again
+//   ?action=unread          how many conversations have something new
+answerJson(function () use ($conn): array {
+    [$role, $userId] = chatUser();
+    session_write_close();   // it only reads, so other questions of this visitor don't wait
 
-// actions/process-login.php sets $_SESSION['user_id'] and $_SESSION['role'] ('customer' | 'expert').
-if (!isset($_SESSION['user_id'], $_SESSION['role'])) {
-  http_response_code(401);
-  echo json_encode(['error' => 'Not logged in']);
-  exit;
-}
+    $action = $_GET['action'] ?? 'list';
+    $text   = fn(string $name): string => is_string($_GET[$name] ?? null) ? trimmed(mb_scrub($_GET[$name])) : '';
+    $list   = function () use ($conn, $role, $userId, $text): array {
+        $rows = conversationList($conn, $role, $userId, mb_substr($text('search'), 0, 100), $text('tab') === 'unread', $text('open'));
+        return ['rows' => $rows, 'stamp' => stampOf($rows)];
+    };
+    $unread = fn(): int => unreadConversations($conn, $role, $userId);
 
-$userId = (int) $_SESSION['user_id'];
-$role   = $_SESSION['role'] === 'expert' ? 'expert' : 'customer';
+    if ($action === 'unread') {
+        return ['unread' => $unread()];
+    }
+    if ($action === 'list') {
+        return ['list' => $list(), 'unread' => $unread()];
+    }
+    if ($action !== 'messages' && $action !== 'poll') {
+        throw new Refusal('Unknown action', 400);
+    }
 
-$action = $_GET['action'] ?? 'list';
+    $answer = [];
+    if (isset($_GET['conversation']) || isset($_GET['request']) || isset($_GET['service'])) {
+        $conversation = askedConversation($conn, $role, $userId, $_GET);
+        $number       = $conversation['conversation_id'];
+        $about        = aboutConversation($conn, $role, $conversation);
+        $firstName    = $about['person']['first'];
+        if ($action === 'messages' && isset($_GET['before'])) {
+            return conversationMessages($conn, $number, $role, $firstName, before: (int) $_GET['before']);
+        }
 
-// ---- List all conversations for the logged-in user, with a preview ----
-if ($action === 'list') {
-  if ($role === 'customer') {
-    $sql = "SELECT c.conversation_id, e.expert_id AS contact_id, e.full_name AS contact_name,
-                       (SELECT message_text FROM messages m
-                          WHERE m.conversation_id = c.conversation_id
-                          ORDER BY m.sent_at DESC, m.message_id DESC LIMIT 1) AS last_message,
-                       (SELECT COUNT(*) FROM messages m
-                          WHERE m.conversation_id = c.conversation_id
-                            AND m.sender_type = 'expert' AND m.is_read = 0) AS unread_count
-                FROM conversations c
-                JOIN experts e ON e.expert_id = c.expert_id
-                WHERE c.customer_id = ?
-                ORDER BY c.last_message_at DESC";
-  } else {
-    $sql = "SELECT c.conversation_id, cu.customer_id AS contact_id, cu.full_name AS contact_name,
-                       (SELECT message_text FROM messages m
-                          WHERE m.conversation_id = c.conversation_id
-                          ORDER BY m.sent_at DESC, m.message_id DESC LIMIT 1) AS last_message,
-                       (SELECT COUNT(*) FROM messages m
-                          WHERE m.conversation_id = c.conversation_id
-                            AND m.sender_type = 'customer' AND m.is_read = 0) AS unread_count
-                FROM conversations c
-                JOIN customers cu ON cu.customer_id = c.customer_id
-                WHERE c.expert_id = ?
-                ORDER BY c.last_message_at DESC";
-  }
+        $answer = $action === 'messages'
+            ? conversationMessages($conn, $number, $role, $firstName)
+            : conversationMessages($conn, $number, $role, $firstName, after: (int) ($_GET['after'] ?? 0));
+        $answer['read'] = lastRead($conn, $number, $role);
+        if ($text('about') !== stampOf($about)) {
+            $answer += ['about' => $about, 'stamp' => stampOf($about)];
+        }
+    } elseif ($action === 'messages') {
+        throw new Refusal('Which conversation?', 400);
+    }
 
-  $stmt = prepareOrFail($conn, $sql);
-  mysqli_stmt_bind_param($stmt, 'i', $userId);
-  mysqli_stmt_execute($stmt);
-  $result = mysqli_stmt_get_result($stmt);
-  $rows = mysqli_fetch_all($result, MYSQLI_ASSOC);
-  echo json_encode($rows);
-  exit;
-}
-
-// ---- Fetch full message history for one conversation, and mark it read ----
-if ($action === 'messages') {
-  $conversationId = (int) ($_GET['conversation_id'] ?? 0);
-  if (!$conversationId) {
-    http_response_code(400);
-    echo json_encode(['error' => 'conversation_id required']);
-    exit;
-  }
-
-  $ownerCol = $role === 'customer' ? 'customer_id' : 'expert_id';
-  $checkStmt = prepareOrFail($conn, "SELECT conversation_id FROM conversations WHERE conversation_id = ? AND $ownerCol = ?");
-  mysqli_stmt_bind_param($checkStmt, 'ii', $conversationId, $userId);
-  mysqli_stmt_execute($checkStmt);
-  $checkResult = mysqli_stmt_get_result($checkStmt);
-  if (!mysqli_fetch_assoc($checkResult)) {
-    http_response_code(403);
-    echo json_encode(['error' => 'Not your conversation']);
-    exit;
-  }
-
-  $msgStmt = prepareOrFail($conn, "SELECT message_id, sender_type, sender_id, message_text, attachment_path, sent_at, is_read, request_id
-                                     FROM messages WHERE conversation_id = ? ORDER BY sent_at ASC, message_id ASC");
-  mysqli_stmt_bind_param($msgStmt, 'i', $conversationId);
-  mysqli_stmt_execute($msgStmt);
-  $msgResult = mysqli_stmt_get_result($msgStmt);
-  $messages = mysqli_fetch_all($msgResult, MYSQLI_ASSOC);
-
-  $otherType = $role === 'customer' ? 'expert' : 'customer';
-  $readStmt = prepareOrFail($conn, "UPDATE messages SET is_read = 1 WHERE conversation_id = ? AND sender_type = ?");
-  mysqli_stmt_bind_param($readStmt, 'is', $conversationId, $otherType);
-  mysqli_stmt_execute($readStmt);
-
-  echo json_encode($messages);
-  exit;
-}
-
-// ---- The repairs that the two have together, so that a message can say which one it is about ----
-if ($action === 'requests') {
-  $contactId = (int) ($_GET['contact_id'] ?? 0);
-  answerJson(fn(): array => $role === 'customer'
-    ? requestsOfPair($conn, $userId, $contactId)
-    : requestsOfPair($conn, $contactId, $userId));
-}
-
-http_response_code(400);
-echo json_encode(['error' => 'Unknown action']);
+    if ($action === 'poll') {
+        $answer['unread'] = $unread();
+        if (isset($_GET['list']) && ($new = $list())['stamp'] !== $text('list')) {
+            $answer['list'] = $new;
+        }
+    }
+    return $answer;
+});

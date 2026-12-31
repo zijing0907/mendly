@@ -14,8 +14,9 @@ $navActive = fn(string $page): string => (isset($currentPage) && $currentPage ==
 
 if ($role === 'expert') {
     $mainLinks = [
-        ['pages/my-services.php',        'My Services',      'my_services'],
-        ['pages/my-requests-expert.php', 'Service Requests', 'expert_requests'],
+        ['pages/my-requests-expert.php', 'Requests',    'expert_requests'],
+        ['pages/messages.php',           'Messages',    'messages'],
+        ['pages/my-services.php',        'My Services', 'my_services'],
     ];
     $accountLinks = [
         ['pages/profile.php',            'Profile'],
@@ -28,6 +29,7 @@ if ($role === 'expert') {
     $mainLinks = [
         ['pages/browse-services.php', 'Repair Services', 'services'],
         ['pages/experts.php',         'Experts',         'experts'],
+        ...($isLoggedIn ? [['pages/messages.php', 'Messages', 'messages']] : []),
     ];
     $accountLinks = [
         ['pages/profile.php',     'Profile'],
@@ -38,3 +40,18 @@ if ($role === 'expert') {
 }
 
 $displayName = $_SESSION['full_name'] ?? 'User';
+
+// Beside "Messages": how many conversations have something new. unread.js keeps it up to date.
+// The header is on every page, so a query that fails doesn't stop it. A page mustn't close the
+// connection before its header.
+$unreadCount = $isLoggedIn ? (function (string $role): string {
+    require_once __DIR__ . '/chat.php';
+    try {
+        $number = unreadConversations($GLOBALS['conn'], $role, (int) $_SESSION['user_id']);
+    } catch (RuntimeException $problem) {
+        error_log('Mendly: ' . $problem->getMessage());
+        $number = 0;
+    }
+    return ' <span class="unread-count" data-unread' . ($number ? '' : ' hidden') . "><b>$number</b><span class=\"visually-hidden\"> unread</span></span>";
+})($role) : '';
+$linkText = fn(string $label, string $page): string => $label . ($page === 'messages' ? $unreadCount : '');

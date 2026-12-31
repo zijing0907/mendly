@@ -764,10 +764,3 @@
     width: 104px;
   }
 }
-
-/* The round button of the chat would lie on the fields and on "Send request" */
-@media (max-width: 1099px) {
-  body:has(.request) #launcher {
-    display: none;
-  }
-}

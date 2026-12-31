@@ -5,7 +5,6 @@
 html {
   scrollbar-color: var(--color-muted) var(--color-paper);
   scroll-padding-top: calc(var(--main-header-height) + var(--space-lg));
-  scroll-padding-bottom: var(--space-3xl); /* clear of the chat button */
 }
 
 body {

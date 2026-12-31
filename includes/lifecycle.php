@@ -8,7 +8,10 @@
 // "Quoted" is no status of its own in the database. It is a request that is still 'Pending'
 // and whose last quotation waits for an answer. The customer's yes makes it 'Accepted', and
 // no work starts before that. Mendly takes no money: the two arrange the payment in the chat.
-require_once __DIR__ . '/chat.php';       // sendAutoMessage()
+//
+// Every step leaves a message in the conversation of the request, in the same transaction. The
+// message only says what happened, and leads to the quotation or arrangement it is about.
+require_once __DIR__ . '/chat.php';       // saveMessage(), saveEvent()
 require_once __DIR__ . '/browse.php';     // ringgit(), durationText()
 require_once __DIR__ . '/requests.php';   // the photos and dates of a request
 
@@ -44,6 +47,14 @@ const STEP_TIMES = [
     'Cancelled'            => 'cancelled_at',
 ];
 
+// Which message the expert's steps leave in the conversation
+const STEP_MESSAGES = [
+    'In Progress'          => 'started',
+    'Ready for Collection' => 'ready',
+    'Completed'            => 'completed',
+    'Cancelled'            => 'cancelled',
+];
+
 // How a finished repair can come back: its name and icon
 const COLLECTION_METHODS = [
     'pick_up' => ['Pick up', 'store'],
@@ -54,8 +65,9 @@ const COLLECTION_METHODS = [
 // of each text
 const QUOTATION_ITEMS   = 10;
 const QUOTATION_SEN     = 9999999;   // RM 99,999.99
-const QUOTATION_LENGTHS = ['description' => 150, 'estimated_duration' => 50, 'decline_reason' => 500];
+const QUOTATION_LENGTHS = ['description' => 150, 'estimated_duration' => 50, 'note' => 500, 'decline_reason' => 500];
 const COLLECTION_LENGTH = 1000;
+const COURIER_LENGTH    = 60;
 
 // ---------------------------------------------------------------------
 // Where a request stands
@@ -87,7 +99,7 @@ function quotationsOf(mysqli $conn, array $requestIds): array
         return [];
     }
     $marks = implode(', ', array_fill(0, count($requestIds), '?'));
-    $rows  = allRows($conn, "SELECT quotation_id, request_id, version, total, estimated_duration, status, decline_reason,
+    $rows  = allRows($conn, "SELECT quotation_id, request_id, version, total, estimated_duration, status, note, decline_reason,
             UNIX_TIMESTAMP(sent_at) AS sent_at, UNIX_TIMESTAMP(accepted_at) AS accepted_at, UNIX_TIMESTAMP(declined_at) AS declined_at
         FROM quotations WHERE request_id IN ($marks) ORDER BY version DESC", $requestIds);
 
@@ -110,54 +122,28 @@ function lastQuotation(mysqli $conn, int $requestId): ?array
     return quotationsOf($conn, [$requestId])[$requestId][0] ?? null;
 }
 
-// The repairs that a customer and an expert have together, the newest first, with what tells
-// them apart in the chat
-function requestsOfPair(mysqli $conn, int $customerId, int $expertId): array
-{
-    $rows = allRows($conn, "SELECT rq.request_id, rq.item_name, rq.status, rq.reference_image, s.title, c.image_path AS category_photo,
-            (SELECT image_path FROM request_images WHERE request_id = rq.request_id ORDER BY display_order, image_id LIMIT 1) AS own_photo,
-            (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
-            (SELECT status FROM quotations WHERE request_id = rq.request_id ORDER BY version DESC LIMIT 1) AS quotation
-        FROM repair_requests rq
-        INNER JOIN services s ON s.service_id = rq.service_id
-        INNER JOIN categories c ON c.category_id = s.category_id
-        WHERE rq.customer_id = ? AND s.expert_id = ?
-        ORDER BY rq.request_id DESC", [$customerId, $expertId]);
-
-    return array_map(fn(array $row): array => [
-        'request_id' => (int) $row['request_id'],
-        'item'       => $row['item_name'],
-        'photo'      => itemPhoto(customerPhotos(array_filter([$row['own_photo']]), $row['reference_image'])[0] ?? null, $row),
-        'state'      => REQUEST_STATES[requestState($row['status'], $row['quotation'])]['name'],
-    ], $rows);
-}
-
-// Every request of a customer, with all that My requests shows of it: the columns of the
-// request and its service, and
+// The requests that $where finds, with all that the pages show of them: the columns of the
+// request and its service, both names, and
 //   state, first_name (of the expert), photo (for the card), photos (the customer's own),
 //   quotations (the last one first), wish (how it is to be collected)
-function requestsOfCustomer(mysqli $conn, int $customerId): array
+function requestsWith(mysqli $conn, string $where, array $values): array
 {
-    // An expert can only be written to while they are approved, or in a chat that is there
-    // already (see api/chat-send.php)
     $requests = allRows($conn, "SELECT rq.*, r.review_id,
             UNIX_TIMESTAMP(rq.request_date) AS submitted_time,
             UNIX_TIMESTAMP(rq.completed_at) AS completed_time,
             UNIX_TIMESTAMP(rq.cancelled_at) AS cancelled_time,
             s.title, s.starting_price,
             s.status = 'active' AND u.approval_status = 'approved' AS is_offered,
-            u.expert_id, u.full_name AS expert_name,
-            u.approval_status = 'approved' OR EXISTS (
-                SELECT 1 FROM conversations WHERE customer_id = rq.customer_id AND expert_id = u.expert_id
-            ) AS can_write,
+            u.expert_id, u.full_name AS expert_name, cu.full_name AS customer_name,
             (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
             c.image_path AS category_photo
         FROM repair_requests rq
+        INNER JOIN customers cu ON cu.customer_id = rq.customer_id
         INNER JOIN services s ON s.service_id = rq.service_id
         INNER JOIN experts u ON u.expert_id = s.expert_id
         INNER JOIN categories c ON c.category_id = s.category_id
         LEFT JOIN reviews r ON r.request_id = rq.request_id
-        WHERE rq.customer_id = ?", [$customerId]);
+        WHERE $where", $values);
 
     $numbers    = array_column($requests, 'request_id');
     $quotations = quotationsOf($conn, $numbers);
@@ -165,11 +151,11 @@ function requestsOfCustomer(mysqli $conn, int $customerId): array
 
     // The photos of all requests in one query
     $photos = [];
-    foreach (allRows($conn, 'SELECT ri.request_id, ri.image_path
+    foreach (allRows($conn, "SELECT ri.request_id, ri.image_path
         FROM request_images ri
         INNER JOIN repair_requests rq ON rq.request_id = ri.request_id
-        WHERE rq.customer_id = ?
-        ORDER BY ri.display_order, ri.image_id', [$customerId]) as $photo) {
+        WHERE $where
+        ORDER BY ri.display_order, ri.image_id", $values) as $photo) {
         $photos[$photo['request_id']][] = $photo['image_path'];
     }
 
@@ -187,6 +173,12 @@ function requestsOfCustomer(mysqli $conn, int $customerId): array
     }, $requests);
 }
 
+// Every request of a customer, for My requests
+function requestsOfCustomer(mysqli $conn, int $customerId): array
+{
+    return requestsWith($conn, 'rq.customer_id = ?', [$customerId]);
+}
+
 // ---------------------------------------------------------------------
 // Changing a request
 // ---------------------------------------------------------------------
@@ -196,11 +188,13 @@ function requestsOfCustomer(mysqli $conn, int $customerId): array
 function lockRequest(mysqli $conn, int $requestId, string $role, int $userId): array
 {
     allRows($conn, 'SELECT request_id FROM repair_requests WHERE request_id = ? FOR UPDATE', [$requestId]);
-    $request = allRows($conn, "SELECT rq.request_id, rq.customer_id, rq.item_name, s.expert_id, u.full_name AS expert_name,
+    $request = allRows($conn, "SELECT rq.request_id, rq.customer_id, rq.item_name, s.expert_id,
+            u.full_name AS expert_name, c.full_name AS customer_name,
             COALESCE(NULLIF(rq.status, ''), 'Pending') AS status
         FROM repair_requests rq
         INNER JOIN services s ON s.service_id = rq.service_id
         INNER JOIN experts u ON u.expert_id = s.expert_id
+        INNER JOIN customers c ON c.customer_id = rq.customer_id
         WHERE rq.request_id = ?", [$requestId])[0] ?? null;
 
     if (!$request || (int) $request[$role . '_id'] !== $userId) {
@@ -211,36 +205,37 @@ function lockRequest(mysqli $conn, int $requestId, string $role, int $userId): a
 
 function setStatus(mysqli $conn, array $request, string $status): void
 {
+    // Whatever comes after 'Pending', there is nothing left to quote
+    runSql($conn, 'DELETE FROM quotation_drafts WHERE request_id = ?', [$request['request_id']]);
     runSql($conn, 'UPDATE repair_requests SET status = ?, ' . STEP_TIMES[$status] . ' = CURRENT_TIMESTAMP WHERE request_id = ?', [
         $status, $request['request_id'],
     ]);
 }
 
-// The expert takes the next step, or cancels
-function takeStep(mysqli $conn, int $expertId, int $requestId, string $status): void
+// The expert takes the next step, or cancels. $message is what they write with it, if they do:
+// a photo of the finished repair, a few words, or both (see saveMessage).
+function takeStep(mysqli $conn, int $expertId, int $requestId, string $status, array $message = [], ?array $file = null): void
 {
-    inTransaction($conn, function () use ($conn, $expertId, $requestId, $status): void {
+    savingFiles($conn, function (array &$paths) use ($conn, $expertId, $requestId, $status, $message, $file): void {
         $request = lockRequest($conn, $requestId, 'expert', $expertId);
         if ($request['status'] === 'Pending' && $status === 'Accepted') {
-            throw new Refusal('Please send a quotation. The request is accepted once the customer agrees to it.', 409);
+            throw new Refusal('Please send a quote. The request is accepted once the customer agrees to it.', 409);
         }
         if (!in_array($status, EXPERT_STEPS[$request['status']] ?? [], true)) {
-            throw new Refusal("A request that is {$request['status']} can't be moved to {$status}.", 409);
+            throw new Refusal("A request that is {$request['status']} can’t be moved to {$status}.", 409);
         }
         // No work without a yes. Only requests from before there were quotations have none.
         $quotation = lastQuotation($conn, $requestId);
         if ($status === 'In Progress' && $quotation && $quotation['status'] !== 'accepted') {
-            throw new Refusal('The customer hasn’t accepted your quotation yet.', 409);
+            throw new Refusal('The customer hasn’t accepted your quote yet.', 409);
         }
 
         setStatus($conn, $request, $status);
-        $item = $request['item_name'];
-        sendAutoMessage($conn, $request, match ($status) {
-            'In Progress'          => "🔧 Your repair request for {$item} is now In Progress — our expert has started repairing it.",
-            'Ready for Collection' => "📦 Good news — your {$item} is repaired and ready for collection.",
-            'Completed'            => "🎉 Your repair request for {$item} is marked Completed. Thanks for using Mendly!",
-            'Cancelled'            => "❌ Your repair request for {$item} has been cancelled. Reach out in chat if you have any questions.",
-        });
+        if ($file || ($message['text'] ?? '') !== '') {
+            $conversationId = startConversation($conn, aboutRequest($request));
+            saveMessage($conn, $conversationId, $message + ['sender_type' => 'expert', 'sender_id' => $expertId], $file, $paths);
+        }
+        saveEvent($conn, $request, STEP_MESSAGES[$status], 'expert');
     });
 }
 
@@ -254,7 +249,7 @@ function cancelRequest(mysqli $conn, int $customerId, int $requestId): void
             throw new Refusal('That request can no longer be cancelled.', 409);
         }
         setStatus($conn, $request, 'Cancelled');
-        sendAutoMessage($conn, $request, "❌ I've cancelled my repair request for {$request['item_name']}.", 'customer');
+        saveEvent($conn, $request, 'cancelled', 'customer');
     });
 }
 
@@ -262,7 +257,7 @@ function cancelRequest(mysqli $conn, int $customerId, int $requestId): void
 // Quotations
 // ---------------------------------------------------------------------
 // An amount as somebody types it ("45", "RM 1,250.50"), in sen. Null if it can't be one.
-// The page uses the same rule (amountInSen in assets/js/my-requests-expert.js).
+// The page uses the same rule (amountInSen in assets/js/quote-editor.js).
 function amountInSen(string $typed): ?int
 {
     $number = preg_replace('/^RM\s*/i', '', trimmed($typed));
@@ -273,17 +268,31 @@ function amountInSen(string $typed): ?int
     return strlen($ringgit) > 8 ? null : (int) $ringgit * 100 + (int) str_pad($part[2] ?? '', 2, '0');
 }
 
-// The quotation in the expert's form: its parts, the time it takes, and what is wrong with
+// The expert's form as it was typed: the parts, each with a "description" and an "amount", the
+// time and the note
+function typedQuotation(): array
+{
+    $words   = is_array($_POST['description'] ?? null) ? array_values($_POST['description']) : [];
+    $amounts = is_array($_POST['amount'] ?? null) ? array_values($_POST['amount']) : [];
+    $typed   = fn(mixed $text): string => is_string($text) ? trimmed(mb_scrub($text)) : '';
+    return [
+        'items'              => array_map(fn(mixed $text, mixed $amount): array => [
+            'description' => $typed($text),
+            'amount'      => $typed($amount),
+        ], $words, array_slice(array_pad($amounts, count($words), ''), 0, count($words))),
+        'estimated_duration' => sentText('estimated_duration'),
+        'note'               => sentText('note'),
+    ];
+}
+
+// The same, ready to be sent: its parts, the time it takes, the note, and what is wrong with
 // them (field => message). A part that was left empty isn't one.
 function sentQuotation(): array
 {
-    $words    = is_array($_POST['description'] ?? null) ? array_values($_POST['description']) : [];
-    $amounts  = is_array($_POST['amount'] ?? null) ? array_values($_POST['amount']) : [];
+    ['items' => $parts, 'estimated_duration' => $duration, 'note' => $note] = typedQuotation();
     $items    = [];
     $mistakes = [];
-    foreach ($words as $i => $text) {
-        $text   = is_string($text) ? trimmed(mb_scrub($text)) : '';
-        $amount = is_string($amounts[$i] ?? null) ? trimmed(mb_scrub($amounts[$i])) : '';
+    foreach ($parts as $i => ['description' => $text, 'amount' => $amount]) {
         if ($text === '' && $amount === '') {
             continue;
         }
@@ -303,16 +312,18 @@ function sentQuotation(): array
     if (!$items) {
         $mistakes['description-0'] = 'Please say what you’ll do, and what it costs.';
     } elseif (count($items) > QUOTATION_ITEMS) {
-        $mistakes['form'] = 'Please use up to ' . QUOTATION_ITEMS . ' parts.';
+        $mistakes['form'] = 'Please use up to ' . QUOTATION_ITEMS . ' items.';
     }
 
-    $duration = sentText('estimated_duration');
     if ($duration === '') {
         $mistakes['estimated_duration'] = 'Please say how long the repair takes.';
     } elseif (mb_strlen($duration) > QUOTATION_LENGTHS['estimated_duration']) {
         $mistakes['estimated_duration'] = 'Please use up to ' . QUOTATION_LENGTHS['estimated_duration'] . ' characters.';
     }
-    return [$items, $duration, $mistakes];
+    if (mb_strlen($note) > QUOTATION_LENGTHS['note']) {
+        $mistakes['note'] = 'Please use up to ' . QUOTATION_LENGTHS['note'] . ' characters.';
+    }
+    return [$items, $duration, $note, $mistakes];
 }
 
 // 4550 sen are "45.50", as the database keeps it. Whole numbers all the way, so no cent is
@@ -323,37 +334,101 @@ function senInRinggit(int $sen): string
 }
 
 // Sends a quotation to the customer. $basedOn is the version that the expert's page knew (0
-// for none): after a second click, or in an older tab, it isn't the last one any more.
-function sendQuotation(mysqli $conn, int $expertId, int $requestId, int $basedOn, array $items, string $duration): void
+// for none): in an older tab it isn't the last one any more. The very same quotation again (a
+// second click, or another try after the connection broke) changes nothing.
+function sendQuotation(mysqli $conn, int $expertId, int $requestId, int $basedOn, array $items, string $duration, string $note): void
 {
-    inTransaction($conn, function () use ($conn, $expertId, $requestId, $basedOn, $items, $duration): void {
+    inTransaction($conn, function () use ($conn, $expertId, $requestId, $basedOn, $items, $duration, $note): void {
         $request = lockRequest($conn, $requestId, 'expert', $expertId);
-        if ($request['status'] !== 'Pending') {
-            throw new Refusal('This request no longer takes a quotation. Please reload the page.', 409);
+        $last    = lastQuotation($conn, $requestId);
+        $version = (int) ($last['version'] ?? 0);
+        $rows    = array_map(fn(array $item): array => [$item['description'], senInRinggit($item['sen'])], $items);
+        if ($version === $basedOn + 1 && $last['status'] === 'sent' && $last['estimated_duration'] === $duration && (string) $last['note'] === $note
+            && $rows === array_map(fn(array $item): array => [$item['description'], $item['amount']], $last['items'])) {
+            return;
         }
-        $last = lastQuotation($conn, $requestId);
-        if ((int) ($last['version'] ?? 0) !== $basedOn) {
-            throw new Refusal('A newer quotation was sent already. Please reload the page.', 409);
-        }
+        requireQuotable($request, $version, $basedOn);
 
         if (($last['status'] ?? null) === 'sent') {
             runSql($conn, "UPDATE quotations SET status = 'replaced' WHERE quotation_id = ?", [$last['quotation_id']]);
         }
-        $total = senInRinggit(array_sum(array_column($items, 'sen')));
-        runSql($conn, 'INSERT INTO quotations (request_id, version, total, estimated_duration, sent_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)', [
-            $requestId, $basedOn + 1, $total, $duration,
+        runSql($conn, 'INSERT INTO quotations (request_id, version, total, estimated_duration, note, sent_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)', [
+            $requestId, $basedOn + 1, senInRinggit(array_sum(array_column($items, 'sen'))), $duration, $note === '' ? null : $note,
         ]);
-        $quotationId = mysqli_insert_id($conn);
-        foreach ($items as $i => $item) {
+        $quotationId = (int) mysqli_insert_id($conn);
+        foreach ($rows as $i => [$text, $amount]) {
             runSql($conn, 'INSERT INTO quotation_items (quotation_id, description, amount, display_order) VALUES (?, ?, ?, ?)', [
-                $quotationId, $item['description'], senInRinggit($item['sen']), $i + 1,
+                $quotationId, $text, $amount, $i + 1,
             ]);
         }
-
-        $what = $last ? 'Your new quotation' : 'Your quotation';
-        sendAutoMessage($conn, $request, "🧾 {$what} for {$request['item_name']} is ready: " . plainRinggit((float) $total)
-            . ', estimated repair time ' . durationText($duration) . '. You can review it on My requests.');
+        runSql($conn, 'DELETE FROM quotation_drafts WHERE request_id = ?', [$requestId]);
+        saveEvent($conn, $request, 'quotation', 'expert', ['quotation_id' => $quotationId]);
     });
+}
+
+// Does the request still take a quotation, and has the expert seen the last one?
+function requireQuotable(array $request, int $version, int $basedOn): void
+{
+    if ($request['status'] !== 'Pending') {
+        throw new Refusal('This request no longer takes a quote.', 409);
+    }
+    if ($version !== $basedOn) {
+        throw new Refusal('You’ve sent a newer quote in the meantime.', 409);
+    }
+}
+
+// Keeps what the expert has typed so far, exactly as it is, also when it can't be sent yet.
+// Nobody else sees it. An empty form is no draft.
+function saveQuotationDraft(mysqli $conn, int $expertId, int $requestId, int $basedOn, array $typed): void
+{
+    $cut   = fn(string $text, int $length): string => mb_substr($text, 0, $length);
+    $draft = [
+        'items' => array_map(fn(array $item): array => [
+            'description' => $cut($item['description'], QUOTATION_LENGTHS['description']),
+            'amount'      => $cut($item['amount'], 12),
+        ], array_slice($typed['items'], 0, QUOTATION_ITEMS)),
+        'estimated_duration' => $cut($typed['estimated_duration'], QUOTATION_LENGTHS['estimated_duration']),
+        'note'               => $cut($typed['note'], QUOTATION_LENGTHS['note']),
+    ];
+    $isEmpty = trim(implode('', array_merge(...array_map('array_values', $draft['items']))) . $draft['estimated_duration'] . $draft['note']) === '';
+
+    inTransaction($conn, function () use ($conn, $expertId, $requestId, $basedOn, $draft, $isEmpty): void {
+        $request = lockRequest($conn, $requestId, 'expert', $expertId);
+        requireQuotable($request, (int) (lastQuotation($conn, $requestId)['version'] ?? 0), $basedOn);
+        if ($isEmpty) {
+            runSql($conn, 'DELETE FROM quotation_drafts WHERE request_id = ?', [$requestId]);
+            return;
+        }
+        $content = json_encode($draft, JSON_UNESCAPED_UNICODE);
+        runSql($conn, 'INSERT INTO quotation_drafts (request_id, based_on, content) VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE based_on = ?, content = ?', [$requestId, $basedOn, $content, $basedOn, $content]);
+    });
+}
+
+// What the expert's form starts with: their draft, or else the last quotation, which they
+// change into the next one, or else an empty row and the usual time of the service.
+// "based_on" goes back with the form.
+function quotationToEdit(mysqli $conn, int $expertId, int $requestId): array
+{
+    $request = allRows($conn, 'SELECT rq.status, s.estimated_duration
+        FROM repair_requests rq INNER JOIN services s ON s.service_id = rq.service_id
+        WHERE rq.request_id = ? AND s.expert_id = ?', [$requestId, $expertId])[0] ?? null;
+    if (!$request) {
+        throw new Refusal('Not your request', 403);
+    }
+    $last    = lastQuotation($conn, $requestId);
+    $version = (int) ($last['version'] ?? 0);
+    requireQuotable(['status' => $request['status'] ?: 'Pending'], $version, $version);
+
+    $draft = allRows($conn, 'SELECT content FROM quotation_drafts WHERE request_id = ? AND based_on = ?', [$requestId, $version])[0] ?? null;
+    return ['based_on' => $version, 'is_draft' => $draft !== null] + ($draft ? json_decode($draft['content'], true) : [
+        'items' => array_map(fn(array $item): array => [
+            'description' => $item['description'],
+            'amount'      => preg_replace('/\.00$/', '', $item['amount']),
+        ], ($last['items'] ?? []) ?: [['description' => '', 'amount' => '']]),
+        'estimated_duration' => durationText($last['estimated_duration'] ?? $request['estimated_duration']),
+        'note'               => (string) ($last['note'] ?? ''),
+    ]);
 }
 
 // The customer's yes or no to a quotation. Only the last one can be answered, and only once.
@@ -378,23 +453,20 @@ function answerQuotation(mysqli $conn, int $customerId, int $requestId, int $quo
             throw new Refusal('You’ve already answered this quote.', 409);
         }
 
-        $price = plainRinggit((float) $last['total']);
         if ($isYes) {
             runSql($conn, "UPDATE quotations SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE quotation_id = ?", [$quotationId]);
             runSql($conn, 'UPDATE repair_requests SET quoted_price = ? WHERE request_id = ?', [$last['total'], $requestId]);
             setStatus($conn, $request, 'Accepted');
-            $text = "✅ I've accepted the quotation of {$price} for {$request['item_name']}.";
         } else {
             runSql($conn, "UPDATE quotations SET status = 'declined', declined_at = CURRENT_TIMESTAMP, decline_reason = ? WHERE quotation_id = ?", [
                 $reason === '' ? null : $reason, $quotationId,
             ]);
-            $text = "❌ I've declined the quotation of {$price} for {$request['item_name']}." . ($reason === '' ? '' : "\nReason: {$reason}");
         }
-        sendAutoMessage($conn, $request, $text, 'customer');
+        saveEvent($conn, $request, $isYes ? 'accepted' : 'declined', 'customer', ['quotation_id' => $quotationId]);
     });
 }
 
-// "RM 45" with an ordinary space, for the chat
+// "RM 45" with an ordinary space
 function plainRinggit(float $price): string
 {
     return str_replace("\u{a0}", ' ', ringgit($price));
@@ -403,46 +475,126 @@ function plainRinggit(float $price): string
 // ---------------------------------------------------------------------
 // Collection
 // ---------------------------------------------------------------------
-// Keeps how the customer would like to get the item back, and sends their message to the
-// expert. That is a question: nothing is confirmed by it, and the request stays where it is.
-// Returns the conversation.
-function arrangeCollection(mysqli $conn, int $customerId, int $requestId, string $method, ?string $date, string $text, string $key): int
+// How a finished repair gets back to its owner. One of the two proposes it, with a message in
+// the chat, and the other one confirms it or proposes something else in its place. The last
+// proposal counts. None of this completes the repair: the expert does that once the item is
+// back with its owner.
+//
+// $basedOn is the arrangement that the page of the sender knew (0 for none), so that nobody
+// replaces one they haven't seen. $key makes another try safe. Returns the conversation.
+function proposeCollection(mysqli $conn, string $role, int $userId, int $requestId, int $basedOn, string $method, ?string $date, string $text, string $key): int
 {
-    return inTransaction($conn, function () use ($conn, $customerId, $requestId, $method, $date, $text, $key): int {
-        $request        = lockRequest($conn, $requestId, 'customer', $customerId);
-        $conversationId = conversationOf($conn, $customerId, (int) $request['expert_id']);
-        [$messageId, $isNew] = saveMessage($conn, $conversationId, [
-            'sender_type' => 'customer',
-            'sender_id'   => $customerId,
-            'text'        => $text,
-            'request_id'  => $requestId,
-            'send_key'    => $key,
-        ]);
-        if ($isNew) {
-            if ($request['status'] !== 'Ready for Collection') {
-                throw new Refusal('This item isn’t ready for collection.', 409);
-            }
-            runSql($conn, 'INSERT INTO collection_preferences (request_id, method, preferred_date, message_id) VALUES (?, ?, ?, ?)', [
-                $requestId, $method, $date, $messageId,
-            ]);
+    return inTransaction($conn, function () use ($conn, $role, $userId, $requestId, $basedOn, $method, $date, $text, $key): int {
+        $request        = lockRequest($conn, $requestId, $role, $userId);
+        $conversationId = startConversation($conn, aboutRequest($request));
+        if (allRows($conn, 'SELECT message_id FROM messages WHERE conversation_id = ? AND sender_type = ? AND send_key = ?', [$conversationId, $role, $key])) {
+            return $conversationId;   // it has arrived already
         }
+
+        $current = collectionWishes($conn, [$requestId])[$requestId] ?? null;
+        requireOpenArrangement($request, $current, $role, $basedOn);
+        if ($current) {
+            runSql($conn, "UPDATE collection_preferences SET status = 'replaced' WHERE preference_id = ?", [$current['preference_id']]);
+        }
+        runSql($conn, 'INSERT INTO collection_preferences (request_id, proposed_by, method, preferred_date) VALUES (?, ?, ?, ?)', [
+            $requestId, $role, $method, $date,
+        ]);
+        saveMessage($conn, $conversationId, [
+            'type'          => 'collection',
+            'sender_type'   => $role,
+            'sender_id'     => $userId,
+            'text'          => $text,
+            'request_id'    => $requestId,
+            'preference_id' => (int) mysqli_insert_id($conn),
+            'send_key'      => $key,
+        ]);
         return $conversationId;
     });
 }
 
-// What they asked for last, for some requests: request_id => ["method", "preferred_date"]
+// The other one agrees to what was proposed. The same yes again changes nothing.
+function confirmCollection(mysqli $conn, string $role, int $userId, int $requestId, int $preferenceId): void
+{
+    inTransaction($conn, function () use ($conn, $role, $userId, $requestId, $preferenceId): void {
+        $request = lockRequest($conn, $requestId, $role, $userId);
+        $current = collectionWishes($conn, [$requestId])[$requestId] ?? null;
+        requireOpenArrangement($request, $current, $role, $preferenceId);
+        if (!$current || $current['status'] === 'confirmed') {
+            return;
+        }
+        if ($current['proposed_by'] === $role) {
+            throw new Refusal('This is up to ' . firstName($request[($role === 'customer' ? 'expert' : 'customer') . '_name']) . '.', 409);
+        }
+        runSql($conn, "UPDATE collection_preferences SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP WHERE preference_id = ?", [$preferenceId]);
+        saveEvent($conn, $request, 'confirmed', $role, ['preference_id' => $preferenceId]);
+    });
+}
+
+// The expert has given the item to the courier. They can still correct the number later: the
+// card in the conversation shows what is in the arrangement.
+function dispatchItem(mysqli $conn, int $expertId, int $requestId, int $preferenceId, string $courier, string $number): void
+{
+    inTransaction($conn, function () use ($conn, $expertId, $requestId, $preferenceId, $courier, $number): void {
+        $request = lockRequest($conn, $requestId, 'expert', $expertId);
+        $current = collectionWishes($conn, [$requestId])[$requestId] ?? null;
+        requireOpenArrangement($request, $current, 'expert', $preferenceId, true);
+        if (!$current || $current['method'] !== 'courier' || $current['status'] !== 'confirmed') {
+            throw new Refusal('Please agree on the courier with ' . firstName($request['customer_name']) . ' first.', 409);
+        }
+        runSql($conn, 'UPDATE collection_preferences
+            SET courier_name = ?, tracking_number = ?, dispatched_at = COALESCE(dispatched_at, CURRENT_TIMESTAMP)
+            WHERE preference_id = ?', [$courier, $number, $preferenceId]);
+        saveEvent($conn, $request, 'dispatched', 'expert', ['preference_id' => $preferenceId]);
+    });
+}
+
+// Is the item still waiting to get back, and is $basedOn the arrangement that counts?
+function requireOpenArrangement(array $request, ?array $current, string $role, int $basedOn, bool $mayBeSent = false): void
+{
+    if ($request['status'] !== 'Ready for Collection') {
+        throw new Refusal('This item isn’t ready for collection.', 409);
+    }
+    if ((int) ($current['preference_id'] ?? 0) !== $basedOn) {
+        $isTheirs = $current && $current['proposed_by'] !== $role;
+        throw new Refusal(($isTheirs ? firstName($request[$current['proposed_by'] . '_name']) . ' has' : 'You’ve')
+            . ' changed the arrangement in the meantime. Please check it first.', 409);
+    }
+    if (!$mayBeSent && isset($current['dispatched_at'])) {
+        throw new Refusal('The item is on its way already.', 409);
+    }
+}
+
+// The arrangement that counts, for some requests: request_id => its row in the database, with
+// the times as UNIX times
 function collectionWishes(mysqli $conn, array $requestIds): array
 {
     if (!$requestIds) {
         return [];
     }
     $marks = implode(', ', array_fill(0, count($requestIds), '?'));
-    return array_column(allRows($conn, "SELECT request_id, method, preferred_date FROM collection_preferences
-        WHERE preference_id IN (SELECT MAX(preference_id) FROM collection_preferences WHERE request_id IN ($marks) GROUP BY request_id)", $requestIds), null, 'request_id');
+    return array_column(allRows($conn, ARRANGEMENTS . " WHERE preference_id IN
+        (SELECT MAX(preference_id) FROM collection_preferences WHERE request_id IN ($marks) GROUP BY request_id)", $requestIds), null, 'request_id');
 }
+
+const ARRANGEMENTS = 'SELECT preference_id, request_id, proposed_by, method, preferred_date, status, courier_name, tracking_number,
+        UNIX_TIMESTAMP(confirmed_at) AS confirmed_at, UNIX_TIMESTAMP(dispatched_at) AS dispatched_at
+    FROM collection_preferences';
 
 // "Courier, 20 February 2027", or just "Courier"
 function collectionInWords(array $wish): string
 {
     return COLLECTION_METHODS[$wish['method']][0] . ($wish['preferred_date'] !== null ? ', ' . dateInWords($wish['preferred_date']) : '');
+}
+
+// How far an arrangement is, for the one who reads it. $names are the first names of both.
+function arrangementState(array $wish, string $role, array $names): string
+{
+    $by = $wish['proposed_by'];
+    return match (true) {
+        $wish['status'] === 'replaced'  => 'Changed',
+        isset($wish['dispatched_at'])   => 'On its way',
+        $wish['status'] === 'confirmed' => 'Confirmed',
+        $by === $role                   => 'Waiting for ' . $names[$by === 'customer' ? 'expert' : 'customer'],
+        default                         => 'Please confirm',
+    };
 }

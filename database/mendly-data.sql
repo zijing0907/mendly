@@ -76,16 +76,16 @@ INSERT INTO service_images (service_id, image_path, caption, display_order) VALU
 (9, 'assets/images/services/paper-memorabilia.jpg',   'Paper restoration',       1);
 
 -- customer_id 1-3 map to Emily, Michael, Siti (insertion order above)
-INSERT INTO repair_requests (customer_id, service_id, item_name, repair_description, reference_image, quoted_price, status) VALUES
-(1, 1, 'Louis Vuitton Bag', 'Handle cracked and leather scratched.', 'uploads/request1.jpg', 120, 'Completed'),
-(2, 3, 'Old Novel',         'Torn pages and damaged cover.',        'uploads/request2.jpg', 60,  'Completed'),
-(3, 5, 'Leather Boots',     'Replace sole and polish.',              'uploads/request3.jpg', 90,  'In Progress'),
-(1, 4, 'Teddy Bear',        'Eye missing and torn arm.',             'uploads/request4.jpg', 45,  'Pending'),
-(2, 2, 'Wedding Dress',     'Need waist adjustment.',                'uploads/request5.jpg', 150, 'Accepted');
+INSERT INTO repair_requests (customer_id, service_id, item_name, repair_description, reference_image, quoted_price, status, request_date) VALUES
+(1, 1, 'Louis Vuitton Bag', 'Handle cracked and leather scratched.', 'uploads/request1.jpg', 120, 'Completed',   NOW() - INTERVAL 40 DAY),
+(2, 3, 'Old Novel',         'Torn pages and damaged cover.',        'uploads/request2.jpg', 60,  'Completed',   NOW() - INTERVAL 30 DAY),
+(3, 5, 'Leather Boots',     'Replace sole and polish.',              'uploads/request3.jpg', 90,  'In Progress', NOW() - INTERVAL 8 DAY),
+(1, 4, 'Teddy Bear',        'Eye missing and torn arm.',             'uploads/request4.jpg', 45,  'Pending',     NOW() - INTERVAL 2 HOUR),
+(2, 2, 'Wedding Dress',     'Need waist adjustment.',                'uploads/request5.jpg', 150, 'Accepted',    NOW() - INTERVAL 5 DAY);
 
 -- Grace has quoted for the teddy bear, and Emily can accept it or not
-INSERT INTO quotations (request_id, version, total, estimated_duration, status, sent_at) VALUES
-(4, 1, 45, '3-5 Days', 'sent', NOW());
+INSERT INTO quotations (request_id, version, total, estimated_duration, status, sent_at, note) VALUES
+(4, 1, 45, '3-5 Days', 'sent', NOW(), 'The new eye may look slightly different from the original.');
 SET @quotation = LAST_INSERT_ID();
 INSERT INTO quotation_items (quotation_id, description, amount, display_order) VALUES
 (@quotation, 'Replace missing eye', 15, 1),
@@ -163,67 +163,19 @@ VALUES (1, 1, 'Canvas Tote Bag', 'Strap had torn away from the base seam and nee
 INSERT INTO review_media (review_id, media_path, media_type, display_order) VALUES
 (@rev13, 'assets/images/services/plushie-doctor.jpg', 'image', 1);
 
--- Sample chat data for testing the chat widget.
--- Run AFTER mendly-schema.sql and this file.
--- Mirrors customer/expert pairs already above in repair_requests, so the
--- conversations line up with a real request.
-
--- Emily Tan (customer_id 1) <-> Alex Tan (expert_id 1) — Louis Vuitton bag repair
-INSERT INTO conversations (customer_id, expert_id, last_message_at) VALUES
-(1, 1, '2026-08-20 15:32:00');
-SET @c1 = LAST_INSERT_ID();
-
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
-(@c1, 'customer', 1, 'Hi Alex, just checking in on my bag repair — any update?', 1, '2026-08-20 14:50:00', 1),
-(@c1, 'expert',   1, 'Thanks for your order, it''s being prepared!', 1, '2026-08-20 15:10:00', 1),
-(@c1, 'expert',   1, 'Should be ready for collection by Friday.', 0, '2026-08-20 15:32:00', 1);
-
--- Emily Tan (customer_id 1) <-> Grace Ng (expert_id 4) — Teddy bear repair
-INSERT INTO conversations (customer_id, expert_id, last_message_at) VALUES
-(1, 4, '2026-08-19 11:05:00');
-SET @c2 = LAST_INSERT_ID();
-
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
-(@c2, 'customer', 1, 'Hi! My teddy bear is missing an eye and has a torn arm, can you take a look?', 1, '2026-08-19 10:40:00'),
-(@c2, 'expert',   4, 'I can do a custom glaze colour if you''d like.', 0, '2026-08-19 11:05:00');
-
--- Michael Lim (customer_id 2) <-> Jason Lee (expert_id 3) — Old novel restoration
-INSERT INTO conversations (customer_id, expert_id, last_message_at) VALUES
-(2, 3, '2026-08-18 09:20:00');
-SET @c3 = LAST_INSERT_ID();
-
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
-(@c3, 'customer', 2, 'Your item is ready to be collected.', 1, '2026-08-17 16:00:00'),
-(@c3, 'expert',   3, 'Great, thank you for confirming!', 1, '2026-08-18 09:20:00');
-
--- Siti Aminah (customer_id 3) <-> Nur Aisyah (expert_id 5) — Leather boots
-INSERT INTO conversations (customer_id, expert_id, last_message_at) VALUES
-(3, 5, '2026-08-16 13:15:00');
-SET @c4 = LAST_INSERT_ID();
-
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
-(@c4, 'customer', 3, 'What sizing do you need for the sole replacement?', 1, '2026-08-16 12:50:00'),
-(@c4, 'expert',   5, 'Happy to help with sizing!', 0, '2026-08-16 13:15:00');
-
 -- ============================================================
 -- Repair requests
 -- ============================================================
 
--- Test data for the customer-request -> automated-chat-message flow.
--- Import AFTER mendly-schema.sql and mendly-data.sql (needs their tables +
--- existing customers/experts/services rows).
+-- One more request at each status, so that every badge and every step can be seen:
+--   #1  Pending               (just submitted, the expert hasn't quoted yet)
+--   #2  Accepted              (the expert hasn't started)
+--   #3  In Progress
+--   #4  Ready for Collection
+--   #5  Completed             (can be reviewed)
+--   #6  Cancelled
 --
--- Covers one request at each stage of the pipeline so you can see the
--- request list, the status badges, and the matching auto-messages in
--- chat.php all at once:
---   #1  Pending               (just submitted, no expert action yet)
---   #2  Accepted               (expert accepted, hasn't started)
---   #3  In Progress            (expert is repairing it — the "Repairing" step)
---   #4  Ready for Collection   (done, waiting on customer pickup)
---   #5  Completed              (finished, eligible for review.php)
---   #6  Cancelled              (expert declined)
---
--- Existing IDs this relies on (from mendly-data.sql):
+-- Existing IDs this relies on:
 --   customers: 1 Emily Tan, 2 Michael Lim, 3 Siti Aminah
 --   experts:   1 Alex Tan (leather), 2 Sarah Lim (clothing), 3 Jason Lee (book),
 --              4 Grace Ng (doll), 5 Nur Aisyah (shoe), 6 Daniel Wong (leather)
@@ -270,134 +222,92 @@ VALUES
  'Customer cancelled after receiving a quote elsewhere.',
  'uploads/request_test6.jpg', NULL, 'Cancelled', NOW() - INTERVAL 1 DAY);
 
--- Grab the auto-increment IDs just inserted, in order, so the messages
--- below reference the correct request_id/conversation without hardcoding
--- numbers that depend on what's already in your DB.
-SET @req1 = (SELECT request_id FROM repair_requests WHERE item_name = 'Chanel Flap Bag' ORDER BY request_id DESC LIMIT 1);
-SET @req2 = (SELECT request_id FROM repair_requests WHERE item_name = 'Navy Blazer' ORDER BY request_id DESC LIMIT 1);
-SET @req3 = (SELECT request_id FROM repair_requests WHERE item_name = 'Suede Chelsea Boots' ORDER BY request_id DESC LIMIT 1);
-SET @req4 = (SELECT request_id FROM repair_requests WHERE item_name = 'Vintage Porcelain Doll' ORDER BY request_id DESC LIMIT 1);
-SET @req5 = (SELECT request_id FROM repair_requests WHERE item_name = 'First Edition Hardcover' ORDER BY request_id DESC LIMIT 1);
-SET @req6 = (SELECT request_id FROM repair_requests WHERE item_name = 'Leather Card Holder' ORDER BY request_id DESC LIMIT 1);
-
 -- ============================================================
--- Conversations (reuses existing ones from mendly-data.sql where the
--- customer/expert pair already has one — e.g. Emily<->Alex — and creates
--- new ones for pairs that don't)
+-- Conversations
 -- ============================================================
+-- One for each of these requests, and one where Emily asks about a service. They begin with
+-- the request itself, and what happened to it since is in there too. The cards of these
+-- messages take their words and amounts from the request and its quotation.
 
--- Michael <-> Sarah: no existing conversation, create one
-INSERT INTO conversations (customer_id, expert_id, last_message_at) VALUES (2, 2, NOW() - INTERVAL 2 DAY);
-SET @convMichaelSarah = LAST_INSERT_ID();
+SET @bag       = 1;   -- the first requests above
+SET @novel     = 2;
+SET @boots     = 3;
+SET @teddy     = 4;
+SET @dress     = 5;
+SET @flapbag   = (SELECT MAX(request_id) FROM repair_requests WHERE item_name = 'Chanel Flap Bag');
+SET @blazer    = (SELECT MAX(request_id) FROM repair_requests WHERE item_name = 'Navy Blazer');
+SET @chelsea   = (SELECT MAX(request_id) FROM repair_requests WHERE item_name = 'Suede Chelsea Boots');
+SET @doll      = (SELECT MAX(request_id) FROM repair_requests WHERE item_name = 'Vintage Porcelain Doll');
+SET @hardcover = (SELECT MAX(request_id) FROM repair_requests WHERE item_name = 'First Edition Hardcover');
+SET @holder    = (SELECT MAX(request_id) FROM repair_requests WHERE item_name = 'Leather Card Holder');
 
--- Siti <-> Nur Aisyah: mendly-data.sql already created this one (leather boots convo) — reuse it
-SET @convSitiAisyah = (SELECT conversation_id FROM conversations WHERE customer_id = 3 AND expert_id = 5);
+INSERT INTO conversations (customer_id, expert_id, request_id, created_at)
+SELECT rq.customer_id, s.expert_id, rq.request_id, rq.request_date
+FROM repair_requests rq
+INNER JOIN services s ON s.service_id = rq.service_id
+WHERE rq.request_id IN (@bag, @novel, @boots, @teddy, @dress, @flapbag, @blazer, @chelsea, @doll, @hardcover, @holder)
+ORDER BY rq.request_id;
 
--- Emily <-> Grace: mendly-data.sql already created this one (teddy bear convo) — reuse it
-SET @convEmilyGrace = (SELECT conversation_id FROM conversations WHERE customer_id = 1 AND expert_id = 4);
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_type, is_read, sent_at, request_id)
+SELECT conversation_id, 'customer', customer_id, 'request', TRUE, created_at, request_id
+FROM conversations
+ORDER BY conversation_id;
 
--- Michael <-> Jason: mendly-data.sql already created this one (old novel convo) — reuse it
-SET @convMichaelJason = (SELECT conversation_id FROM conversations WHERE customer_id = 2 AND expert_id = 3);
+-- What people wrote, and the steps of the experts: who, in which conversation, when, what
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_type, message_text, is_read, sent_at, request_id)
+SELECT c.conversation_id, line.sender_type, IF(line.sender_type = 'expert', c.expert_id, c.customer_id),
+    line.message_type, line.message_text, line.is_read, line.sent_at, IF(line.message_type = 'text', NULL, c.request_id)
+FROM (
+    SELECT 1 AS place, @bag AS request_id, 'expert' AS sender_type, 'started' AS message_type, NULL AS message_text, 1 AS is_read, NOW() - INTERVAL 38 DAY AS sent_at
+    UNION ALL SELECT  2, @bag, 'customer', 'text', 'Hi Alex, just checking in on my bag repair — any update?', 1, NOW() - INTERVAL 36 DAY
+    UNION ALL SELECT  3, @bag, 'expert',   'text', 'The handle is done. The leather should be ready by Friday.', 1, NOW() - INTERVAL 36 DAY + INTERVAL 20 MINUTE
+    UNION ALL SELECT  4, @bag, 'expert',   'ready',     NULL, 1, NOW() - INTERVAL 34 DAY
+    UNION ALL SELECT  5, @bag, 'expert',   'completed', NULL, 1, NOW() - INTERVAL 32 DAY
 
--- Siti <-> Daniel: no existing conversation, create one
-INSERT INTO conversations (customer_id, expert_id, last_message_at) VALUES (3, 6, NOW() - INTERVAL 1 DAY);
-SET @convSitiDaniel = LAST_INSERT_ID();
+    UNION ALL SELECT  6, @novel, 'customer', 'text', 'Two pages at the end are loose as well. Is that a problem?', 1, NOW() - INTERVAL 29 DAY
+    UNION ALL SELECT  7, @novel, 'expert',   'text', 'Not at all, I’ll sew them back in with the others.', 1, NOW() - INTERVAL 29 DAY + INTERVAL 1 HOUR
+    UNION ALL SELECT  8, @novel, 'expert',   'completed', NULL, 1, NOW() - INTERVAL 25 DAY
 
--- Emily <-> Alex: mendly-data.sql already created this one (LV bag convo) — reuse it
-SET @convEmilyAlex = (SELECT conversation_id FROM conversations WHERE customer_id = 1 AND expert_id = 1);
+    UNION ALL SELECT  9, @boots, 'customer', 'text', 'What sizing do you need for the sole replacement?', 1, NOW() - INTERVAL 7 DAY
+    UNION ALL SELECT 10, @boots, 'expert',   'text', 'The number inside the boots is enough. Happy to help with sizing!', 0, NOW() - INTERVAL 7 DAY + INTERVAL 25 MINUTE
 
--- ============================================================
--- Automated messages — mirrors exactly what sendAutoMessage() would
--- have inserted at each stage of the real flow
--- ============================================================
+    UNION ALL SELECT 11, @teddy, 'customer', 'text', 'Can you replace the eye and fix his arm?', 1, NOW() - INTERVAL 40 MINUTE
+    UNION ALL SELECT 12, @teddy, 'expert',   'text', 'I can replace the eye and restitch the arm.', 1, NOW() - INTERVAL 35 MINUTE
 
--- #1 Pending — only the initial auto-message has fired so far
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
-(@convEmilyAlex, 'expert', 1,
- '🔔 New repair request received: Chanel Flap Bag (Chanel).\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 0, NOW() - INTERVAL 10 MINUTE, @req1);
+    UNION ALL SELECT 13, @blazer, 'customer', 'text', 'Hi, just to confirm — can the sleeves be shortened without affecting the shoulder fit?', 1, NOW() - INTERVAL 2 DAY + INTERVAL 5 MINUTE
+    UNION ALL SELECT 14, @blazer, 'expert',   'text', 'Yes. I shorten them at the cuffs, so the shoulders stay as they are.', 0, NOW() - INTERVAL 2 DAY + INTERVAL 30 MINUTE
 
--- #2 Accepted — Pending message, then Accepted message, with a normal
--- reply from the customer in between (shows customer<->expert chatting
--- alongside the automated notices, per your flow: pending -> chat -> repairing)
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
-(@convMichaelSarah, 'expert', 2,
- '🔔 New repair request received: Navy Blazer (Zara).\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 2 DAY - INTERVAL 5 MINUTE, @req2),
-(@convMichaelSarah, 'customer', 2,
- 'Hi, just to confirm — can the sleeves be shortened without affecting the shoulder fit?',
- 1, NOW() - INTERVAL 2 DAY - INTERVAL 2 MINUTE, @req2),
-(@convMichaelSarah, 'expert', 2,
- '✅ Your repair request for Navy Blazer has been accepted. We\'ll begin work soon.',
- 0, NOW() - INTERVAL 2 DAY, @req2);
+    UNION ALL SELECT 15, @chelsea, 'expert', 'started', NULL, 0, NOW() - INTERVAL 3 DAY
 
--- #3 In Progress — full sequence: Pending -> chat -> Accepted -> In Progress
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
-(@convSitiAisyah, 'expert', 5,
- '🔔 New repair request received: Suede Chelsea Boots (Clarks).\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 4 DAY - INTERVAL 30 MINUTE, @req3),
-(@convSitiAisyah, 'expert', 5,
- '✅ Your repair request for Suede Chelsea Boots has been accepted. We\'ll begin work soon.',
- 1, NOW() - INTERVAL 4 DAY - INTERVAL 10 MINUTE, @req3),
-(@convSitiAisyah, 'expert', 5,
- '🔧 Your repair request for Suede Chelsea Boots is now In Progress — our expert has started repairing it.',
- 0, NOW() - INTERVAL 4 DAY, @req3);
+    UNION ALL SELECT 16, @doll, 'expert', 'started', NULL, 1, NOW() - INTERVAL 5 DAY
+    UNION ALL SELECT 17, @doll, 'expert', 'text', 'Your doll is ready! I’ve repaired the crack on her cheek.', 0, NOW() - INTERVAL 1 DAY
+    UNION ALL SELECT 18, @doll, 'expert', 'ready', NULL, 0, NOW() - INTERVAL 1 DAY
 
--- #4 Ready for Collection — full sequence through to ready-for-pickup
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
-(@convEmilyGrace, 'expert', 4,
- '🔔 New repair request received: Vintage Porcelain Doll.\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 6 DAY - INTERVAL 40 MINUTE, @req4),
-(@convEmilyGrace, 'expert', 4,
- '✅ Your repair request for Vintage Porcelain Doll has been accepted. We\'ll begin work soon.',
- 1, NOW() - INTERVAL 6 DAY - INTERVAL 25 MINUTE, @req4),
-(@convEmilyGrace, 'expert', 4,
- '🔧 Your repair request for Vintage Porcelain Doll is now In Progress — our expert has started repairing it.',
- 1, NOW() - INTERVAL 6 DAY - INTERVAL 10 MINUTE, @req4),
-(@convEmilyGrace, 'expert', 4,
- '📦 Good news — your Vintage Porcelain Doll is repaired and ready for collection.',
- 0, NOW() - INTERVAL 6 DAY, @req4);
+    UNION ALL SELECT 19, @hardcover, 'expert', 'started',   NULL, 1, NOW() - INTERVAL 11 DAY
+    UNION ALL SELECT 20, @hardcover, 'expert', 'ready',     NULL, 1, NOW() - INTERVAL 9 DAY
+    UNION ALL SELECT 21, @hardcover, 'expert', 'completed', NULL, 1, NOW() - INTERVAL 7 DAY
+
+    UNION ALL SELECT 22, @holder, 'expert', 'cancelled', NULL, 0, NOW() - INTERVAL 20 HOUR
+) line
+INNER JOIN conversations c ON c.request_id = line.request_id
+ORDER BY line.place;
 
 -- Grace's quotation for the teddy bear, sent when this file is imported
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
-(@convEmilyGrace, 'expert', 4,
- '🧾 Your quotation for Teddy Bear is ready: RM 45, estimated repair time 3–5 days. You can review it on My requests.',
- 0, NOW(), 4);
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_type, sent_at, request_id, quotation_id)
+SELECT c.conversation_id, 'expert', c.expert_id, 'quotation', q.sent_at, q.request_id, q.quotation_id
+FROM quotations q
+INNER JOIN conversations c ON c.request_id = q.request_id;
 
--- #5 Completed — full sequence ending in Completed
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
-(@convMichaelJason, 'expert', 3,
- '🔔 New repair request received: First Edition Hardcover.\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 12 DAY - INTERVAL 50 MINUTE, @req5),
-(@convMichaelJason, 'expert', 3,
- '✅ Your repair request for First Edition Hardcover has been accepted. We\'ll begin work soon.',
- 1, NOW() - INTERVAL 12 DAY - INTERVAL 40 MINUTE, @req5),
-(@convMichaelJason, 'expert', 3,
- '🔧 Your repair request for First Edition Hardcover is now In Progress — our expert has started repairing it.',
- 1, NOW() - INTERVAL 12 DAY - INTERVAL 20 MINUTE, @req5),
-(@convMichaelJason, 'expert', 3,
- '📦 Good news — your First Edition Hardcover is repaired and ready for collection.',
- 1, NOW() - INTERVAL 12 DAY - INTERVAL 10 MINUTE, @req5),
-(@convMichaelJason, 'expert', 3,
- '🎉 Your repair request for First Edition Hardcover is marked Completed. Thanks for using Mendly!',
- 1, NOW() - INTERVAL 12 DAY, @req5);
+-- Emily asks Sarah about the wedding dress alteration. That is no request.
+INSERT INTO conversations (customer_id, expert_id, service_id, created_at) VALUES (1, 2, 2, NOW() - INTERVAL 3 DAY);
+SET @enquiry = LAST_INSERT_ID();
+INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at) VALUES
+(@enquiry, 'customer', 1, 'Can you shorten a lace hem?', 1, NOW() - INTERVAL 3 DAY),
+(@enquiry, 'expert',   2, 'Yes, I can. Could you send a close-up of the hem?', 1, NOW() - INTERVAL 3 DAY + INTERVAL 15 MINUTE);
 
--- #6 Cancelled — Pending, then Cancelled shortly after
-INSERT INTO messages (conversation_id, sender_type, sender_id, message_text, is_read, sent_at, request_id) VALUES
-(@convSitiDaniel, 'expert', 6,
- '🔔 New repair request received: Leather Card Holder (Coach).\nStatus: Pending — we\'ll review your item and get back to you shortly.',
- 1, NOW() - INTERVAL 1 DAY - INTERVAL 20 MINUTE, @req6),
-(@convSitiDaniel, 'expert', 6,
- '❌ Your repair request for Leather Card Holder has been cancelled. Reach out in chat if you have any questions.',
- 0, NOW() - INTERVAL 1 DAY, @req6);
-
--- Keep each touched conversation's last_message_at in sync with its
--- newest message, same as sendAutoMessage()/chat-send.php would.
+-- The newest message puts its conversation at the top of the list
 UPDATE conversations c
-SET last_message_at = (
-    SELECT MAX(sent_at) FROM messages m WHERE m.conversation_id = c.conversation_id
-)
-WHERE c.conversation_id IN (@convEmilyAlex, @convMichaelSarah, @convSitiAisyah, @convEmilyGrace, @convMichaelJason, @convSitiDaniel);
+SET last_message_at = (SELECT MAX(sent_at) FROM messages m WHERE m.conversation_id = c.conversation_id);
 
 -- ============================================================
 -- An expert waiting for approval

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), currentRole()
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/browse.php';    // the services, their photos, and the way back to the results
+require_once __DIR__ . '/../includes/messages.php';  // what the chat about a service shows
 $currentPage = 'services';
 
 $serviceId   = is_numeric($_GET['id'] ?? null) ? (int) $_GET['id'] : 0;
@@ -104,6 +105,18 @@ $duration    = durationText($service['estimated_duration']);
 $price       = $service['starting_price'] > 0 ? ringgit((float) $service['starting_price']) : null;
 $reviewLink  = "pages/service-details.php?id=$serviceId#reviews";
 
+// Customers can write to the expert here. The page knows already who it is and what it is about;
+// service-chat.js opens the chat and gets the messages. If this doesn't work, the button leads
+// to Messages.
+$chat = null;
+if ($customerId) {
+    try {
+        $chat = aboutConversation($conn, 'customer', askedConversation($conn, 'customer', $customerId, ['service' => $serviceId]));
+    } catch (RuntimeException $problem) {
+        error_log('Mendly: ' . $problem->getMessage());
+    }
+}
+
 // Visitors log in first, and then get what they wanted (includes/auth.php)
 $loginThen = fn(string $then): string => "pages/login.php?service=$serviceId&amp;then=$then";
 
@@ -134,6 +147,10 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
     <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/lightbox.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/service-details.css'); ?>">
+    <?php if ($chat): ?>
+        <link rel="stylesheet" href="<?php echo asset('assets/css/conversation.css'); ?>">
+        <link rel="stylesheet" href="<?php echo asset('assets/css/service-chat.css'); ?>">
+    <?php endif; ?>
     <?php if ($photoOfExpert): ?>
         <style>.expert-photo { background: url("<?php echo e($photoOfExpert); ?>") center / cover; }</style>
     <?php endif; ?>
@@ -143,7 +160,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
 
 <?php include __DIR__ . '/../includes/home-header.php'; ?>
 
-<main id="main-content" class="details">
+<main id="main-content" class="details"<?php echo $chat ? ' data-owner="customer-' . $customerId . '" data-chat="' . e(json_encode($chat, JSON_INVALID_UTF8_SUBSTITUTE)) . '"' : ''; ?>>
 
     <!-- The photos on the left; name, expert and price on the right. On a small screen one
          is below the other, and the price and the buttons are a bar at the bottom of the
@@ -225,11 +242,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
                 <?php if ($role !== 'expert'): ?>
                     <div class="details-actions">
                         <a href="pages/submit-request.php?service=<?php echo $serviceId; ?>" class="btn btn-main">Request a repair <?php echo icon('arrow-right'); ?></a>
-                        <?php if ($role === 'customer'): // opens the chat window (assets/js/chat.js) ?>
-                            <button type="button" class="btn btn-quiet" id="chatWithExpert" data-expert-id="<?php echo (int) $service['expert_id']; ?>" data-expert-name="<?php echo e($name); ?>"><?php echo icon('message'); ?> <span>Chat with <?php echo e($firstName); ?></span></button>
-                        <?php else: ?>
-                            <a href="<?php echo $loginThen('chat'); ?>" class="btn btn-quiet"><?php echo icon('message'); ?> <span>Chat with <?php echo e($firstName); ?></span></a>
-                        <?php endif; ?>
+                        <a href="<?php echo $customerId ? "pages/messages.php?service=$serviceId" : $loginThen('chat'); ?>" class="btn btn-quiet"<?php echo $chat ? ' id="chatWithExpert"' : ''; ?>><?php echo icon('message'); ?> <span>Chat with <?php echo e($firstName); ?></span></a>
                     </div>
                 <?php endif; ?>
             </div>
@@ -238,6 +251,16 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
                 <p class="details-signed-in">You’re signed in as an expert. Log in with a customer account to request this repair.</p>
             <?php endif; ?>
         </div>
+
+        <?php
+        // The chat, beside the service or, on a small screen, over it (assets/js/service-chat.js)
+        if ($chat) {
+            $leaveWords = 'Back to the service';
+            $headLinks  = '<a href="pages/messages.php?service=' . $serviceId . '" aria-label="Open in Messages">' . icon('expand') . '</a>
+                <button type="button" data-leave aria-label="Close chat">' . icon('close') . '</button>';
+            include __DIR__ . '/../includes/conversation.php';
+        }
+        ?>
     </div>
 
     <div class="details-more">
@@ -343,6 +366,11 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
 <script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/lightbox.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/gallery.js'); ?>"></script>
+<?php if ($chat): ?>
+    <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/conversation.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/service-chat.js'); ?>"></script>
+<?php endif; ?>
 
 </body>
 </html>

@@ -10,7 +10,7 @@ require __DIR__ . '/nav-links.php';
     <ul class="primary-nav-list">
         <li><a href="index.php"<?php echo $navActive('home'); ?>>Home</a></li>
         <?php foreach ($mainLinks as [$href, $label, $key]): ?>
-            <li><a href="<?php echo $href; ?>"<?php echo $navActive($key); ?>><?php echo $label; ?></a></li>
+            <li><a href="<?php echo $href; ?>"<?php echo $navActive($key); ?>><?php echo $linkText($label, $key); ?></a></li>
         <?php endforeach; ?>
         <li><a href="pages/about.php"<?php echo $navActive('about'); ?>>About Us</a></li>
         <li><a href="pages/contact.php"<?php echo $navActive('contact'); ?>>Contact</a></li>
@@ -49,8 +49,8 @@ require __DIR__ . '/nav-links.php';
 
     <ul class="drawer-links">
         <li><a href="index.php">Home</a></li>
-        <?php foreach ($mainLinks as [$href, $label]): ?>
-            <li><a href="<?php echo $href; ?>"><?php echo $label; ?></a></li>
+        <?php foreach ($mainLinks as [$href, $label, $key]): ?>
+            <li><a href="<?php echo $href; ?>"><?php echo $linkText($label, $key); ?></a></li>
         <?php endforeach; ?>
         <li><a href="pages/about.php">About Us</a></li>
         <li><a href="pages/contact.php">Contact</a></li>

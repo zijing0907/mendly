@@ -37,13 +37,15 @@ function serviceUploads(mysqli $conn, int $expertId, ?int $serviceId = null): ar
     return array_column(mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC), 'owner', 'path');
 }
 
-// Everything that both sides have sent in the chats of a customer or an expert
+// Everything that both sides have sent in the conversations of a customer or an expert. The
+// number in the name can be that of an earlier conversation, because messages have moved
+// (database/mendly-update-messages.sql).
 function chatUploads(mysqli $conn, string $role, int $userId): array
 {
     $column = $role === 'expert' ? 'expert_id' : 'customer_id';
     $stmt   = mysqli_prepare(
         $conn,
-        "SELECT m.attachment_path AS path, CONCAT('chat/chat_', c.conversation_id) AS owner
+        "SELECT m.attachment_path AS path, 'chat/chat_[0-9]+' AS owner
          FROM messages m
          INNER JOIN conversations c ON c.conversation_id = m.conversation_id
          WHERE c.$column = ? AND m.attachment_path IS NOT NULL"
@@ -57,7 +59,7 @@ function chatUploads(mysqli $conn, string $role, int $userId): array
 // or service is deleted either way, so a problem only goes to the error log.
 function deleteUploads(mysqli $conn, array $files): void
 {
-    // Only a file that the site itself has saved for this owner, for example
+    // Only a file that the site itself has saved for this owner (a pattern), for example
     // uploads/services/service_7_0123456789abcdef.jpg for service 7. That is never
     // a demo photo in assets/images, somebody else's file or a path out of uploads/.
     $paths = [];

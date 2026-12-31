@@ -3,10 +3,10 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
 // Customers only. Without the role check an expert would see the requests
 // of whichever customer happens to share their numeric user_id.
-$customerId = requireRole('customer');
+$role       = 'customer';
+$customerId = requireRole($role);
 
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/lifecycle.php';   // where a request stands, and its quotations
+require_once __DIR__ . '/../includes/messages.php';   // where a request stands, and what its dialogs show
 
 // The tabs, and what each of them says as long as nothing is in it
 const REQUEST_TABS = [
@@ -101,6 +101,7 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
     <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/request-fields.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/lightbox.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/request-dialogs.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/my-requests.css'); ?>">
 </head>
 
@@ -205,21 +206,37 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
 
     <?php if ($requests): ?>
         <?php include __DIR__ . '/../includes/request-dialogs.php'; ?>
+
+        <!-- Before a request is cancelled -->
+        <dialog class="ask-dialog" id="cancelDialog" aria-labelledby="cancelTitle" aria-describedby="cancelText">
+            <form id="cancelForm" method="dialog">
+                <h2 id="cancelTitle">Cancel this request?</h2>
+                <p id="cancelText"></p>
+                <p class="message message-error" role="alert" hidden></p>
+                <div class="ask-buttons">
+                    <button type="button" class="btn btn-quiet" data-close autofocus>Keep request</button>
+                    <button type="submit" class="btn btn-main">Cancel request</button>
+                </div>
+            </form>
+        </dialog>
     <?php endif; ?>
 </main>
 
 <?php if ($requests): ?>
     <?php include __DIR__ . '/../includes/calendar.php'; ?>
-    <div class="toasts"><div id="requestToast" role="status"></div></div>
+    <div class="toasts"><div role="status"></div></div>
+    <?php echo iconTemplate(['message', 'shopping-bag']); // for the dialogs ?>
 <?php endif; ?>
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
 <?php if ($requests): ?>
+    <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/date-picker.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/lightbox.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/request-dialogs.js'); ?>"></script>
 <?php endif; ?>
 <script src="<?php echo asset('assets/js/my-requests.js'); ?>"></script>
 

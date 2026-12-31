@@ -1,0 +1,439 @@
+/* ==========================================================================
+   MESSAGES (pages/messages.php), after conversation.css
+   1. The page   2. The list   3. Search and tabs   4. A conversation in the list
+   5. Nothing in it   6. One thing after the other: tablet and phone
+   ========================================================================== */
+/* ==========================================================================
+   1. THE PAGE: the list and the open conversation, as high as the window
+   ========================================================================== */
+.messages {
+  display: grid;
+  grid-template-columns: minmax(320px, 35fr) minmax(0, 65fr);
+  width: min(100% - 2 * var(--gutter), 1348px);
+  height: calc(100dvh - var(--main-header-height) - 48px);
+  min-height: 500px;
+  margin-block: 22px 26px;
+  padding: 0;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 20px;
+  background-color: var(--color-white);
+  overflow: hidden;
+}
+
+.inbox {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px 18px 0;
+}
+
+.messages .conversation {
+  padding: 18px 24px;
+  border-left: 1px solid var(--color-paper-3);
+}
+
+/* What has just happened stands above the messages, and not where somebody writes */
+.messages ~ .toasts {
+  top: calc(var(--main-header-height) + 12px);
+  bottom: auto;
+}
+
+/* ==========================================================================
+   2. THE LIST
+   ========================================================================== */
+.inbox-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.inbox h1 {
+  flex-shrink: 0;
+  font-size: 2.375rem;
+  line-height: 1.15;
+  outline: 0;
+}
+
+.inbox-title .details-thread {
+  flex: 1;
+  width: auto;
+  min-width: 60px;
+  max-width: 140px;
+  height: auto;
+  aspect-ratio: 290 / 40;
+  margin: 0;
+  stroke-width: 2.4;
+}
+
+.inbox-list {
+  flex: 1;
+  min-height: 0;
+  margin-inline: -8px;
+  padding: 2px 8px 18px;
+  list-style: none;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.inbox-list:empty {
+  display: none;
+}
+
+.inbox-list[aria-busy="true"] {
+  opacity: 0.55;
+}
+
+/* ==========================================================================
+   3. SEARCH AND TABS
+   ========================================================================== */
+.inbox-search {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 48px;
+  margin-top: 14px;
+  padding-left: 15px;
+  border: 1.3px solid var(--color-edge);
+  border-radius: 10px;
+  background-color: var(--color-white);
+}
+
+.inbox-search .icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.inbox-search input {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+
+.inbox-search input::placeholder {
+  color: var(--color-hint);
+  opacity: 1;
+}
+
+.inbox-search input::-webkit-search-cancel-button {
+  display: none; /* ours is there in every browser */
+}
+
+/* The whole box shows that its field is in use */
+.inbox-search input:focus-visible {
+  outline: 0;
+}
+
+.inbox-search:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.inbox-search button {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.inbox-search button[hidden] {
+  display: none;
+}
+
+.inbox-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  margin-block: 8px;
+  border-bottom: 1px solid var(--color-paper-3);
+}
+
+.inbox-tabs a {
+  position: relative;
+  min-height: 44px;
+  padding: 9px 14px 10px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 25px;
+}
+
+.inbox-tabs a:hover {
+  color: var(--color-accent);
+}
+
+.inbox-tabs [aria-current] {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+/* Stitched to the line */
+.inbox-tabs [aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 3px;
+  background-color: currentColor;
+  mask: var(--stitch-fine) 0 0 / 11px 3px round no-repeat;
+}
+
+/* ==========================================================================
+   4. A CONVERSATION IN THE LIST
+   ========================================================================== */
+.inbox-row {
+  display: grid;
+  grid-template: auto auto auto / 80px minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 2px 11px;
+  min-height: 98px;
+  padding: 10px 13px 10px 10px;
+  border-radius: 14px;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+/* The thin line between two of them leaves the round corners of the open one free */
+.inbox-list li {
+  position: relative;
+}
+
+.inbox-list li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background-color: var(--color-soft-line);
+}
+
+.inbox-list li:has([aria-current])::after,
+.inbox-list li:has(+ li [aria-current])::after {
+  opacity: 0;
+}
+
+.inbox-row:hover {
+  background-color: var(--color-note);
+}
+
+.inbox-row[aria-current] {
+  background-color: var(--color-blush);
+}
+
+.inbox-row:focus-visible {
+  outline-offset: 0;
+}
+
+.inbox-row img,
+.row-blank {
+  display: block;
+  grid-row: 1 / -1;
+  align-self: center;
+  width: 80px;
+  height: 78px;
+  border-radius: 11px;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.row-blank {
+  display: grid;
+  place-content: center;
+  background-color: var(--color-blush);
+  color: var(--color-accent);
+  font-size: 1.625rem;
+}
+
+.inbox-row[aria-current] .row-blank {
+  background-color: var(--color-white);
+}
+
+/* Its words are cells of the row too: the last line has room up to its end */
+.row-words {
+  display: contents;
+}
+
+.row-words > * {
+  grid-column: 2;
+  overflow: hidden;
+  font-size: 0.96875rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A long name goes on in a second line */
+.row-words strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  padding-bottom: 2px; /* for the ends of g and y */
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.row-words .row-preview {
+  grid-column: 2 / -1;
+  color: var(--color-hint);
+}
+
+.row-side {
+  display: grid;
+  grid-area: 1 / 3 / 3;
+  align-self: start;
+  justify-items: end;
+  gap: 12px;
+  padding-top: 1px;
+  color: var(--color-hint);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.is-unread strong {
+  font-weight: 750;
+}
+
+.is-unread .row-preview {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.is-unread .row-side {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.is-unread .row-side::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  margin-right: 2px;
+  border-radius: var(--radius-round);
+  background-color: var(--color-accent);
+}
+
+/* ==========================================================================
+   5. NOTHING IN IT
+   ========================================================================== */
+.inbox-note .empty-note {
+  padding: 34px 8px;
+  text-align: center;
+}
+
+.inbox-note .empty-note h2 {
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.no-messages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 400px;
+  margin: auto;
+  text-align: center;
+}
+
+.no-messages h2 {
+  margin-block: 14px 7px;
+  font-size: 1.875rem;
+}
+
+.no-messages p {
+  max-width: 17em;
+  margin-bottom: 24px;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.no-messages .btn {
+  width: 100%;
+  min-height: 54px;
+  font-weight: 600;
+}
+
+/* Then there is nothing to search either, and the box is only for the teddy */
+.messages.has-none {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.has-none :is(.inbox-search, .inbox-tabs) {
+  display: none;
+}
+
+.has-none .inbox-note {
+  display: grid;
+  flex: 1;
+  padding-bottom: 40px;
+}
+
+/* ==========================================================================
+   6. ONE THING AFTER THE OTHER: TABLET AND PHONE
+   ========================================================================== */
+@media (max-width: 860px) {
+  /* The list is a page as any other */
+  .messages {
+    display: block;
+    width: min(100% - 2 * var(--gutter), 640px);
+    height: auto;
+    min-height: calc(100dvh - var(--main-header-height));
+    margin-block: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .inbox {
+    min-height: inherit;
+    padding: 14px 0 24px;
+  }
+
+  .inbox-tabs {
+    margin-bottom: 8px;
+  }
+
+  .inbox-list {
+    padding-bottom: 0;
+    overflow: visible;
+  }
+
+  .inbox-row {
+    margin-inline: -8px;
+    padding: 10px 8px;
+  }
+
+  .inbox-list li:not(:last-child)::after,
+  .inbox-list li:last-child::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background-color: var(--color-soft-line);
+    opacity: 1;
+  }
+
+  /* The open conversation lies over it (conversation.css) */
+}
+
+@media (max-width: 640px) {
+  .messages {
+    width: calc(100% - 32px);
+  }
+}

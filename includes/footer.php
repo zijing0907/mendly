@@ -40,11 +40,7 @@
     </div>
 </footer>
 
-<!-- Site-wide floating chat widget (only rendered for logged-in users).
-     The page that includes this footer closes </body></html> itself. -->
-<link rel="stylesheet" href="<?php echo asset('assets/css/chat.css'); ?>">
-<?php include __DIR__ . '/chat-widget.php'; ?>
-
 <!-- "Ask Mendly" help panel, for everyone (guests included). Its button is
-     in the header (includes/nav.php). -->
+     in the header (includes/nav.php). The page that includes this footer
+     closes </body></html> itself. -->
 <?php include __DIR__ . '/assistant-widget.php'; ?>

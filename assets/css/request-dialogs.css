@@ -1,0 +1,953 @@
+/* ==========================================================================
+   THE DIALOGS OF A REPAIR (includes/request-dialogs.php, assets/js/request-dialogs.js), on
+   Messages and on My requests. After details-shared.css and request-fields.css.
+   1. Where a repair stands   2. Rows, and a button in words   3. Dialogs   4. A quote and an
+   arrangement   5. Arrange collection   6. A small question   7. Low windows   8. Phone
+   9. The narrowest phones
+   ========================================================================== */
+/* ==========================================================================
+   1. WHERE A REPAIR STANDS: soft cloth, with dark words on it
+   ========================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 5px 16px;
+  border-radius: 99px;
+  background-color: var(--color-grey);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.badge .icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+}
+
+.badge-quoted {
+  background-color: var(--color-blush);
+  color: var(--color-accent);
+}
+
+.badge-awaiting {
+  background-color: var(--color-amber);
+  color: var(--color-amber-ink);
+}
+
+.badge-ready {
+  background-color: var(--color-green);
+  color: var(--color-green-ink);
+}
+
+.badge-accepted,
+.badge-progress {
+  background-color: var(--color-blue);
+  color: var(--color-blue-ink);
+}
+
+.badge-cancelled {
+  color: var(--color-hint);
+}
+
+@media (max-width: 1239px) {
+  .badge {
+    gap: 7px;
+    min-height: 34px;
+    padding: 4px 13px;
+    font-size: 1rem;
+  }
+
+  .badge .icon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* The same for a quote or an arrangement, without a symbol */
+.pill {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 99px;
+  background-color: var(--color-grey);
+  font-size: 0.90625rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.pill.is-green {
+  background-color: var(--color-green);
+  color: var(--color-green-ink);
+}
+
+/* ==========================================================================
+   2. ROWS, AND A BUTTON IN WORDS
+   ========================================================================== */
+/* --- What it is on the left, how much or when on the right --- */
+.rows > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: start;
+  justify-content: space-between;
+  gap: 0 20px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--color-paper-3);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* An amount never breaks. If there is no room beside its name, it goes below it. */
+.rows dd {
+  flex: 1;
+  font-weight: 600;
+  max-width: 100%;
+  text-align: right;
+  overflow-wrap: break-word;
+}
+
+.text-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-hint);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: var(--color-accent);
+  text-decoration-thickness: 2px;
+}
+
+/* ==========================================================================
+   3. DIALOGS
+   .sheet is in the middle of a wide window and a sheet at the bottom of a phone, .ask-dialog
+   is a small question (section 6).
+   ========================================================================== */
+.sheet,
+.ask-dialog {
+  --dur: 180ms;
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  opacity: 0;
+  translate: 0 10px;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    translate var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+.sheet[open],
+.ask-dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.sheet::backdrop,
+.ask-dialog::backdrop {
+  background-color: var(--color-shade);
+  opacity: 0;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+.sheet[open]::backdrop,
+.ask-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .sheet[open],
+  .ask-dialog[open] {
+    opacity: 0;
+    translate: 0 10px;
+  }
+
+  .sheet[open]::backdrop,
+  .ask-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The rule for everything (global.css) doesn't reach it */
+@media (prefers-reduced-motion: reduce) {
+  .sheet::backdrop,
+  .ask-dialog::backdrop {
+    transition: none;
+  }
+}
+
+.sheet {
+  width: min(828px, 100% - 48px);
+  max-height: calc(100dvh - 32px);
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 35px 32px 15px 40px;
+}
+
+.sheet-head h2 {
+  font-size: 2.375rem;
+  line-height: 1.2;
+}
+
+.sheet-head button {
+  display: grid;
+  flex-shrink: 0;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font-size: 1.75rem;
+  cursor: pointer;
+}
+
+.sheet-head button:hover {
+  background-color: var(--color-blush);
+}
+
+.sheet-body {
+  min-height: 0;
+  padding: 6px 40px 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The item: its photo and its names, and the stitches below them */
+.sheet-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 154px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  padding-bottom: 21px;
+}
+
+.sheet-item::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background-color: var(--color-thread);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.sheet-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 154 / 123;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.sheet-item h3 {
+  font-size: 1.625rem;
+}
+
+.sheet-item p:not(.badge, .pill) {
+  margin-top: 2px;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.sheet-item :is(.badge, .pill) {
+  margin-top: 8px;
+}
+
+.sheet-title {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.3;
+}
+
+.sheet-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+:is(.sheet, .ask-dialog) .btn {
+  font-weight: 600;
+}
+
+:is(.sheet, .ask-dialog) .btn-quiet {
+  color: var(--color-accent);
+}
+
+:is(.sheet, .ask-dialog) .btn-quiet:hover {
+  background-color: var(--color-blush);
+}
+
+.sheet .sheet-actions .btn {
+  min-height: 60px;
+  font-size: 1.1875rem;
+}
+
+.sheet-actions .text-button {
+  justify-self: center;
+  color: var(--color-ink);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+:is(.sheet, .ask-dialog) .message {
+  margin: 14px 0 0;
+  padding: 14px 18px;
+  border-radius: var(--radius-soft);
+}
+
+:is(.sheet, .ask-dialog) .message[hidden] {
+  display: none;
+}
+
+/* On its way: nothing else can be pressed */
+:is(.sheet, .ask-dialog) .btn[aria-disabled="true"] {
+  border-color: transparent;
+}
+
+/* ==========================================================================
+   4. A QUOTE AND AN ARRANGEMENT: they need less room
+   ========================================================================== */
+.slim-sheet {
+  width: min(700px, 100% - 48px);
+  border-radius: 20px;
+}
+
+.slim-sheet .sheet-head {
+  padding: 24px 24px 6px 34px;
+}
+
+.slim-sheet .sheet-head h2 {
+  font-size: 2rem;
+}
+
+.slim-sheet .sheet-body {
+  padding: 4px 34px 22px;
+}
+
+.slim-sheet .sheet-item {
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  padding-bottom: 18px;
+}
+
+.slim-sheet .sheet-item img {
+  aspect-ratio: 96 / 80;
+  border-radius: 11px;
+}
+
+.slim-sheet .sheet-item h3 {
+  font-size: 1.375rem;
+}
+
+.slim-sheet .sheet-item p:not(.pill) {
+  font-size: 1rem;
+}
+
+.slim-sheet .sheet-item .pill {
+  margin-top: 5px;
+}
+
+.slim-sheet .sheet-title {
+  margin-top: 16px;
+  font-size: 1.25rem;
+}
+
+.slim-sheet .rows > div {
+  padding-block: 8px;
+  font-size: 1rem;
+}
+
+.quote-parts > div {
+  flex-wrap: nowrap;
+}
+
+.quote-parts dd {
+  flex: none;
+}
+
+.quote-parts > :last-child {
+  border-bottom: 0;
+}
+
+.quote-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  min-height: 56px;
+  margin-block: 14px 8px;
+  padding: 7px 17px;
+  border-radius: 12px;
+  background-color: var(--color-blush);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.quote-total strong {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* What the expert wrote with it, or the customer when they said no */
+.quote-words {
+  margin-top: 14px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  background-color: var(--color-note);
+  line-height: 1.4;
+}
+
+.quote-words h3 {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.quote-words p {
+  white-space: pre-wrap;
+}
+
+.quote-note {
+  margin-top: 14px;
+  color: var(--color-hint);
+  font-size: 0.96875rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.slim-sheet .sheet-actions {
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.slim-sheet .sheet-actions .btn {
+  min-height: 52px;
+  font-size: 1.0625rem;
+}
+
+.slim-sheet .sheet-actions .text-button {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   5. ARRANGE COLLECTION
+   ========================================================================== */
+#collectionForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 19px;
+}
+
+.collection-method {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.collection-method .sheet-title {
+  margin-block: 8px 14px;
+}
+
+.collection-method .choice-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.collection-method label {
+  min-height: 58px;
+  gap: 13px;
+  padding-inline: 20px 18px;
+  border-radius: var(--radius-soft);
+  font-size: 1.125rem;
+}
+
+.collection-method .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.collection-method input {
+  width: 24px;
+  height: 24px;
+}
+
+.collection-method :checked {
+  border-width: 7px;
+}
+
+#collectionForm .field-label {
+  margin-bottom: 6px;
+  font-size: 1.125rem;
+}
+
+#collectionForm .field {
+  height: 56px;
+  padding-inline: 18px;
+  border-radius: var(--radius-soft);
+  font-size: 1.0625rem;
+}
+
+#collectionForm textarea.field {
+  height: auto;
+  min-height: 94px;
+  padding-block: 14px;
+}
+
+#collectionForm .date-field .icon {
+  width: 23px;
+  height: 23px;
+}
+
+.collection-notes {
+  display: grid;
+  gap: 8px;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.collection-notes li {
+  display: flex;
+  gap: 13px;
+}
+
+.collection-notes .icon {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  stroke-width: 1.6;
+  color: var(--color-accent);
+}
+
+#collectionForm :is(.message, .sheet-actions) {
+  margin-top: 0;
+}
+
+/* ==========================================================================
+   6. A SMALL QUESTION, in the middle of what a phone's keyboard leaves free
+   ========================================================================== */
+.ask-dialog {
+  bottom: var(--keyboard, 0px);
+  width: min(460px, 100% - 32px);
+  max-height: calc(100dvh - 32px - var(--keyboard, 0px));
+  border-radius: 20px;
+  overflow-y: auto;
+}
+
+/* The box fills the dialog, so that a press beside it can be told from one inside */
+.ask-dialog > div:only-child,
+.ask-dialog > form {
+  padding: 28px;
+}
+
+.ask-dialog h2 {
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.ask-dialog h2 + p {
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
+.ask-dialog .form-field {
+  margin-top: 16px;
+}
+
+.ask-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.ask-buttons .btn {
+  padding-inline: 10px;
+}
+
+/* --- The photo of a finished repair --- */
+.step-photo .btn {
+  width: 100%;
+}
+
+.step-photo input:focus-visible + .btn {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   7. LOW WINDOWS: a little closer together, before anything has to be scrolled
+   ========================================================================== */
+@media (min-width: 641px) and (max-height: 891px) {
+  .sheet:not(.slim-sheet) .sheet-head {
+    padding-block: 20px 10px;
+  }
+
+  .sheet-head h2 {
+    font-size: 2rem;
+  }
+
+  .sheet:not(.slim-sheet) .sheet-body {
+    padding-bottom: 24px;
+  }
+
+  .sheet:not(.slim-sheet) .sheet-item {
+    grid-template-columns: 124px minmax(0, 1fr);
+    padding-bottom: 16px;
+  }
+
+  .sheet:not(.slim-sheet) .sheet-actions {
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .sheet .sheet-actions .btn {
+    min-height: 52px;
+  }
+
+  #collectionForm {
+    gap: 11px;
+  }
+
+  .collection-method .sheet-title {
+    margin-block: 6px 10px;
+  }
+
+  .collection-method label,
+  #collectionForm .field {
+    min-height: 48px;
+    height: 48px;
+  }
+}
+
+@media (min-width: 641px) and (max-height: 800px) {
+  .slim-sheet .sheet-head {
+    padding-top: 16px;
+  }
+
+  .slim-sheet .sheet-body {
+    padding-bottom: 14px;
+  }
+
+  .slim-sheet .sheet-item {
+    padding-bottom: 14px;
+  }
+
+  .slim-sheet .sheet-title {
+    margin-top: 12px;
+  }
+
+  .slim-sheet .rows > div {
+    padding-block: 5px;
+  }
+
+  .slim-sheet .quote-total {
+    margin-block: 8px 4px;
+  }
+
+  .slim-sheet .quote-words,
+  .slim-sheet .quote-note {
+    margin-top: 10px;
+  }
+
+  .slim-sheet .sheet-actions {
+    gap: 8px;
+    margin-top: 10px;
+  }
+}
+
+/* ==========================================================================
+   8. PHONE
+   ========================================================================== */
+@media (max-width: 640px) {
+  .badge {
+    gap: 7px;
+    min-height: 30px;
+    padding: 4px 11px;
+    font-size: 0.9375rem;
+  }
+
+  .badge .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .rows > div {
+    gap: 0 14px;
+    padding-block: 5px;
+    font-size: 0.9375rem;
+  }
+
+  .sheet {
+    position: fixed;
+    inset: auto 0 var(--keyboard, 0px);
+    width: auto;
+    max-height: calc(100dvh - 24px - var(--keyboard, 0px));
+    margin: 0;
+    border-radius: 22px 22px 0 0;
+    opacity: 1;
+    translate: 0 100%;
+  }
+
+  .sheet.pulled {
+    transition: none;
+  }
+
+  @starting-style {
+    .sheet[open] {
+      opacity: 1;
+      translate: 0 100%;
+    }
+  }
+
+  /* The handle to pull it down */
+  .sheet .sheet-head {
+    position: relative;
+    padding: 27px 10px 5px 20px;
+    touch-action: none;
+  }
+
+  .sheet-head::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    left: calc(50% - 26px);
+    width: 52px;
+    height: 5px;
+    border-radius: 3px;
+    background-color: var(--color-paper-3);
+  }
+
+  .sheet .sheet-head h2 {
+    font-size: clamp(1.5rem, 7.2vw, 1.75rem);
+  }
+
+  .sheet-head button {
+    font-size: 1.5rem;
+  }
+
+  .sheet .sheet-body {
+    padding: 4px 20px calc(18px + var(--safe-bottom));
+  }
+
+  .sheet .sheet-item {
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 14px;
+    padding-bottom: 14px;
+  }
+
+  .sheet .sheet-item img {
+    aspect-ratio: 100 / 88;
+    border-radius: 10px;
+  }
+
+  .sheet .sheet-item h3 {
+    font-size: 1.1875rem;
+  }
+
+  .sheet-item p:not(.badge, .pill) {
+    font-size: 1rem;
+  }
+
+  .sheet-item .badge {
+    margin-top: 5px;
+    font-size: 0.9375rem;
+  }
+
+  .slim-sheet .sheet-title,
+  .collection-method .sheet-title {
+    margin-top: 14px;
+    font-size: 1.1875rem;
+  }
+
+  .sheet .rows > div {
+    padding-block: 5px;
+    font-size: 1rem;
+  }
+
+  .quote-total {
+    min-height: 52px;
+    margin-block: 10px 6px;
+    padding-inline: 14px;
+    border-radius: 10px;
+    font-size: 1.0625rem;
+  }
+
+  .quote-total strong {
+    font-size: 1.75rem;
+  }
+
+  .quote-note {
+    margin-top: 12px;
+    font-size: 1rem;
+  }
+
+  .sheet-actions {
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .sheet .sheet-actions .btn {
+    min-height: 48px;
+    font-size: 1.0625rem;
+    padding-inline: 10px;
+  }
+
+  .sheet-actions .text-button {
+    font-size: 1rem;
+  }
+
+  #collectionForm {
+    gap: 12px;
+  }
+
+  /* Its button is always in view, also above the keyboard, and never on the field that is
+     being filled in */
+  #collectionDialog .sheet-body {
+    scroll-padding-bottom: calc(90px + var(--safe-bottom));
+  }
+
+  #collectionForm .sheet-actions {
+    position: sticky;
+    bottom: calc(-18px - var(--safe-bottom));
+    margin-bottom: calc(-18px - var(--safe-bottom));
+    padding-block: 8px calc(18px + var(--safe-bottom));
+    background-color: var(--color-white);
+  }
+
+  .collection-method .sheet-title {
+    margin-block: 2px 8px;
+  }
+
+  .collection-method .choice-cards {
+    gap: 10px;
+  }
+
+  .collection-method label {
+    min-height: 50px;
+    gap: 10px;
+    padding-inline: 14px 12px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  #collectionForm .field-label {
+    margin-bottom: 4px;
+    font-size: 1rem;
+  }
+
+  #collectionForm .field {
+    height: 48px;
+    padding-inline: 14px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  #collectionForm textarea.field {
+    height: auto;
+    min-height: 88px;
+    padding-block: 11px;
+  }
+
+  .collection-notes {
+    gap: 6px;
+    font-size: 0.9375rem;
+  }
+
+  .collection-notes li {
+    gap: 10px;
+  }
+
+  .ask-dialog > div:only-child,
+  .ask-dialog > form {
+    padding: 22px 20px 20px;
+  }
+}
+
+/* ==========================================================================
+   9. THE NARROWEST PHONES
+   ========================================================================== */
+@media (max-width: 359px) {
+  .badge {
+    gap: 5px;
+    padding-inline: 8px;
+    font-size: 0.875rem;
+  }
+
+  .badge .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .sheet .sheet-head h2 {
+    font-size: 1.3125rem;
+  }
+
+  .sheet .sheet-item {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .sheet-item .badge {
+    font-size: 0.875rem;
+  }
+
+  .collection-method label {
+    gap: 7px;
+    padding-inline: 9px;
+    font-size: 0.9375rem;
+  }
+
+  .collection-method :is(.icon, input) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .collection-method :checked {
+    border-width: 6px;
+  }
+}
