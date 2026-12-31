@@ -1,9 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 // Expert-side view of every repair request tied to their services. For a new
-// request the expert sends a quotation (api/send-quotation.php). Once the
-// customer has accepted it, a status control moves the repair on
-// (api/update-request-status.php). Both send a message to the customer's chat.
+// request the expert writes a quote beside the conversation with the customer
+// (pages/messages.php). Once the customer has accepted it, a status control
+// moves the repair on (api/update-request-status.php), which the customer
+// reads in that conversation too.
 
 
 require_once __DIR__ . '/../includes/db.php';
@@ -57,7 +58,6 @@ mysqli_stmt_close($photoStmt);
 $requestIds = array_column($requests, 'request_id');
 $quotations = quotationsOf($conn, $requestIds);
 $wishes     = collectionWishes($conn, $requestIds);
-mysqli_close($conn);
 
 // The way of a repair, in order. An open request shows how far it is.
 $steps = ['Pending', 'Quoted', 'Accepted', 'In Progress', 'Ready for Collection', 'Completed'];
@@ -117,13 +117,16 @@ $steps = ['Pending', 'Quoted', 'Accepted', 'In Progress', 'Ready for Collection'
         $photos    = $photosByRequest[$id] ?? [];
         $total     = count($photos);
         $customer  = firstName($req['customer_name']);
+        $answer    = $quotation['status'] ?? null;
+        $wish      = $status === 'Ready for Collection' ? $wishes[$id] ?? null : null;
         // What the two agreed on, and what the customer would like. Older
         // requests don't have all of it.
         $facts = array_filter([
           'Preferred date'       => isset($req['preferred_date']) ? dateInWords($req['preferred_date']) : null,
           'Handover'             => HANDOVER_METHODS[$req['handover_method'] ?? ''][0] ?? null,
           'Agreed price'         => $status !== 'Pending' && $status !== 'Cancelled' && $req['quoted_price'] !== null ? ringgit((float) $req['quoted_price']) : null,
-          'Preferred collection' => $status === 'Ready for Collection' && isset($wishes[$id]) ? collectionInWords($wishes[$id]) : null,
+          'Collection'           => $wish ? collectionInWords($wish) : null,
+          'Arrangement'          => $wish ? arrangementState($wish, 'expert', ['customer' => $customer]) : null,
         ]);
         // Where there is room, two photos share one row. With more, the first
         // has a row of its own and the others share the one below it.
@@ -175,7 +178,7 @@ $steps = ['Pending', 'Quoted', 'Accepted', 'In Progress', 'Ready for Collection'
               <?php if ($facts): ?>
                 <p class="request-meta request-notes">
                   <?php foreach ($facts as $name => $fact): ?>
-                    <?php echo $name; ?>: <strong><?php echo $fact; ?></strong><br>
+                    <?php echo $name; ?>: <strong><?php echo e($fact); ?></strong><br>
                   <?php endforeach; ?>
                 </p>
               <?php endif; ?>
@@ -200,10 +203,34 @@ $steps = ['Pending', 'Quoted', 'Accepted', 'In Progress', 'Ready for Collection'
                 <span class="field-error" id="status-error-<?php echo $id; ?>" role="alert"></span>
               </div>
 
-              <?php if ($status === 'Pending'): ?>
-                <?php include __DIR__ . '/../includes/quotation-form.php'; ?>
+            <?php endif; ?>
+
+            <!-- What became of the last quote, and the way to the conversation, where the next one is written -->
+            <div class="request-talk">
+              <?php if ($status === 'Pending' && $answer === 'sent'): ?>
+                <p>
+                  You sent a quote<?php echo $quotation['sent_at'] ? ' on ' . shortDay((int) $quotation['sent_at']) : ''; ?>:
+                  <strong><?php echo ringgit((float) $quotation['total']); ?></strong><?php echo durationText($quotation['estimated_duration']) !== '' ? ', ' . e(durationText($quotation['estimated_duration'])) : ''; ?>.
+                  <?php echo e($customer); ?> hasn’t answered yet.
+                </p>
+              <?php elseif ($status === 'Pending' && $answer === 'declined'): ?>
+                <p>
+                  <?php echo e($customer); ?> declined your quote of <strong><?php echo ringgit((float) $quotation['total']); ?></strong><?php echo $quotation['declined_at'] ? ' on ' . shortDay((int) $quotation['declined_at']) : ''; ?>.
+                </p>
+                <?php if ($quotation['decline_reason'] !== null): ?>
+                  <p>“<?php echo nl2br(e($quotation['decline_reason'])); ?>”</p>
+                <?php endif; ?>
               <?php endif; ?>
 
+              <div class="talk-links">
+                <?php if ($status === 'Pending'): ?>
+                  <a class="btn <?php echo $answer === 'sent' ? 'btn-quiet' : 'btn-main'; ?>" href="pages/messages.php?request=<?php echo $id; ?>&amp;quote=1"><?php echo $answer === null ? 'Create quote' : ($answer === 'sent' ? 'Revise quote' : 'Create new quote'); ?><span class="visually-hidden"> for <?php echo e($req['item_name']); ?></span></a>
+                <?php endif; ?>
+                <a class="btn btn-quiet" href="pages/messages.php?request=<?php echo $id; ?>">Message <?php echo e($customer); ?><span class="visually-hidden"> about <?php echo e($req['item_name']); ?></span></a>
+              </div>
+            </div>
+
+            <?php if ($options): ?>
               <ol class="progress" aria-label="Progress of this repair">
                 <?php foreach ($steps as $i => $name): ?>
                   <li <?php echo $i < $step ? 'class="done"' : ($i === $step ? 'aria-current="step"' : ''); ?>><span><?php echo $name; ?></span></li>
@@ -238,6 +265,7 @@ $steps = ['Pending', 'Quoted', 'Accepted', 'In Progress', 'Ready for Collection'
 
   <?php include __DIR__ . '/../includes/footer.php'; ?>
 
+  <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
   <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
   <script src="<?php echo asset('assets/js/my-requests-expert.js'); ?>"></script>
 

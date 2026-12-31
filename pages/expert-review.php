@@ -73,8 +73,6 @@ if ($reviewIds) {
 $totalReviews  = count($reviews);
 $averageRating = $totalReviews > 0 ? array_sum(array_column($reviews, 'rating')) / $totalReviews : 0;
 
-mysqli_close($conn);
-
 $expertName = $expert['business_name'] ?: $expert['full_name'];
 ?>
 <!DOCTYPE html>

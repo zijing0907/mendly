@@ -1,6 +1,6 @@
 <?php
 // The footer of the pages with includes/home-header.php: one low row on wide screens. All
-// other pages use includes/footer.php. Both bring the chat and "Ask Mendly".
+// other pages use includes/footer.php. Both bring "Ask Mendly".
 ?>
 <footer class="home-footer">
     <div class="home-footer-row">
@@ -36,6 +36,4 @@
     </div>
 </footer>
 
-<link rel="stylesheet" href="<?php echo asset('assets/css/chat.css'); ?>">
-<?php include __DIR__ . '/chat-widget.php'; ?>
 <?php include __DIR__ . '/assistant-widget.php'; ?>

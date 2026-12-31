@@ -4,7 +4,6 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/ai.php';         // photoRejectionReason()
 require_once __DIR__ . '/../includes/browse.php';     // the service, its price and duration in words
 require_once __DIR__ . '/../includes/requests.php';   // what the form offers, checking and saving it
-require_once __DIR__ . '/../includes/chat.php';       // sendAutoMessage()
 $currentPage = 'services';
 
 $serviceId = is_numeric($_GET['service'] ?? null) ? (int) $_GET['service'] : 0;
@@ -70,24 +69,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         if (!$errors) {
-            $requestId = saveRequest($conn, $customerId, $serviceId, $values, $photos);
+            $requestId = saveRequest($conn, $customerId, (int) $service['expert_id'], $serviceId, $values, $photos);
             if ($requestId === null) {
                 $errors['form'] = 'We couldn’t save your request. Please try again.';
             } else {
                 $_SESSION['sent_requests'][$print] = $requestId;
-
-                // Let the customer know the request landed, in their chat with this expert
-                // (includes/lifecycle.php goes on from here). The request is saved either way.
-                $label = $values['item_name'] . ($values['brand'] !== '' ? " ({$values['brand']})" : '');
-                try {
-                    sendAutoMessage(
-                        $conn,
-                        ['request_id' => $requestId, 'customer_id' => $customerId, 'expert_id' => $service['expert_id']],
-                        "🔔 New repair request received: {$label}.\nStatus: Pending — we'll review your item and get back to you shortly."
-                    );
-                } catch (RuntimeException $problem) {
-                    error_log('Mendly: ' . $problem->getMessage());
-                }
             }
         }
     }

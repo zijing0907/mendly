@@ -11,7 +11,7 @@ services, save favourites, submit repair requests with photos, chat with the exp
 job. Experts list services and move each request through a tracked workflow that sends automatic chat updates
 to the customer.
 
-Built with **PHP, MySQL, HTML, CSS and JavaScript** and no build step. Routing, auth, validation, the chat widget
+Built with **PHP, MySQL, HTML, CSS and JavaScript** and no build step. Routing, auth, validation, the messages
 and the responsive layout are hand-written. External libraries are welcome where they clearly help, once their
 licence, their size and the site's Content-Security-Policy have been checked.
 
@@ -29,19 +29,20 @@ licence, their size and the site's Content-Security-Policy have been checked.
   repair is, from Submitted, Quoted, Accepted, In progress and Ready for collection to Completed
 - **Quotes:** see every part of the repair and what it costs, then accept, or decline with a reason and wait for a
   new one. No repair starts before that
-- **Collection:** when a repair is ready, ask to pick it up or have it sent by courier. The message goes to the
-  expert in the chat
+- **Collection:** when a repair is ready, ask to pick it up or have it sent by courier. The expert confirms it or
+  suggests something else, and adds the tracking number of the courier
 - Leave a review with star rating, tags and photo/video attachments
-- Floating chat widget for messaging experts, with image/video attachments. A message can say which repair it is
-  about, and what couldn't be sent stays in the field to try again
+- **Messages:** ask about a service right beside it. Each question and each repair request has its own
+  conversation with photos and videos, and the quotes and the collection are in it too. The list has a search and an
+  unread count, drafts are kept, and what couldn't be sent can be sent again
 
 **Repair experts**
 - Self-registration with a business profile; first login goes straight to creating a listing
 - **Admin approval:** new experts can set up services straight away, but customers only see them once an
   admin approves the account. Until then they see a "being reviewed" banner, or the reason if rejected.
 - **My Services** dashboard: create, edit, deactivate and delete listings, with up to 6 photos each
-- Manage incoming requests and open every photo the customer sent. Send a quotation in parts, with the time the
-  repair takes, and a new one if the customer declines it
+- Manage incoming requests and open every photo the customer sent. Write a quote in parts beside the conversation,
+  with the time the repair takes; its draft saves itself. Send a new one if the customer declines it
 - Move an accepted request on, step by step; the customer gets an automatic chat message each time
 - Public reviews page
 
@@ -98,7 +99,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 | --- | --- |
 | Front end | HTML5, CSS3 (custom properties, Grid/Flexbox, media queries), JavaScript (`fetch`, DOM APIs), Lucide icons |
 | Back end | PHP 8 (procedural, `mysqli` prepared statements, sessions) |
-| Database | MySQL 8 / MariaDB, 22 tables with foreign keys and cascades |
+| Database | MySQL 8 / MariaDB, 23 tables with foreign keys and cascades |
 | AI | Google Gemini API over plain REST (cURL): system instructions, image input, JSON-schema output |
 | Tooling | GitHub Actions CI: PHP lint on 8.1–8.3 plus an end-to-end smoke test against a real MySQL |
 
@@ -122,8 +123,8 @@ licence, their size and the site's Content-Security-Policy have been checked.
   reveal who is registered. (The sign-up page does have to say when an email is already taken.)
 - **Fake experts:** expert accounts start as pending. Every customer-facing query (browse, details, the
   experts page, requests, the AI helper) only includes approved experts.
-- **XSS:** server output goes through `htmlspecialchars()`. Chat content rendered by JavaScript is escaped
-  before it touches `innerHTML`.
+- **XSS:** server output goes through `htmlspecialchars()`. JavaScript puts messages into the page as text, never
+  as HTML.
 - **Browser protection:** a Content Security Policy only lets the site's own script files run, so code that
   somebody managed to plant in a page would do nothing. Other sites can't show Mendly inside a frame. The login
   cookie is hidden from JavaScript, isn't sent with POST requests from other sites and, on an HTTPS site, never
@@ -132,7 +133,8 @@ licence, their size and the site's Content-Security-Policy have been checked.
   names with an extension the server picks, and `uploads/.htaccess` refuses to serve scripts.
 - **Access control:** every page and endpoint checks the role, and every write is scoped to the owner
   (`WHERE ... AND expert_id = ?`), so changing an ID in a request can't touch someone else's data. Customers
-  can start a chat with any approved expert, experts only with customers who sent them a repair request.
+  can ask about any service of an approved expert, experts can only answer. A photo in a conversation has no public
+  address: only the two people in it get the file.
 - **Quotations:** `includes/lifecycle.php` has the only code that changes a request, and it knows who may take which
   step. The server adds up the parts. A request is locked while it changes, only the last quotation can be
   answered, and a message sent twice is saved once, so two clicks or two open tabs can't do any harm.
@@ -168,6 +170,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 > - `mendly-update-state-city.sql`, once, if accounts have one location instead of a state and a city
 > - `mendly-update-request-details.sql`, if repair requests have no preferred date and no handover yet
 > - `mendly-update-quotations.sql`, if there is no table `quotations` yet
+> - `mendly-update-messages.sql`, after that one, if there is no table `quotation_drafts` yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -233,7 +236,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, broken quotation step, or broken link (351 checks). Run it against a freshly seeded database. CI
+location rule, broken quotation step, or broken link (384 checks). Run it against a freshly seeded database. CI
 runs the same script on every push.
 
 ## Project structure
@@ -257,10 +260,11 @@ runs the same script on every push.
 │   ├── requests.php     repair requests: what the form offers, how it is checked and saved, dates and photos
 │   ├── lifecycle.php    the way of a request: its stages, quotations and collection, and who may take which step
 │   ├── chat.php         conversations, and messages that are saved only once
+│   ├── messages.php     what the pages show of them: the list, a conversation, its quotes and arrangements
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
-│   ├── request-card.php, request-dialogs.php, quotation-form.php, calendar.php, lightbox.php
-│   └── header.php, nav.php, footer.php, auth-header.php, main.php, chat-widget.php, assistant-widget.php
+│   ├── conversation.php, quote-editor.php, request-card.php, request-dialogs.php, calendar.php, lightbox.php
+│   └── header.php, nav.php, footer.php, auth-header.php, main.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue
 ├── assets/          css/, js/, images/, fonts/
 ├── database/        schema, seed data and updates for older databases (blocked by .htaccess)
@@ -286,10 +290,12 @@ erDiagram
     repair_requests ||--o{ quotations : "quoted in"
     quotations ||--o{ quotation_items : has
     repair_requests ||--o{ collection_preferences : "collected as in"
-    repair_requests |o--o{ messages : "talked about in"
+    repair_requests ||--o| quotation_drafts : "being quoted in"
+    repair_requests |o--o| conversations : "talked about in"
     repair_requests ||--o| reviews : "reviewed by"
     reviews ||--o{ review_tags : has
     reviews ||--o{ review_media : has
+    services |o--o{ conversations : "asked about in"
     customers ||--o{ conversations : ""
     experts ||--o{ conversations : ""
     conversations ||--o{ messages : contains

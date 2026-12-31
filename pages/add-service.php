@@ -76,8 +76,6 @@ $addedNote = $added ? $addedNotes[expertApproval($conn, $expertId)['approval_sta
 // Categories for the dropdown - same query used on Browse Services
 $categoryResult = mysqli_query($conn, 'SELECT category_id, category_name FROM categories ORDER BY category_name');
 
-mysqli_close($conn);
-
 // What the page is called in the tab, the breadcrumb and the heading
 $pageName = $isEdit ? 'Edit Service' : 'Add a Service';
 $intro    = $isEdit

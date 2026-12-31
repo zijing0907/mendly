@@ -33,11 +33,11 @@
 }
 
 /* The mark of an expert we have checked is a filled circle here */
-.verified .icon {
+:is(.details-expert, .meet-who) .verified .icon {
   fill: var(--color-accent);
 }
 
-.verified .icon path {
+:is(.details-expert, .meet-who) .verified .icon path {
   stroke: var(--color-light);
 }
 
@@ -764,9 +764,7 @@
   .details-buy:has(.details-actions) {
     position: fixed;
     inset: auto 0 0;
-    z-index: calc(
-      var(--z-widget) - 1
-    ); /* below the chat, the help and the menu */
+    z-index: calc(var(--z-widget) - 1); /* below the help and the menu */
     display: flex;
     align-items: center;
     gap: 14px;
@@ -833,17 +831,8 @@
     clip-path: inset(50%);
   }
 
-  /* The bar has the button for the chat window; a second one would lie on it */
-  body:has(.details-actions) #launcher {
-    display: none;
-  }
-
   body:has(.details-actions) .toasts {
     bottom: calc(var(--bar) + 14px);
-  }
-
-  body:has(#popup.open) .toasts {
-    top: 124px; /* below "Save" */
   }
 
   /* --- One column. The thread lies between the service and the expert. --- */

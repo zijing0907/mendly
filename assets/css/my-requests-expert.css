@@ -3,7 +3,7 @@
 
 /* ==========================================================================
    REPAIR REQUESTS (an expert's jobs)
-   1. The customer's photos   2. An open job: a ticket, with its quotation
+   1. The customer's photos   2. An open job: a ticket
    3. A finished job: one row 4. Small screens         5. One photo, large
    ========================================================================== */
 .requests {
@@ -63,7 +63,9 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background-color: var(--color-paper-3); /* a plain patch if the photo can't load */
+  background-color: var(
+    --color-paper-3
+  ); /* a plain patch if the photo can't load */
   color: var(--color-ink);
   cursor: zoom-in;
 }
@@ -123,7 +125,7 @@
   grid-template:
     "words status" auto
     "words update" 1fr
-    "quote quote" auto
+    "talk talk" auto
     "thread thread" auto / minmax(0, 1fr) 320px;
   gap: var(--space-md) var(--space-xl);
   padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl);
@@ -168,145 +170,19 @@
   background-color: var(--color-ink);
 }
 
-/* What became of the last quotation, and the form for the next one */
-.request-quotation {
-  grid-area: quote;
+/* What became of the last quote, and the way to the conversation */
+.request-talk {
+  grid-area: talk;
 }
 
-.quotation-box summary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: 44px;
-  padding: 0 var(--space-md);
-  border-radius: var(--radius-card);
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.request-quotation p + .quotation-box {
-  margin-top: var(--space-sm);
-}
-
-.quotation-box summary::-webkit-details-marker {
-  display: none;
-}
-
-.quotation-box summary:hover {
-  background-color: var(--color-ink);
-}
-
-.quotation-box summary:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-/* Once it is open, the button at the end of the form is the main one. A quotation that is
-   waiting for its answer has nothing to press at all. */
-.quotation-box[open] summary,
-.request-quotation:has(input[name="based_on"]:not([value="0"])) summary {
-  border: 2px solid var(--color-ink);
-  background-color: transparent;
-  color: var(--color-ink);
-}
-
-.quotation-box[open] summary .icon {
-  transform: rotate(180deg);
-}
-
-.quotation-form {
-  max-width: 640px;
-  padding-top: var(--space-lg);
-}
-
-.quotation-form fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.quotation-items {
-  padding: 0;
-  list-style: none;
-}
-
-.quotation-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px 44px;
-  gap: 0 var(--space-sm);
-  margin-bottom: var(--space-xs);
-}
-
-/* Beside the fields, below their labels */
-.remove-item {
+.talk-links {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-top: 30px;
-  border: 0;
-  border-radius: var(--radius-card);
-  background: none;
-  color: var(--color-ink);
-  font-size: 1.25rem;
-  cursor: pointer;
-}
-
-.remove-item:hover {
-  background-color: var(--color-paper);
-}
-
-.quotation-item .remove-item[hidden] {
-  display: flex;
-  visibility: hidden;
-}
-
-.add-item {
+  flex-wrap: wrap;
   gap: var(--space-xs);
 }
 
-.add-item[hidden] {
-  display: none;
-}
-
-.quotation-time {
-  max-width: 320px;
-  margin-top: var(--space-lg);
-}
-
-.quotation-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-md);
-  margin-top: var(--space-xs);
-  padding: var(--space-sm) var(--space-md);
-  background-color: var(--color-paper);
-  font-weight: 600;
-}
-
-.quotation-total output {
-  font-family: var(--font-display);
-  font-size: var(--text-title);
-  font-weight: 700;
-}
-
-.quotation-form .field-note {
-  margin-top: var(--space-sm);
-}
-
-.quotation-error {
-  flex: 1 1 14em;
-  margin-top: 0;
-}
-
-.quotation-box[open] {
-  margin-bottom: var(--space-md);
+.request-talk p {
+  margin-bottom: var(--space-sm);
 }
 
 /* ==========================================================================
@@ -341,8 +217,8 @@
 
 .request-card:not(.is-open) .request-label {
   display: grid;
-  grid-template: "words status" / minmax(0, 1fr) auto;
-  gap: var(--space-lg);
+  grid-template: "words status" "talk talk" / minmax(0, 1fr) auto;
+  gap: var(--space-md) var(--space-lg);
 }
 
 .request-card:not(.is-open) h2 {
@@ -358,7 +234,10 @@
   }
 
   .is-open .request-label {
-    grid-template: "words status" "update update" "quote quote" "thread thread" / minmax(0, 1fr) auto;
+    grid-template: "words status" "update update" "talk talk" "thread thread" / minmax(
+        0,
+        1fr
+      ) auto;
   }
 
   .request-update {
@@ -388,7 +267,7 @@
   }
 
   .is-open .request-label {
-    grid-template: "words" "status" "update" "quote" "thread" / minmax(0, 1fr);
+    grid-template: "words" "status" "update" "talk" "thread" / minmax(0, 1fr);
     padding: var(--space-lg) var(--space-md);
   }
 
@@ -405,19 +284,6 @@
     max-width: none;
   }
 
-  /* The amount and the X share the second row of a part */
-  .quotation-item {
-    grid-template-columns: minmax(0, 1fr) 44px;
-  }
-
-  .quotation-item > :first-child {
-    grid-column: 1 / -1;
-  }
-
-  .quotation-time {
-    max-width: none;
-  }
-
   .request-card:not(.is-open) {
     grid-template-columns: 96px minmax(0, 1fr);
     gap: var(--space-md);
@@ -429,7 +295,7 @@
   }
 
   .request-card:not(.is-open) .request-label {
-    grid-template: "words" "status" / minmax(0, 1fr);
+    grid-template: "words" "status" "talk" / minmax(0, 1fr);
     gap: var(--space-sm);
   }
 }

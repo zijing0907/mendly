@@ -3,6 +3,7 @@
 // and what the customer and the expert see of it (pages/my-requests.php and
 // pages/my-requests-expert.php).
 require_once __DIR__ . '/search.php';   // fittingPhoto()
+require_once __DIR__ . '/chat.php';     // a request starts its conversation
 
 // What fits into the fields of the form (and into the database)
 const REQUEST_LENGTHS    = ['item_name' => 150, 'brand' => 100, 'repair_description' => 1000];
@@ -67,9 +68,31 @@ const WEDDING_EXAMPLE = ['Wedding dress', 'Pronovias', 'The hem is about 5 cm to
 
 function requestExamples(int $categoryId, string $title): array
 {
-    return preg_match('/\b(wedding|bridal)\b/i', $title) && $categoryId === 1
-        ? WEDDING_EXAMPLE
-        : REQUEST_EXAMPLES[$categoryId] ?? REQUEST_EXAMPLES[1];
+    return isAboutWedding($categoryId, $title) ? WEDDING_EXAMPLE : REQUEST_EXAMPLES[$categoryId] ?? REQUEST_EXAMPLES[1];
+}
+
+// What customers often want to know before they send a request, by category_id. The chat of a
+// service offers them as a start, and nobody has to send them as they are.
+const COMMON_QUESTIONS = [
+    1 => ['Can you fix a broken zip?', 'Can you take in the waist?'],
+    2 => ['Can you repair loose embroidery?', 'Can you replace a torn lining?'],
+    3 => ['Can you mend a small tear?', 'Can you collect bulky items?'],
+    4 => ['Can you replace a missing eye?', 'Can you restitch a loose arm?'],
+    5 => ['Can you fix a cracked spine?', 'Can you reattach loose pages?'],
+    6 => ['Can you flatten a deep crease?', 'Can you repair a torn corner?'],
+    7 => ['Can you reattach a broken strap?', 'Can you restore scuffed leather?'],
+    8 => ['Can you replace worn soles?', 'Can you fix a loose heel?'],
+];
+const WEDDING_QUESTIONS = ['Can you shorten a lace hem?', 'When can I come for a fitting?'];
+
+function commonQuestions(int $categoryId, string $title): array
+{
+    return isAboutWedding($categoryId, $title) ? WEDDING_QUESTIONS : COMMON_QUESTIONS[$categoryId] ?? COMMON_QUESTIONS[1];
+}
+
+function isAboutWedding(int $categoryId, string $title): bool
+{
+    return $categoryId === 1 && preg_match('/\b(wedding|bridal)\b/i', $title) === 1;
 }
 
 // ---------------------------------------------------------------------
@@ -236,40 +259,48 @@ function sentPhotos(int $maxMegabytes, ?string &$problem): array
 // ---------------------------------------------------------------------
 // Saving
 // ---------------------------------------------------------------------
-// The request together with its photos, or nothing at all. $values are the fields of the
-// form, $photos come from sentPhotos(). Returns its number, or null if it couldn't be saved.
-function saveRequest(mysqli $conn, int $customerId, int $serviceId, array $values, array $photos): ?int
+// The request together with its photos, and the conversation that starts with it, or nothing
+// at all. $values are the fields of the form, $photos come from sentPhotos(). Returns its
+// number, or null if it couldn't be saved.
+function saveRequest(mysqli $conn, int $customerId, int $expertId, int $serviceId, array $values, array $photos): ?int
 {
-    mysqli_begin_transaction($conn);
-
-    $values = array_map(fn(string $value): ?string => $value === '' ? null : $value, $values);
-    $stmt   = prepareOrFail($conn, 'INSERT INTO repair_requests
-            (customer_id, service_id, item_name, brand, repair_description, preferred_date, handover_method)
-        VALUES (?, ?, ?, ?, ?, ?, ?)');
-    mysqli_stmt_bind_param($stmt, 'iisssss', $customerId, $serviceId, $values['item_name'], $values['brand'],
-        $values['repair_description'], $values['preferred_date'], $values['handover_method']);
-    $isSaved   = mysqli_stmt_execute($stmt);
-    $requestId = (int) mysqli_insert_id($conn);
-
-    $root = dirname(__DIR__) . '/';
-    if ($photos && !is_dir($root . 'uploads/request-images')) {
-        mkdir($root . 'uploads/request-images', 0755, true);
-    }
-    $stmt  = prepareOrFail($conn, 'INSERT INTO request_images (request_id, image_path, display_order) VALUES (?, ?, ?)');
-    $paths = [];
-    foreach ($photos as [$file, $extension]) {
-        $path    = $paths[] = "uploads/request-images/request_{$requestId}_" . bin2hex(random_bytes(8)) . ".$extension";
-        $order   = count($paths);
-        $isSaved = $isSaved && move_uploaded_file($file, $root . $path)
-            && mysqli_stmt_bind_param($stmt, 'isi', $requestId, $path, $order) && mysqli_stmt_execute($stmt);
-    }
-
-    if (!$isSaved || !mysqli_commit($conn)) {
-        mysqli_rollback($conn);
+    $root   = dirname(__DIR__) . '/';
+    $paths  = [];
+    $forget = function () use (&$paths, $root): void {
         foreach ($paths as $path) {
             @unlink($root . $path);
         }
+        $paths = [];
+    };
+    if ($photos && !is_dir($root . 'uploads/request-images')) {
+        mkdir($root . 'uploads/request-images', 0755, true);
+    }
+    $values = array_map(fn(string $value): ?string => $value === '' ? null : $value, $values);
+
+    try {
+        return inTransaction($conn, function () use ($conn, $customerId, $expertId, $serviceId, $values, $photos, $root, $forget, &$paths): int {
+            $forget();   // the photos of a try that the database has stopped
+            runSql($conn, 'INSERT INTO repair_requests
+                    (customer_id, service_id, item_name, brand, repair_description, preferred_date, handover_method)
+                VALUES (?, ?, ?, ?, ?, ?, ?)', [
+                $customerId, $serviceId, $values['item_name'], $values['brand'],
+                $values['repair_description'], $values['preferred_date'], $values['handover_method'],
+            ]);
+            $requestId = (int) mysqli_insert_id($conn);
+
+            foreach (array_values($photos) as $i => [$file, $extension]) {
+                $path = $paths[] = "uploads/request-images/request_{$requestId}_" . bin2hex(random_bytes(8)) . ".$extension";
+                if (!copy($file, $root . $path)) {
+                    throw new RuntimeException("can't save $path");
+                }
+                runSql($conn, 'INSERT INTO request_images (request_id, image_path, display_order) VALUES (?, ?, ?)', [$requestId, $path, $i + 1]);
+            }
+            saveEvent($conn, ['request_id' => $requestId, 'customer_id' => $customerId, 'expert_id' => $expertId], 'request', 'customer');
+            return $requestId;
+        });
+    } catch (RuntimeException $problem) {
+        error_log('Mendly: ' . $problem->getMessage());
+        $forget();
         return null;
     }
-    return $requestId;
 }

@@ -627,13 +627,6 @@
   background-color: rgb(249 246 241 / 0.12);
 }
 
-/* Beside the round chat button of logged-in users */
-@media (min-width: 1025px) {
-  body:has(#launcher) .home-footer-row {
-    padding-right: 104px;
-  }
-}
-
 /* Fingers need more room than a mouse */
 @media (any-pointer: coarse), (max-width: 1024px) {
   .home-footer li a {
@@ -766,11 +759,6 @@
 @media (max-width: 1024px) {
   :root {
     --main-header-height: 64px;
-  }
-
-  /* Above the round chat button of logged-in users */
-  body:has(#launcher) .toasts {
-    bottom: 96px;
   }
 
   .home-logo img {

@@ -6,6 +6,10 @@
 </FilesMatch>
 Options -Indexes
 
+# The photos and videos of conversations are private. api/chat-file.php sends them to the two
+# people they are for. (?i) because on Windows uploads/CHAT is the same folder.
+RedirectMatch 403 (?i)/uploads/+chat
+
 # And no browser may treat one as anything but the type it is sent with
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"

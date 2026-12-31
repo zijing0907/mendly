@@ -62,8 +62,6 @@ if ($reviewIds) {
   }
 }
 
-mysqli_close($conn);
-
 // The biggest photo or video a review can have (see api/submit-review.php)
 $maxMegabytes = uploadLimitMB(15);
 

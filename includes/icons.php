@@ -4,14 +4,14 @@
 // take their colour from the surrounding text.
 //
 // Most shapes are from Feather Icons (https://feathericons.com, MIT
-// licence, (c) Cole Bemis); "leaf", "sliders" and "tools" are our own. The company logos
-// are from Simple Icons (https://simpleicons.org, CC0) and are solid shapes.
+// licence, (c) Cole Bemis); "leaf", "plane", "sliders" and "tools" are our own. The company
+// logos are from Simple Icons (https://simpleicons.org, CC0) and are solid shapes.
 // Only "google" is Google's own drawing: it always keeps its four colours.
-// "arrow-up-down", "calendar", "camera", "check", "circle-x", "expand", "file-text",
-// "image-plus", "info", "package", "pencil", "search", "shopping-bag", "store", "verified"
-// and "wrench" are from Lucide 1.96 (https://lucide.dev, ISC licence), where Feather lives
-// on: the same grid and the same line. New icons come from there too. The licence is in
-// docs/lucide-LICENSE.txt.
+// "arrow-up-down", "badge-check", "calendar", "camera", "check", "check-check", "circle-plus",
+// "circle-x", "expand", "file-plus", "file-text", "image-plus", "info", "package", "pencil",
+// "refresh-cw", "search", "shopping-bag", "store", "verified" and "wrench" are from Lucide 1.96
+// (https://lucide.dev, ISC licence), where Feather lives on: the same grid and the same line.
+// New icons come from there too. The licence is in docs/lucide-LICENSE.txt.
 //
 // Usage: <?php echo icon('map-pin'); ?\> -> styled by .icon in global.css
 
@@ -40,6 +40,7 @@ function icon(string $name, string $extraClass = ''): string
         'chevron-right' => '<polyline points="9 18 15 12 9 6"/>',
         'arrow-left'   => '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
         'arrow-right'  => '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+        'arrow-down'   => '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>',
         'alert-circle' => '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
         'calendar'     => '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>',
         'camera'       => '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
@@ -53,9 +54,15 @@ function icon(string $name, string $extraClass = ''): string
         'verified'     => '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
         'arrow-up-down' => '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
         'check'        => '<path d="M20 6 9 17l-5-5"/>',
+        'check-check'  => '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+        'badge-check'  => '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"/><path d="m16 9-5.5 5.5L8 12"/>',
+        'circle-plus'  => '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
         'circle-x'     => '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+        'file-plus'    => '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/>',
         'file-text'    => '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
         'shopping-bag' => '<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>',
+        'refresh-cw'   => '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+        'plane'        => '<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/>',
         'store'        => '<path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>',
         'wrench'       => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
         'image'        => '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
@@ -99,11 +106,19 @@ function starRating(float $rating): string
     return '<span class="stars" role="img" aria-label="' . $rating . ' out of 5" style="--rating: ' . $rating . '"></span>';
 }
 
-// A line of thread, tied into a heart in the middle. Its colour and size are in
-// assets/css/details-shared.css.
-function heartThread(): string
+// The symbols that the scripts of a page need: icon('check') in assets/js/tools.js takes them
+// from here
+function iconTemplate(array $names): string
 {
-    return '<svg class="details-thread" viewBox="0 0 1280 44" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
+    $parts = array_map(fn(string $name): string => '<i data-icon="' . $name . '">' . icon($name) . '</i>', $names);
+    return '<template data-icons>' . implode('', $parts) . '</template>';
+}
+
+// A line of thread, tied into a heart in the middle, or a cut of it (the viewBox). Its colour
+// and size are in assets/css/details-shared.css.
+function heartThread(string $cut = '0 0 1280 44'): string
+{
+    return '<svg class="details-thread" viewBox="' . $cut . '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
         . '<path d="M0 32H466C500 32 506 38 540 38C582 38 616 38 640 31C649 26 655 19 655 13C655 9 652 6 648 6C644 6 641 8 640 12C639 8 636 6 632 6C628 6 625 9 625 13C625 19 631 26 640 31C660 41 672 27 702 27C730 27 742 32 776 32H1280"/></svg>';
 }
 

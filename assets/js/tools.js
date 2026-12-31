@@ -1,0 +1,372 @@
+/* ==========================================================================
+   SMALL TOOLS (tools.js)
+   What Messages, the chat of a service and the dialogs of a request have in common:
+   1. Parts of the page   2. The server   3. What has just happened   4. A photo or video that
+   somebody chooses   5. Times   6. Asking every few seconds   7. A list of requests that stays
+   up to date   8. The keyboard of a phone
+   ========================================================================== */
+
+// ----------------------------------------------------------------------
+// 1. PARTS OF THE PAGE
+// ----------------------------------------------------------------------
+// make('p', { class: 'badge' }, icon('check'), 'Sent'). Words are always put in as words, so
+// nothing that somebody writes can become a part of the page. What is empty is left out, but
+// not an empty alt: it tells a screen reader to pass over a picture.
+function make(tag, attributes = {}, ...content) {
+  const part = document.createElement(tag);
+  Object.entries(attributes).forEach(([name, value]) => {
+    if (value === true) part.setAttribute(name, '');
+    else if (value || value === 0 || name === 'alt')
+      part.setAttribute(name, value);
+  });
+  part.append(...content.flat().filter((one) => one || one === 0));
+  return part;
+}
+
+// A symbol. The page has those it needs (iconTemplate() in includes/icons.php).
+function icon(name) {
+  const found = [...document.querySelectorAll('template[data-icons]')]
+    .map((box) => box.content.querySelector(`[data-icon="${name}"]`))
+    .find(Boolean);
+  return found?.firstElementChild.cloneNode(true);
+}
+
+// Somebody's photo, or their initials: { photo, initials } from the server
+const face = ({ photo, initials }) =>
+  photo
+    ? make('img', { class: 'avatar', src: photo, alt: '' })
+    : make('span', { class: 'avatar initials-avatar' }, initials);
+
+// "Declined", in a small patch of cloth
+const pill = (words, look = '') =>
+  make('p', { class: `pill ${look}`.trim() }, words);
+
+// What it is on the left, how much or when on the right: [['Courier', 'Pos Laju'], …]. What
+// isn't known isn't there.
+const facts = (rows, look = '') =>
+  make(
+    'dl',
+    { class: `rows ${look}`.trim() },
+    rows
+      .filter(([, words]) => words)
+      .map(([name, words]) =>
+        make('div', {}, make('dt', {}, name), make('dd', {}, words))
+      )
+  );
+
+// Brings a list up to date with as few changes as possible: a photo doesn't load again, the
+// keyboard stays where it is, and a screen reader only hears what is new. Each item has a key,
+// what it depends on (state), and how it is built.
+const states = new WeakMap();
+
+function settle(box, items) {
+  const before = new Map(
+    [...box.children].map((part) => [part.dataset.key, part])
+  );
+  const focused = document.activeElement;
+  let lost = null;
+
+  const parts = items.map(({ key, state, build }) => {
+    const print = JSON.stringify(state);
+    const old = before.get(key);
+    if (old && states.get(old) === print) return old;
+
+    const part = build();
+    part.dataset.key = key;
+    states.set(part, print);
+    if (old?.contains(focused)) lost = part;
+    return part;
+  });
+
+  const kept = new Set(parts);
+  before.forEach((part) => kept.has(part) || part.remove());
+  parts.forEach((part, i) => {
+    if (box.children[i] !== part) box.insertBefore(part, box.children[i]);
+  });
+
+  // The button that had the keyboard is a new one now, or it has moved
+  const next = lost?.querySelector('a, button') ?? focused;
+  if (box.contains(next) && document.activeElement !== next) {
+    next.focus({ preventScroll: true });
+  }
+}
+
+// With Ctrl and the like a link still opens a new tab of the browser
+const isPlainClick = (event) =>
+  !event.button &&
+  !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+
+// ----------------------------------------------------------------------
+// 2. THE SERVER
+// ----------------------------------------------------------------------
+// Without fields this only reads. The answer has its status with it, and an "error" if
+// something was wrong, also when there was no answer at all (status 0). JSON goes as a string.
+async function ask(address, fields = null) {
+  const isFile = fields instanceof FormData;
+  const options = {
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout?.(isFile ? 300000 : 25000),
+  };
+  if (fields) {
+    const isReady = isFile || typeof fields === 'string';
+    options.method = 'POST';
+    options.headers = csrfHeaders(options.headers); // header.js
+    options.body = isReady ? fields : new URLSearchParams(fields);
+    if (typeof fields === 'string') {
+      options.headers['Content-Type'] = 'application/json';
+    }
+  }
+  try {
+    const response = await fetch(address, options);
+    if (response.status === 401) window.location.reload(); // to the login
+    return { ...(await response.json()), status: response.status };
+  } catch {
+    return {
+      error: 'We couldn’t reach Mendly. Please try again.',
+      status: 0,
+    };
+  }
+}
+
+// Whatever is sent again with the same key is only saved once
+const newSendKey = () =>
+  [...crypto.getRandomValues(new Uint8Array(16))]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+
+// The button says what it is doing until the answer is there. Another click does nothing, and
+// its dialog stays open.
+async function whileBusy(button, words, task) {
+  const content = [...button.childNodes];
+  const dialog = button.closest('dialog');
+  dialog?.classList.add('is-sending');
+  button.classList.add('is-busy');
+  button.setAttribute('aria-disabled', 'true');
+  button.replaceChildren(words);
+  try {
+    return await task();
+  } finally {
+    dialog?.classList.remove('is-sending');
+    button.classList.remove('is-busy');
+    button.removeAttribute('aria-disabled');
+    button.replaceChildren(...content);
+  }
+}
+
+// ----------------------------------------------------------------------
+// 3. WHAT HAS JUST HAPPENED, at the bottom of the page (.toasts)
+// ----------------------------------------------------------------------
+let sayTimer;
+
+function say(text, isDone = true) {
+  const box = make(
+    'div',
+    { class: isDone ? 'toast toast-done' : 'toast' },
+    make('p', {}, text)
+  );
+  document.querySelector('.toasts [role="status"]').replaceChildren(box);
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => box.remove(), 6000);
+}
+
+// ----------------------------------------------------------------------
+// 4. A PHOTO OR VIDEO THAT SOMEBODY CHOOSES
+// ----------------------------------------------------------------------
+// What is wrong with it, or ''. The field says what it takes: accept, and data-max in MB. The
+// server looks at it again.
+function problemOf(file, { accept, dataset }) {
+  if (!accept.split(',').includes(file.type)) {
+    return 'Please choose a JPG, PNG, GIF or WebP photo, or an MP4 video.';
+  }
+  return file.size > dataset.max * 1024 * 1024
+    ? `Please choose a file of up to ${dataset.max} MB.`
+    : '';
+}
+
+// How it looks before it is sent, with an X to take it out again (data-unstage). picture is
+// its address in this browser.
+const preview = (file, picture) => [
+  file.type.startsWith('video/')
+    ? make('video', { src: `${picture}#t=0.1`, playsinline: true })
+    : make('img', { src: picture, alt: 'The photo you’ve chosen' }),
+  make(
+    'button',
+    { type: 'button', 'data-unstage': true, 'aria-label': 'Remove' },
+    icon('close')
+  ),
+];
+
+// ----------------------------------------------------------------------
+// 5. TIMES, in seconds since 1970, and always as they are in Malaysia
+// ----------------------------------------------------------------------
+// It is 8 hours ahead all year. Days are counted from 1970 too.
+const dayOf = (time) => Math.floor((time + 8 * 3600) / 86400);
+const daysAgo = (time) => dayOf(Date.now() / 1000) - dayOf(time);
+
+const inMalaysia = (time, parts) =>
+  new Date(time * 1000).toLocaleString('en-GB', {
+    timeZone: 'Asia/Kuala_Lumpur',
+    ...parts,
+  });
+
+// "10:16 am"
+const clock = (time) =>
+  inMalaysia(time, { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' });
+
+const isThisYear = (time) =>
+  inMalaysia(time, { year: 'numeric' }) ===
+  inMalaysia(Date.now() / 1000, { year: 'numeric' });
+
+// "Today", "Yesterday", "Monday, 28 December"
+function dayInWords(time) {
+  const ago = daysAgo(time);
+  if (ago === 0) return 'Today';
+  if (ago === 1) return 'Yesterday';
+  const day = inMalaysia(time, {
+    day: 'numeric',
+    month: 'long',
+    ...(isThisYear(time) ? {} : { year: 'numeric' }),
+  });
+  return ago > 0 && ago < 7
+    ? `${inMalaysia(time, { weekday: 'long' })}, ${day}`
+    : day;
+}
+
+// The same for a list, with less room: "10:16 am", "Yesterday", "Mon", "12 Dec", "12 Dec 2025"
+function timeInShort(time) {
+  const ago = daysAgo(time);
+  if (ago <= 0) return clock(time);
+  if (ago === 1) return 'Yesterday';
+  if (ago < 7) return inMalaysia(time, { weekday: 'short' });
+  return inMalaysia(time, {
+    day: 'numeric',
+    month: 'short',
+    ...(isThisYear(time) ? {} : { year: 'numeric' }),
+  });
+}
+
+// ----------------------------------------------------------------------
+// 6. ASKING EVERY FEW SECONDS
+// ----------------------------------------------------------------------
+// Runs a task again and again: only while somebody sees the page, one after the other, and at
+// once when they come back to it. The task says whether it got an answer. Without one the
+// next try takes longer and longer, and after null there is none until it is run by hand.
+// Returns how to run it now, and waits until that is done.
+function keepAsking(task, seconds = 4) {
+  let timer;
+  let failures = 0;
+  let running = null;
+  let next = null; // the one after it, if somebody wants to know what is new by then
+
+  async function run() {
+    let isDone = false;
+    try {
+      isDone = await task();
+    } finally {
+      failures = isDone === false ? failures + 1 : 0;
+      running = null;
+      const wait = Math.min(seconds * 2 ** failures, 60) * 1000;
+      if (isDone !== null && !next) timer = setTimeout(now, wait);
+    }
+  }
+
+  async function now() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    if (running) {
+      next ??= running.then(() => {
+        next = null;
+        return now();
+      });
+      await next;
+    } else {
+      running = run();
+      await running;
+    }
+  }
+
+  document.addEventListener('visibilitychange', now);
+  window.addEventListener('online', now);
+  window.addEventListener('pageshow', ({ persisted }) => persisted && now());
+  return now;
+}
+
+// Where a page has a place for it (data-connection), it says so when the server can't be
+// reached. One question without an answer can happen to anybody.
+let unanswered = 0;
+
+function tellConnection({ error, status }) {
+  unanswered = error && (!status || status >= 500) ? unanswered + 1 : 0;
+  const isAway = unanswered > 1 || (unanswered && !navigator.onLine);
+  document.querySelectorAll('[data-connection]').forEach((place) => {
+    place.textContent = isAway
+      ? 'No connection. We’ll keep trying, and nothing you write gets lost.'
+      : '';
+  });
+}
+
+// ----------------------------------------------------------------------
+// 7. A LIST OF REQUESTS THAT STAYS UP TO DATE
+// ----------------------------------------------------------------------
+// This page as the server shows it now: a part of it, or null if it didn't come
+async function partAfresh(selector) {
+  try {
+    const response = await fetch(window.location.href, { cache: 'no-store' });
+    if (response.redirected) window.location.reload(); // to the login
+    const text = response.ok ? await response.text() : '';
+    return new DOMParser()
+      .parseFromString(text, 'text/html')
+      .querySelector(selector);
+  } catch {
+    return null; // no connection
+  }
+}
+
+// Every step of a repair is in its conversation too, so the list of those (Messages) says when
+// something is new. Its first answer is what the page has just shown. The task brings the page
+// up to date and says whether it could. If not, it is asked again a little later.
+function whenSomethingIsNew(task) {
+  let stamp = '';
+  const now = keepAsking(async () => {
+    const query = new URLSearchParams({ action: 'poll', list: stamp });
+    const answer = await ask(`api/chat-fetch.php?${query}`);
+    if (answer.error) return false;
+    showUnread(answer.unread); // unread.js
+    if (!answer.list) return true;
+    if (!stamp || (await task())) stamp = answer.list.stamp;
+    return true;
+  }, 10);
+  now();
+}
+
+// ----------------------------------------------------------------------
+// 8. THE KEYBOARD OF A PHONE
+// ----------------------------------------------------------------------
+// It can lie over the page. What is fixed to the window ends above it (--keyboard), and begins
+// where the browser has moved the page to (--view-top). The field of a dialog stays in view.
+if (window.visualViewport) {
+  const view = window.visualViewport;
+  const page = document.documentElement;
+  let keyboard = 0;
+  let top = 0;
+
+  const measure = () => {
+    const isZoomed = view.scale > 1.01;
+    const below = window.innerHeight - view.height - view.offsetTop;
+    const height = isZoomed ? 0 : Math.max(0, Math.round(below));
+    const offset = isZoomed ? 0 : Math.max(0, Math.round(view.offsetTop));
+    if (height === keyboard && offset === top) return;
+
+    keyboard = height;
+    top = offset;
+    page.style.setProperty('--keyboard', `${keyboard}px`);
+    page.style.setProperty('--view-top', `${top}px`);
+    const field = document.activeElement;
+    if (keyboard && field.closest('dialog')) {
+      field.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  view.addEventListener('resize', measure);
+  view.addEventListener('scroll', measure);
+}

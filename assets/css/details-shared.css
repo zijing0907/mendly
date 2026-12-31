@@ -1,10 +1,21 @@
 /* ==========================================================================
-   SHARED BY SERVICE DETAILS, REQUEST A REPAIR AND MY REQUESTS (after home-shared.css, before
-   their own files). .details is the <main> of all three.
+   SHARED BY SERVICE DETAILS, REQUEST A REPAIR, MY REQUESTS AND MESSAGES (after
+   home-shared.css, before their own files). .details is the <main> of all four.
    1. The page   2. Links and buttons   3. A person   4. The thread
    ========================================================================== */
 :root {
   --color-blush: #fce8ea; /* pale pink: what is chosen, what has just been sent */
+  --color-note: #f7f0e7; /* a paler sand: what a conversation is about, a note with a quote */
+
+  /* Where a repair stands: soft cloth, with dark words on it */
+  --color-amber: #ffebca;
+  --color-amber-ink: #543200;
+  --color-green: #dff0dc;
+  --color-green-ink: #1d4d23;
+  --color-blue: #dde8f3;
+  --color-blue-ink: #23466a;
+  --color-grey: #ece5e2;
+
   --radius-photo: 14px;
 
   /* The page reaches the edges of a phone's screen (viewport-fit=cover), so that a bar
@@ -21,8 +32,6 @@ body {
   padding-inline: var(--safe-left) var(--safe-right);
 }
 
-#popup,
-#launcher,
 .assistant-panel,
 .toasts {
   margin: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
@@ -46,13 +55,9 @@ body {
     var(--safe-right) 0 var(--color-ink);
 }
 
-/* A message never lies on the chat or the help. While the chat is open it comes at the top. */
+/* A message never lies on the help */
 .toasts {
   z-index: calc(var(--z-widget) - 1);
-}
-
-body:has(#popup.open) .toasts {
-  inset-block: 96px auto;
 }
 
 /* ==========================================================================

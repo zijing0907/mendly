@@ -24,3 +24,6 @@ $role       = currentRole();
     </div>
 </header>
 <script src="<?php echo asset('assets/js/header.js'); ?>"></script>
+<?php if ($isLoggedIn): ?>
+    <script src="<?php echo asset('assets/js/unread.js'); ?>"></script>
+<?php endif; ?>

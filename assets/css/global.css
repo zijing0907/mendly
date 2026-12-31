@@ -16,7 +16,6 @@
 /* Hallmark · dismissed 19 · "All rights reserved" is the owner's own footer line, kept */
 /* Hallmark · answered F6 · large figures keep Besley's normal digits, because its even-width zero ignores the weight and comes out thin; tables use Public Sans, whose digits line up */
 /* Hallmark · dismissed F7 · the small square buttons (menu, close, heart, pages) are one kind of control, so they share one box */
-/* Hallmark · answered F4 · the other filled buttons are inside the chat window, a dialog that counts as its own page */
 
 /* ==========================================================================
    GLOBAL STYLES (loaded by every page)
@@ -81,7 +80,6 @@
   --color-off-ink: oklch(48% 0.012 40);
   --color-star: oklch(55% 0.11 70); /* rating stars, the brass of pins and thimbles */
   --color-star-off: oklch(80% 0.025 60); /* the stars not reached */
-  --color-tick: oklch(74% 0.13 230); /* "message read" ticks in the chat */
 
   /* Type */
   --font-display: "Besley", Georgia, serif;
@@ -124,7 +122,7 @@
 
   /* What sits on top of what */
   --z-raised: 1;
-  --z-widget: 90; /* the help and chat panels tuck in under the header */
+  --z-widget: 90; /* the help panel tucks in under the header */
   --z-sticky-nav: 100;
   --z-overlay: 101;
   --z-drawer: 102;
@@ -414,6 +412,30 @@ ul {
   color: var(--color-accent);
 }
 
+/* --- How many conversations have something new, beside "Messages" (unread.js) --- */
+.unread-count {
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 6px;
+  padding-inline: 6px;
+  border-radius: 99px;
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+.unread-count b {
+  font-weight: inherit;
+}
+
+.unread-count[hidden] {
+  display: none;
+}
+
 /* --- "Ask Mendly" (opens the panel in assistant-widget.php) --- */
 .assistant-launcher {
   display: flex;
@@ -555,6 +577,23 @@ ul {
   background: none;
   color: var(--color-ink);
   cursor: pointer;
+}
+
+/* There is something new in Messages, which is in the menu */
+#burger-menu.has-unread {
+  position: relative;
+}
+
+#burger-menu.has-unread::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 5px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-paper);
+  border-radius: var(--radius-round);
+  background-color: var(--color-accent);
 }
 
 #burger-menu:hover {
@@ -848,8 +887,7 @@ ul {
   font-size: var(--text-sm);
 }
 
-/* On the same columns as the links above. This also keeps the last line clear
-   of the round chat button in the corner. */
+/* On the same columns as the links above */
 .footer-bottom p {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -917,11 +955,6 @@ ul {
 
   .footer-address {
     grid-row: auto;
-  }
-
-  /* Room under the last line for the round chat button (logged-in users) */
-  body:has(#launcher) .footer-bottom {
-    padding-bottom: var(--space-3xl);
   }
 }
 

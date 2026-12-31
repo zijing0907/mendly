@@ -64,8 +64,6 @@ if ($role === 'expert' && !empty($user['photo_path']) && !empty($user['photo_pat
 // Business details already came back on the same row for experts
 $expert = $role === 'expert' ? $user : null;
 
-mysqli_close($conn);
-
 // Feedback banners after a redirect from actions/update-profile.php / actions/update-password.php
 $profileErrorMessages = [
     'missing_fields'      => 'Please fill in all required fields.',

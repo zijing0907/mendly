@@ -17,8 +17,8 @@ require_once __DIR__ . '/search.php';   // CRAFTS
         <nav class="home-nav" aria-label="Main">
             <ul>
                 <?php if ($role === 'expert'): ?>
-                    <?php foreach ($mainLinks as [$href, $label]): ?>
-                        <li><a href="<?php echo $href; ?>"><?php echo ucfirst(strtolower($label)); ?></a></li>
+                    <?php foreach ($mainLinks as [$href, $label, $key]): ?>
+                        <li><a href="<?php echo $href; ?>"<?php echo $navActive($key); ?>><?php echo $linkText(ucfirst(strtolower($label)), $key); ?></a></li>
                     <?php endforeach; ?>
                 <?php else: ?>
                     <li class="crafts-menu">
@@ -35,6 +35,9 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                     <li><a href="pages/experts.php">Find experts</a></li>
                 <?php endif; ?>
                 <li><a href="index.php#how-it-works">How it works</a></li>
+                <?php if ($role === 'customer'): ?>
+                    <li><a href="pages/messages.php"<?php echo $navActive('messages'); ?>>Messages<?php echo $unreadCount; ?></a></li>
+                <?php endif; ?>
             </ul>
         </nav>
 
@@ -72,8 +75,8 @@ require_once __DIR__ . '/search.php';   // CRAFTS
 
         <ul class="drawer-links">
             <?php if ($role === 'expert'): ?>
-                <?php foreach ($mainLinks as [$href, $label]): ?>
-                    <li><a href="<?php echo $href; ?>"><?php echo ucfirst(strtolower($label)); ?></a></li>
+                <?php foreach ($mainLinks as [$href, $label, $key]): ?>
+                    <li><a href="<?php echo $href; ?>"><?php echo $linkText(ucfirst(strtolower($label)), $key); ?></a></li>
                 <?php endforeach; ?>
             <?php else: ?>
                 <li>
@@ -88,6 +91,9 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                 <li><a href="pages/experts.php">Find experts</a></li>
             <?php endif; ?>
             <li><a href="index.php#how-it-works">How it works</a></li>
+            <?php if ($role === 'customer'): ?>
+                <li><a href="pages/messages.php">Messages<?php echo $unreadCount; ?></a></li>
+            <?php endif; ?>
             <li><a href="pages/about.php">About us</a></li>
             <li><a href="pages/contact.php">Contact</a></li>
             <li><button type="button" class="drawer-ask" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('message'); ?> Ask Mendly</button></li>
@@ -112,3 +118,6 @@ require_once __DIR__ . '/search.php';   // CRAFTS
     </div>
 </header>
 <script src="<?php echo asset('assets/js/header.js'); ?>"></script>
+<?php if ($isLoggedIn): ?>
+    <script src="<?php echo asset('assets/js/unread.js'); ?>"></script>
+<?php endif; ?>

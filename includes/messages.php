@@ -1,0 +1,364 @@
+<?php
+// What Messages shows of somebody's conversations: the list, what a conversation is about, and
+// its messages. api/chat-fetch.php sends it to the pages, and the scripts there put it into
+// words and cards (assets/js/messages.js and conversation.js).
+//
+// A message about a quotation or an arrangement only leads to it. What the card says is read
+// from there each time, so an old card never offers what can't be done any more.
+require_once __DIR__ . '/lifecycle.php';   // requests, quotations, arrangements
+
+const MESSAGES_AT_ONCE = 30;
+
+// What a message says about something that somebody did: "Grace started the repair"
+const EVENT_WORDS = [
+    'request'    => 'sent the request',
+    'quotation'  => 'sent a quote',
+    'accepted'   => 'accepted the quote',
+    'declined'   => 'declined the quote',
+    'started'    => 'started the repair',
+    'ready'      => 'finished the repair',
+    'completed'  => 'completed the repair',
+    'cancelled'  => 'cancelled the request',
+    'collection' => 'proposed how to collect it',
+    'confirmed'  => 'confirmed the arrangement',
+    'dispatched' => 'gave it to the courier',
+];
+
+function otherRole(string $role): string
+{
+    return $role === 'customer' ? 'expert' : 'customer';
+}
+
+// How a page asks for a conversation, also for one that hasn't started: "request-5",
+// "service-2" or "conversation-7" (see askedConversation). An expert can have many enquiries
+// about the same service, so theirs go by the number of the conversation.
+function conversationKey(array $conversation, string $role): string
+{
+    return match (true) {
+        isset($conversation['request_id'])                          => "request-{$conversation['request_id']}",
+        isset($conversation['service_id']) && $role === 'customer' => "service-{$conversation['service_id']}",
+        default                                                     => "conversation-{$conversation['conversation_id']}",
+    };
+}
+
+// A print of what a page has been sent. It sends that back with its next question, and only
+// gets the same again if it has changed.
+function stampOf(array $what): string
+{
+    return md5((string) json_encode($what, JSON_INVALID_UTF8_SUBSTITUTE));
+}
+
+// ---------------------------------------------------------------------
+// The list
+// ---------------------------------------------------------------------
+// Somebody's conversations, the one with the latest message first. With a $search, only those
+// that have every word of it in the name of the other person, the item, the service, the
+// description or a message. $onlyUnread leaves out what they have seen, except for $openKey:
+// the conversation they are reading right now stays where it is.
+function conversationList(mysqli $conn, string $role, int $userId, string $search = '', bool $onlyUnread = false, string $openKey = ''): array
+{
+    $other = otherRole($role);
+
+    // Two kinds of apostrophe are the same to somebody who searches
+    $words  = array_map(fn(string $word): string => '%' . preg_replace("/['‘’]/u", '_', likeText($word)) . '%', preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY));
+    $where  = '';
+    $values = [];
+    foreach ($words as $word) {
+        $where .= " AND (p.full_name LIKE ? OR rq.item_name LIKE ? OR s.title LIKE ? OR rq.repair_description LIKE ? OR EXISTS (
+            SELECT 1 FROM messages f WHERE f.conversation_id = c.conversation_id AND f.message_type IN ('text', 'collection') AND f.message_text LIKE ?))";
+        array_push($values, $word, $word, $word, $word, $word);
+    }
+    // Where a message has all the words, the list shows that one
+    $found = $words ? "(SELECT f.message_text FROM messages f WHERE f.conversation_id = c.conversation_id AND f.message_type IN ('text', 'collection')"
+        . str_repeat(' AND f.message_text LIKE ?', count($words)) . ' ORDER BY f.message_id DESC LIMIT 1)' : 'NULL';
+
+    $rows = allRows($conn, "SELECT c.conversation_id, c.service_id, c.request_id, p.full_name AS person,
+            m.message_type, m.sender_type, m.message_text, m.attachment_path, UNIX_TIMESTAMP(m.sent_at) AS sent_at, q.total,
+            rq.item_name, rq.reference_image, s.title, ca.image_path AS category_photo,
+            (SELECT image_path FROM request_images WHERE request_id = c.request_id ORDER BY display_order, image_id LIMIT 1) AS own_photo,
+            (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
+            (SELECT COUNT(*) FROM messages u WHERE u.conversation_id = c.conversation_id AND u.is_read = FALSE AND u.sender_type = ?) AS unread,
+            $found AS found_text
+        FROM conversations c
+        INNER JOIN {$other}s p ON p.{$other}_id = c.{$other}_id
+        INNER JOIN messages m ON m.message_id = (SELECT MAX(message_id) FROM messages WHERE conversation_id = c.conversation_id)
+        LEFT JOIN quotations q ON q.quotation_id = m.quotation_id
+        LEFT JOIN repair_requests rq ON rq.request_id = c.request_id
+        LEFT JOIN services s ON s.service_id = COALESCE(rq.service_id, c.service_id)
+        LEFT JOIN categories ca ON ca.category_id = s.category_id
+        WHERE c.{$role}_id = ? $where
+        ORDER BY c.last_message_at DESC, m.message_id DESC", [$other, ...$words, $userId, ...$values]);
+
+    $list = array_map(fn(array $row): array => [
+        'key'     => conversationKey($row, $role),
+        'title'   => $row['item_name'] ?? $row['title'] ?? 'Earlier messages',
+        'photo'   => $row['title'] === null ? null : conversationPhoto($row),
+        'person'  => $row['person'],
+        'preview' => $row['found_text'] === null ? previewOf($row, $role) : excerpt($row['found_text'], $search),
+        'time'    => (int) $row['sent_at'],
+        'unread'  => (int) $row['unread'],
+    ], $rows);
+    return $onlyUnread
+        ? array_values(array_filter($list, fn(array $row): bool => $row['unread'] > 0 || $row['key'] === $openKey))
+        : $list;
+}
+
+// The picture of a request, or of a service that somebody asks about
+function conversationPhoto(array $row): string
+{
+    return $row['item_name'] === null
+        ? servicePhoto($row['service_photo'], $row['category_photo'], $row['title'])
+        : itemPhoto(customerPhotos(array_filter([$row['own_photo']]), $row['reference_image'])[0] ?? null, $row);
+}
+
+// The latest message in a few words: how the repair stands, or what somebody wrote
+function previewOf(array $row, string $role): string
+{
+    $isMine = $row['sender_type'] === $role;
+    $price  = $row['total'] === null ? '' : ', ' . ringgit((float) $row['total']);
+    return match ($row['message_type']) {
+        'request'    => REQUEST_STATES['awaiting']['name'],
+        'quotation'  => ($isMine ? 'Quote sent' : 'Quote ready') . $price,
+        'accepted'   => 'Quote accepted' . $price,
+        'declined'   => 'Quote declined' . $price,
+        'started'    => 'Repair in progress',
+        'ready'      => 'Ready for collection',
+        'confirmed'  => 'Collection confirmed',
+        'dispatched' => 'On its way by courier',
+        'completed'  => 'Repair completed',
+        'cancelled'  => 'Request cancelled',
+        default      => ($isMine ? 'You: ' : '') . (excerpt((string) $row['message_text']) ?: (isVideo($row['attachment_path']) ? 'Video' : 'Photo')),
+    };
+}
+
+// A message on one line, short enough for the list. With a $search, it starts near what was
+// searched for.
+function excerpt(string $text, string $search = ''): string
+{
+    $text  = trimmed(preg_replace('/\s+/u', ' ', $text) ?? '');
+    $first = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY)[0] ?? '';
+    $place = $first === '' ? false : mb_stripos($text, $first);
+    $start = $place > 24 ? $place - 16 : 0;
+    return ($start ? '…' : '') . mb_substr($text, $start, 160);
+}
+
+function isVideo(?string $path): bool
+{
+    return str_ends_with((string) $path, '.mp4');
+}
+
+// ---------------------------------------------------------------------
+// What a conversation is about
+// ---------------------------------------------------------------------
+// The other person, the item or service, and the request with all its quotations and
+// arrangements if there is one. $conversation comes from askedConversation().
+function aboutConversation(mysqli $conn, string $role, array $conversation): array
+{
+    $other  = otherRole($role);
+    $person = allRows($conn, "SELECT full_name, LENGTH(avatar) AS photo_size, " . ($other === 'expert' ? 'verified' : '0') . " AS is_verified
+        FROM {$other}s WHERE {$other}_id = ?", [$conversation[$other . '_id']])[0];
+    $key    = conversationKey($conversation, $role);
+    $about  = [
+        'key'     => $key,
+        'started' => isset($conversation['conversation_id']),
+        'role'    => $role,
+        'person'  => [
+            'name'     => $person['full_name'],
+            'first'    => firstName($person['full_name']),
+            'initials' => nameInitials($person['full_name']),
+            'verified' => (bool) $person['is_verified'],
+            // The size changes with the photo, so a new one isn't taken from the cache
+            'photo'    => $person['photo_size'] ? 'api/chat-file.php?' . http_build_query(array_combine(['of', 'number'], explode('-', $key)) + ['v' => $person['photo_size']]) : null,
+        ],
+        'title'   => 'Earlier messages',
+        'photo'   => null,
+        'request' => null,
+    ];
+
+    if (isset($conversation['request_id'])) {
+        $request = requestsWith($conn, 'rq.request_id = ?', [$conversation['request_id']])[0];
+        $history = allRows($conn, ARRANGEMENTS . ' WHERE request_id = ? ORDER BY preference_id', [$conversation['request_id']]);
+        return array_merge($about, [
+            'title'   => $request['item_name'],
+            'photo'   => $request['photo'],
+            'href'    => $role === 'customer'
+                ? "pages/my-requests.php?request={$request['request_id']}#request-{$request['request_id']}"
+                : "pages/my-requests-expert.php#request-{$request['request_id']}",
+            'request' => requestForPage($request, $history, $role),
+        ]);
+    }
+
+    $service = isset($conversation['service_id']) ? allRows($conn, "SELECT s.title, s.starting_price, s.category_id, ca.image_path AS category_photo,
+            s.status = 'active' AND u.approval_status = 'approved' AS is_offered,
+            (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo
+        FROM services s
+        INNER JOIN experts u ON u.expert_id = s.expert_id
+        INNER JOIN categories ca ON ca.category_id = s.category_id
+        WHERE s.service_id = ?", [$conversation['service_id']])[0] ?? null : null;
+    return $service === null ? $about : array_merge($about, [
+        'title'     => $service['title'],
+        'photo'     => servicePhoto($service['service_photo'], $service['category_photo'], $service['title']),
+        'price'     => $service['starting_price'] > 0 ? 'From ' . ringgit((float) $service['starting_price']) : 'Price on request',
+        'href'      => $service['is_offered'] ? "pages/service-details.php?id={$conversation['service_id']}" : null,
+        'questions' => $role === 'customer' ? commonQuestions((int) $service['category_id'], $service['title']) : [],
+    ]);
+}
+
+// A request as its cards and dialogs show it, on Messages and on My requests. $request is a
+// row of requestsWith(), and $arrangements are those of its collection, the oldest first.
+function requestForPage(array $request, array $arrangements, string $role): array
+{
+    $names = ['customer' => firstName($request['customer_name']), 'expert' => firstName($request['expert_name'])];
+    $state = $request['state'];
+    ['name' => $badge, 'icon' => $icon] = REQUEST_STATES[$state];
+
+    // Each quotation with the price of the one before it. Only the last one can be answered,
+    // and only while its request waits for that.
+    $quotations = [];
+    foreach ($request['quotations'] as $i => $one) {
+        $before = $request['quotations'][$i + 1] ?? null;
+        $quotations[$one['quotation_id']] = [
+            'id'       => (int) $one['quotation_id'],
+            'revised'  => $one['version'] > 1,
+            'total'    => ringgit((float) $one['total']),
+            'previous' => $before ? ringgit((float) $before['total']) : null,
+            'time'     => durationText($one['estimated_duration']),
+            'items'    => array_map(fn(array $item): array => [$item['description'], ringgit((float) $item['amount'])], $one['items']),
+            'note'     => $one['note'],
+            'reason'   => $one['decline_reason'],
+            'state'    => $one['status'] !== 'sent' ? $one['status'] : ($state === 'quoted' && $i === 0 ? 'open' : 'closed'),
+        ];
+    }
+
+    $plans = [];
+    foreach ($arrangements as $one) {
+        [$name, $picture] = COLLECTION_METHODS[$one['method']];
+        $plans[$one['preference_id']] = [
+            'id'      => (int) $one['preference_id'],
+            'method'  => $one['method'],
+            'name'    => $name,
+            'icon'    => $picture,
+            'date'    => $one['preferred_date'],
+            'day'     => $one['preferred_date'] === null ? null : dateInWords($one['preferred_date']),
+            'mine'    => $one['proposed_by'] === $role,
+            'state'   => match (true) {
+                $one['status'] === 'replaced' => 'changed',
+                isset($one['dispatched_at'])  => 'sent',
+                default                       => $one['status'],
+            },
+            'words'   => arrangementState($one, $role, $names),
+            'courier' => $one['courier_name'],
+            'number'  => $one['tracking_number'],
+        ];
+    }
+
+    return [
+        'id'           => (int) $request['request_id'],
+        'item'         => $request['item_name'],
+        'service'      => $request['title'],
+        'photo'        => $request['photo'],
+        'state'        => $state,
+        'badge'        => $state === 'quoted' && $role === 'expert' ? 'Quote sent' : $badge,
+        'icon'         => $icon,
+        'words'        => trim((string) $request['repair_description']),
+        'photos'       => $request['photos'],
+        'quotations'   => (object) $quotations,
+        'arrangements' => (object) $plans,
+        'quotation'    => isset($request['quotations'][0]) ? (int) $request['quotations'][0]['quotation_id'] : null,
+        'arrangement'  => $plans ? array_key_last($plans) : null,
+        'reviewed'     => $request['review_id'] !== null,
+    ];
+}
+
+// ---------------------------------------------------------------------
+// Its messages
+// ---------------------------------------------------------------------
+// The last messages of a conversation, or those $before a number, or everything $after one,
+// always with the oldest first. "more" says whether there are older ones.
+function conversationMessages(mysqli $conn, ?int $conversationId, string $role, string $firstName, ?int $before = null, ?int $after = null): array
+{
+    $range = match (true) {
+        $after !== null  => ['AND message_id > ? ORDER BY message_id', [$after]],
+        $before !== null => ['AND message_id < ? ORDER BY message_id DESC LIMIT ' . (MESSAGES_AT_ONCE + 1), [$before]],
+        default          => ['ORDER BY message_id DESC LIMIT ' . (MESSAGES_AT_ONCE + 1), []],
+    };
+    $rows = $conversationId === null ? [] : allRows($conn, MESSAGES . " WHERE conversation_id = ? {$range[0]}", [$conversationId, ...$range[1]]);
+
+    $hasMore = $after === null && count($rows) > MESSAGES_AT_ONCE;
+    if ($after === null) {
+        $rows = array_reverse(array_slice($rows, 0, MESSAGES_AT_ONCE));
+    }
+    return [
+        'messages' => array_map(fn(array $row): array => messageForPage($row, $role, $firstName), $rows),
+        'more'     => $hasMore,
+    ];
+}
+
+const MESSAGES = 'SELECT message_id, sender_type, message_type, message_text, attachment_path, quotation_id, preference_id,
+        send_key, UNIX_TIMESTAMP(sent_at) AS sent_at
+    FROM messages';
+
+// One message. "line" is what happened, in words. The words of a card aren't here: the page
+// takes them from the quotation or arrangement whose number is. "sent" is the key that the
+// sender's browser made up, so that it knows its own message again.
+function messageForPage(array $row, string $role, string $firstName): array
+{
+    $type   = $row['message_type'];
+    $isMine = $row['sender_type'] === $role;
+    $leads  = ['quotation' => $row['quotation_id'], 'arrangement' => $row['preference_id']];
+
+    $message = ['id' => (int) $row['message_id'], 'type' => $type, 'mine' => $isMine, 'time' => (int) $row['sent_at']];
+    if ($type === 'text' || $type === 'collection') {
+        $message['text'] = (string) $row['message_text'];
+    }
+    if ($isMine && $type === 'text' && $row['send_key'] !== null) {
+        $message['sent'] = $row['send_key'];
+    }
+    if ($type !== 'text') {
+        $message['line'] = ($isMine ? 'You' : $firstName) . ' ' . EVENT_WORDS[$type];
+    }
+    if ($row['attachment_path'] !== null) {
+        $message += ['file' => "api/chat-file.php?message={$row['message_id']}", 'video' => isVideo($row['attachment_path'])];
+    }
+    return $message + array_map('intval', array_filter($leads));
+}
+
+// The last message of mine that the other one has read
+function lastRead(mysqli $conn, ?int $conversationId, string $role): int
+{
+    return $conversationId === null ? 0 : (int) allRows($conn, 'SELECT MAX(message_id) AS number FROM messages
+        WHERE conversation_id = ? AND is_read = TRUE AND sender_type = ?', [$conversationId, $role])[0]['number'];
+}
+
+// ---------------------------------------------------------------------
+// Writing
+// ---------------------------------------------------------------------
+// Somebody writes: a text, a photo or video, or both in one message. The first message starts
+// the conversation. $file says what came with it (sentAttachment), but only once it is clear
+// that this message hasn't arrived before. Returns it as the page gets it.
+function writeMessage(mysqli $conn, array $conversation, string $role, string $text, ?string $key, ?callable $file = null): array
+{
+    if (mb_strlen($text) > MESSAGE_LENGTH) {
+        throw new Refusal('Please use up to ' . number_format(MESSAGE_LENGTH) . ' characters.', 422);
+    }
+    $row = $key === null ? null : allRows($conn, MESSAGES . ' WHERE conversation_id = ? AND sender_type = ? AND send_key = ?', [
+        $conversation['conversation_id'], $role, $key,
+    ])[0] ?? null;
+
+    if (!$row) {
+        $file = $file ? $file() : null;
+        if ($text === '' && !$file) {
+            throw new Refusal('Please write a message or add a photo.', 422);
+        }
+        $number = savingFiles($conn, function (array &$paths) use ($conn, $conversation, $role, $text, $key, $file): int {
+            return saveMessage($conn, startConversation($conn, $conversation), [
+                'sender_type' => $role,
+                'sender_id'   => $conversation[$role . '_id'],
+                'text'        => $text,
+                'send_key'    => $key,
+            ], $file, $paths)[0];
+        });
+        $row = allRows($conn, MESSAGES . ' WHERE message_id = ?', [$number])[0];
+    }
+    return ['message' => messageForPage($row, $role, '')];
+}

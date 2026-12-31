@@ -14,6 +14,7 @@
 set -uo pipefail
 
 BASE="${1:-http://127.0.0.1:8000}"
+ROOT="$(dirname "$0")/.."
 PASSWORD='ChangeMe!2026'   # demo password for every seed account
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -94,7 +95,7 @@ for page in index.php pages/browse-services.php "pages/browse-services.php?categ
   expect "$G" "$page" 200
 done
 for page in pages/my-requests.php pages/wishlist.php pages/review.php pages/my-services.php pages/my-requests-expert.php \
-            pages/add-service.php pages/profile.php "pages/submit-request.php?service=1"; do
+            "pages/messages.php?request=1" pages/add-service.php pages/profile.php "pages/submit-request.php?service=1"; do
   expect "$G" "$page" 302 login.php
 done
 expect "$G" admin/inquiries.php 302 admin/login.php
@@ -224,7 +225,8 @@ echo "== Customer"
 C="$WORK/customer"
 login "$C" emily@gmail.com
 for page in index.php pages/my-requests.php "pages/my-requests.php?tab=active&search=bear&sort=oldest" \
-            pages/wishlist.php pages/review.php pages/profile.php \
+            pages/wishlist.php pages/review.php pages/profile.php pages/messages.php \
+            "pages/messages.php?request=4" "pages/messages.php?service=3&tab=unread&search=bear" "pages/messages.php?request=99999" \
             "pages/submit-request.php?service=3" "pages/service-details.php?id=1"; do
   expect "$C" "$page" 200
 done
@@ -233,9 +235,9 @@ expect "$C" pages/my-requests-expert.php 302 index.php
 CT=$(token "$C" pages/my-requests.php)
 checks=$((checks + 1))
 reply=$(curl -s -b "$C" -H "X-CSRF-Token: $CT" -H 'Content-Type: application/json' \
-  -d '{"conversation_id":1,"text":"Smoke test message"}' "$BASE/api/chat-send.php")
-[[ "$reply" == *'"message_id"'* ]] \
-  || fail "api/chat-send.php rejected a JSON message with a valid CSRF token"
+  -d '{"request":1,"text":"Smoke test message"}' "$BASE/api/chat-send.php")
+[[ "$reply" == '{"message":{"id":'* ]] \
+  || fail "api/chat-send.php rejected a JSON message with a valid CSRF token: $reply"
 checks=$((checks + 1))
 reply=$(curl -s -b "$C" -H "X-CSRF-Token: $CT" -d service_id=3 "$BASE/api/toggle-favorite.php")
 [[ "$reply" == *'"favorited"'* ]] \
@@ -248,7 +250,13 @@ page=$(curl -s -b "$C" "$BASE/index.php" | tr -s '[:space:]' ' ')
    && "$page" != *'class="join"'* ]] || fail "the home page doesn't show what a customer has saved"
 checks=$((checks + 1))
 page=$(curl -s -b "$C" "$BASE/api/chat-fetch.php?action=list")
-[[ "$page" == *'"conversation_id"'* ]] || fail "api/chat-fetch.php returned no conversations for a customer"
+[[ "$page" == *'"key":"request-1","title":"Louis Vuitton Bag"'*'"preview":"You: Smoke test message"'* ]] \
+  || fail "api/chat-fetch.php doesn't list the conversations of a customer: ${page:0:300}"
+# The chat of a service: for customers beside it, for everybody else a way there or none
+checks=$((checks + 1))
+page=$(curl -s -b "$C" "$BASE/pages/service-details.php?id=6")
+[[ "$page" == *'data-chat="{&quot;key&quot;:&quot;service-6&quot;'*'href="pages/messages.php?service=6"'*'id="conversation"'*service-chat.js* \
+   && "$(curl -s "$BASE/pages/service-details.php?id=6")" != *service-chat.js* ]] || fail "Service Details has no chat for a customer, or one for a guest"
 
 # A file that can't be used must not disappear from a review without a word:
 # the review is refused, the answer names the file, and nothing is saved yet,
@@ -272,6 +280,7 @@ echo "== Expert"
 E="$WORK/expert"
 login "$E" alex@mendly.com
 for page in index.php pages/my-services.php pages/my-requests-expert.php pages/add-service.php \
+            pages/messages.php "pages/messages.php?request=12&quote=1" \
             "pages/add-service.php?id=1" pages/profile.php "pages/expert-review.php?expert_id=1"; do
   expect "$E" "$page" 200
 done
@@ -285,7 +294,7 @@ page=$(curl -s -b "$E" "$BASE/index.php")
 checks=$((checks + 1))
 ET=$(token "$E" pages/my-requests-expert.php)
 reply=$(curl -s -b "$E" -H "X-CSRF-Token: $ET" -d request_id=1 -d status=Completed "$BASE/api/update-request-status.php")
-[[ "$reply" == *"can't be moved"* ]] \
+[[ "$reply" == *"t be moved to Completed"* ]] \
   || fail "api/update-request-status.php allowed skipping straight to Completed"
 
 echo "== Admin"
@@ -339,30 +348,24 @@ checks=$((checks + 1))
 page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1" "$BASE/pages/my-services.php?msg=activated")
 [[ "$page" == *'is now live'* || "$page" == *'is live again'* ]] && fail "a pending expert is told that a service is live"
 
-# Starting a chat: an expert only with customers who sent them a request, a
-# customer only with approved experts. A refusal is the same whether or not
-# the account exists, so nobody can collect names this way.
-start_chat() {
+# A customer can ask about the services of approved experts, and an expert only
+# writes in what a customer has started. A refusal is the same whether or not
+# there is such a conversation, so nobody finds out who writes to whom.
+write() { # <jar> <what it is about, as JSON> [text]
   curl -s -w ' HTTP %{http_code}' -b "$1" -H "X-CSRF-Token: $(token "$1" index.php)" \
-    -H 'Content-Type: application/json' -d "{\"target_id\":$2,\"text\":\"Smoke test hello\"}" "$BASE/api/chat-send.php"
+    -H 'Content-Type: application/json' -d "{$2,\"text\":\"${3:-Smoke test hello}\"}" "$BASE/api/chat-send.php"
 }
+fetch() { curl -s -w ' HTTP %{http_code}' -b "$1" "$BASE/api/chat-fetch.php?$2"; } # <jar> <question>
+refused=$(write "$E" '"request":99999')
 checks=$((checks + 1))
-reply="$(start_chat "$F" 1) $(curl -s -b "$F" "$BASE/api/chat-fetch.php?action=list")"
-[[ "$reply" == *'HTTP 403 []' ]] || fail "a pending expert can write to a customer: $reply"
+[[ "$refused" == *'HTTP 403' && "$(write "$F" '"request":4')" == "$refused" && "$(write "$F" '"conversation":1')" == "$refused" \
+   && "$(fetch "$F" action=list)" == '{"list":{"rows":[],'* ]] || fail "a pending expert can write to a customer"
 checks=$((checks + 1))
-reply=$(start_chat "$E" 2)
-[[ "$reply" == *'HTTP 403' && "$reply" == "$(start_chat "$E" 99999)" ]] \
-  || fail "an expert can write to a customer who never sent them a request: $reply"
+[[ "$(write "$E" '"request":4')" == "$refused" && "$(write "$E" '"service":1')" == "$refused" && "$(write "$E" '"service":2')" == "$refused" ]] \
+  || fail "an expert can write to a customer who never sent them anything"
 checks=$((checks + 1))
-reply=$(start_chat "$C" 7)
-[[ "$reply" == *'HTTP 403' && "$reply" == "$(start_chat "$C" 99999)" ]] \
-  || fail "a customer can write to an expert who isn't approved: $reply"
-checks=$((checks + 1))
-S="$WORK/sarah"
-login "$S" sarah@mendly.com
-reply="$(start_chat "$S" 1) $(start_chat "$C" 5)"
-[[ "$reply" == *'"message_id"'*'HTTP 200'*'"message_id"'*'HTTP 200' ]] \
-  || fail "a chat between a customer and their expert can't be started: $reply"
+[[ "$(write "$C" "\"service\":$farah_service")" == "$refused" && "$(write "$C" '"service":99999')" == "$refused" ]] \
+  || fail "a customer can write to an expert who isn't approved"
 
 expect "$F" pages/my-services.php 200        # nobody has asked for her service yet, so it can be deleted
 
@@ -386,6 +389,90 @@ services=$(curl -s "$BASE/pages/browse-services.php" | grep -oE 'id="resultCount
 figures=$(curl -s "$BASE/pages/about.php" | grep -oE 'class="figure">[^<]+' | head -2 | sed 's/.*>//' | tr '\n' ' ')
 [[ "$figures" == "$experts $services " ]] \
   || fail "the About page counts '$figures', but customers can see $experts experts and $services services"
+
+echo "== Messages"
+# Siti asks Sarah about a service. That starts a conversation, but only with the first message, and never a request.
+T="$WORK/siti"
+S="$WORK/sarah"
+login "$T" siti@gmail.com
+login "$S" sarah@mendly.com
+TT=$(token "$T" pages/my-requests.php)
+its() { grep -oE "\"$2\":\"?[^\",}]+" <<< "$1" | head -1 | sed -E 's/^"[a-z_]+":"?//'; } # <answer> <name>: the first value with it
+question() { # <jar> <token> <file> [key]: a photo of the lace of service 2, and words to it
+  curl -s -w ' HTTP %{http_code}' -b "$1" -H "X-CSRF-Token: $2" -F service=2 --form-string 'text=Can you keep <this> lace?' \
+    --form-string "send_key=${4:-}" -F "attachment=@$3;type=image/png" "$BASE/api/chat-upload.php"
+}
+number_of_requests() { curl -s -b "$T" "$BASE/pages/my-requests.php" | grep -c '<article class="request-card"'; }
+before=$(number_of_requests)
+curl -s -o "$WORK/lace.png" "$BASE/assets/images/x.png"
+printf 'This is not a photo.' > "$WORK/words.png"
+checks=$((checks + 1))
+page=$(fetch "$T" 'action=messages&service=2')
+[[ "$page" == *'"messages":[]'*'"started":false'*'"price":"From RM'*'120"'*'"questions":["'* && "$(fetch "$T" 'action=list')" != *service-2* ]] \
+  || fail "a conversation is there before its first message: ${page:0:300}"
+checks=$((checks + 1))
+[[ "$(question "$T" "$TT" "$WORK/words.png")" == *'HTTP 422' && "$(write "$T" '"service":2' ' ')" == *'HTTP 422' && "$(question "$T" wrong "$WORK/lace.png")" == *'HTTP 403' \
+   && "$(fetch "$T" 'action=list')" != *service-2* ]] || fail "a message without words, a wrong file or a wrong token starts a conversation"
+# The same message sent twice arrives once, with its photo and its words
+key=$(printf 'cd%.0s' {1..16})
+checks=$((checks + 1))
+reply=$(question "$T" "$TT" "$WORK/lace.png" "$key")
+photo=$(its "$reply" file | tr -d '\\')
+again=$(question "$T" "$TT" "$WORK/lace.png" "$key")
+page=$(fetch "$S" action=list)
+[[ "$reply" == *'"text":"Can you keep <this> lace?"'*'HTTP 200' && "$again" == "$reply" && "$photo" == api/chat-file.php* \
+   && "$page" == *'"person":"Siti Aminah","preview":"Can you keep <this> lace?"'*'"unread":1'* && "$(number_of_requests)" == "$before" ]] \
+  || fail "a question about a service doesn't arrive, arrives twice, or makes a request: $reply"
+# Only the two of them get the photo, and see or answer what they write
+checks=$((checks + 1))
+seen=""
+for jar in "$T" "$S" "$E" "$C" "$WORK/nobody"; do
+  seen="$seen$(curl -s -o "$WORK/got" -w '%{http_code}' -b "$jar" "$BASE/$photo")$(cmp -s "$WORK/got" "$WORK/lace.png" && echo ' it') "
+done
+[[ "$seen" == '200 it 200 it 404 404 401 ' ]] || fail "the photo of a message goes to: $seen"
+talk="${page%%\",\"title*}"        # the first one in Sarah's list: conversation-12
+talk="conversation=${talk##*-}"
+last=$(its "$reply" id)
+checks=$((checks + 1))
+seen=""
+for jar in "$E" "$C" "$WORK/nobody"; do
+  seen="$seen$(fetch "$jar" "action=messages&$talk" | grep -oE '[0-9]+$') $(fetch "$jar" "action=poll&after=0&$talk" | grep -oE '[0-9]+$') $(write "$jar" "\"${talk/=/\":}" | grep -oE '[0-9]+$') "
+done
+[[ "$seen" == '403 403 403 403 403 403 401 401 401 ' ]] || fail "a conversation is open to others: $seen"
+# Read is what the other one has seen, and nothing else: not what was only fetched
+read_up_to() { curl -s -w ' HTTP %{http_code}' -b "$1" -H "X-CSRF-Token: $(token "$1" index.php)" -d "$talk" -d "up_to=$last" "$BASE/api/chat-read.php"; }
+unread() { curl -s -b "$1" "$BASE/index.php" | grep -oE 'data-unread( hidden)?><b>[0-9]+' | head -1 | grep -oE '[0-9]+$'; }
+checks=$((checks + 1))
+new=$(unread "$S")
+fetch "$S" "action=messages&$talk" > /dev/null
+[[ "$(unread "$S")" == "$new" && "$(read_up_to "$E")" == *'HTTP 403' && "$(fetch "$T" 'action=messages&service=2')" == *'"read":0'* \
+   && "$(read_up_to "$S")" == "{\"unread\":$((new - 1))} HTTP 200" && "$(unread "$S")" == $((new - 1)) && "$(fetch "$T" 'action=messages&service=2')" == *"\"read\":$last"* ]] \
+  || fail "a message counts as read before it was seen, or never does"
+# The answer comes with the next question of the page, and only what is new
+checks=$((checks + 1))
+new=$(unread "$T")
+write "$S" "\"${talk/=/\":}" 'Yes, I can.' > /dev/null
+page=$(fetch "$T" "action=poll&service=2&after=$last")
+[[ "$page" == *'"text":"Yes, I can."'*"\"unread\":$((new + 1))"* && "$page" != *'<this> lace'* ]] || fail "the answer of an expert doesn't arrive by itself: ${page:0:300}"
+# Older ones come when somebody looks for them
+checks=$((checks + 1))
+for i in {1..30}; do
+  curl -s -o /dev/null -b "$T" -H "X-CSRF-Token: $TT" -H 'Content-Type: application/json' -d "{\"service\":2,\"text\":\"Number $i.\"}" "$BASE/api/chat-send.php"
+done
+page=$(fetch "$T" 'action=messages&service=2')
+older=$(fetch "$T" "action=messages&service=2&before=$(its "$page" id)")
+[[ "$(grep -o '"text":' <<< "$page" | wc -l)" == 30 && "$page" == *'Number 1.'*'Number 30.'*'"more":true'* && "$(grep -o '"text":' <<< "$older" | wc -l)" == 2 && "$older" == *'"more":false'* ]] \
+  || fail "a long conversation doesn't come in parts, or loses something in between"
+# Two repairs with the same expert stay apart
+checks=$((checks + 1))
+write "$C" '"request":4' 'Only about the bear.' > /dev/null
+[[ "$(fetch "$C" 'action=messages&request=4')" == *'Only about the bear.'* && "$(fetch "$C" 'action=messages&request=15')" != *'Only about the bear.'* ]] \
+  || fail "two requests to the same expert share a conversation"
+# The search looks at people, items, services and messages, and "%" is a sign like any other
+checks=$((checks + 1))
+found() { fetch "$C" "action=list&search=$1" | grep -oE '"key":"[a-z]+-[0-9]+' | sed 's/.*"//' | sort | tr '\n' ' '; }
+[[ "$(found 'grace+teddy')" == 'request-4 ' && "$(found 'only+about+bear')" == 'request-4 ' && "$(found sarah)" == 'service-2 ' && "$(found '%25')" == '' ]] \
+  || fail "the search in Messages finds the wrong conversations: $(found 'grace+teddy') $(found 'only+about+bear') $(found sarah) $(found '%25')"
 
 echo "== Repair requests"
 # ask <field=value>...: sends the form of service 1 as the customer. With ACCEPT=application/json it
@@ -494,8 +581,8 @@ checks=$((checks + 1))
 first=$(first_card "$(requests)")
 [[ "$first" == *'Smoke test bag'*badge-cancelled* && "$first" != *cancel-form* && "$first" != *'class="stages"'* ]] || fail "a cancelled request isn't shown as cancelled"
 checks=$((checks + 1))
-page=$(curl -s -b "$E" "$BASE/api/chat-fetch.php?action=list")
-[[ "$page" == *'cancelled my repair request for Smoke test bag'* ]] || fail "the expert isn't told that a request was cancelled"
+page=$(fetch "$E" action=list)
+[[ "$page" == *"\"key\":\"request-$request_id\",\"title\":\"Smoke test bag\""*'"preview":"Request cancelled"'* ]] || fail "the expert isn't told that a request was cancelled"
 
 echo "== Quotations and collection"
 # change <jar> <token> <endpoint> <field=value>...: prints the answer and its status
@@ -513,9 +600,10 @@ quote() {
 answer() { change "$1" "$2" answer-quotation request_id="$purse" quotation_id="$3" answer="$4" "reason=${5:-}"; }
 step() { change "$E" "$ET" update-request-status request_id="$purse" status="$1"; }
 collect() {
-  change "$C" "$CT" arrange-collection request_id="$purse" method=courier preferred_date="$soon" "message=Courier for the purse, please" send_key="$(printf 'ab%.0s' {1..16})"
+  change "$C" "$CT" arrange-collection request_id="$purse" based_on=0 method=courier preferred_date="$soon" "message=Courier for the purse, please" send_key="$(printf 'ab%.0s' {1..16})"
 }
-its_quotation() { grep -oE 'data-accept="[0-9]+"' <<< "$first" | grep -oE '[0-9]+'; }
+arrange() { change "$1" "$2" arrange-collection request_id="$purse" based_on="$plan" step="$3" "courier_name=Pos Laju" "tracking_number=${4-EN 123 MY}"; }
+its_quotation() { grep -oE '&quot;quotation&quot;:[0-9]+' <<< "$first" | grep -oE '[0-9]+'; }
 OT=$(token "$O" pages/my-requests-expert.php)
 PHOTOS=()
 ask "item_name=Smoke test purse" "repair_description=The zip is stuck." > /dev/null
@@ -527,12 +615,18 @@ checks=$((checks + 1))
 checks=$((checks + 1))
 [[ "$(quote "$O" "$OT" 0 45)" == *'HTTP 403' && "$(quote "$C" "$CT" 0 45)" == *'HTTP 401' && "$(quote "$E" wrong 0 45)" == *'HTTP 403' \
    && "$(quote "$E" "$ET" 0 45.555)" == *'"amount-0":'*'HTTP 422' ]] || fail "somebody else can send a quotation, or one with a wrong amount"
+# What the expert has typed so far is kept as it is, for nobody else, until the quotation is sent
+draft() { change "$1" "$2" quotation-draft request_id="$purse" based_on=0 "description[]=Half a zip" "amount[]=4."; }
+kept() { curl -s -w ' HTTP %{http_code}' -b "$1" "$BASE/api/quotation-draft.php?request=$purse"; }
+checks=$((checks + 1))
+[[ "$(draft "$O" "$OT")" == *'HTTP 403' && "$(draft "$C" "$CT")" == *'HTTP 401' && "$(draft "$E" "$ET")" == *'"success":true'* && "$(kept "$O")" == *'HTTP 403' \
+   && "$(kept "$E")" == *'"is_draft":true,"items":[{"description":"Half a zip","amount":"4."}]'* && "$(first_card "$(requests)")" != *'Half a zip'* ]] || fail "a draft isn't kept, or somebody else gets it"
 # The server adds it up, and the customer can answer it
 checks=$((checks + 1))
 reply=$(quote "$E" "$ET" 0 1,045)
+[[ "$(kept "$E")" == *'"is_draft":false,"items":[{"description":"New zip","amount":"1045"}'* ]] || fail "a draft is still there after its quotation was sent"
 first=$(first_card "$(requests)")
-[[ "$reply" == *'"success":true'* && "$first" == *'Quote ready'*'Current quote'*1,060.50*'Accept quote for RM'*'1,060.50</button>'* \
-   && "$first" == *'Clean &lt;b&gt;'*15.50* && -n "$(its_quotation)" ]] \
+[[ "$reply" == *'"success":true'* && "$first" == *'Clean &lt;b&gt;'*15.50*'&quot;state&quot;:&quot;open&quot;'*'Quote ready'*'Review quote'*'Current quote'*1,060.50* && -n "$(its_quotation)" ]] \
   || fail "the customer doesn't see the quotation of RM 1,060.50 (the expert got: $reply)"
 # A no leaves the request open, and the expert reads why
 checks=$((checks + 1))
@@ -557,14 +651,24 @@ checks=$((checks + 1))
 [[ "$(collect)" == *'HTTP 409' && "$(step 'In Progress')" == *'"success":true'* && "$(step 'Ready for Collection')" == *'"success":true'* ]] || fail "a repair can be collected before it is ready, or never gets there"
 checks=$((checks + 1))
 reply="$(collect) $(collect)"
-page=$(curl -s -b "$E" "$BASE/api/chat-fetch.php?action=messages&conversation_id=$(grep -oE '"conversation_id":[0-9]+' <<< "$reply" | head -1 | grep -oE '[0-9]+')")
-[[ "$reply" == *'"success":true'*'"success":true'* && "$(grep -o 'Courier for the purse, please' <<< "$page" | wc -l)" -eq 1 && "$page" == *'Courier for the purse, please'*"\"request_id\":$purse}"* \
+page=$(fetch "$E" "action=messages&request=$purse")
+plan=$(its "$page" arrangement)
+[[ "$reply" == *'"success":true'*'"success":true'* && "$(grep -o 'Courier for the purse, please' <<< "$page" | wc -l)" -eq 1 && -n "$plan" \
    && "$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")" == *"Courier, $soon_in_words"* && "$(first_card "$(requests)")" == *badge-ready* ]] \
   || fail "the expert doesn't get the message about the collection, or more than once: $reply"
+# The expert says yes to it, not the customer, and nobody to an older one. Then it can go to the courier. It stays ready.
+checks=$((checks + 1))
+[[ "$(arrange "$E" "$ET" dispatch)" == *'HTTP 409' && "$(arrange "$C" "$CT" confirm)" == *'HTTP 409' && "$(arrange "$O" "$OT" confirm)" == *'HTTP 403' \
+   && "$(plan=0 arrange "$E" "$ET" confirm)" == *'HTTP 409' && "$(arrange "$E" "$ET" confirm)" == *'"success":true'* && "$(arrange "$C" "$CT" dispatch)" == *'HTTP 401' \
+   && "$(arrange "$E" "$ET" dispatch '')" == *'"tracking_number":'*'HTTP 422' && "$(arrange "$E" "$ET" dispatch)" == *'"success":true'* && "$(first_card "$(requests)")" == *badge-ready* ]] \
+  || fail "an arrangement can be confirmed or sent by the wrong one, or completes the repair"
 checks=$((checks + 1))   # expert 2 has nothing to do with the purse
-code=$(curl -s -o /dev/null -w '%{http_code}' -b "$C" -H "X-CSRF-Token: $CT" -d "{\"target_id\":2,\"text\":\"Hello\",\"request_id\":$purse}" "$BASE/api/chat-send.php")
-[[ "$code" == 403 && "$(step Completed)" == *'"success":true'* && "$(first_card "$(requests)")" == *"pages/review.php#request-$purse"* ]] \
-  || fail "a message can be about the request of another expert (HTTP $code), or a finished repair can't be reviewed"
+[[ "$(write "$O" "\"request\":$purse")" == "$refused" && "$(step Completed)" == *'"success":true'* && "$(first_card "$(requests)")" == *"pages/review.php#request-$purse"* ]] \
+  || fail "another expert can write about a request, or a finished repair can't be reviewed"
+# Its conversation has every step, each of them once
+checks=$((checks + 1))
+steps=$(fetch "$C" "action=messages&request=$purse" | grep -oE '"id":[0-9]+,"type":"[a-z]+' | sed 's/.*"//' | tr '\n' ' ')
+[[ "$steps" == 'request quotation declined quotation accepted started ready collection confirmed dispatched completed ' ]] || fail "the conversation of a repair has the steps: $steps"
 
 echo "== Sign-up, passwords and open logins"
 # One new password of each kind that must be refused, and the answers in that order
@@ -806,7 +910,7 @@ page=$(sent_page)
 [[ -n "$first" && "$(link_token)" == "$first" && "$page" == *disabled*'Resend email ('*'s)'* ]] \
   || fail "another reset link doesn't take a minute"
 php -r 'require $argv[1]; mysqli_query($conn, "UPDATE login_attempts SET attempted_at = attempted_at - INTERVAL 1 MINUTE");' \
-  "$(dirname "$0")/../includes/db.php"
+  "$ROOT/includes/db.php"
 ask_reset new-customer@example.com > /dev/null
 second=$(link_token)
 
@@ -856,19 +960,24 @@ save_service() { # <service, or 0 for a new one> [photo to remove]
     -F "servicePhotos[]=@$WORK/x.png" "$BASE/actions/save-service.php"
 }
 service_photo() { curl -s -b "$P" "$BASE/pages/add-service.php?id=$1" | grep -oE 'uploads/services/[^"]+'; }
-send_photo() { # <expert>: prints where the photo is
-  local chat
-  chat=$(start_chat "$K" "$1" | grep -oE '"conversation_id":[0-9]+' | grep -oE '[0-9]+$')
-  curl -s -b "$K" -H "X-CSRF-Token: $(token "$K" index.php)" -F "conversation_id=$chat" -F "attachment=@$WORK/x.png" \
-    "$BASE/api/chat-upload.php" | tr -d '\\' | grep -oE 'uploads/chat/[^"]+'
+send_photo() { # <service>: prints where the photo is. The site doesn't say that, only the database knows.
+  local reply
+  reply=$(curl -s -b "$K" -H "X-CSRF-Token: $(token "$K" index.php)" -F "service=$1" -F "attachment=@$WORK/x.png" "$BASE/api/chat-upload.php")
+  php -r 'require $argv[1]; echo mysqli_fetch_row(mysqli_query($conn, "SELECT attachment_path FROM messages WHERE message_id = " . (int) $argv[2]))[0];' \
+    "$ROOT/includes/db.php" "$(its "$reply" id)"
 }
 delete_account() { # <jar> <password>
   curl -s -o /dev/null -w '%{redirect_url} ' -b "$1" -c "$1" -d "csrf_token=$(token "$1" pages/profile.php)" \
     --data-urlencode "deletePassword=$2" "$BASE/actions/delete-account.php"
 }
-files() { # <path>...: 200 for a file that is there, 404 for one that is gone
+files() { # <path>...: 200 for a file that is there, 404 for one that is gone. Those of messages have no address.
   local path
-  for path in "$@"; do curl -s -o /dev/null -w '%{http_code} ' "$BASE/$path"; done
+  for path in "$@"; do
+    case "$path" in
+      uploads/chat/*) [[ -f "$ROOT/$path" ]] && printf '200 ' || printf '404 ' ;;
+      *) curl -s -o /dev/null -w '%{http_code} ' "$BASE/$path" ;;
+    esac
+  done
 }
 
 save_service 0
@@ -891,7 +1000,7 @@ curl -s -b "$A" -c "$A" -o /dev/null -d "expert_id=$expert" -d decision=approve 
   --data-urlencode "csrf_token=$(token "$A" admin/experts.php)" "$BASE/admin/experts.php"
 sign_up customer chat-customer@example.com 'first red kettle' > "$WORK/body"
 login "$K" chat-customer@example.com 'first red kettle'
-to_expert=$(send_photo "$expert")
+to_expert=$(send_photo "$first")
 to_alex=$(send_photo 1)
 checks=$((checks + 1))
 seen="$(files "$kept" "$to_expert" "$to_alex")"
@@ -990,8 +1099,9 @@ collect_links() {
 {
   collect_links "$G" index.php pages/browse-services.php "pages/service-details.php?id=1" pages/experts.php \
     pages/login.php pages/contact.php pages/about.php pages/register-expert.php pages/register-customer.php pages/terms.php
-  collect_links "$C" index.php pages/my-requests.php pages/wishlist.php pages/profile.php pages/review.php
-  collect_links "$E" pages/my-services.php pages/my-requests-expert.php pages/add-service.php
+  collect_links "$C" index.php pages/my-requests.php pages/wishlist.php pages/profile.php pages/review.php pages/messages.php \
+    "pages/service-details.php?id=1"
+  collect_links "$E" pages/my-services.php pages/my-requests-expert.php pages/add-service.php pages/messages.php
 } | sed 's#^/##' | sort -u > "$WORK/links"
 
 while read -r link; do

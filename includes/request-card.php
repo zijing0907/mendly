@@ -1,7 +1,7 @@
 <?php
 // One request on My requests (pages/my-requests.php). The page sets $request (a row of
 // requestsOfCustomer), $itsTab and $itsWords for my-requests.js, $isShown, and $openId, the
-// request whose details are open.
+// request whose details are open. After includes/messages.php.
 $number    = (int) $request['request_id'];
 $item      = $request['item_name'];
 $expert    = $request['expert_name'];
@@ -33,11 +33,22 @@ $over = $isOver ? $request[$state . '_time'] : null;
 $day  = $over ? ucfirst($state) . ' ' . shortDay((int) $over) : ($sent ? "Submitted $sent" : null);
 
 // The button for the next step. For a repair that is only waited for, it opens the details.
-$opensDetails = in_array($state, ['accepted', 'progress', 'cancelled'], true) || $state === 'awaiting' && !$request['can_write'];
+$opensDetails = in_array($state, ['accepted', 'progress', 'cancelled'], true);
 $toggleWords  = $opensDetails ? ($state === 'progress' ? 'Track repair' : 'View details') : 'Details';
 
-// The conversation about this request (chat.js)
-$chat = 'data-expert-id="' . (int) $request['expert_id'] . '" data-expert-name="' . e($expert) . '" data-request-id="' . $number . '"';
+// How it gets back to its owner: what one of the two has proposed last, and whether that waits
+// for the customer
+$plan      = $request['wish'];
+$planState = $plan ? arrangementState($plan, 'customer', ['expert' => $firstName]) : null;
+$isTheirs  = $plan && $plan['status'] === 'proposed' && $plan['proposed_by'] === 'expert';
+
+// The conversation about this request, and what the dialogs show of it (request-dialogs.js)
+$chat  = "pages/messages.php?request=$number";
+$about = [
+    'role'    => 'customer',
+    'person'  => ['name' => $expert, 'first' => $firstName],
+    'request' => requestForPage($request, array_filter([$plan]), 'customer'),
+];
 
 // What the customer sent. Without photos, and unless they wrote a lot, it takes less room, so
 // the details stand in two columns beside it.
@@ -54,12 +65,16 @@ $facts = array_filter([
     'Estimated repair time' => $quote ? durationText($quote['estimated_duration']) : null,
     'Preferred date'        => isset($request['preferred_date']) ? dateInWords($request['preferred_date']) : null,
     'Handover'              => HANDOVER_METHODS[$request['handover_method'] ?? ''][0] ?? null,
-    'Collection'            => $request['wish'] ? collectionInWords($request['wish']) : null,
+    'Collection'            => $plan ? collectionInWords($plan) : null,
+    'Arrangement'           => $state === 'ready' ? $planState : null,
+    'Courier'               => $plan['courier_name'] ?? null,
+    'Tracking number'       => $plan['tracking_number'] ?? null,
     'Payment'               => $isOver ? null : "Arrange payment with $firstName",
+    "Note from $firstName"  => $quote['note'] ?? null,
     'Notes'                 => $request['additional_notes'],
 ], fn(?string $text): bool => trim((string) $text) !== '');
 ?>
-<article class="request-card" id="request-<?php echo $number; ?>" aria-labelledby="item-<?php echo $number; ?>" data-tab="<?php echo $itsTab; ?>" data-words="<?php echo e($itsWords); ?>" data-turn="<?php echo $turn; ?>" data-sent="<?php echo (int) $request['submitted_time']; ?>" data-number="<?php echo $number; ?>"<?php echo $isShown ? '' : ' hidden'; ?>>
+<article class="request-card" id="request-<?php echo $number; ?>" aria-labelledby="item-<?php echo $number; ?>" data-tab="<?php echo $itsTab; ?>" data-words="<?php echo e($itsWords); ?>" data-turn="<?php echo $turn; ?>" data-sent="<?php echo (int) $request['submitted_time']; ?>" data-number="<?php echo $number; ?>" data-about="<?php echo e(json_encode($about, JSON_INVALID_UTF8_SUBSTITUTE)); ?>"<?php echo $isShown ? '' : ' hidden'; ?>>
     <!-- The customer's own photo, or else one of such an item or of the service -->
     <img class="card-photo" src="<?php echo e($request['photo']); ?>" alt="" width="336" height="270" loading="lazy">
 
@@ -84,13 +99,15 @@ $facts = array_filter([
 
     <div class="card-do">
         <?php if ($state === 'quoted'): ?>
-            <button type="button" class="btn btn-main card-cta" data-review="<?php echo $number; ?>">Review quote<span class="visually-hidden">: <?php echo e($item); ?></span></button>
+            <button type="button" class="btn btn-main card-cta" data-act="quote">Review quote<span class="visually-hidden">: <?php echo e($item); ?></span></button>
+        <?php elseif ($state === 'ready' && !$plan): ?>
+            <button type="button" class="btn btn-main card-cta" data-act="collect">Arrange collection<span class="visually-hidden">: <?php echo e($item); ?></span></button>
         <?php elseif ($state === 'ready'): ?>
-            <button type="button" class="btn btn-main card-cta" data-collect="<?php echo $number; ?>" data-item="<?php echo e($item); ?>" data-expert="<?php echo e($expert); ?>" data-expert-number="<?php echo (int) $request['expert_id']; ?>" data-first-name="<?php echo e($firstName); ?>">Arrange collection<span class="visually-hidden">: <?php echo e($item); ?></span></button>
+            <button type="button" class="btn <?php echo $isTheirs ? 'btn-main' : 'btn-quiet'; ?> card-cta" data-act="plan"><?php echo $isTheirs ? 'Review' : 'View'; ?> arrangement<span class="visually-hidden">: <?php echo e($item); ?></span></button>
         <?php elseif ($state === 'completed'): ?>
             <a class="btn btn-quiet card-cta" href="pages/review.php#request-<?php echo $number; ?>"><?php echo $request['review_id'] ? 'View your review' : 'Write a review'; ?><span class="visually-hidden">: <?php echo e($item); ?></span></a>
         <?php elseif (!$opensDetails): ?>
-            <button type="button" class="btn btn-quiet card-cta" <?php echo $chat; ?>><span>Message <?php echo e($firstName); ?></span><span class="visually-hidden"> about <?php echo e($item); ?></span></button>
+            <a class="btn btn-quiet card-cta" href="<?php echo $chat; ?>"><span>Message <?php echo e($firstName); ?></span><span class="visually-hidden"> about <?php echo e($item); ?></span></a>
         <?php endif; ?>
 
         <button type="button" class="<?php echo $opensDetails ? 'btn btn-quiet card-cta' : 'card-toggle'; ?>" aria-expanded="<?php echo $isOpen ? 'true' : 'false'; ?>" aria-controls="details-<?php echo $number; ?>" data-closed="<?php echo $toggleWords; ?>"><span><?php echo $isOpen ? 'Hide details' : $toggleWords; ?></span><span class="visually-hidden"> of <?php echo e($item); ?></span> <?php echo icon('chevron-down'); ?></button>
@@ -160,8 +177,8 @@ $facts = array_filter([
                         <?php endif; ?>
                         <?php foreach ($facts as $name => $text): ?>
                             <div<?php echo in_array($name, ['Current quote', 'Agreed quote'], true) ? ' class="row-quote"' : ''; ?>>
-                                <dt><?php echo $name; ?></dt>
-                                <dd<?php echo $name === 'Notes' ? ' class="row-text"' : ''; ?>><?php echo nl2br(e($text)); ?></dd>
+                                <dt><?php echo e($name); ?></dt>
+                                <dd<?php echo str_starts_with($name, 'Note') ? ' class="row-text"' : ''; ?>><?php echo nl2br(e($text)); ?></dd>
                                 <?php if ($name === 'Agreed quote' && $agreed && $agreed['items']): ?>
                                     <dd class="row-parts">
                                         <?php foreach ($agreed['items'] as $part): ?>
@@ -201,8 +218,8 @@ $facts = array_filter([
                 <?php endif; ?>
 
                 <div class="card-links">
-                    <?php if ($request['can_write'] && $state !== 'awaiting'): ?>
-                        <button type="button" class="details-link" <?php echo $chat; ?>><?php echo icon('message'); ?><span>Message <?php echo e($firstName); ?></span></button>
+                    <?php if ($state !== 'awaiting'): ?>
+                        <a class="details-link" href="<?php echo $chat; ?>"><?php echo icon('message'); ?><span>Message <?php echo e($firstName); ?></span></a>
                     <?php endif; ?>
                     <?php if ($request['is_offered']): ?>
                         <a class="details-link" href="pages/service-details.php?id=<?php echo (int) $request['service_id']; ?>"><span>View service</span><?php echo icon('arrow-right'); ?></a>
@@ -212,61 +229,11 @@ $facts = array_filter([
                         <form method="post" action="actions/cancel-request.php" class="cancel-form" data-item="<?php echo e($item); ?>" data-first-name="<?php echo e($firstName); ?>">
                             <?php echo csrfField(); ?>
                             <input type="hidden" name="request_id" value="<?php echo $number; ?>">
-                            <button type="submit">Cancel request<span class="visually-hidden">: <?php echo e($item); ?></span></button>
+                            <button type="submit" class="text-button">Cancel request<span class="visually-hidden">: <?php echo e($item); ?></span></button>
                         </form>
                     <?php endif; ?>
                 </div>
             </div>
         </div>
     </div>
-
-    <?php if ($state === 'quoted' || $state === 'ready'): ?>
-        <!-- The item, at the top of "Review quote" and "Arrange collection" -->
-        <template class="card-item">
-            <img src="<?php echo e($request['photo']); ?>" alt="" width="308" height="246">
-            <div>
-                <h3><?php echo e($item); ?></h3>
-                <p><?php echo $state === 'quoted' ? e($request['title']) . ', ' : ''; ?><?php echo e($expert); ?></p>
-                <?php if ($state === 'ready'): ?>
-                    <p class="badge badge-ready"><?php echo icon($badgeIcon); ?> <?php echo $badge; ?></p>
-                <?php endif; ?>
-            </div>
-        </template>
-    <?php endif; ?>
-    <?php if ($state === 'quoted'): ?>
-        <!-- What follows in "Review quote". A quotation from before there were parts has only its total. -->
-        <template class="card-quote">
-            <?php if ($current['items']): ?>
-                <h3 class="sheet-title">Repair breakdown</h3>
-                <dl class="rows quote-parts">
-                    <?php foreach ($current['items'] as $part): ?>
-                        <div>
-                            <dt><?php echo e($part['description']); ?></dt>
-                            <dd><?php echo ringgit((float) $part['amount']); ?></dd>
-                        </div>
-                    <?php endforeach; ?>
-                </dl>
-            <?php endif; ?>
-            <p class="quote-total"><span>Total quote</span> <strong><?php echo ringgit((float) $current['total']); ?></strong></p>
-            <dl class="rows">
-                <?php if (durationText($current['estimated_duration']) !== ''): ?>
-                    <div>
-                        <dt>Estimated repair time</dt>
-                        <dd><?php echo e(durationText($current['estimated_duration'])); ?></dd>
-                    </div>
-                <?php endif; ?>
-                <div>
-                    <dt>Payment</dt>
-                    <dd>Arrange payment with <?php echo e($firstName); ?></dd>
-                </div>
-            </dl>
-            <p class="quote-note">No payment is taken when you accept.</p>
-            <p class="message message-error" role="alert" hidden></p>
-            <div class="sheet-actions">
-                <button type="button" class="btn btn-main" data-accept="<?php echo (int) $current['quotation_id']; ?>" data-request="<?php echo $number; ?>" data-first-name="<?php echo e($firstName); ?>">Accept quote for <?php echo ringgit((float) $current['total']); ?></button>
-                <button type="button" class="btn btn-quiet" <?php echo $chat; ?>><?php echo icon('message'); ?> <span>Message <?php echo e($firstName); ?></span></button>
-                <button type="button" class="text-button" data-decline>Decline quote</button>
-            </div>
-        </template>
-    <?php endif; ?>
 </article>

@@ -173,6 +173,7 @@ CREATE TABLE quotations (
     accepted_at        TIMESTAMP NULL DEFAULT NULL,
     declined_at        TIMESTAMP NULL DEFAULT NULL,
     decline_reason     VARCHAR(500),
+    note               VARCHAR(500),                  -- what the expert tells the customer about it
 
     UNIQUE KEY unique_version (request_id, version),
     FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
@@ -186,6 +187,36 @@ CREATE TABLE quotation_items (
     display_order INT NOT NULL DEFAULT 1,
 
     FOREIGN KEY (quotation_id) REFERENCES quotations(quotation_id) ON DELETE CASCADE
+);
+
+-- What an expert has typed into a quotation and not sent yet: one draft for each request
+CREATE TABLE quotation_drafts (
+    request_id INT PRIMARY KEY,
+    based_on   SMALLINT UNSIGNED NOT NULL,   -- the version that it would replace, 0 for none
+    content    TEXT NOT NULL,                -- as JSON: the parts, the time and the note, as they were typed
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
+);
+
+-- How a finished repair gets back to its owner. One of the two proposes it, and the other one
+-- confirms it or proposes something else. The last row of a request counts, and the earlier
+-- ones stay as its history. The time, the place and the payment are agreed in the chat, and
+-- none of this makes a request 'Completed': the expert does that once the item is back.
+CREATE TABLE collection_preferences (
+    preference_id   INT AUTO_INCREMENT PRIMARY KEY,
+    request_id      INT NOT NULL,
+    proposed_by     ENUM('customer', 'expert') NOT NULL DEFAULT 'customer',
+    method          ENUM('pick_up', 'courier') NOT NULL,
+    preferred_date  DATE,                              -- NULL: no date asked for
+    status          ENUM('proposed', 'confirmed', 'replaced') NOT NULL DEFAULT 'proposed',
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    confirmed_at    TIMESTAMP NULL DEFAULT NULL,
+    courier_name    VARCHAR(60),                       -- these three: once the courier has it
+    tracking_number VARCHAR(60),
+    dispatched_at   TIMESTAMP NULL DEFAULT NULL,
+
+    FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
 );
 
 CREATE TABLE reviews (
@@ -231,49 +262,60 @@ CREATE TABLE password_resets (
 -- ============================================================
 -- Chat
 -- ============================================================
+
+-- A conversation is about one thing: a repair request, or a service that a customer asks
+-- about before there is a request. So two repairs with the same expert are two conversations.
+-- One that has neither is from before that, or its service was deleted since.
 CREATE TABLE conversations (
     conversation_id  INT AUTO_INCREMENT PRIMARY KEY,
     customer_id      INT NOT NULL,
     expert_id        INT NOT NULL,
+    service_id       INT DEFAULT NULL,
+    request_id       INT DEFAULT NULL,
     last_message_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
- 
-    UNIQUE KEY unique_pair (customer_id, expert_id),
-    FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE,
-    FOREIGN KEY (expert_id)   REFERENCES experts(expert_id)   ON DELETE CASCADE
+
+    UNIQUE KEY unique_enquiry (customer_id, expert_id, service_id),
+    UNIQUE KEY unique_request (request_id),
+    INDEX idx_conversations_customer (customer_id, last_message_at),
+    INDEX idx_conversations_expert (expert_id, last_message_at),
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id)       ON DELETE CASCADE,
+    FOREIGN KEY (expert_id)   REFERENCES experts(expert_id)           ON DELETE CASCADE,
+    FOREIGN KEY (service_id)  REFERENCES services(service_id)         ON DELETE SET NULL,
+    FOREIGN KEY (request_id)  REFERENCES repair_requests(request_id)  ON DELETE SET NULL
 );
- 
+
+-- What somebody writes is a 'text', also when it is only a photo. The other types say what
+-- happened to a repair. Their words and amounts aren't kept here: they come from the request,
+-- the quotation or the arrangement that the message leads to, so its card is always up to date.
 CREATE TABLE messages (
     message_id       INT AUTO_INCREMENT PRIMARY KEY,
     conversation_id  INT NOT NULL,
     sender_type      ENUM('customer', 'expert') NOT NULL,
     sender_id        INT NOT NULL, -- matches customer_id or expert_id depending on sender_type
+    message_type     ENUM(
+        'text',
+        'request',                                          -- the customer has sent the request
+        'quotation', 'accepted', 'declined',
+        'started', 'ready', 'completed', 'cancelled',
+        'collection', 'confirmed', 'dispatched'             -- an arrangement, the yes to it, its courier
+    ) NOT NULL DEFAULT 'text',
     message_text     TEXT,
     attachment_path  VARCHAR(255) DEFAULT NULL,
     is_read          BOOLEAN DEFAULT FALSE,
     sent_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    request_id       INT DEFAULT NULL,      -- the repair it is about, if it is about one
-    send_key         CHAR(32) DEFAULT NULL, -- made up by the browser: sent twice, it is still one message
- 
+    request_id       INT DEFAULT NULL,
+    quotation_id     INT DEFAULT NULL,
+    preference_id    INT DEFAULT NULL,
+    send_key         CHAR(32) DEFAULT NULL, -- sent twice with the same key, it is still one message
+
     UNIQUE KEY unique_send (conversation_id, sender_type, send_key),
-    FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id) ON DELETE CASCADE,
-    FOREIGN KEY (request_id)      REFERENCES repair_requests(request_id)    ON DELETE SET NULL
-);
- 
-CREATE INDEX idx_messages_conversation ON messages(conversation_id, sent_at);
-
--- How a customer would like to get a finished repair back. The last row of a request counts.
--- It is a wish: the two agree on the time, the place and the payment in the chat.
-CREATE TABLE collection_preferences (
-    preference_id  INT AUTO_INCREMENT PRIMARY KEY,
-    request_id     INT NOT NULL,
-    method         ENUM('pick_up', 'courier') NOT NULL,
-    preferred_date DATE,                              -- NULL: no date asked for
-    message_id     INT,                               -- what they wrote with it
-    created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE,
-    FOREIGN KEY (message_id) REFERENCES messages(message_id) ON DELETE SET NULL
+    INDEX idx_messages_conversation (conversation_id, message_id),
+    INDEX idx_messages_unread (conversation_id, is_read, sender_type),
+    FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id)        ON DELETE CASCADE,
+    FOREIGN KEY (request_id)      REFERENCES repair_requests(request_id)           ON DELETE SET NULL,
+    FOREIGN KEY (quotation_id)    REFERENCES quotations(quotation_id)              ON DELETE SET NULL,
+    FOREIGN KEY (preference_id)   REFERENCES collection_preferences(preference_id) ON DELETE SET NULL
 );
 
 -- ============================================================

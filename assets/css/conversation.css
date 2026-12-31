@@ -1,0 +1,1061 @@
+/* ==========================================================================
+   A CONVERSATION (includes/conversation.php, assets/js/conversation.js), on Messages and
+   beside a service. After home-shared.css and details-shared.css.
+   1. The box   2. Its head   3. What it is about   4. The messages   5. Cards
+   6. When there is nothing yet   7. The field   8. Over the whole page   9. Phone
+   ========================================================================== */
+:root {
+  --color-soft-line: #eedcdb; /* the thin lines in a conversation */
+}
+
+/* ==========================================================================
+   1. THE BOX
+   ========================================================================== */
+.conversation {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--color-white);
+  overflow-wrap: anywhere;
+}
+
+.conversation[hidden] {
+  display: none;
+}
+
+.conversation .btn {
+  font-weight: 600;
+}
+
+.conversation .btn-quiet {
+  color: var(--color-accent);
+}
+
+.conversation .btn-quiet:hover {
+  background-color: var(--color-blush);
+}
+
+/* ==========================================================================
+   2. ITS HEAD
+   ========================================================================== */
+.conversation-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  margin-bottom: 12px;
+}
+
+.conversation-face {
+  --avatar-size: 56px;
+  flex-shrink: 0;
+}
+
+.conversation-face .avatar {
+  display: flex;
+}
+
+.conversation-face .initials-avatar {
+  font-size: 1.3125rem;
+}
+
+.conversation-person {
+  flex: 1;
+  min-width: 0;
+}
+
+.conversation h2 {
+  font-size: 1.4375rem;
+  line-height: 1.15;
+  outline: 0; /* it only gets the focus when the page moves it there */
+}
+
+.conversation .verified {
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 0.9375rem;
+}
+
+.conversation .verified[hidden] {
+  display: none;
+}
+
+/* Round it, there is nothing to see: only the arrow or the X */
+.conversation-head > :is(a, button) {
+  display: grid;
+  flex-shrink: 0;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-size: 1.375rem;
+  cursor: pointer;
+}
+
+.conversation-head > :is(a, button):hover {
+  background-color: var(--color-blush);
+}
+
+.conversation-head .conversation-back,
+.conversation-back span {
+  display: none;
+}
+
+/* ==========================================================================
+   3. WHAT IT IS ABOUT
+   ========================================================================== */
+.about-card {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 15px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 13px;
+  background-color: var(--color-note);
+}
+
+.about-card img,
+.about-blank {
+  width: 78px;
+  height: 68px;
+  border-radius: 11px;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.about-blank {
+  display: grid;
+  place-content: center;
+  background-color: var(--color-blush);
+  color: var(--color-accent);
+  font-size: 1.625rem;
+}
+
+.about-card h3 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.about-words > p:not(.badge) {
+  margin-top: 5px;
+  font-size: 0.96875rem;
+}
+
+/* The link covers the card */
+.about-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.about-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+}
+
+.about-link:focus-visible {
+  outline: 0;
+}
+
+.about-link:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.about-card:has(a:hover) {
+  background-color: var(--color-paper-2);
+}
+
+/* A service has its price and the link on one line, below the title */
+.is-service .about-words {
+  display: contents;
+}
+
+.is-service {
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+}
+
+.is-service :is(img, .about-blank) {
+  grid-row: 1 / 3;
+}
+
+.is-service h3 {
+  grid-column: 2 / -1;
+  align-self: end;
+}
+
+.is-service .about-words > p:not(.badge) {
+  align-self: start;
+  margin-top: 4px;
+  overflow-wrap: normal; /* a price stays in one piece */
+}
+
+.is-service .about-link {
+  align-self: start;
+  margin-top: 4px;
+  color: var(--color-accent);
+}
+
+/* --- Where the repair stands (request-dialogs.css): smaller, and green once it is agreed --- */
+.conversation .badge {
+  gap: 7px;
+  min-height: 0;
+  margin-top: 5px;
+  padding: 4px 12px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.conversation .badge .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.conversation .badge-accepted {
+  background-color: var(--color-green);
+  color: var(--color-green-ink);
+}
+
+/* ==========================================================================
+   4. THE MESSAGES
+   ========================================================================== */
+.conversation-middle {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.conversation-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-inline: -8px; /* room for the outline of what stands at the edge */
+  padding: 2px 8px 8px;
+  overflow: hidden auto;
+  overflow-anchor: none; /* conversation.js keeps the place in every browser */
+  overscroll-behavior: contain;
+}
+
+.conversation-log:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+/* A day, or what somebody has done: between two thin lines */
+.day {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+  margin-block: 14px;
+  color: var(--color-hint);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.day::before,
+.day::after {
+  content: "";
+  flex: 1;
+  min-width: 14px;
+  height: 1px;
+  background-color: var(--color-soft-line);
+}
+
+.row {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 13px;
+}
+
+/* Another one of the same person right after it */
+.row:has(+ .follows) {
+  margin-bottom: 4px;
+}
+
+.row.mine {
+  align-items: flex-end;
+}
+
+.bubble {
+  max-width: min(420px, 86%);
+  padding: 12px 17px;
+  border-radius: 16px;
+  background-color: var(--color-paper-2);
+  font-size: 1.03125rem;
+  line-height: 1.4;
+}
+
+.mine .bubble {
+  --color-focus: var(--color-light);
+  background-color: var(--color-accent);
+  color: var(--color-white);
+}
+
+.bubble p {
+  white-space: pre-wrap;
+}
+
+.row-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 6px 0;
+  color: var(--color-hint);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.row-foot .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--color-accent);
+}
+
+/* --- Photos in a bubble: one, two beside each other, or a large one and the others --- */
+.bubble.has-photo {
+  width: min(266px, 100%);
+}
+
+.bubble-photos {
+  display: grid;
+  gap: 4px;
+  margin: -4px -9px 0;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.bubble-photos + p {
+  margin-top: 10px;
+}
+
+.bubble-photos:last-child {
+  margin-bottom: -4px;
+}
+
+.bubble-photos button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 176px;
+  padding: 0;
+  border: 0;
+  background-color: var(--color-paper-3);
+  cursor: zoom-in;
+}
+
+.bubble-photos button:focus-visible {
+  outline-offset: -6px;
+}
+
+.bubble-photos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bubble-photos video {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  background-color: var(--color-ink);
+}
+
+.bubble-photos:not([data-count="1"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bubble-photos:not([data-count="1"]) button {
+  height: 118px;
+}
+
+.bubble-photos:is([data-count="3"], [data-count="5"]) > :first-child {
+  grid-column: 1 / -1;
+  height: 160px;
+}
+
+.photo-gone {
+  padding: 26px 16px;
+  background-color: rgb(70 53 51 / 0.1);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+/* --- One that hasn't arrived --- */
+.not-sent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  gap: 0 8px;
+  margin-top: 3px;
+  font-weight: 700;
+}
+
+.not-sent > * {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 9px;
+}
+
+.not-sent p {
+  margin-right: auto;
+  color: var(--color-error);
+}
+
+.not-sent button {
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-accent);
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.not-sent button:hover {
+  background-color: var(--color-blush);
+}
+
+.not-sent .icon {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+}
+
+/* --- To the latest one, for those who read further up --- */
+.to-latest {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 99px;
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-accent);
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50% 0;
+  cursor: pointer;
+  animation: rise var(--dur) var(--ease-out);
+}
+
+.to-latest[hidden] {
+  display: none;
+}
+
+.to-latest:hover {
+  background-color: var(--color-blush);
+}
+
+.to-latest.is-new {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-white);
+}
+
+.to-latest .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ==========================================================================
+   5. CARDS: a quotation, a collection, and what else belongs to a repair
+   ========================================================================== */
+.talk-card {
+  width: min(390px, 100%);
+  padding: 15px 18px 17px;
+  border: 1px solid var(--color-paper-3);
+  border-radius: 16px;
+  background-color: var(--color-white);
+}
+
+.talk-card.is-open {
+  border-color: var(--color-thread);
+}
+
+.talk-card h3 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  font-size: 1.3125rem;
+  line-height: 1.2;
+}
+
+.talk-card h3 .icon {
+  flex-shrink: 0;
+  width: 23px;
+  height: 23px;
+  color: var(--color-accent);
+}
+
+/* The stitches below its name */
+.talk-card h3::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background-color: var(--color-thread);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.talk-card > p:not([class]) {
+  margin-block: 11px 13px;
+  line-height: 1.4;
+}
+
+.talk-card > p:not([class]):last-child {
+  margin-bottom: 0;
+}
+
+.card-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin-block: 9px 11px;
+  font-weight: 500;
+}
+
+.card-amount strong {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.15;
+}
+
+.card-amount span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.card-amount .icon {
+  width: 19px;
+  height: 19px;
+}
+
+.card-before {
+  margin: -4px 0 12px;
+  color: var(--color-hint);
+  font-size: 0.9375rem;
+}
+
+.card-day {
+  margin-top: 11px;
+  font-weight: 600;
+}
+
+.card-text {
+  margin-top: 4px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.talk-card .rows {
+  margin-block: 4px 6px;
+}
+
+.talk-card .btn {
+  width: 100%;
+}
+
+.card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.card-foot + .btn {
+  margin-top: 8px;
+}
+
+:is(.card-text, .card-day) + .card-foot {
+  margin-top: 10px;
+}
+
+.card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: -10px; /* its words are at the edge, not its target */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.card-foot .card-link {
+  margin-block: -6px;
+}
+
+.card-link:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.card-link .icon {
+  width: 19px;
+  height: 19px;
+}
+
+/* Agreed */
+.talk-card.is-accepted {
+  --color-thread: #7fae82;
+  border-color: var(--color-thread);
+}
+
+.talk-card.is-accepted h3 .icon {
+  color: var(--color-ok);
+}
+
+/* --- What an expert can do next --- */
+.conversation-next:not(:empty) {
+  display: grid;
+  flex-shrink: 0;
+  padding-block: 4px 14px;
+}
+
+.conversation-next .btn {
+  min-height: 54px;
+}
+
+/* ==========================================================================
+   6. WHEN THERE IS NOTHING YET
+   ========================================================================== */
+.nothing-yet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  margin-block: auto;
+  padding-block: 12px;
+  text-align: center;
+}
+
+/* Where there is less room, the teddy gets smaller, and at last it leaves its place to the
+   questions */
+.nothing-yet > * {
+  flex-shrink: 0;
+}
+
+.nothing-yet img {
+  flex-shrink: 1;
+  min-height: 0;
+  object-fit: contain;
+}
+
+/* Little room (conversation.js): the words and the questions come first */
+.is-low .nothing-yet img {
+  display: none;
+}
+
+/* On white and on cream: its own white gets lost */
+.nothing-yet img,
+.no-messages img {
+  width: 330px;
+  max-width: 88%;
+  height: auto;
+  margin-left: 40px;
+  mix-blend-mode: multiply;
+}
+
+.nothing-yet h3 {
+  margin-block: 14px 7px;
+  font-size: 1.875rem;
+  line-height: 1.15;
+}
+
+.nothing-yet h3 + p {
+  margin-bottom: 13px;
+}
+
+.question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 11px;
+  padding: 8px 18px;
+  border: 1.3px solid var(--color-accent);
+  border-radius: 13px;
+  background-color: var(--color-white);
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.question:hover {
+  background-color: var(--color-blush);
+}
+
+.question .icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--color-accent);
+}
+
+.question-note {
+  align-self: flex-start;
+  margin: 10px 4px 0;
+  color: var(--color-hint);
+  font-size: 0.9375rem;
+}
+
+.log-note {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+}
+
+.log-note h2 {
+  font-size: 1.375rem;
+}
+
+.log-note .btn {
+  margin-top: 8px;
+}
+
+/* Only if it takes a moment */
+.is-loading {
+  color: var(--color-hint);
+  animation: appear 200ms 400ms backwards;
+}
+
+.earlier {
+  display: grid;
+  flex-shrink: 0;
+  place-content: center;
+  min-height: 44px;
+  color: var(--color-hint);
+  font-size: 0.9375rem;
+}
+
+.earlier .text-button {
+  min-height: 44px;
+}
+
+/* As long as nothing is known about it */
+.conversation.is-blank :is(.conversation-face, .conversation-person) {
+  visibility: hidden;
+}
+
+/* ==========================================================================
+   7. THE FIELD
+   ========================================================================== */
+.connection-note {
+  flex-shrink: 0;
+  margin-bottom: 10px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background-color: var(--color-amber);
+  color: var(--color-amber-ink);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.connection-note:empty {
+  display: none;
+}
+
+.composer {
+  --size: 50px;
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: var(--size) minmax(0, 1fr) var(--size);
+  align-items: end;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-soft-line);
+}
+
+.composer > button {
+  display: grid;
+  place-content: center;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.composer-attach {
+  border: 1.3px solid var(--color-thread);
+  border-radius: 12px;
+  background-color: var(--color-white);
+  color: var(--color-accent);
+  font-size: 1.3125rem;
+}
+
+.composer-attach:hover {
+  background-color: var(--color-blush);
+}
+
+.composer-send {
+  border: 0;
+  border-radius: var(--radius-round);
+  background-color: var(--color-accent);
+  color: var(--color-white);
+  font-size: 1.25rem;
+}
+
+.composer-send:not([aria-disabled="true"]):hover {
+  background-color: var(--color-ink);
+}
+
+.composer-send[aria-disabled="true"] {
+  cursor: default;
+}
+
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--size);
+  max-height: 154px;
+  padding: 11px 16px;
+  border: 1.3px solid var(--color-edge);
+  border-radius: 12px;
+  background-color: var(--color-white);
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1.6;
+  resize: none;
+  overflow-y: auto;
+}
+
+.composer textarea::placeholder {
+  color: var(--color-hint);
+  opacity: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.composer .field-error {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+}
+
+.composer .field-error:empty {
+  display: none;
+}
+
+/* --- With a photo: everything together in one box --- */
+.composer.has-photo {
+  --size: 46px;
+  gap: 12px 9px;
+  padding: 12px;
+  border: 1px solid var(--color-thread);
+  border-radius: 18px;
+  background-color: var(--color-white);
+}
+
+.composer-photo {
+  position: relative;
+  grid-column: 1 / -1;
+}
+
+.composer-photo[hidden] {
+  display: none;
+}
+
+.composer-photo :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 196px;
+  border-radius: 12px;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.composer-photo button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.composer-photo button:hover {
+  background-color: var(--color-blush);
+}
+
+/* What can't be opened can't be answered either */
+.conversation:has([data-key="problem"])
+  :is(.composer, .conversation-next, .about-card) {
+  display: none;
+}
+
+/* ==========================================================================
+   8. OVER THE WHOLE PAGE: the only thing on a tablet or phone (.talk-open on <html>)
+   ========================================================================== */
+html.talk-open {
+  overflow: hidden;
+}
+
+/* Never higher than what the keyboard leaves free (tools.js) */
+html.talk-open .conversation {
+  position: fixed;
+  inset: var(--view-top, 0px) 0 var(--keyboard, 0px);
+  z-index: calc(var(--z-drawer) + 1);
+  padding: 18px calc(var(--gutter) + var(--safe-right))
+    calc(16px + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
+  border: 0;
+  border-radius: 0;
+  background-color: var(--color-light);
+  overscroll-behavior: contain;
+}
+
+/* The keyboard lies over the home line */
+html.talk-open .conversation:has(textarea:focus) {
+  padding-bottom: 12px;
+}
+
+html.talk-open .conversation-back {
+  display: grid;
+  margin-left: -10px;
+}
+
+html.talk-open .toasts {
+  top: calc(84px + var(--view-top, 0px));
+  bottom: auto;
+  z-index: calc(var(--z-drawer) + 2);
+}
+
+/* ==========================================================================
+   9. PHONE
+   ========================================================================== */
+@media (max-width: 640px) {
+  html.talk-open .conversation {
+    padding-inline: calc(16px + var(--safe-left)) calc(16px + var(--safe-right));
+    padding-top: 14px;
+  }
+
+  .conversation-head {
+    gap: 12px;
+  }
+
+  .conversation-face {
+    --avatar-size: 50px;
+  }
+
+  .conversation-face .initials-avatar {
+    font-size: 1.1875rem;
+  }
+
+  .conversation h2 {
+    font-size: 1.3125rem;
+  }
+
+  .about-card {
+    padding-right: 10px;
+  }
+
+  .is-service h3 {
+    font-size: 1.15625rem;
+  }
+
+  /* Only the arrow. The words are still there for a screen reader. */
+  .about-card:not(.is-service) .about-link > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .bubble {
+    max-width: min(310px, 86%);
+  }
+
+  .talk-card {
+    width: 100%;
+  }
+
+  .nothing-yet img,
+  .no-messages img {
+    width: 300px;
+  }
+}
+
+/* A very narrow one: the link has its own line */
+@media (max-width: 359px) {
+  .is-service :is(img, .about-blank) {
+    grid-row: 1 / 4;
+  }
+
+  .is-service .about-link {
+    grid-area: 3 / 2 / 4 / -1;
+    margin-top: 2px;
+  }
+}
+
+/* A low window */
+@media (max-height: 760px) {
+  .nothing-yet h3 {
+    font-size: 1.5rem;
+  }
+
+  .composer-photo :is(img, video) {
+    height: 150px;
+  }
+}
+
+@media (max-height: 560px) {
+  .composer-photo :is(img, video) {
+    height: 96px;
+  }
+}

@@ -30,7 +30,6 @@ $services = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 mysqli_stmt_close($stmt);
 
 $approval = expertApproval($conn, $expertId);
-mysqli_close($conn);
 
 $isApproved = $approval['approval_status'] === 'approved';
 $notLiveYet = 'Customers will see it once your account is approved.';
