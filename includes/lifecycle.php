@@ -114,7 +114,7 @@ function lastQuotation(mysqli $conn, int $requestId): ?array
 // them apart in the chat
 function requestsOfPair(mysqli $conn, int $customerId, int $expertId): array
 {
-    $rows = allRows($conn, "SELECT rq.request_id, rq.item_name, rq.status, s.title, c.image_path AS category_photo,
+    $rows = allRows($conn, "SELECT rq.request_id, rq.item_name, rq.status, rq.reference_image, s.title, c.image_path AS category_photo,
             (SELECT image_path FROM request_images WHERE request_id = rq.request_id ORDER BY display_order, image_id LIMIT 1) AS own_photo,
             (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
             (SELECT status FROM quotations WHERE request_id = rq.request_id ORDER BY version DESC LIMIT 1) AS quotation
@@ -127,13 +127,13 @@ function requestsOfPair(mysqli $conn, int $customerId, int $expertId): array
     return array_map(fn(array $row): array => [
         'request_id' => (int) $row['request_id'],
         'item'       => $row['item_name'],
-        'photo'      => itemPhoto($row['own_photo'], $row),
+        'photo'      => itemPhoto(customerPhotos(array_filter([$row['own_photo']]), $row['reference_image'])[0] ?? null, $row),
         'state'      => REQUEST_STATES[requestState($row['status'], $row['quotation'])]['name'],
     ], $rows);
 }
 
-// Every request of a customer, the newest first, with all that My requests shows of it: the
-// columns of the request and its service, and
+// Every request of a customer, with all that My requests shows of it: the columns of the
+// request and its service, and
 //   state, first_name (of the expert), photo (for the card), photos (the customer's own),
 //   quotations (the last one first), wish (how it is to be collected)
 function requestsOfCustomer(mysqli $conn, int $customerId): array
@@ -157,32 +157,30 @@ function requestsOfCustomer(mysqli $conn, int $customerId): array
         INNER JOIN experts u ON u.expert_id = s.expert_id
         INNER JOIN categories c ON c.category_id = s.category_id
         LEFT JOIN reviews r ON r.request_id = rq.request_id
-        WHERE rq.customer_id = ?
-        ORDER BY rq.request_id DESC", [$customerId]);
+        WHERE rq.customer_id = ?", [$customerId]);
 
     $numbers    = array_column($requests, 'request_id');
     $quotations = quotationsOf($conn, $numbers);
     $wishes     = collectionWishes($conn, $numbers);
 
-    // The photos of all requests in one query. A file may be gone.
+    // The photos of all requests in one query
     $photos = [];
     foreach (allRows($conn, 'SELECT ri.request_id, ri.image_path
         FROM request_images ri
         INNER JOIN repair_requests rq ON rq.request_id = ri.request_id
         WHERE rq.customer_id = ?
         ORDER BY ri.display_order, ri.image_id', [$customerId]) as $photo) {
-        if (is_file(__DIR__ . '/../' . $photo['image_path'])) {
-            $photos[$photo['request_id']][] = $photo['image_path'];
-        }
+        $photos[$photo['request_id']][] = $photo['image_path'];
     }
 
     return array_map(function (array $request) use ($quotations, $wishes, $photos): array {
         $number = $request['request_id'];
+        $own    = customerPhotos($photos[$number] ?? [], $request['reference_image']);
         return $request + [
             'state'      => requestState($request['status'], $quotations[$number][0]['status'] ?? null),
             'first_name' => firstName($request['expert_name']),
-            'photo'      => itemPhoto($photos[$number][0] ?? null, $request),
-            'photos'     => $photos[$number] ?? [],
+            'photo'      => itemPhoto($own[0] ?? null, $request),
+            'photos'     => $own,
             'quotations' => $quotations[$number] ?? [],
             'wish'       => $wishes[$number] ?? null,
         ];

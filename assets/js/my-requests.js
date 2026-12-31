@@ -4,7 +4,7 @@
    it anew, and all details are open. With it, everything happens in place:
    1. The list: tabs, search and order   2. The details and photos of a request
    3. Sending something, and the list afresh   4. Dialogs   5. Review quote
-   6. Cancel request   7. Arrange collection
+   6. Cancel request   7. Arrange collection   8. Where the page starts
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const get = (id) => document.getElementById(id);
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ----------------------------------------------------------------------
   // 1. THE LIST: TABS, SEARCH AND ORDER
   // ----------------------------------------------------------------------
-  // The rules are those of pages/my-requests.php. The address keeps what was chosen.
+  // The rules are those of pages/my-requests.php
   const field = get('searchWords');
   const clear = get('clearSearch');
   const opener = get('openSearch'); // on a phone
@@ -29,6 +29,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabs = [...document.querySelectorAll('.request-tabs a')];
   const chosenTab = () =>
     tabs.find((tab) => tab.hasAttribute('aria-current')).dataset.tab;
+  const toggleOf = (card) => card.querySelector('.card-do [aria-expanded]');
+  const isOpen = (card) =>
+    toggleOf(card).getAttribute('aria-expanded') === 'true';
 
   function addressOf(tab, search = field.value.trim()) {
     const address = new URL('pages/my-requests.php', document.baseURI);
@@ -38,6 +41,15 @@ document.addEventListener('DOMContentLoaded', () => {
       address.searchParams.set('sort', order.value);
     }
     return address.href;
+  }
+
+  // The address keeps what was chosen, and this entry of the history what is open, so a
+  // reload and "Back" show the same
+  function keep() {
+    const open = cards()
+      .filter(isOpen)
+      .map((card) => card.id);
+    history.replaceState({ open }, '', addressOf(chosenTab()));
   }
 
   function showMatches() {
@@ -65,13 +77,15 @@ document.addEventListener('DOMContentLoaded', () => {
       shown === 1 ? '1 request' : `${shown} requests`;
     clear.hidden = !field.value;
     tabs.forEach((link) => (link.href = addressOf(link.dataset.tab)));
-    history.replaceState(history.state, '', addressOf(tab));
+    keep();
   }
 
+  // The number only decides between two of the same moment
+  const newest = (a, b) => b.sent - a.sent || b.number - a.number;
   const ORDERS = {
-    action: (a, b) => a.turn - b.turn || b.number - a.number,
-    newest: (a, b) => b.number - a.number,
-    oldest: (a, b) => a.number - b.number,
+    action: (a, b) => a.turn - b.turn || newest(a, b),
+    newest,
+    oldest: (a, b) => newest(b, a),
   };
   const sort = () =>
     list.prepend(
@@ -141,25 +155,28 @@ document.addEventListener('DOMContentLoaded', () => {
   // ----------------------------------------------------------------------
   // 2. THE DETAILS AND PHOTOS OF A REQUEST
   // ----------------------------------------------------------------------
-  const toggleOf = (card) => card.querySelector('.card-do [aria-expanded]');
-
-  function setOpen(toggle, isOpen) {
-    toggle.setAttribute('aria-expanded', String(isOpen));
-    toggle.firstElementChild.textContent = isOpen
+  function setOpen(card, shallOpen) {
+    const toggle = toggleOf(card);
+    toggle.setAttribute('aria-expanded', String(shallOpen));
+    toggle.firstElementChild.textContent = shallOpen
       ? 'Hide details'
       : toggle.dataset.closed;
   }
+
+  // What was open before the page or the list was loaded again
+  const openAgain = () =>
+    history.state?.open?.forEach((id) => get(id) && setOpen(get(id), true));
 
   const large = new WeakMap(); // how to open the photos of a card in full screen
 
   list.addEventListener('click', (event) => {
     const { target } = event;
     const card = target.closest('.request-card');
-    const toggle = target.closest('.card-do [aria-expanded]');
     const photo = target.closest('.card-photos a');
 
-    if (toggle) {
-      setOpen(toggle, toggle.getAttribute('aria-expanded') === 'false');
+    if (target.closest('.card-do [aria-expanded]')) {
+      setOpen(card, !isOpen(card));
+      keep();
     } else if (photo && isPlain(event)) {
       event.preventDefault();
       if (!large.has(card)) {
@@ -244,16 +261,14 @@ document.addEventListener('DOMContentLoaded', () => {
     list.removeAttribute('aria-busy');
     refreshError.hidden = Boolean(fresh);
     if (!fresh) return;
-    const open = cards()
-      .filter((card) => toggleOf(card).getAttribute('aria-expanded') === 'true')
-      .map((card) => card.id);
+    keep();
     list.replaceChildren(...fresh.childNodes);
     // When the chat closes, the keyboard goes back to the button that opened it (chat.js). Its
     // card is a new one now.
     const its =
       chatOpener?.isConnected === false && chatOpener.closest('.request-card');
     if (its) chatOpener = get(its.id)?.querySelector('.card-cta');
-    cards().forEach((card) => setOpen(toggleOf(card), open.includes(card.id)));
+    openAgain();
     sort();
     showMatches();
   }
@@ -591,17 +606,46 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // A link to one request (?request=12#request-12, in the chat). Its details are open already.
-  // The browser goes there before the fonts are in, so once more after that.
+  // ----------------------------------------------------------------------
+  // 8. WHERE THE PAGE STARTS
+  // ----------------------------------------------------------------------
+  // A link to one request (?request=12#request-12, in the chat) leads to its card, and a reload
+  // or "Back" to where the page was. The header could then lie on half of the heading: that is
+  // there as a whole, or not at all. Nobody who has begun to read is moved.
+  openAgain();
   const linked = new URLSearchParams(window.location.search).get('request');
-  const target = linked && get(`request-${linked}`);
-  if (target) {
-    document.fonts.ready.then(() =>
-      target.scrollIntoView({ behavior: 'instant' })
-    );
+  const target = get(`request-${linked}`);
+  const head = document.querySelector('.requests-head');
+  const header = document.querySelector('.main-header');
+  let isInUse = false;
+
+  function arrive() {
+    if (isInUse) return;
+    target?.scrollIntoView({ behavior: 'instant' });
+    const edge = header.getBoundingClientRect().bottom;
+    const { top, bottom } = head.getBoundingClientRect();
+    if (top < edge && bottom > edge) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }
 
-  // What was said once isn't said again after a reload
-  const { hash } = window.location;
-  history.replaceState(history.state, '', addressOf(chosenTab()) + hash);
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((type) =>
+    window.addEventListener(type, () => (isInUse = true), {
+      once: true,
+      passive: true,
+    })
+  );
+  document.fonts.ready.then(arrive); // the lines may have changed
+
+  // By now the browser has gone where it wants to. What was said once isn't said again after
+  // a reload.
+  window.addEventListener(
+    'pageshow',
+    () =>
+      requestAnimationFrame(() => {
+        arrive();
+        keep();
+      }),
+    { once: true }
+  );
 });

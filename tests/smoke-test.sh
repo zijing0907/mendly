@@ -404,6 +404,15 @@ first_card() {
 }
 PHOTOS=()
 
+# Newest and oldest go by the time a request was sent, and by its number if that is the same
+sent() {
+  curl -s -b "$C" "$BASE/pages/my-requests.php?sort=$1" | grep -oE 'data-sent="[0-9]+" data-number="[0-9]+"' | tr -cs '0-9\n' ' '
+}
+checks=$((checks + 1))
+page=$(sent newest)
+[[ -n "$page" && "$page" == "$(sort -k1,1nr -k2,2nr <<< "$page")" && "$(sent oldest)" == "$(sort -k1,1n -k2,2n <<< "$page")" ]] \
+  || fail "My requests isn't in the order in which the requests were sent"
+
 # What is missing or can't be is refused, field by field, and nothing is saved
 before=$(requests | grep -c '<article class="request-card"')
 checks=$((checks + 1))
@@ -522,15 +531,16 @@ checks=$((checks + 1))
 checks=$((checks + 1))
 reply=$(quote "$E" "$ET" 0 1,045)
 first=$(first_card "$(requests)")
-[[ "$reply" == *'"success":true'* && "$first" == *'Quote ready'*1,060.50* && "$first" == *'Clean &lt;b&gt;'*15.50* && -n "$(its_quotation)" ]] \
+[[ "$reply" == *'"success":true'* && "$first" == *'Quote ready'*'Current quote'*1,060.50*'Accept quote for RM'*'1,060.50</button>'* \
+   && "$first" == *'Clean &lt;b&gt;'*15.50* && -n "$(its_quotation)" ]] \
   || fail "the customer doesn't see the quotation of RM 1,060.50 (the expert got: $reply)"
 # A no leaves the request open, and the expert reads why
 checks=$((checks + 1))
 old=$(its_quotation)
 [[ "$(answer "$M" "$MT" "$old" accept)" == *'HTTP 403' && "$(answer "$C" "$CT" "$old" decline 'Too much <for> me')" == *'"success":true'* \
-   && "$(first_card "$(requests)")" == *'Awaiting quote'* && "$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")" == *'Too much &lt;for&gt; me'* ]] \
+   && "$(first_card "$(requests)")" == *'Awaiting quote'*'Earlier quotes'*Declined*1,060.50* && "$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")" == *'Too much &lt;for&gt; me'* ]] \
   || fail "a quotation can be answered by someone else, or the customer can't decline it"
-# The next one takes its place: the old one can't be accepted any more, the new one only once
+# The next one takes its place, below the starting price: the old one can't be accepted any more, the new one only once
 checks=$((checks + 1))
 [[ "$(quote "$E" "$ET" 0 45)" == *'HTTP 409' && "$(quote "$E" "$ET" 1 45)" == *'"success":true'* ]] || fail "a new quotation can't follow, or one from an old page can"
 first=$(first_card "$(requests)")
@@ -541,7 +551,7 @@ checks=$((checks + 1))
 checks=$((checks + 1))
 request_id="$purse"
 first=$(first_card "$(requests)")
-[[ "$first" == *badge-accepted*60.50* && "$first" != *cancel-form* && "$(cancel "$C" "$CT")" == *cancel_error=1 ]] || fail "an accepted request isn't shown as accepted, or can still be cancelled"
+[[ "$first" == *badge-accepted*'Agreed quote'*60.50*'Earlier quotes'* && "$first" != *'Current quote'* && "$first" != *cancel-form* && "$(cancel "$C" "$CT")" == *cancel_error=1 ]] || fail "an accepted request isn't shown as accepted, or can still be cancelled"
 # Only what is ready can be collected. The same message sent twice arrives once, about that request.
 checks=$((checks + 1))
 [[ "$(collect)" == *'HTTP 409' && "$(step 'In Progress')" == *'"success":true'* && "$(step 'Ready for Collection')" == *'"success":true'* ]] || fail "a repair can be collected before it is ready, or never gets there"

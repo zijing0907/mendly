@@ -6,6 +6,8 @@
    8. Small laptop   9. Tablet   10. Phone   11. The narrowest phones
    ========================================================================== */
 :root {
+  --below-header: 27px; /* how far below it the heading begins, and what a link leads to */
+
   /* Where a request stands: soft cloth, with dark words on it */
   --color-amber: #ffebca;
   --color-amber-ink: #543200;
@@ -18,6 +20,10 @@
 
   /* A coarse stitch, under the chosen tab */
   --stitch-coarse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='4'%3E%3Crect x='2' width='8' height='4' rx='1.2'/%3E%3C/svg%3E");
+}
+
+html {
+  scroll-padding-top: calc(var(--main-header-height) + var(--below-header));
 }
 
 /* ==========================================================================
@@ -46,7 +52,7 @@
   align-items: center;
   gap: 26px;
   min-height: 56px;
-  margin-top: 27px;
+  margin-top: var(--below-header);
 }
 
 .requests h1 {
@@ -76,7 +82,7 @@
   align-items: center;
   width: clamp(320px, 32.2vw, 462px);
   height: 56px;
-  margin-top: 27px;
+  margin-top: var(--below-header);
   padding-left: 19px;
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-soft);
@@ -344,6 +350,7 @@
    last two give their parts to the card (section 10).
    ========================================================================== */
 .request-card {
+  --gap: 26px;
   position: relative;
   display: grid;
   grid-template:
@@ -354,13 +361,14 @@
     )
     248px;
   align-items: center;
-  column-gap: 26px;
+  column-gap: var(--gap);
   padding: 16px 22px 16px 16px;
   border: 1px solid var(--color-paper-3);
   border-radius: var(--radius-large);
   background-color: var(--color-white);
   box-shadow: var(--shadow-soft);
   overflow-wrap: anywhere;
+  scroll-margin-top: 100vh; /* a link to the first one shows the heading as well */
 }
 
 .request-card[hidden] {
@@ -369,6 +377,7 @@
 
 .request-card:not([hidden]) ~ .request-card {
   margin-top: 17px;
+  scroll-margin-top: 0;
 }
 
 .card-photo {
@@ -528,11 +537,18 @@
 
 /* ==========================================================================
    4. ITS DETAILS
+   They have the columns of the card: what the customer sent is below the photo and the
+   words, and the details of the repair below the price and the button.
    ========================================================================== */
 .card-details {
   grid-area: details;
-  margin-top: 19px;
-  padding-inline: 10px;
+  display: grid;
+  grid-template-columns: subgrid;
+  margin-top: 16px;
+}
+
+.card-details > * {
+  grid-column: 1 / -1;
 }
 
 /* Without scripts they are always open */
@@ -552,6 +568,7 @@
 .card-progress,
 .card-request,
 .card-facts,
+.card-earlier,
 .card-links {
   animation: appear 220ms var(--ease-out);
 }
@@ -559,14 +576,15 @@
 /* The stitches between the request and its details */
 .card-progress {
   position: relative;
-  padding-top: 24px;
+  padding-top: 18px;
 }
 
+/* The first and the last stitch end where everything else does */
 .card-progress::before,
 .sheet-item::after {
   content: "";
   position: absolute;
-  inset: 0 -10px auto;
+  inset: 0 -2px auto;
   height: 2px;
   background-color: var(--color-thread);
   mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
@@ -581,7 +599,7 @@
 .stages {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: 16px;
+  margin-top: 14px;
   list-style: none;
 }
 
@@ -591,7 +609,7 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 13px;
+  gap: 10px;
   padding-inline: 4px;
   font-size: 1.0625rem;
   line-height: 1.3;
@@ -658,19 +676,40 @@
 /* --- Two columns, with a fine line between them --- */
 .card-columns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 24px;
-  padding-block: 20px 6px;
+  grid-template-columns: subgrid;
+  margin-top: 18px;
+  padding-top: 18px;
   border-top: 1px solid var(--color-paper-3);
 }
 
 .card-request {
-  padding-right: 38px;
+  grid-column: 1 / 3;
+  padding-right: var(--gap);
 }
 
 .card-more {
-  padding-left: 38px;
+  grid-column: 3 / -1;
+  margin-left: calc(var(--gap) * -1);
+  padding-left: calc(var(--gap) - 1px);
   border-left: 1px solid var(--color-paper-3);
+}
+
+/* Without photos: a third for the words, and two for the details */
+.is-compact {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  column-gap: var(--gap);
+}
+
+.is-compact > * {
+  grid-column: auto;
+}
+
+/* Nothing on the left: an old request without a description */
+.card-more:only-child {
+  grid-column: 1 / -1;
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
 }
 
 .card-request p {
@@ -679,13 +718,14 @@
   line-height: 1.5;
 }
 
-.photos-title {
+.photos-title,
+.card-earlier {
   margin-top: 16px;
 }
 
 .card-photos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 168px));
+  grid-template-columns: repeat(3, minmax(0, 168px));
   gap: 14px;
   margin-top: 8px;
 }
@@ -711,18 +751,41 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  align-content: start;
   justify-content: space-between;
   gap: 0 20px;
-  padding-block: 11px;
+  padding-block: 8px;
   border-bottom: 1px solid var(--color-paper-3);
   font-size: 1.0625rem;
   line-height: 1.5;
 }
 
+/* In the details they stand side by side where there is room for two. The first line is level
+   with the words of the customer. */
+.card-details .rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  column-gap: calc(var(--gap) * 2);
+  margin-top: -4px;
+}
+
+.card-details .rows > :has(.row-text) {
+  grid-column: 1 / -1;
+}
+
+/* An amount never breaks. If there is no room beside its name, it goes below it. */
 .rows dd {
   flex: 1;
   font-weight: 600;
+  max-width: 100%;
   text-align: right;
+  overflow-wrap: break-word;
+}
+
+/* The quote that counts */
+.row-quote > :not(.row-parts) {
+  color: var(--color-accent);
+  font-weight: 700;
 }
 
 .rows .row-parts {
@@ -747,6 +810,10 @@
   gap: 20px;
 }
 
+.row-parts > span > :last-child {
+  flex: none;
+}
+
 .rows .on-phones {
   display: none;
 }
@@ -756,7 +823,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 34px;
-  margin-top: 12px;
+  margin-top: 6px;
   font-size: 1.0625rem;
 }
 
@@ -1043,15 +1110,24 @@
   margin-top: 22px;
 }
 
+.quote-parts > div {
+  flex-wrap: nowrap;
+}
+
+.quote-parts dd {
+  flex: none;
+}
+
 .quote-parts > :last-child {
   border-bottom: 0;
 }
 
 .quote-total {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 0 16px;
   min-height: 72px;
   margin-block: 14px 8px;
   padding: 8px 21px;
@@ -1242,9 +1318,9 @@
    ========================================================================== */
 @media (max-width: 1239px) {
   .request-card {
+    --gap: 20px;
     grid-template-columns: 148px minmax(0, 1fr) 214px 208px;
     grid-template-rows: minmax(119px, auto) auto;
-    column-gap: 20px;
   }
 
   .request-card h2 {
@@ -1278,16 +1354,18 @@
     font-size: 1.0625rem;
   }
 
-  .stages li {
+  .stages li,
+  :where(.card-details) .rows > div {
     font-size: 1rem;
   }
 
-  .card-request {
-    padding-right: 24px;
+  .card-links {
+    column-gap: 20px;
+    font-size: 1rem;
   }
 
-  .card-more {
-    padding-left: 24px;
+  .is-compact {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
   }
 }
 
@@ -1317,11 +1395,12 @@
     width: clamp(240px, 36vw, 320px);
   }
 
+  /* The button is in the middle, however long the name of the item is */
   .request-card {
     grid-template:
-      "photo words price" 1fr
+      "photo words price" minmax(44px, 1fr)
       "photo words cta" auto
-      "photo badge toggle" 1fr
+      "photo badge toggle" auto
       "details details details" auto / clamp(128px, 19vw, 150px) minmax(0, 1fr)
       clamp(164px, 26vw, 200px);
   }
@@ -1365,17 +1444,25 @@
 
   .card-columns {
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    row-gap: 16px;
   }
 
   .card-request {
+    grid-column: auto;
     padding-right: 0;
   }
 
   .card-more {
-    padding: 16px 0 0;
+    grid-column: auto;
+    margin-left: 0;
+    padding: 14px 0 0;
     border-top: 1px solid var(--color-paper-3);
     border-left: 0;
+  }
+
+  .card-more:only-child {
+    padding-top: 0;
+    border-top: 0;
   }
 
   .stages li {
@@ -1387,6 +1474,10 @@
    10. PHONE
    ========================================================================== */
 @media (max-width: 640px) {
+  :root {
+    --below-header: 18px;
+  }
+
   .requests {
     width: min(100% - 32px, 1348px);
     padding-bottom: 40px;
@@ -1400,9 +1491,10 @@
     margin-bottom: 13px;
   }
 
+  /* The buttons beside it are higher than its letters */
   .requests-title {
     min-height: 44px;
-    margin-top: 12px;
+    margin-top: 13px;
   }
 
   .requests h1 {
@@ -1428,7 +1520,7 @@
       place-content: center;
       width: 44px;
       height: 44px;
-      margin-top: 12px;
+      margin-top: 13px;
       padding: 0;
       border: 0;
       border-radius: 8px;
@@ -1456,7 +1548,7 @@
     justify-content: center;
     min-width: 44px;
     height: 44px;
-    margin: 12px -10px 0 0;
+    margin: 13px -10px 0 0;
     padding: 0;
   }
 
@@ -1527,6 +1619,7 @@
       "progress progress" auto
       "request request" auto
       "facts facts" auto
+      "earlier earlier" auto
       "cta cta" auto
       "links links" auto / 104px minmax(0, 1fr);
     column-gap: 13px;
@@ -1540,7 +1633,7 @@
 
   /* Where the button itself opens the details, they come below it */
   .request-card:has(.card-cta[aria-expanded]) {
-    grid-template-areas: "photo words" "photo badge" "price price" "cta cta" "progress progress" "request request" "facts facts" "links links";
+    grid-template-areas: "photo words" "photo badge" "price price" "cta cta" "progress progress" "request request" "facts facts" "earlier earlier" "links links";
   }
 
   .card-photo {
@@ -1638,7 +1731,7 @@
 
   .stages {
     grid-template-columns: minmax(0, 1fr);
-    margin-top: 8px;
+    margin-top: 7px;
   }
 
   .stages li {
@@ -1648,7 +1741,7 @@
     justify-items: start;
     align-items: center;
     gap: 12px;
-    min-height: 24px;
+    min-height: 29px;
     padding: 0;
     font-size: 0.9375rem;
     text-align: left;
@@ -1684,7 +1777,7 @@
 
   .card-request {
     grid-area: request;
-    margin-top: 16px;
+    margin-top: 20px;
   }
 
   .card-request p {
@@ -1703,7 +1796,6 @@
   }
 
   .card-photos {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -1717,7 +1809,12 @@
 
   .card-facts {
     grid-area: facts;
-    margin-top: 8px;
+    margin-top: 18px;
+  }
+
+  .card-earlier {
+    grid-area: earlier;
+    margin-top: 20px;
   }
 
   .card-facts h3 {
@@ -1743,11 +1840,6 @@
     display: flex;
   }
 
-  .rows .on-desktops {
-    display: none;
-  }
-
-  .card-facts + .card-links,
   .card-links {
     grid-area: links;
     justify-content: center;
@@ -1768,7 +1860,7 @@
 
   /* The button after the details keeps away from them */
   .request-card:has(.card-toggle[aria-expanded="true"]) .card-cta {
-    margin-top: 13px;
+    margin-top: 20px;
   }
 
   /* --- Sheets --- */
@@ -1884,6 +1976,7 @@
   .requests .sheet-actions .btn {
     min-height: 48px;
     font-size: 1.0625rem;
+    padding-inline: 10px;
   }
 
   .sheet-actions .text-button {
@@ -1977,8 +2070,18 @@
     height: 15px;
   }
 
+  /* The highest amount has room beside "Hide details" */
   .card-price {
+    margin-right: 118px;
     font-size: 1rem;
+  }
+
+  .card-price strong {
+    font-size: 1.25em;
+  }
+
+  .card-toggle {
+    padding-inline: 0;
   }
 
   .sheet-head h2 {
