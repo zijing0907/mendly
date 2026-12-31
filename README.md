@@ -233,7 +233,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, broken quotation step, or broken link (350 checks). Run it against a freshly seeded database. CI
+location rule, broken quotation step, or broken link (351 checks). Run it against a freshly seeded database. CI
 runs the same script on every push.
 
 ## Project structure

@@ -160,13 +160,43 @@ function servicePhoto(?string $photo, ?string $categoryPhoto, string $title): st
     return 'assets/images/logo.png';
 }
 
-// The picture of a request: the customer's own first photo, or else that of the service.
-// $service has its title, service_photo and category_photo.
-function itemPhoto(?string $ownPhoto, array $service): string
+// The customer's own photos of a request, as far as they are still there. $files came with it
+// (request_images). $older is the one of an earlier request (reference_image): that may also
+// lead to a photo of the service, which isn't the customer's, or to a file that is no photo.
+function customerPhotos(array $files, ?string $older): array
 {
-    return $ownPhoto !== null && is_file(__DIR__ . '/../' . $ownPhoto)
-        ? $ownPhoto
-        : servicePhoto($service['service_photo'], $service['category_photo'], $service['title']);
+    $root = __DIR__ . '/../';
+    if ($older !== null && preg_match('~^uploads/(?!services/)[^?#%\\\\]+$~D', $older) && !str_contains($older, '..')
+        && is_file($root . $older) && safeImageExtension($root . $older) !== null) {
+        $files[] = $older;
+    }
+    return array_values(array_filter(array_unique($files), fn(string $file): bool => is_file($root . $file)));
+}
+
+// The project has pictures of a few things that people bring: words in the name of an item =>
+// what shows it. A picture that isn't there (yet) is left out.
+const ITEM_PICTURES = [
+    'teddy'          => 'assets/images/home/plushies-dolls.webp',
+    'porcelain doll' => 'assets/images/items/porcelain-doll.webp',
+    'flap bag'       => 'assets/images/home/bags-leather.webp',
+    'tote bag'       => 'assets/images/items/tote-bag.webp',
+];
+
+// The picture of a request: the customer's own first photo, or else that of the service. If
+// this one belongs to the project, a picture of the item itself takes its place; a photo that
+// an expert has uploaded always stays. $request has its item_name, and the title,
+// service_photo and category_photo of the service.
+function itemPhoto(?string $ownPhoto, array $request): string
+{
+    $photo = $ownPhoto ?? servicePhoto($request['service_photo'], $request['category_photo'], $request['title']);
+    if ($ownPhoto === null && str_starts_with($photo, 'assets/')) {
+        foreach (ITEM_PICTURES as $words => $better) {
+            if (stripos((string) $request['item_name'], $words) !== false && is_file(__DIR__ . '/../' . $better)) {
+                return $better;
+            }
+        }
+    }
+    return $photo;
 }
 
 // The photos that came with the form, checked, in the customer's order: a print of what is

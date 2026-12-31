@@ -42,12 +42,19 @@ try {
     http_response_code(500);
 }
 
-// Action first: a quote to answer, something to collect, everything else that is under way,
-// and then what is over, each with the newest first
-if ($requests && $order !== 'newest') {
-    usort($requests, $order === 'oldest'
-        ? fn(array $a, array $b): int => $a['request_id'] <=> $b['request_id']
-        : fn(array $a, array $b): int => [REQUEST_STATES[$a['state']]['turn'], $b['request_id']] <=> [REQUEST_STATES[$b['state']]['turn'], $a['request_id']]);
+// Newest and oldest go by the time a request was sent; its number only decides between two of
+// the same moment. Action first: a quote to answer, something to collect, everything else that
+// is under way, and then what is over, each with the newest first. my-requests.js has the same
+// rules.
+if ($requests) {
+    usort($requests, function (array $a, array $b) use ($order): int {
+        $newest = [(int) $b['submitted_time'], $b['request_id']] <=> [(int) $a['submitted_time'], $a['request_id']];
+        return match ($order) {
+            'newest' => $newest,
+            'oldest' => -$newest,
+            default  => REQUEST_STATES[$a['state']]['turn'] <=> REQUEST_STATES[$b['state']]['turn'] ?: $newest,
+        };
+    });
 }
 
 // Which of them are shown: those of the tab that have every word of the search in the name of

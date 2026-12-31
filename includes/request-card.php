@@ -12,17 +12,25 @@ $isOver    = $state === 'completed' || $state === 'cancelled';
 $isOpen    = $number === $openId;
 ['name' => $badge, 'icon' => $badgeIcon, 'stage' => $stage, 'turn' => $turn] = REQUEST_STATES[$state];
 
-// The price: the one agreed on, or that of the quotation which waits for an answer, or else
-// what the service starts at
-$quotation = $request['quotations'][0] ?? null;
-$agreed    = $quotation && $quotation['status'] === 'accepted' ? $quotation : null;
-$price     = $isPending ? null : $request['quoted_price'];
-$price   ??= $quotation && $quotation['status'] === 'sent' ? $quotation['total'] : null;
-$startsAt  = $request['starting_price'] > 0 ? ringgit((float) $request['starting_price']) : 'Price on request';
+// The quotation that counts waits for an answer ($current), or the customer has accepted it
+// ($agreed). All the others are history: declined, replaced by a later one, or never answered
+// because the request was cancelled.
+$last    = $request['quotations'][0] ?? null;
+$current = $state === 'quoted' ? $last : null;
+$agreed  = $last && $last['status'] === 'accepted' ? $last : null;
+$quote   = $current ?? $agreed;
+$earlier = array_filter($request['quotations'], fn(array $one): bool => $one !== $quote);
 
-// The day it is about: when it was over, if that is on record, or else when it was sent
+// The price: the one agreed on, or that of the last quotation as long as nobody has answered
+// it, or else what the service starts at
+$price    = $isPending ? null : $request['quoted_price'];
+$price  ??= $last && $last['status'] === 'sent' ? $last['total'] : null;
+$startsAt = $request['starting_price'] > 0 ? ringgit((float) $request['starting_price']) : null;
+
+// The day it is about: when it was over, or else when it was sent, as far as that is on record
+$sent = $request['submitted_time'] ? shortDay((int) $request['submitted_time']) : null;
 $over = $isOver ? $request[$state . '_time'] : null;
-$day  = $over ? ucfirst($state) . ' ' . shortDay((int) $over) : 'Submitted ' . shortDay((int) $request['submitted_time']);
+$day  = $over ? ucfirst($state) . ' ' . shortDay((int) $over) : ($sent ? "Submitted $sent" : null);
 
 // The button for the next step. For a repair that is only waited for, it opens the details.
 $opensDetails = in_array($state, ['accepted', 'progress', 'cancelled'], true) || $state === 'awaiting' && !$request['can_write'];
@@ -31,40 +39,46 @@ $toggleWords  = $opensDetails ? ($state === 'progress' ? 'Track repair' : 'View 
 // The conversation about this request (chat.js)
 $chat = 'data-expert-id="' . (int) $request['expert_id'] . '" data-expert-name="' . e($expert) . '" data-request-id="' . $number . '"';
 
+// What the customer sent. Without photos, and unless they wrote a lot, it takes less room, so
+// the details stand in two columns beside it.
+$description = trim((string) $request['repair_description']);
+$brand       = trim((string) $request['brand']);
+$isCompact   = !$request['photos'] && mb_strlen($description) <= 400;
+
 // What was agreed, and what the customer would like. Whatever isn't known isn't there.
 $facts = array_filter([
     'Expert'                => $expert,
     'Starting price'        => $startsAt,
+    'Current quote'         => $current ? ringgit((float) $current['total']) : null,
     'Agreed quote'          => $price !== null && ($agreed || !$isPending && $state !== 'cancelled') ? ringgit((float) $price) : null,
-    'Estimated repair time' => $agreed ? durationText($agreed['estimated_duration']) : null,
+    'Estimated repair time' => $quote ? durationText($quote['estimated_duration']) : null,
     'Preferred date'        => isset($request['preferred_date']) ? dateInWords($request['preferred_date']) : null,
     'Handover'              => HANDOVER_METHODS[$request['handover_method'] ?? ''][0] ?? null,
     'Collection'            => $request['wish'] ? collectionInWords($request['wish']) : null,
     'Payment'               => $isOver ? null : "Arrange payment with $firstName",
     'Notes'                 => $request['additional_notes'],
 ], fn(?string $text): bool => trim((string) $text) !== '');
-
-// Quotations that were declined, or replaced by a later one
-$earlier = array_filter($request['quotations'], fn(array $one): bool => in_array($one['status'], ['declined', 'replaced'], true));
 ?>
-<article class="request-card" id="request-<?php echo $number; ?>" aria-labelledby="item-<?php echo $number; ?>" data-tab="<?php echo $itsTab; ?>" data-words="<?php echo e($itsWords); ?>" data-turn="<?php echo $turn; ?>" data-number="<?php echo $number; ?>"<?php echo $isShown ? '' : ' hidden'; ?>>
-    <!-- The customer's own photo, or else that of the service -->
+<article class="request-card" id="request-<?php echo $number; ?>" aria-labelledby="item-<?php echo $number; ?>" data-tab="<?php echo $itsTab; ?>" data-words="<?php echo e($itsWords); ?>" data-turn="<?php echo $turn; ?>" data-sent="<?php echo (int) $request['submitted_time']; ?>" data-number="<?php echo $number; ?>"<?php echo $isShown ? '' : ' hidden'; ?>>
+    <!-- The customer's own photo, or else one of such an item or of the service -->
     <img class="card-photo" src="<?php echo e($request['photo']); ?>" alt="" width="336" height="270" loading="lazy">
 
     <div class="card-words">
         <h2 id="item-<?php echo $number; ?>"><?php echo e($item); ?></h2>
         <p><span class="card-service"><?php echo e($request['title']); ?>, </span><?php echo e($expert); ?></p>
-        <p class="card-day"><?php echo $day; ?></p>
+        <?php if ($day): ?>
+            <p class="card-day"><?php echo $day; ?></p>
+        <?php endif; ?>
     </div>
 
     <div class="card-state">
         <p class="badge badge-<?php echo $state; ?>"><?php echo icon($badgeIcon); ?> <?php echo $badge; ?></p>
         <?php if ($price !== null): ?>
             <p class="card-price">Quote <strong><?php echo ringgit((float) $price); ?></strong></p>
-        <?php elseif ($request['starting_price'] > 0): ?>
+        <?php elseif ($startsAt !== null): ?>
             <p class="card-price">From <strong><?php echo $startsAt; ?></strong></p>
         <?php else: ?>
-            <p class="card-price"><?php echo $startsAt; ?></p>
+            <p class="card-price">Price on request</p>
         <?php endif; ?>
     </div>
 
@@ -108,28 +122,32 @@ $earlier = array_filter($request['quotations'], fn(array $one): bool => in_array
             <?php endif; ?>
         </div>
 
-        <div class="card-columns">
-            <div class="card-request">
-                <h3>Your request</h3>
-                <p><?php echo nl2br(e($request['repair_description'])); ?></p>
-                <?php if (trim((string) $request['brand']) !== ''): ?>
-                    <p>Brand: <?php echo e($request['brand']); ?></p>
-                <?php endif; ?>
+        <div class="card-columns<?php echo $isCompact ? ' is-compact' : ''; ?>">
+            <?php if ($description . $brand !== '' || $request['photos']): ?>
+                <div class="card-request">
+                    <h3>Your request</h3>
+                    <?php if ($description !== ''): ?>
+                        <p><?php echo nl2br(e($description)); ?></p>
+                    <?php endif; ?>
+                    <?php if ($brand !== ''): ?>
+                        <p>Brand: <?php echo e($brand); ?></p>
+                    <?php endif; ?>
 
-                <?php if ($request['photos']): ?>
-                    <!-- my-requests.js opens them in full screen -->
-                    <h3 class="photos-title">Your photos</h3>
-                    <ul class="card-photos" role="list">
-                        <?php foreach ($request['photos'] as $i => $file): ?>
-                            <li><a href="<?php echo e($file); ?>" target="_blank" rel="noopener"><img src="<?php echo e($file); ?>" alt="Enlarge photo <?php echo $i + 1; ?> of <?php echo count($request['photos']); ?>" width="336" height="270" loading="lazy"></a></li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <?php
-                    $lightbox = ['name' => $item, 'photos' => array_fill_keys($request['photos'], '')];
-                    include __DIR__ . '/lightbox.php';
-                    ?>
-                <?php endif; ?>
-            </div>
+                    <?php if ($request['photos']): ?>
+                        <!-- my-requests.js opens them in full screen -->
+                        <h3 class="photos-title">Your photos</h3>
+                        <ul class="card-photos" role="list">
+                            <?php foreach ($request['photos'] as $i => $file): ?>
+                                <li><a href="<?php echo e($file); ?>" target="_blank" rel="noopener"><img src="<?php echo e($file); ?>" alt="Enlarge photo <?php echo $i + 1; ?> of <?php echo count($request['photos']); ?>" width="336" height="270" loading="lazy"></a></li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <?php
+                        $lightbox = ['name' => $item, 'photos' => array_fill_keys($request['photos'], '')];
+                        include __DIR__ . '/lightbox.php';
+                        ?>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
 
             <div class="card-more">
                 <div class="card-facts">
@@ -137,9 +155,11 @@ $earlier = array_filter($request['quotations'], fn(array $one): bool => in_array
                     <dl class="rows">
                         <!-- On a phone the card has no room for these two -->
                         <div class="on-phones"><dt>Service</dt><dd><?php echo e($request['title']); ?></dd></div>
-                        <div class="on-phones"><dt>Submitted</dt><dd><?php echo shortDay((int) $request['submitted_time']); ?></dd></div>
+                        <?php if ($sent): ?>
+                            <div class="on-phones"><dt>Submitted</dt><dd><?php echo $sent; ?></dd></div>
+                        <?php endif; ?>
                         <?php foreach ($facts as $name => $text): ?>
-                            <div<?php echo $name === 'Expert' ? ' class="on-desktops"' : ''; ?>>
+                            <div<?php echo in_array($name, ['Current quote', 'Agreed quote'], true) ? ' class="row-quote"' : ''; ?>>
                                 <dt><?php echo $name; ?></dt>
                                 <dd<?php echo $name === 'Notes' ? ' class="row-text"' : ''; ?>><?php echo nl2br(e($text)); ?></dd>
                                 <?php if ($name === 'Agreed quote' && $agreed && $agreed['items']): ?>
@@ -151,18 +171,34 @@ $earlier = array_filter($request['quotations'], fn(array $one): bool => in_array
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
-                        <?php foreach ($earlier as $one): ?>
-                            <?php $when = $one['status'] === 'declined' ? $one['declined_at'] : $one['sent_at']; ?>
-                            <div>
-                                <dt><?php echo $one['status'] === 'declined' ? 'Declined quote' : 'Earlier quote'; ?></dt>
-                                <dd><?php echo ringgit((float) $one['total']); ?><?php echo $when ? ', ' . shortDay((int) $when) : ''; ?></dd>
-                                <?php if ($one['decline_reason'] !== null): ?>
-                                    <dd class="row-parts">You wrote: <?php echo nl2br(e($one['decline_reason'])); ?></dd>
-                                <?php endif; ?>
-                            </div>
-                        <?php endforeach; ?>
                     </dl>
                 </div>
+
+                <?php if ($earlier): ?>
+                    <div class="card-earlier">
+                        <h3>Earlier quotes</h3>
+                        <dl class="rows">
+                            <?php foreach ($earlier as $one): ?>
+                                <?php
+                                // What became of it, with the day if that is on record
+                                $fate = $one['status'] === 'sent' ? 'not answered' : $one['status'];
+                                $fate = match (true) {
+                                    $fate === 'declined' && $one['declined_at'] > 0 => 'declined ' . shortDay((int) $one['declined_at']),
+                                    $fate !== 'declined' && $one['sent_at'] > 0     => 'sent ' . shortDay((int) $one['sent_at']) . ", $fate",
+                                    default                                        => $fate,
+                                };
+                                ?>
+                                <div>
+                                    <dt><?php echo ucfirst($fate); ?></dt>
+                                    <dd><?php echo ringgit((float) $one['total']); ?></dd>
+                                    <?php if ($one['decline_reason'] !== null): ?>
+                                        <dd class="row-parts">You wrote: <?php echo nl2br(e($one['decline_reason'])); ?></dd>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </dl>
+                    </div>
+                <?php endif; ?>
 
                 <div class="card-links">
                     <?php if ($request['can_write'] && $state !== 'awaiting'): ?>
@@ -200,10 +236,10 @@ $earlier = array_filter($request['quotations'], fn(array $one): bool => in_array
     <?php if ($state === 'quoted'): ?>
         <!-- What follows in "Review quote". A quotation from before there were parts has only its total. -->
         <template class="card-quote">
-            <?php if ($quotation['items']): ?>
+            <?php if ($current['items']): ?>
                 <h3 class="sheet-title">Repair breakdown</h3>
                 <dl class="rows quote-parts">
-                    <?php foreach ($quotation['items'] as $part): ?>
+                    <?php foreach ($current['items'] as $part): ?>
                         <div>
                             <dt><?php echo e($part['description']); ?></dt>
                             <dd><?php echo ringgit((float) $part['amount']); ?></dd>
@@ -211,12 +247,12 @@ $earlier = array_filter($request['quotations'], fn(array $one): bool => in_array
                     <?php endforeach; ?>
                 </dl>
             <?php endif; ?>
-            <p class="quote-total"><span>Total quote</span> <strong><?php echo ringgit((float) $quotation['total']); ?></strong></p>
+            <p class="quote-total"><span>Total quote</span> <strong><?php echo ringgit((float) $current['total']); ?></strong></p>
             <dl class="rows">
-                <?php if (durationText($quotation['estimated_duration']) !== ''): ?>
+                <?php if (durationText($current['estimated_duration']) !== ''): ?>
                     <div>
                         <dt>Estimated repair time</dt>
-                        <dd><?php echo e(durationText($quotation['estimated_duration'])); ?></dd>
+                        <dd><?php echo e(durationText($current['estimated_duration'])); ?></dd>
                     </div>
                 <?php endif; ?>
                 <div>
@@ -227,7 +263,7 @@ $earlier = array_filter($request['quotations'], fn(array $one): bool => in_array
             <p class="quote-note">No payment is taken when you accept.</p>
             <p class="message message-error" role="alert" hidden></p>
             <div class="sheet-actions">
-                <button type="button" class="btn btn-main" data-accept="<?php echo (int) $quotation['quotation_id']; ?>" data-request="<?php echo $number; ?>" data-first-name="<?php echo e($firstName); ?>">Accept quote</button>
+                <button type="button" class="btn btn-main" data-accept="<?php echo (int) $current['quotation_id']; ?>" data-request="<?php echo $number; ?>" data-first-name="<?php echo e($firstName); ?>">Accept quote for <?php echo ringgit((float) $current['total']); ?></button>
                 <button type="button" class="btn btn-quiet" <?php echo $chat; ?>><?php echo icon('message'); ?> <span>Message <?php echo e($firstName); ?></span></button>
                 <button type="button" class="text-button" data-decline>Decline quote</button>
             </div>
