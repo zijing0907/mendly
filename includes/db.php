@@ -72,6 +72,12 @@ function allRows(mysqli $conn, string $sql, array $values = []): array
     return mysqli_fetch_all(mysqli_stmt_get_result(runSql($conn, $sql, $values)), MYSQLI_ASSOC);
 }
 
+// "?, ?, ?" for an IN () with these values
+function marksFor(array $values): string
+{
+    return implode(', ', array_fill(0, count($values), '?'));
+}
+
 // Everything that $work does is saved, or nothing of it. Two people who change the same rows
 // at the same moment can block each other. The database then stops one of them (error 1213),
 // who simply starts again.

@@ -1,4 +1,4 @@
-/* Hallmark · page: Admin Login, Inquiries, Experts to Review · shape: a brown bar over plain working tables, one file per applicant with the decision beside it, and a login label sewn on brown cloth · redesign: full · system: design.md */
+/* Hallmark · page: Admin Login, Inquiries, Experts to Review, Review Reports · shape: a brown bar over plain working tables, one file per applicant with the decision beside it, and a login label sewn on brown cloth · redesign: full · system: design.md */
 /* Hallmark · reworded "← Back to Mendly" to "Back to Mendly" · 63 names the arrow in the link */
 /* Hallmark · reworded "Admin - Inquiry Management", "Admin - Experts to Review" to "Inquiry Management | Mendly Admin", "Experts to Review | Mendly Admin" · every page title now has the same form */
 /* Hallmark · reworded "Reason (shown to the expert)" to "Reason for rejecting", "Shown to the expert" · the label and its note stay visible while typing */
@@ -190,6 +190,37 @@
   line-height: 1.2;
 }
 
+/* --- Reviews that were reported: the same without a photo of somebody --- */
+.reported {
+  grid-template-columns: minmax(0, 1fr) 336px;
+}
+
+.reported .applicant-decision .btn-danger {
+  margin-top: 0;
+}
+
+.reported-words {
+  overflow-wrap: anywhere;
+}
+
+.reported .stars {
+  vertical-align: -0.1em;
+}
+
+.reported-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.reported-photos :is(img, video) {
+  display: block;
+  width: 150px;
+  height: 115px;
+  border-radius: var(--radius-card);
+  object-fit: cover;
+}
+
 /* ==========================================================================
    4. LOGIN: one label, sewn on brown cloth
    ========================================================================== */
@@ -285,6 +316,10 @@
 
   .applicant-decision {
     grid-column: 1 / -1;
+  }
+
+  .reported {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

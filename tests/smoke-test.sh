@@ -702,11 +702,12 @@ cat "$WORK"/{instagram,facebook-colored,instagram-colored}.png > "$WORK/review-s
   || fail "My requests doesn't show the review with its photos: $reply"
 checks=$((checks + 1))
 page="$(public 'pages/service-details.php?id=1') $(public 'pages/expert-review.php?expert_id=1')"
-[[ "$page" == *'Slow &lt;but&gt; neat'*'Slow &lt;but&gt; neat'* && "$page" != *request-images* && "$page" != *'Smoke test purse'* ]] \
+[[ "$page" == *'Slow &lt;but&gt; neat'*'Slow &lt;but&gt; neat'* && "$page" == *'Emily T.'*'Smoke test purse'*'Emily T.'*'Smoke test purse'* \
+   && "$page" != *'Emily Tan'* && "$page" != *request-images* && "$page" != *'The zip is stuck'* ]] \
   || fail "a review isn't on the pages of its service and expert, or shows what belongs to the request"
 # A rating of 5 and one of 2. Browse Services, which goes by them as well, leaves the service out from 4 stars.
 checks=$((checks + 1))
-rated() { [[ "$(public 'pages/service-details.php?id=1')" == *"<b>$1</b>"*"($2)"* && "$(public 'pages/expert-review.php?expert_id=1')" == *">$1</strong>"*"from $2"* && "$(public pages/experts.php)" == *"<strong>$1</strong>"*"($2)"* ]]; }
+rated() { [[ "$(public 'pages/service-details.php?id=1')" == *"<b>$1</b>"*"($2)"* && "$(public 'pages/expert-review.php?expert_id=1')" == *">$1</strong>"*"<p>$2</p>"* && "$(public pages/experts.php)" == *"<strong>$1</strong>"*"($2)"* ]]; }
 rated 3.5 '2 reviews' && [[ "$(public 'api/browse-services.php?rating=4')" != *'id=1\"'* && "$(public 'api/browse-services.php?rating=3')" == *'id=1\"'* ]] \
   || fail "a new review doesn't change the ratings everywhere"
 # The same sent twice is one review, and another one doesn't take its place by accident
@@ -737,7 +738,29 @@ reply="$(delete_review "$M" "$MT") $(delete_review "$E" "$ET") $(delete_review "
 [[ "$reply" == *'HTTP 403 '*'HTTP 401 '*'"success":true'* && "$(first_card "$(requests)")" == *'Write a review'* && "$(code_of "${photos[1]}") $(code_of "${private[1]}")" == '404 200' \
    && "$(fetch "$E" "action=messages&request=$purse")" != *'"type":"reviewed"'* ]] && rated 5.0 '1 review' || fail "a review can't be deleted, or somebody else can: $reply"
 checks=$((checks + 1))
-[[ "$(review "$C" "$CT" rating=4 "comment=Once more")" == *'"success":true'* ]] && rated 4.5 '2 reviews' || fail "there can't be another review after the first one was deleted"
+reply=$(review "$C" "$CT" rating=4 "comment=Once more")
+number=$(grep -oE '"review_id":[0-9]+' <<< "$reply" | grep -oE '[0-9]+$')
+[[ "$reply" == *'"success":true'* ]] && rated 4.5 '2 reviews' || fail "there can't be another review after the first one was deleted"
+
+# Only the expert of the repair replies to it, and the customer hears of that
+checks=$((checks + 1))
+FT=$(token "$F" pages/my-requests-expert.php)
+answer() { change "$1" "$2" reply-review review_id="$number" "reply=$3"; }
+reply="$(answer "$C" "$CT" Mine) $(answer "$F" "$FT" Mine) $(answer "$E" "$ET" ' ') $(answer "$E" "$ET" 'Thank <you>')"
+[[ "$reply" == *'HTTP 401 '*'HTTP 403 '*'HTTP 422 '*'"success":true'* && "$(public 'pages/expert-review.php?expert_id=1')" == *'Reply from Alex'*'Thank &lt;you&gt;'* \
+   && "$(fetch "$C" "action=messages&request=$purse")" == *'"type":"replied"'* ]] || fail "somebody else can reply to a review, or its expert can't: $reply"
+# Others can report it, once, and that alone changes nothing
+checks=$((checks + 1))
+report() { change "$1" "$2" report-review review_id="$number" "reason=$3"; }
+reply="$(report "$C" "$CT" fake) $(report "$M" "$MT" nonsense) $(report "$M" "$MT" fake) $(report "$M" "$MT" other)"
+[[ "$reply" == *'HTTP 403 '*'HTTP 422 '*'"success":true'*'HTTP 409' ]] && rated 4.5 '2 reviews' || fail "a review can't be reported, or more than once: $reply"
+# An admin hides it: it is gone with its stars and its reply. Shown again, everything is as before.
+checks=$((checks + 1))
+decide() { curl -s -b "$1" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_token=$2" -d "review_id=$number&decision=$3" "$BASE/admin/reviews.php"; }
+AT=$(token "$A" admin/reviews.php)
+reply="$(decide "$C" "$CT" hidden) $(rated 4.5 '2 reviews' && echo same) $(decide "$A" "$AT" hidden)"
+[[ "$reply" == *'admin/login.php same '*'done=hidden' && "$(public 'pages/expert-review.php?expert_id=1')" != *'Thank &lt;you&gt;'* ]] && rated 5.0 '1 review' \
+  && [[ "$(decide "$A" "$AT" restored)" == *'done=restored' ]] && rated 4.5 '2 reviews' || fail "a hidden review still counts, or somebody else can hide one: $reply"
 
 echo "== Sign-up, passwords and open logins"
 # One new password of each kind that must be refused, and the answers in that order

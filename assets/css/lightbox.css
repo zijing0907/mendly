@@ -1,7 +1,7 @@
 /* ==========================================================================
    PHOTOS, LARGE (includes/lightbox.php and lightbox.js), before the page's own file. For
    Service Details and My requests.
-   1. The small pictures   2. Full screen   3. Phones
+   1. The small pictures   2. Full screen   3. A public review   4. Phones
    ========================================================================== */
 :root {
   --color-night: #2b1714; /* behind the enlarged photos */
@@ -226,7 +226,127 @@ html:has(.lightbox[open]) {
 }
 
 /* ==========================================================================
-   3. PHONES
+   3. A PUBLIC REVIEW: what it is about, its "Before" beside the others, and zoom
+   ========================================================================== */
+.of-review {
+  padding: 22px calc(48px + var(--safe-right)) calc(28px + var(--safe-bottom))
+    calc(48px + var(--safe-left));
+}
+
+.of-review .lightbox-top {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 16px;
+  margin-inline: -20px;
+}
+
+.of-review .lightbox-top h2 {
+  font-size: 1.625rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.of-review .lightbox-top div p {
+  color: rgb(249 246 241 / 0.82);
+  font-size: 1.125rem;
+  font-weight: 400;
+}
+
+.of-review .lightbox-top [data-close] {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.has-before[open] {
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 18px;
+}
+
+.has-before .lightbox-top {
+  grid-column: 1 / -1;
+}
+
+.has-before .photo-strip {
+  grid-column: 2;
+}
+
+.lightbox-before {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Two frames of the same size, each with the whole photo */
+.lightbox-frame {
+  position: relative;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.has-before .lightbox-frame {
+  background-color: rgb(249 246 241 / 0.05);
+}
+
+.lightbox .lightbox-frame button[data-zoom] {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  cursor: zoom-in;
+}
+
+.lightbox-frame button[data-zoom]:focus-visible {
+  outline-offset: -3px;
+}
+
+.lightbox-frame img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: contain;
+}
+
+/* Two and a half times as large, to be moved around in its frame */
+.lightbox-frame.is-large {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.lightbox .lightbox-frame.is-large button[data-zoom] {
+  width: 250%;
+  height: 250%;
+  cursor: zoom-out;
+}
+
+.has-before :is(.lightbox-before, .lightbox-track) figcaption,
+.lightbox-before figcaption {
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.lightbox.has-before button.lightbox-step.previous {
+  left: calc(50% + 21px);
+}
+
+.lightbox.has-before button.lightbox-step.next {
+  right: calc(60px + var(--safe-right));
+}
+
+.lightbox-text {
+  display: none;
+}
+
+/* ==========================================================================
+   4. PHONES
    ========================================================================== */
 @media (max-width: 640px) {
   /* Two thumbs reach the small pictures, and the photo has all the width */
@@ -236,6 +356,67 @@ html:has(.lightbox[open]) {
 
   .lightbox .photo-strip {
     grid-auto-columns: minmax(64px, 79px);
+  }
+
+  .lightbox.of-review {
+    padding: 14px 0 calc(20px + var(--safe-bottom));
+  }
+
+  .of-review[open] {
+    gap: 16px;
+  }
+
+  .of-review .lightbox-top {
+    margin-inline: calc(20px + var(--safe-left)) calc(10px + var(--safe-right));
+  }
+
+  .of-review .lightbox-top h2 {
+    font-size: 1.375rem;
+  }
+
+  .of-review .lightbox-top div p {
+    font-size: 1rem;
+  }
+
+  .of-review .lightbox-frame {
+    border-radius: 0;
+  }
+
+  .lightbox-sides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-inline: 20px;
+    border: 1px solid rgb(249 246 241 / 0.5);
+    border-radius: 10px;
+  }
+
+  .lightbox .lightbox-sides button {
+    width: auto;
+    border-radius: 9px 0 0 9px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  .lightbox .lightbox-sides button:last-child {
+    border-radius: 0 9px 9px 0;
+  }
+
+  .lightbox .lightbox-sides button[aria-pressed="true"] {
+    background-color: var(--color-white);
+    color: var(--color-ink);
+  }
+
+  /* What does not fit can be scrolled */
+  .lightbox-text {
+    display: block;
+    max-height: 6.2em;
+    margin-inline: 20px;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
   }
 }
 

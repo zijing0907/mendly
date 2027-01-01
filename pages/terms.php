@@ -120,7 +120,8 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                 <h3>Who can see it</h3>
                 <p>
                     An expert sees your name, your requests to them and your chat
-                    with them. Your reviews are public, with your name and the
+                    with them. Your reviews are public, with a short form of your
+                    name, such as Emily T., the item that was repaired and the
                     photos you add. A photo of your request is shown there only if
                     you agree. Your email address and phone number aren’t shown to
                     experts or to other customers.

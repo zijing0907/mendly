@@ -23,6 +23,7 @@ const EVENT_WORDS = [
     'confirmed'  => 'confirmed the arrangement',
     'dispatched' => 'gave it to the courier',
     'reviewed'   => 'reviewed the repair',
+    'replied'    => 'replied to the review',
 ];
 
 function otherRole(string $role): string
@@ -129,6 +130,7 @@ function previewOf(array $row, string $role): string
         'completed'  => 'Repair completed',
         'cancelled'  => 'Request cancelled',
         'reviewed'   => 'Repair reviewed',
+        'replied'    => $isMine ? 'Review answered' : 'Reply to your review',
         default      => ($isMine ? 'You: ' : '') . (excerpt((string) $row['message_text']) ?: (isVideo($row['attachment_path']) ? 'Video' : 'Photo')),
     };
 }
@@ -268,12 +270,33 @@ function requestForPage(array $request, array $arrangements, string $role): arra
         'arrangements' => (object) $plans,
         'quotation'    => isset($request['quotations'][0]) ? (int) $request['quotations'][0]['quotation_id'] : null,
         'arrangement'  => $plans ? array_key_last($plans) : null,
-        'review'       => $request['review_id'] === null ? null : [
+        // What an admin has hidden is only there for the customer, without the reply
+        'review'       => $request['review_id'] === null || $request['review_is_hidden'] && $role === 'expert' ? null : [
             'rating' => (int) $request['review_rating'],
-            'href'   => $role === 'expert'
-                ? "pages/expert-review.php?expert_id={$request['expert_id']}#review-{$request['review_id']}"
-                : "pages/my-requests.php?review={$request['request_id']}",
+            'href'   => $role === 'expert' ? reviewAddress($request) : "pages/my-requests.php?review={$request['request_id']}",
+            'reply'  => $request['reply_text'] === null || $request['review_is_hidden'] ? null
+                : ['text' => excerpt($request['reply_text']), 'href' => reviewAddress($request)],
         ],
+    ];
+}
+
+// Where everybody sees the review of a request
+function reviewAddress(array $request): string
+{
+    return "pages/expert-review.php?expert_id={$request['expert_id']}&review={$request['review_id']}#review-{$request['review_id']}";
+}
+
+// What the dialogs of a repair know of it, for its customer (request-dialogs.js and
+// review-dialogs.js). $review is its review, or null (reviewsWith). An expert who isn't
+// approved has no page where a review could appear.
+function aboutRepair(array $request, ?array $review): array
+{
+    return [
+        'role'       => 'customer',
+        'person'     => ['name' => $request['expert_name'], 'first' => $request['first_name']],
+        'request'    => requestForPage($request, array_filter([$request['wish']]), 'customer'),
+        'review'     => $review ? array_intersect_key($review, array_flip(['review_id', 'stamp', 'rating', 'comment', 'tags', 'media', 'before', 'is_hidden'])) : null,
+        'hasProfile' => (bool) $request['has_profile'],
     ];
 }
 

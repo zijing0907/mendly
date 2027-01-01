@@ -3,7 +3,8 @@
 // out from them each time, so a new, changed or deleted review counts everywhere at once.
 //
 // A request has one review at most. Only its customer writes it, changes it and deletes it
-// (api/submit-review.php and api/delete-review.php).
+// (api/submit-review.php and api/delete-review.php), and only its expert replies to it
+// (api/reply-review.php). An admin can hide it from everybody else (includes/moderation.php).
 require_once __DIR__ . '/lifecycle.php';   // lockRequest(), saveEvent(), the photos of a request
 require_once __DIR__ . '/uploads.php';     // deleteUploads()
 
@@ -17,60 +18,105 @@ const REVIEW_LENGTH      = 2000;
 const MAX_REVIEW_PHOTOS  = 3;
 const REVIEW_PHOTO_MB    = 15;
 const REVIEW_PHOTO_TYPES = ['jpg' => 'JPG', 'png' => 'PNG'];
+const REPLY_LENGTH       = 1000;
+
+// Reviews "r", each with its request, its service, and the two it is between
+const REVIEWS_FROM = 'FROM reviews r
+    INNER JOIN repair_requests rq ON rq.request_id = r.request_id
+    INNER JOIN services s ON s.service_id = rq.service_id
+    INNER JOIN customers cu ON cu.customer_id = rq.customer_id
+    INNER JOIN experts u ON u.expert_id = s.expert_id';
+
+// Those that everybody may see and that count in a rating. A hidden one is still its
+// customer's, so My requests has it.
+const PUBLIC_REVIEWS = 'r.hidden_at IS NULL';
 
 // ---------------------------------------------------------------------
 // Reading
 // ---------------------------------------------------------------------
-// The reviews that $where finds, the latest first. Each has the names of its customer and
-// service, the time it was written, and
+// The reviews that $where finds, the latest first. Each has the numbers and names of its
+// customer, expert and service, what the item was called, the times it was written and
+// changed, whether an admin has hidden it, and
 //   tags     what was picked out: ["Craftsmanship", ...]
 //   media    its own photos, and videos from before: [["id", "file", "video"], ...]
 //   before   the photo of the request that the customer agreed to show with them, or null
 //   stamp    a print of all this. A page sends it back, so an older one can't undo a change.
+//   reply    what the expert answered: ["text", "time", "edited"], or null
 function reviewsWith(mysqli $conn, string $where, array $values): array
 {
-    $from = "FROM reviews r
-        INNER JOIN repair_requests rq ON rq.request_id = r.request_id
-        INNER JOIN services s ON s.service_id = rq.service_id
-        INNER JOIN customers cu ON cu.customer_id = rq.customer_id";
-    $isThere = fn(?string $file): bool => $file !== null && is_file(dirname(__DIR__) . '/' . $file);
-
     // The photo of the request has to be one of that request
-    $reviews = allRows($conn, "SELECT r.review_id, r.request_id, r.rating, r.comment, UNIX_TIMESTAMP(r.review_date) AS reviewed_time,
-            cu.full_name AS customer_name, s.title,
+    $reviews = allRows($conn, "SELECT r.review_id, r.request_id, r.rating, r.comment, r.hidden_at IS NOT NULL AS is_hidden,
+            UNIX_TIMESTAMP(r.review_date) AS reviewed_time, UNIX_TIMESTAMP(r.updated_at) AS edited_time,
+            cu.customer_id, cu.full_name AS customer_name, u.expert_id, u.full_name AS expert_name, s.service_id, s.title,
+            COALESCE(NULLIF(TRIM(rq.item_name), ''), s.title) AS item,
             CASE WHEN r.before_photo = rq.reference_image
                 OR EXISTS (SELECT 1 FROM request_images i WHERE i.request_id = r.request_id AND i.image_path = r.before_photo)
-                THEN r.before_photo END AS before_photo
-        $from WHERE $where ORDER BY r.review_date DESC, r.review_id DESC", $values);
+                THEN r.before_photo END AS before_photo,
+            a.reply_text, UNIX_TIMESTAMP(a.created_at) AS reply_time, a.updated_at IS NOT NULL AS reply_edited
+        " . REVIEWS_FROM . "
+        LEFT JOIN review_replies a ON a.review_id = r.review_id
+        WHERE $where ORDER BY r.review_date DESC, r.review_id DESC", $values);
 
     $tags = $media = [];
-    foreach ($reviews ? allRows($conn, "SELECT t.review_id, t.tag_name $from
+    foreach ($reviews ? allRows($conn, 'SELECT t.review_id, t.tag_name ' . REVIEWS_FROM . "
         INNER JOIN review_tags t ON t.review_id = r.review_id WHERE $where ORDER BY t.review_tag_id", $values) : [] as $tag) {
         $tags[$tag['review_id']][] = $tag['tag_name'];
     }
-    foreach ($reviews ? allRows($conn, "SELECT m.review_id, m.media_id, m.media_path, m.media_type $from
+    foreach ($reviews ? allRows($conn, 'SELECT m.review_id, m.media_id, m.media_path, m.media_type ' . REVIEWS_FROM . "
         INNER JOIN review_media m ON m.review_id = r.review_id WHERE $where ORDER BY m.display_order, m.media_id", $values) : [] as $one) {
-        if ($isThere($one['media_path'])) {
+        if (isReviewFile($one['media_path'])) {
             $media[$one['review_id']][] = ['id' => (int) $one['media_id'], 'file' => $one['media_path'], 'video' => $one['media_type'] === 'video'];
         }
     }
 
-    return array_map(function (array $row) use ($tags, $media, $isThere): array {
+    return array_map(function (array $row) use ($tags, $media): array {
         $own    = $media[$row['review_id']] ?? [];
         $review = [
             'rating'  => (int) $row['rating'],
             'comment' => trimmed(str_replace("\r\n", "\n", (string) $row['comment'])),
             'tags'    => array_values(array_unique($tags[$row['review_id']] ?? [])),
             'media'   => $own,
-            'before'  => $own && $isThere($row['before_photo']) ? $row['before_photo'] : null,
+            'before'  => $own && isReviewFile($row['before_photo']) ? $row['before_photo'] : null,
         ];
-        return $review + $row + ['stamp' => md5((string) json_encode($review, JSON_INVALID_UTF8_SUBSTITUTE))];
+        return $review + $row + [
+            'stamp' => md5((string) json_encode($review, JSON_INVALID_UTF8_SUBSTITUTE)),
+            'reply' => $row['reply_text'] === null ? null
+                : ['text' => $row['reply_text'], 'time' => (int) $row['reply_time'], 'edited' => (bool) $row['reply_edited']],
+        ];
     }, $reviews);
+}
+
+// A file that is gone is left out
+function isReviewFile(?string $file): bool
+{
+    return $file !== null && is_file(dirname(__DIR__) . '/' . $file);
 }
 
 function reviewOf(mysqli $conn, int $requestId): ?array
 {
     return reviewsWith($conn, 'r.request_id = ?', [$requestId])[0] ?? null;
+}
+
+// What everybody sees of a customer is "Emily T." for Emily Tan. Names like Nurul Aisyah binti
+// Rahman have a word in between that is no name: Nurul Aisyah R.
+function publicName(string $name): string
+{
+    $given = givenName($name);
+    $words = preg_split('/\s+/u', trim($name));
+    return count($words) > 1 && preg_match('/\p{L}/u', end($words), $letter) ? $given . ' ' . mb_strtoupper($letter[0]) . '.' : $given;
+}
+
+// The same without the last letter: "Hui Min" for Hui Min Chong
+function givenName(string $name): string
+{
+    $words = preg_split('/\s+/u', trim($name));
+    if (count($words) > 1) {
+        array_pop($words);
+    }
+    while (count($words) > 1 && preg_match('#^(bin|binti|bte?\.?|b\.|a/[lp]|[sd]/o|anak)$#iu', end($words))) {
+        array_pop($words);
+    }
+    return implode(' ', array_slice($words, 0, 2));
 }
 
 // How many reviews there are, their average, and how many of them have 5, 4, 3, 2 and 1 stars
@@ -205,7 +251,11 @@ function saveReview(mysqli $conn, int $customerId, int $requestId, string $based
                 $unused[$one['file']] = "reviews/review_$reviewId";
             }
         } else {
-            runSql($conn, 'INSERT INTO reviews (request_id, rating, comment, before_photo) VALUES (?, ?, ?, ?)', [$requestId, ...$values]);
+            // If an admin has hidden the one before it, this one waits for an admin too. So
+            // nobody gets around that by deleting a review and writing it again.
+            $last = allRows($conn, 'SELECT action FROM review_moderation WHERE request_id = ? ORDER BY action_id DESC LIMIT 1', [$requestId])[0]['action'] ?? '';
+            runSql($conn, 'INSERT INTO reviews (request_id, rating, comment, before_photo, hidden_at)
+                VALUES (?, ?, ?, ?, ' . ($last === 'hidden' ? 'CURRENT_TIMESTAMP' : 'NULL') . ')', [$requestId, ...$values]);
             $reviewId = (int) mysqli_insert_id($conn);
             saveEvent($conn, $request, 'reviewed', 'customer');
         }
@@ -224,8 +274,8 @@ function saveReview(mysqli $conn, int $customerId, int $requestId, string $based
     return $reviewId;
 }
 
-// Deletes a review with its tags and photos, and the message that told the expert about it.
-// The photos of the request stay. Another review can be written then.
+// Deletes a review with its tags, photos and reply, and the messages that told of them. The
+// photos of the request stay. Another review can be written then.
 function deleteReview(mysqli $conn, int $customerId, int $requestId, int $reviewId): void
 {
     $files = inTransaction($conn, function () use ($conn, $customerId, $requestId, $reviewId): array {
@@ -234,7 +284,7 @@ function deleteReview(mysqli $conn, int $customerId, int $requestId, int $review
             WHERE r.review_id = ? AND r.request_id = ?', [$reviewId, $requestId]);
         $stmt  = runSql($conn, 'DELETE FROM reviews WHERE review_id = ? AND request_id = ?', [$reviewId, $requestId]);
         if (mysqli_stmt_affected_rows($stmt) === 1) {
-            runSql($conn, "DELETE FROM messages WHERE request_id = ? AND message_type = 'reviewed'", [$requestId]);
+            runSql($conn, "DELETE FROM messages WHERE request_id = ? AND message_type IN ('reviewed', 'replied')", [$requestId]);
             runSql($conn, 'UPDATE conversations c
                 SET c.last_message_at = COALESCE((SELECT MAX(m.sent_at) FROM messages m WHERE m.conversation_id = c.conversation_id), c.last_message_at)
                 WHERE c.request_id = ?', [$requestId]);
@@ -242,4 +292,42 @@ function deleteReview(mysqli $conn, int $customerId, int $requestId, int $review
         return array_column($files, 'media_path');
     });
     deleteUploads($conn, array_fill_keys($files, "reviews/review_$reviewId"));
+}
+
+// ---------------------------------------------------------------------
+// The reply
+// ---------------------------------------------------------------------
+// What is wrong with a reply, or null. The page says the same (assets/js/expert-reviews.js).
+function replyMistake(string $text): ?string
+{
+    return match (true) {
+        $text === ''                     => 'Write a reply',
+        mb_strlen($text) > REPLY_LENGTH  => 'Please use up to ' . number_format(REPLY_LENGTH) . ' characters.',
+        default                          => null,
+    };
+}
+
+// The expert of a repair replies to its review, or changes that reply. The customer hears of it
+// once, in the conversation about the repair.
+function saveReply(mysqli $conn, int $expertId, int $reviewId, string $text): void
+{
+    inTransaction($conn, function () use ($conn, $expertId, $reviewId, $text): void {
+        $itsRequest = fn(): ?array => allRows($conn, 'SELECT r.request_id, r.hidden_at, a.reply_text
+            FROM reviews r LEFT JOIN review_replies a ON a.review_id = r.review_id WHERE r.review_id = ?', [$reviewId])[0] ?? null;
+
+        // As it is once nobody else can change it any more
+        $found   = $itsRequest();
+        $request = $found ? lockRequest($conn, $found['request_id'], 'expert', $expertId) : null;
+        $review  = $request ? $itsRequest() : null;
+        if (!$review || $review['hidden_at'] !== null) {
+            throw new Refusal('This review isn’t there any more, so it can’t have a reply.', 409);
+        }
+
+        if ($review['reply_text'] === null) {
+            runSql($conn, 'INSERT INTO review_replies (review_id, expert_id, reply_text) VALUES (?, ?, ?)', [$reviewId, $expertId, $text]);
+            saveEvent($conn, $request, 'replied', 'expert');
+        } elseif ($review['reply_text'] !== $text) {
+            runSql($conn, 'UPDATE review_replies SET reply_text = ?, updated_at = CURRENT_TIMESTAMP WHERE review_id = ?', [$text, $reviewId]);
+        }
+    });
 }

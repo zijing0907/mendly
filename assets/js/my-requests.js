@@ -290,6 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (name === 'quote') dialogs.showQuote(about, about.request.quotation);
     else if (name === 'collect') dialogs.collect(about);
     else if (name === 'review') reviews.open(about);
+    else if (name === 'edit') reviews.write(about);
     else dialogs.showPlan(about, about.request.arrangement);
   }
 
@@ -344,8 +345,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // there as a whole, or not at all. Nobody who has begun to read is moved.
   openAgain();
   const linked = new URLSearchParams(window.location.search);
-  // ?review=12 opens its review as well. Older links say which one after the # instead
-  // (pages/review.php).
+  // ?review=12 opens its review as well, and with edit=1 to change it. Older links say which
+  // one after the # instead (pages/review.php).
   const toReview = linked.get('review') || window.location.hash.split('-')[1];
   const target = get(
     `request-${linked.has('review') ? toReview : linked.get('request')}`
@@ -374,7 +375,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (linked.has('review') && target?.querySelector('[data-act="review"]')) {
     arrive();
-    act(target, 'review');
+    act(target, linked.has('edit') ? 'edit' : 'review');
   }
 
   // By now the browser has gone where it wants to. What was said once isn't said again after

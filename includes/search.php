@@ -164,7 +164,7 @@ function featuredServices(mysqli $conn, int $customerId, int $count = 4): array
         LEFT JOIN favorites f ON f.service_id = s.service_id AND f.customer_id = ?
         LEFT JOIN (
             SELECT rq.service_id, AVG(r.rating) AS stars, COUNT(*) AS reviews
-            FROM repair_requests rq INNER JOIN reviews r ON r.request_id = rq.request_id
+            FROM repair_requests rq INNER JOIN reviews r ON r.request_id = rq.request_id AND r.hidden_at IS NULL
             GROUP BY rq.service_id
         ) rated ON rated.service_id = s.service_id
         WHERE s.status = 'active' AND u.approval_status = 'approved' AND s.starting_price > 0

@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/browse.php';    // the services, their photos, and the way back to the results
 require_once __DIR__ . '/../includes/messages.php';  // what the chat about a service shows
-require_once __DIR__ . '/../includes/reviews.php';
+require_once __DIR__ . '/../includes/public-reviews.php';
 $currentPage = 'services';
 
 $serviceId   = is_numeric($_GET['id'] ?? null) ? (int) $_GET['id'] : 0;
@@ -22,7 +22,7 @@ $service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.desc
         EXISTS (SELECT 1 FROM reviews r
             INNER JOIN repair_requests rq ON rq.request_id = r.request_id
             INNER JOIN services theirs ON theirs.service_id = rq.service_id
-            WHERE theirs.expert_id = s.expert_id) AS expert_has_reviews "
+            WHERE theirs.expert_id = s.expert_id AND r.hidden_at IS NULL) AS expert_has_reviews "
     . BROWSE_FROM . "
     WHERE s.service_id = ? AND s.status = 'active' AND (u.approval_status = 'approved' OR u.expert_id = ?)",
     [$customerId, $serviceId, $expertId])[0] ?? null;
@@ -47,9 +47,11 @@ if (!$photos && $isThere($service['category_photo'])) {
     $photos[fittingPhoto($service['category_photo'], $service['title'])] = '';
 }
 
-// What customers say about this service. All reviews of the expert have their own page.
-$reviews = reviewsWith($conn, 'rq.service_id = ?', [$serviceId]);
-$rating  = ratingSummary($reviews);
+// What customers say about this service: the rating, and the latest three. All of them have
+// their own page, and so have those of the expert.
+$ratings = ratingsWith($conn, reviewScope($conn, ['service' => $serviceId]));
+$rating  = ratingSummary($ratings);
+$reviews = reviewsToShow($conn, array_slice(array_column($ratings, 'review_id'), 0, 3));
 
 // Up to two more services of this expert, the same craft first. Pictures that are already
 // on the page come last, so the cards look different if they can.
@@ -78,7 +80,7 @@ $others = array_slice([...$others, ...$alike], 0, 2);
 // The expert. A figure that isn't known is left out.
 $name       = $service['full_name'];
 $firstName  = strtok($name, ' ') ?: $name;
-$expertPage = 'pages/expert-review.php?expert_id=' . (int) $service['expert_id'];
+$expertPage = 'pages/expert-review.php?expert_id=' . (int) $service['expert_id'] . "&amp;from=$serviceId";
 $years      = (int) $service['years_experience'];
 $figures    = array_filter([
     'Experience'        => $years > 0
@@ -305,28 +307,18 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
         <h2>Customer reviews</h2>
         <?php if ($reviews): ?>
             <p class="reviews-average"><?php echo icon('star', 'icon-fill'); ?> <b><?php echo number_format($rating['average'], 1); ?></b><span class="visually-hidden"> out of 5</span> (<?php echo reviewCount($rating['count']); ?>)</p>
-            <?php include __DIR__ . '/../includes/rating-bars.php'; ?>
+            <?php if ($rating['count'] >= MANY_REVIEWS) { include __DIR__ . '/../includes/rating-bars.php'; } ?>
 
-            <!-- The first four; a button shows the others (assets/js/gallery.js) -->
-            <ul class="review-list" role="list">
-                <?php foreach ($reviews as $number => $review): ?>
-                    <li<?php echo $number > 3 ? ' data-later' : ''; ?>>
-                        <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($review['customer_name'])); ?></span>
-                        <h3><?php echo e($review['customer_name']); ?></h3>
-                        <p class="review-score"><?php echo starRating($review['rating']); ?> <span><?php echo shortDay((int) $review['reviewed_time']); ?></span></p>
-                        <?php include __DIR__ . '/../includes/review-body.php'; ?>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-            <?php if (count($reviews) > 4): ?>
-                <button type="button" class="btn btn-quiet" id="moreReviews" hidden>Show all <?php echo reviewCount($rating['count']); ?></button>
-            <?php endif; ?>
+            <div class="review-list">
+                <?php foreach ($reviews as $review) { include __DIR__ . '/../includes/public-review.php'; } ?>
+            </div>
+            <a href="pages/expert-review.php?service=<?php echo $serviceId; ?>" class="details-link"><span>View all reviews <?php echo icon('arrow-right'); ?></span></a>
         <?php else: ?>
             <img src="assets/images/browse/teddy-help.webp" alt="" width="360" height="230" loading="lazy">
             <p>No reviews for this service yet.</p>
-        <?php endif; ?>
-        <?php if ($service['expert_has_reviews']): ?>
-            <a href="<?php echo $expertPage; ?>" class="details-link"><span>See all reviews for <?php echo e($name); ?> <?php echo icon('arrow-right'); ?></span></a>
+            <?php if ($service['expert_has_reviews']): ?>
+                <a href="<?php echo $expertPage; ?>" class="details-link"><span>See all reviews for <?php echo e($name); ?> <?php echo icon('arrow-right'); ?></span></a>
+            <?php endif; ?>
         <?php endif; ?>
     </section>
 
