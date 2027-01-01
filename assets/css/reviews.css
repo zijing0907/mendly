@@ -1,0 +1,140 @@
+/* ==========================================================================
+   REVIEWS (includes/review-body.php and rating-bars.php), before the page's own file. For
+   Service Details, the reviews of an expert and My requests.
+   1. What the customer picked out   2. Their words and photos   3. How many stars were given
+   ========================================================================== */
+/* ==========================================================================
+   1. WHAT THE CUSTOMER PICKED OUT, as small patches of cloth
+   ========================================================================== */
+.review-tags,
+.review-tags ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-tags li {
+  padding: 3px 12px;
+  border-radius: 7px;
+  background-color: var(--color-blush, var(--color-paper-2));
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* With one or two stars this is no praise: it has another colour, and says so */
+.review-tags p {
+  font-weight: 600;
+}
+
+.review-tags.is-low li {
+  background-color: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+/* ==========================================================================
+   2. THEIR WORDS AND PHOTOS
+   ========================================================================== */
+.review-text {
+  overflow-wrap: anywhere;
+}
+
+.review-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.review-photos :is(a, video) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 238 / 267;
+  border-radius: 10px;
+  background-color: var(--color-paper-2);
+}
+
+.review-photos a {
+  overflow: hidden;
+}
+
+.review-photos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.review-photos :is(img, video) {
+  object-fit: cover;
+}
+
+/* "Before" and "After" */
+.review-photos p {
+  margin-top: 7px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* Two beside each other, and the one that is left over has a row of its own */
+@media (max-width: 640px) {
+  .review-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 11px;
+  }
+
+  .review-photos :is(a, video) {
+    aspect-ratio: 201 / 219;
+  }
+
+  .review-photos li:where(:last-child:nth-child(odd)) {
+    grid-column: 1 / -1;
+  }
+
+  .review-photos li:where(:last-child:nth-child(odd)) :is(a, video) {
+    aspect-ratio: 3.15;
+  }
+
+  .review-photos li:where(:only-child) :is(a, video) {
+    aspect-ratio: 1.5;
+  }
+}
+
+/* ==========================================================================
+   3. HOW MANY STARS WERE GIVEN
+   ========================================================================== */
+.rating-bars {
+  display: grid;
+  gap: 4px;
+  max-width: 340px;
+}
+
+.rating-bars li {
+  display: grid;
+  grid-template-columns: 2.5em minmax(0, 1fr) 2.25em;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-bars .icon {
+  color: var(--color-star);
+  vertical-align: -0.17em;
+}
+
+.rating-bar {
+  height: 8px;
+  border-radius: 4px;
+  background-color: var(--color-paper-2);
+  overflow: hidden;
+}
+
+.rating-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--color-star);
+}
+
+.rating-bars li > :last-child {
+  text-align: right;
+}

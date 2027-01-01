@@ -2,7 +2,7 @@
    PHOTOS, LARGE (lightbox.js)
    For Service Details (gallery.js) and My requests: a row of photos to swipe, with small
    pictures to choose from and the arrow keys, and the same in full screen
-   (includes/lightbox.php).
+   (includes/lightbox.php). The photos of a chat or a review get their full screen here.
    ========================================================================== */
 function photoRow(box, onChange = () => {}) {
   const track = box.querySelector("[data-track]");
@@ -101,3 +101,94 @@ function fullScreen(lightbox, onClose = () => {}) {
     large.show(photo, "instant");
   };
 }
+
+// The same for photos without a dialog of their own (includes/lightbox.php): those of a chat
+// or a review. Each has its address in src, and a caption if there is something to say. After
+// tools.js, and the page has the icons of the three buttons: close, chevron-left and -right.
+function enlarge(pictures, at) {
+  document.getElementById("largePhotos")?.remove();
+  const count = pictures.length;
+  const stepTo = (way, words, symbol) =>
+    make(
+      "button",
+      {
+        type: "button",
+        class: `lightbox-step ${way < 0 ? "previous" : "next"}`,
+        "data-step": way,
+        "aria-label": words,
+      },
+      icon(symbol)
+    );
+  const nameOf = ({ caption }, i) =>
+    (count > 1 ? `Photo ${i + 1} of ${count}` : "Photo") + (caption ? `: ${caption}` : "");
+
+  const lightbox = make(
+    "dialog",
+    { class: "lightbox", id: "largePhotos", "aria-label": count > 1 ? "Photos" : "Photo" },
+    make(
+      "div",
+      { class: "lightbox-top" },
+      make("button", { type: "button", "data-close": true, "aria-label": "Close" }, icon("close")),
+      count > 1 &&
+        make(
+          "p",
+          { role: "status" },
+          make("span", { class: "visually-hidden" }, "Photo "),
+          make("span", { "data-number": true }, "1"),
+          ` / ${count}`
+        )
+    ),
+    make(
+      "div",
+      {
+        class: "lightbox-track",
+        "data-track": true,
+        ...(count > 1 && { tabindex: 0, role: "group", "aria-label": "Photos" }),
+      },
+      pictures.map((picture, i) =>
+        make(
+          "figure",
+          {},
+          make("img", { src: picture.src, alt: nameOf(picture, i) }),
+          picture.caption && make("figcaption", { "aria-hidden": "true" }, picture.caption)
+        )
+      )
+    ),
+    count > 1 && [
+      stepTo(-1, "Previous photo", "chevron-left"),
+      stepTo(1, "Next photo", "chevron-right"),
+      make(
+        "ul",
+        { class: "photo-strip", role: "list" },
+        pictures.map(({ src, caption }, i) =>
+          make(
+            "li",
+            {},
+            make(
+              "button",
+              {
+                type: "button",
+                "data-photo": true,
+                "aria-label": `Photo ${i + 1}${caption ? `: ${caption}` : ""}`,
+                "aria-current": String(i === 0),
+              },
+              make("img", { src, alt: "" })
+            )
+          )
+        )
+      ),
+    ]
+  );
+  document.body.append(lightbox);
+  fullScreen(lightbox)(at);
+}
+
+// The photos of a review, wherever one is shown (includes/review-body.php)
+document.addEventListener("click", (event) => {
+  const photo = event.target.closest(".review-photos a");
+  if (!photo || !isPlainClick(event)) return;
+  event.preventDefault();
+  const all = [...photo.closest(".review-photos").querySelectorAll("a")];
+  const pictures = all.map(({ href, dataset }) => ({ src: href, caption: dataset.caption }));
+  enlarge(pictures, all.indexOf(photo));
+});

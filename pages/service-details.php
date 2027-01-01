@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/browse.php';    // the services, their photos, and the way back to the results
 require_once __DIR__ . '/../includes/messages.php';  // what the chat about a service shows
+require_once __DIR__ . '/../includes/reviews.php';
 $currentPage = 'services';
 
 $serviceId   = is_numeric($_GET['id'] ?? null) ? (int) $_GET['id'] : 0;
@@ -47,12 +48,8 @@ if (!$photos && $isThere($service['category_photo'])) {
 }
 
 // What customers say about this service. All reviews of the expert have their own page.
-$reviews = searchRows($conn, 'SELECT r.rating, r.comment, r.review_date, u.full_name
-    FROM reviews r
-    INNER JOIN repair_requests rq ON rq.request_id = r.request_id
-    INNER JOIN customers u ON u.customer_id = rq.customer_id
-    WHERE rq.service_id = ?
-    ORDER BY r.review_date DESC, r.review_id DESC', [$serviceId]);
+$reviews = reviewsWith($conn, 'rq.service_id = ?', [$serviceId]);
+$rating  = ratingSummary($reviews);
 
 // Up to two more services of this expert, the same craft first. Pictures that are already
 // on the page come last, so the cards look different if they can.
@@ -146,6 +143,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
     <link rel="stylesheet" href="<?php echo asset('assets/css/home-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/lightbox.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/reviews.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/service-details.css'); ?>">
     <?php if ($chat): ?>
         <link rel="stylesheet" href="<?php echo asset('assets/css/conversation.css'); ?>">
@@ -306,23 +304,22 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
     <section class="details-reviews<?php echo $reviews ? ' rated' : ''; ?>" id="reviews">
         <h2>Customer reviews</h2>
         <?php if ($reviews): ?>
-            <p class="reviews-average"><?php echo icon('star', 'icon-fill'); ?> <b><?php echo number_format($service['average_rating'], 1); ?></b><span class="visually-hidden"> out of 5</span> (<?php echo reviewCount(count($reviews)); ?>)</p>
+            <p class="reviews-average"><?php echo icon('star', 'icon-fill'); ?> <b><?php echo number_format($rating['average'], 1); ?></b><span class="visually-hidden"> out of 5</span> (<?php echo reviewCount($rating['count']); ?>)</p>
+            <?php include __DIR__ . '/../includes/rating-bars.php'; ?>
 
             <!-- The first four; a button shows the others (assets/js/gallery.js) -->
             <ul class="review-list" role="list">
                 <?php foreach ($reviews as $number => $review): ?>
                     <li<?php echo $number > 3 ? ' data-later' : ''; ?>>
-                        <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($review['full_name'])); ?></span>
-                        <h3><?php echo e($review['full_name']); ?></h3>
-                        <p class="review-score"><?php echo starRating((float) $review['rating']); ?> <time datetime="<?php echo date('Y-m-d', strtotime($review['review_date'])); ?>"><?php echo date('j M Y', strtotime($review['review_date'])); ?></time></p>
-                        <?php if (trim((string) $review['comment']) !== ''): ?>
-                            <p class="review-text"><?php echo nl2br(e(trim($review['comment']))); ?></p>
-                        <?php endif; ?>
+                        <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($review['customer_name'])); ?></span>
+                        <h3><?php echo e($review['customer_name']); ?></h3>
+                        <p class="review-score"><?php echo starRating($review['rating']); ?> <span><?php echo shortDay((int) $review['reviewed_time']); ?></span></p>
+                        <?php include __DIR__ . '/../includes/review-body.php'; ?>
                     </li>
                 <?php endforeach; ?>
             </ul>
             <?php if (count($reviews) > 4): ?>
-                <button type="button" class="btn btn-quiet" id="moreReviews" hidden>Show all <?php echo reviewCount(count($reviews)); ?></button>
+                <button type="button" class="btn btn-quiet" id="moreReviews" hidden>Show all <?php echo reviewCount($rating['count']); ?></button>
             <?php endif; ?>
         <?php else: ?>
             <img src="assets/images/browse/teddy-help.webp" alt="" width="360" height="230" loading="lazy">
@@ -358,16 +355,20 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
     ?>
 <?php endif; ?>
 
+<?php if ($reviews): ?>
+    <?php echo iconTemplate(['close', 'chevron-left', 'chevron-right']); // for the photos of the reviews ?>
+<?php endif; ?>
+
 <!-- "Saved to favourites" (assets/js/favorites.js) -->
 <div class="toasts"><div id="favoriteToast" role="status"></div></div>
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
 <script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/lightbox.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/gallery.js'); ?>"></script>
 <?php if ($chat): ?>
-    <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/conversation.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/service-chat.js'); ?>"></script>
 <?php endif; ?>

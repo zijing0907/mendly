@@ -1,9 +1,10 @@
 <?php
-// Service photos, and the photos and videos in a chat, are files in uploads/. The
-// database only has their paths, so a deleted row leaves its file behind. This
-// takes such files away:
+// Service photos, and the photos and videos in a chat or a review, are files in uploads/.
+// The database only has their paths, so a deleted row leaves its file behind. This takes
+// such files away:
 //
 //   1. serviceUploads() and chatUploads() note the files while the rows are there
+//      (reviews.php knows those of a review)
 //   2. the page deletes the rows, and stops if that fails
 //   3. deleteUploads() deletes the files that nothing needs any more
 //
@@ -17,6 +18,7 @@ const FILE_COLUMNS = [
     'messages'        => 'attachment_path',
     'request_images'  => 'image_path',
     'review_media'    => 'media_path',
+    'reviews'         => 'before_photo',
     'repair_requests' => 'reference_image',
     'categories'      => 'image_path',
 ];

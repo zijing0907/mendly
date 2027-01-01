@@ -37,7 +37,7 @@ const MENDLY_FAQ = [
     'cancel'   => "You can cancel a request yourself until you accept a quote: open its details on My requests. After that, write to the expert in Messages.",
     'pickup'   => "In your request you can say if you'd like to drop the item off, send it by courier or arrange it in the chat. When it's ready, choose \"Arrange collection\" on My requests to pick it up or have it sent to you. You arrange payment and courier fees directly with the expert, never through Mendly.",
     'expert'   => "Repair experts can join for free: choose \"Repair Expert\" on the Create Account page, then add services from My Services.",
-    'review'   => "After a repair is Completed you can rate the expert and add photos on the Write a Review page.",
+    'review'   => "After a repair is Completed, choose \"Write a review\" on My requests to rate the expert and add photos. You can change or delete your review there later.",
     'contact'  => "For anything else, use the form on the Contact page and the Mendly team will reply.",
 ];
 

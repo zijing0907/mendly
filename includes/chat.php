@@ -111,7 +111,7 @@ function saveMessage(mysqli $conn, int $conversationId, array $message, ?array $
     $number = (int) mysqli_insert_id($conn);
     if ($isNew) {
         if ($file) {
-            $path = $paths[] = keepAttachment($conversationId, $file);
+            $path = $paths[] = keepFile("chat/chat_$conversationId", $file);
             runSql($conn, 'UPDATE messages SET attachment_path = ? WHERE message_id = ?', [$path, $number]);
         }
         runSql($conn, 'UPDATE conversations SET last_message_at = CURRENT_TIMESTAMP WHERE conversation_id = ?', [$conversationId]);
@@ -200,22 +200,25 @@ function sentAttachment(): ?array
     return [$file['tmp_name'], CHAT_FILES[$type]];
 }
 
-// Puts it into uploads/chat/, with a name that nobody can guess. Returns its path.
-function keepAttachment(int $conversationId, array $file): string
+// Puts a file into uploads/, with a name that nobody can guess. $name is how it begins
+// ("chat/chat_7", "reviews/review_12"), and $file is [where it is now, how its name will end].
+// Returns its path.
+function keepFile(string $name, array $file): string
 {
-    $root = dirname(__DIR__) . '/';
-    if (!is_dir($root . 'uploads/chat')) {
-        @mkdir($root . 'uploads/chat', 0755, true);
+    $path   = "uploads/{$name}_" . bin2hex(random_bytes(8)) . '.' . $file[1];
+    $target = dirname(__DIR__) . '/' . $path;
+    if (!is_dir(dirname($target))) {
+        @mkdir(dirname($target), 0755, true);
     }
-    $path = "uploads/chat/chat_{$conversationId}_" . bin2hex(random_bytes(8)) . '.' . $file[1];
-    if (!copy($file[0], $root . $path)) {
+    if (!copy($file[0], $target)) {
+        @unlink($target);   // it can be half written
         throw new RuntimeException("can't save $path");
     }
     return $path;
 }
 
-// A transaction whose $work also puts files into uploads/chat/. It gets a list for their
-// paths: if nothing is saved in the end, the files go again.
+// A transaction whose $work also puts files into uploads/ (keepFile). It gets a list for
+// their paths: if nothing is saved in the end, the files go again.
 function savingFiles(mysqli $conn, callable $work): mixed
 {
     $paths  = [];

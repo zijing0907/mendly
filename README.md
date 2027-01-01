@@ -31,7 +31,8 @@ licence, their size and the site's Content-Security-Policy have been checked.
   new one. No repair starts before that
 - **Collection:** when a repair is ready, ask to pick it up or have it sent by courier. The expert confirms it or
   suggests something else, and adds the tracking number of the courier
-- Leave a review with star rating, tags and photo/video attachments
+- **Reviews:** rate a finished repair with stars, tags, a few words and up to 3 photos, and change or delete that
+  later. A photo of the request is shown with them, as "Before", only if the customer agrees
 - **Messages:** ask about a service right beside it. Each question and each repair request has its own
   conversation with photos and videos, and the quotes and the collection are in it too. The list has a search and an
   unread count, drafts are kept, and what couldn't be sent can be sent again
@@ -44,7 +45,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - Manage incoming requests and open every photo the customer sent. Write a quote in parts beside the conversation,
   with the time the repair takes; its draft saves itself. Send a new one if the customer declines it
 - Move an accepted request on, step by step; the customer gets an automatic chat message each time
-- Public reviews page
+- Public reviews page; a new review also shows up in the conversation about the repair
 
 **Everyone / admin**
 - Mendly takes no money: customers and experts arrange payment and courier fees with each other in the chat
@@ -171,6 +172,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 > - `mendly-update-request-details.sql`, if repair requests have no preferred date and no handover yet
 > - `mendly-update-quotations.sql`, if there is no table `quotations` yet
 > - `mendly-update-messages.sql`, after that one, if there is no table `quotation_drafts` yet
+> - `mendly-update-reviews.sql`, after that one, if the table `reviews` has no column `before_photo` yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -236,8 +238,8 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, broken quotation step, or broken link (384 checks). Run it against a freshly seeded database. CI
-runs the same script on every push.
+location rule, broken quotation or review step, or broken link (402 checks). Run it against a freshly seeded
+database. CI runs the same script on every push.
 
 ## Project structure
 
@@ -261,9 +263,11 @@ runs the same script on every push.
 │   ├── lifecycle.php    the way of a request: its stages, quotations and collection, and who may take which step
 │   ├── chat.php         conversations, and messages that are saved only once
 │   ├── messages.php     what the pages show of them: the list, a conversation, its quotes and arrangements
+│   ├── reviews.php      reviews: who may write, change and delete them, their photos, and the ratings they give
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
-│   ├── conversation.php, quote-editor.php, request-card.php, request-dialogs.php, calendar.php, lightbox.php
+│   ├── conversation.php, quote-editor.php, request-card.php, request-dialogs.php, calendar.php, lightbox.php,
+│   │   review-dialogs.php, review-body.php, rating-bars.php
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue
 ├── assets/          css/, js/, images/, fonts/

@@ -1,0 +1,245 @@
+<?php
+// Reviews: what a customer says about a finished repair. Every rating on the site is worked
+// out from them each time, so a new, changed or deleted review counts everywhere at once.
+//
+// A request has one review at most. Only its customer writes it, changes it and deletes it
+// (api/submit-review.php and api/delete-review.php).
+require_once __DIR__ . '/lifecycle.php';   // lockRequest(), saveEvent(), the photos of a request
+require_once __DIR__ . '/uploads.php';     // deleteUploads()
+
+// The number of stars, in a word
+const RATING_WORDS = [1 => 'Poor', 'Fair', 'Average', 'Good', 'Excellent'];
+
+// What can be picked out besides the words. Earlier reviews can have others.
+const REVIEW_TAGS = ['Craftsmanship', 'Communication', 'Value'];
+
+const REVIEW_LENGTH      = 2000;
+const MAX_REVIEW_PHOTOS  = 3;
+const REVIEW_PHOTO_MB    = 15;
+const REVIEW_PHOTO_TYPES = ['jpg' => 'JPG', 'png' => 'PNG'];
+
+// ---------------------------------------------------------------------
+// Reading
+// ---------------------------------------------------------------------
+// The reviews that $where finds, the latest first. Each has the names of its customer and
+// service, the time it was written, and
+//   tags     what was picked out: ["Craftsmanship", ...]
+//   media    its own photos, and videos from before: [["id", "file", "video"], ...]
+//   before   the photo of the request that the customer agreed to show with them, or null
+//   stamp    a print of all this. A page sends it back, so an older one can't undo a change.
+function reviewsWith(mysqli $conn, string $where, array $values): array
+{
+    $from = "FROM reviews r
+        INNER JOIN repair_requests rq ON rq.request_id = r.request_id
+        INNER JOIN services s ON s.service_id = rq.service_id
+        INNER JOIN customers cu ON cu.customer_id = rq.customer_id";
+    $isThere = fn(?string $file): bool => $file !== null && is_file(dirname(__DIR__) . '/' . $file);
+
+    // The photo of the request has to be one of that request
+    $reviews = allRows($conn, "SELECT r.review_id, r.request_id, r.rating, r.comment, UNIX_TIMESTAMP(r.review_date) AS reviewed_time,
+            cu.full_name AS customer_name, s.title,
+            CASE WHEN r.before_photo = rq.reference_image
+                OR EXISTS (SELECT 1 FROM request_images i WHERE i.request_id = r.request_id AND i.image_path = r.before_photo)
+                THEN r.before_photo END AS before_photo
+        $from WHERE $where ORDER BY r.review_date DESC, r.review_id DESC", $values);
+
+    $tags = $media = [];
+    foreach ($reviews ? allRows($conn, "SELECT t.review_id, t.tag_name $from
+        INNER JOIN review_tags t ON t.review_id = r.review_id WHERE $where ORDER BY t.review_tag_id", $values) : [] as $tag) {
+        $tags[$tag['review_id']][] = $tag['tag_name'];
+    }
+    foreach ($reviews ? allRows($conn, "SELECT m.review_id, m.media_id, m.media_path, m.media_type $from
+        INNER JOIN review_media m ON m.review_id = r.review_id WHERE $where ORDER BY m.display_order, m.media_id", $values) : [] as $one) {
+        if ($isThere($one['media_path'])) {
+            $media[$one['review_id']][] = ['id' => (int) $one['media_id'], 'file' => $one['media_path'], 'video' => $one['media_type'] === 'video'];
+        }
+    }
+
+    return array_map(function (array $row) use ($tags, $media, $isThere): array {
+        $own    = $media[$row['review_id']] ?? [];
+        $review = [
+            'rating'  => (int) $row['rating'],
+            'comment' => trimmed(str_replace("\r\n", "\n", (string) $row['comment'])),
+            'tags'    => array_values(array_unique($tags[$row['review_id']] ?? [])),
+            'media'   => $own,
+            'before'  => $own && $isThere($row['before_photo']) ? $row['before_photo'] : null,
+        ];
+        return $review + $row + ['stamp' => md5((string) json_encode($review, JSON_INVALID_UTF8_SUBSTITUTE))];
+    }, $reviews);
+}
+
+function reviewOf(mysqli $conn, int $requestId): ?array
+{
+    return reviewsWith($conn, 'r.request_id = ?', [$requestId])[0] ?? null;
+}
+
+// How many reviews there are, their average, and how many of them have 5, 4, 3, 2 and 1 stars
+function ratingSummary(array $reviews): array
+{
+    $ratings = array_column($reviews, 'rating');
+    return [
+        'count'   => count($ratings),
+        'average' => $ratings ? array_sum($ratings) / count($ratings) : null,
+        'stars'   => array_replace(array_fill_keys(range(5, 1), 0), array_count_values($ratings)),
+    ];
+}
+
+// ---------------------------------------------------------------------
+// What was sent
+// ---------------------------------------------------------------------
+// The form as it was sent. "keep" are the numbers of the photos that stay, when a review is
+// changed, and "before" is the photo of the request that may be shown, if the customer agreed.
+function sentReview(): array
+{
+    $list = fn(string $field): array => array_values(array_unique(array_filter((array) ($_POST[$field] ?? []), 'is_string')));
+    return [
+        'rating'  => (int) filter_var($_POST['rating'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]),
+        'comment' => sentText('comment'),
+        'tags'    => $list('tags'),
+        'keep'    => array_map('intval', $list('keep')),
+        'before'  => sentText('before'),
+    ];
+}
+
+// What is wrong with it: field => message. The page says the same (assets/js/review-dialogs.js).
+// $old is the review that it changes. One from before there was a limit can stay as long as it is.
+function reviewMistakes(array $sent, ?array $old): array
+{
+    $most = max(REVIEW_LENGTH, mb_strlen($old['comment'] ?? ''));
+    return array_filter([
+        'rating'  => $sent['rating'] === 0 ? 'Choose a rating' : null,
+        'comment' => match (true) {
+            $sent['comment'] === ''             => 'Write a short review',
+            mb_strlen($sent['comment']) > $most => 'Please use up to ' . number_format($most) . ' characters.',
+            default                             => null,
+        },
+    ]);
+}
+
+// ---------------------------------------------------------------------
+// Saving and deleting
+// ---------------------------------------------------------------------
+// The request that a review is about: finished, and one of this customer. In a transaction it
+// stays locked until the end, so two clicks or two windows can't both write to it.
+function requestToReview(mysqli $conn, int $customerId, int $requestId): array
+{
+    $request = lockRequest($conn, $requestId, 'customer', $customerId);
+    if ($request['status'] !== 'Completed') {
+        throw new Refusal('You can review this repair once it’s completed.', 409);
+    }
+    return $request;
+}
+
+// The customer's own photos of a request. One of them can be the "Before" of a review.
+function photosOfRequest(mysqli $conn, int $requestId): array
+{
+    $files = allRows($conn, 'SELECT image_path FROM request_images WHERE request_id = ? ORDER BY display_order, image_id', [$requestId]);
+    $older = allRows($conn, 'SELECT reference_image FROM repair_requests WHERE request_id = ?', [$requestId])[0]['reference_image'] ?? null;
+    return customerPhotos(array_column($files, 'image_path'), $older);
+}
+
+// Is all of this there already? Then it has arrived before, and only the answer got lost.
+// $photos are the new ones, with the print of each as its key.
+function isSavedReview(array $review, array $sent, array $photos): bool
+{
+    $kept  = array_filter($review['media'], fn(array $one): bool => in_array($one['id'], $sent['keep'], true));
+    $added = array_diff_key($review['media'], $kept);
+    sort($review['tags']);
+    sort($sent['tags']);
+    return $review['rating'] === $sent['rating']
+        && $review['comment'] === $sent['comment']
+        && $review['tags'] === $sent['tags']
+        && (string) $review['before'] === $sent['before']
+        && count($kept) === count($sent['keep'])
+        && array_map(fn(array $one): string => hash_file('sha256', dirname(__DIR__) . '/' . $one['file']), array_values($added)) === array_keys($photos);
+}
+
+// Saves the review of a request, or changes the one it has. $basedOn is the stamp of the one
+// that the page knows, '' for none. $sent comes from sentReview(), without mistakes, and the
+// new $photos from sentPhotos(). Returns the number of the review.
+function saveReview(mysqli $conn, int $customerId, int $requestId, string $basedOn, array $sent, array $photos): int
+{
+    // Without a photo of the repair there is nothing to put a "Before" next to
+    if (!$photos && !$sent['keep']) {
+        $sent['before'] = '';
+    }
+
+    $unused   = [];
+    $reviewId = savingFiles($conn, function (array &$paths) use ($conn, $customerId, $requestId, $basedOn, $sent, $photos, &$unused): int {
+        $unused  = [];
+        $request = requestToReview($conn, $customerId, $requestId);
+        $old     = reviewOf($conn, $requestId);
+        if ($old && isSavedReview($old, $sent, $photos)) {
+            return $old['review_id'];
+        }
+        if (($old['stamp'] ?? '') !== $basedOn) {
+            throw new Refusal(match (true) {
+                $old === null    => 'This review has been deleted in the meantime. Submit it again to post it.',
+                $basedOn === ''  => 'You’ve already reviewed this repair. Save your changes to replace that review.',
+                default          => 'This review was changed in the meantime. Save again to replace it with this version.',
+            }, 409);
+        }
+
+        // Its photos: those that stay, then the new ones
+        $had  = $old['media'] ?? [];
+        $gone = array_filter($had, fn(array $one): bool => !in_array($one['id'], $sent['keep'], true));
+        if (count($had) - count($gone) + count($photos) > MAX_REVIEW_PHOTOS) {
+            $problem = 'You can add up to ' . MAX_REVIEW_PHOTOS . ' photos.';
+            throw new Refusal($problem, 422, ['errors' => ['media' => $problem]]);
+        }
+        $before = $sent['before'] === '' ? null : $sent['before'];
+        if ($before !== null && !in_array($before, photosOfRequest($conn, $requestId), true)) {
+            throw new Refusal('Please choose one of the photos of this request.', 422);
+        }
+        if (array_diff($sent['tags'], REVIEW_TAGS, $old['tags'] ?? [])) {
+            throw new Refusal('Please choose from the tags on this page.', 422);
+        }
+
+        $values = [$sent['rating'], $sent['comment'], $before];
+        if ($old) {
+            $reviewId = $old['review_id'];
+            runSql($conn, 'UPDATE reviews SET rating = ?, comment = ?, before_photo = ?, updated_at = CURRENT_TIMESTAMP WHERE review_id = ?', [...$values, $reviewId]);
+            runSql($conn, 'DELETE FROM review_tags WHERE review_id = ?', [$reviewId]);
+            foreach ($gone as $one) {
+                runSql($conn, 'DELETE FROM review_media WHERE media_id = ?', [$one['id']]);
+                $unused[$one['file']] = "reviews/review_$reviewId";
+            }
+        } else {
+            runSql($conn, 'INSERT INTO reviews (request_id, rating, comment, before_photo) VALUES (?, ?, ?, ?)', [$requestId, ...$values]);
+            $reviewId = (int) mysqli_insert_id($conn);
+            saveEvent($conn, $request, 'reviewed', 'customer');
+        }
+
+        foreach ($sent['tags'] as $tag) {
+            runSql($conn, 'INSERT INTO review_tags (review_id, tag_name) VALUES (?, ?)', [$reviewId, $tag]);
+        }
+        $last = (int) allRows($conn, 'SELECT MAX(display_order) AS last FROM review_media WHERE review_id = ?', [$reviewId])[0]['last'];
+        foreach ($photos as $photo) {
+            $path = $paths[] = keepFile("reviews/review_$reviewId", $photo);
+            runSql($conn, "INSERT INTO review_media (review_id, media_path, media_type, display_order) VALUES (?, ?, 'image', ?)", [$reviewId, $path, ++$last]);
+        }
+        return $reviewId;
+    });
+    deleteUploads($conn, $unused);
+    return $reviewId;
+}
+
+// Deletes a review with its tags and photos, and the message that told the expert about it.
+// The photos of the request stay. Another review can be written then.
+function deleteReview(mysqli $conn, int $customerId, int $requestId, int $reviewId): void
+{
+    $files = inTransaction($conn, function () use ($conn, $customerId, $requestId, $reviewId): array {
+        requestToReview($conn, $customerId, $requestId);
+        $files = allRows($conn, 'SELECT m.media_path FROM review_media m INNER JOIN reviews r ON r.review_id = m.review_id
+            WHERE r.review_id = ? AND r.request_id = ?', [$reviewId, $requestId]);
+        $stmt  = runSql($conn, 'DELETE FROM reviews WHERE review_id = ? AND request_id = ?', [$reviewId, $requestId]);
+        if (mysqli_stmt_affected_rows($stmt) === 1) {
+            runSql($conn, "DELETE FROM messages WHERE request_id = ? AND message_type = 'reviewed'", [$requestId]);
+            runSql($conn, 'UPDATE conversations c
+                SET c.last_message_at = COALESCE((SELECT MAX(m.sent_at) FROM messages m WHERE m.conversation_id = c.conversation_id), c.last_message_at)
+                WHERE c.request_id = ?', [$requestId]);
+        }
+        return array_column($files, 'media_path');
+    });
+    deleteUploads($conn, array_fill_keys($files, "reviews/review_$reviewId"));
+}

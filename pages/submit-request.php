@@ -128,6 +128,7 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
     <link rel="stylesheet" href="<?php echo asset('assets/css/home-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/request-fields.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/photo-picker.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/submit-request.css'); ?>">
 </head>
 
@@ -253,12 +254,12 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
 
             <!-- The real file field covers "Add photos", so choosing, dropping files on it and
                  the keyboard work without a script. The chosen photos come before it
-                 (assets/js/submit-request.js). -->
-            <div class="form-field request-photos" id="photoField">
+                 (assets/js/photo-picker.js). -->
+            <div class="form-field photo-picker request-photos">
                 <label for="reference_images" class="field-label">Photos <span class="field-optional">(recommended)</span></label>
                 <p class="field-note" id="photoNote">A full view and a close-up help <?php echo e($firstName); ?> give a more accurate quote.</p>
-                <p class="photo-count" id="photoCount" hidden><span class="visually-hidden">Photos added: </span><span>0</span> / <?php echo MAX_REQUEST_PHOTOS; ?></p>
-                <ul class="photo-tiles" id="photoTiles" role="list">
+                <p class="photo-count" hidden><span class="visually-hidden">Photos added: </span><span data-chosen>0</span> / <?php echo MAX_REQUEST_PHOTOS; ?></p>
+                <ul class="photo-tiles" role="list">
                     <li class="photo-add">
                         <input type="file" id="reference_images" name="reference_images[]" multiple accept="image/jpeg,image/png,image/webp" data-max-photos="<?php echo MAX_REQUEST_PHOTOS; ?>" data-max-mb="<?php echo $maxMB; ?>" data-max-total="<?php echo iniBytes(ini_get('post_max_size')); ?>" aria-describedby="photoNote photoTypes reference_images_error">
                         <?php echo icon('image-plus'); ?>
@@ -286,6 +287,7 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/date-picker.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/photo-picker.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/submit-request.js'); ?>"></script>
 
 </body>

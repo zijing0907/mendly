@@ -22,6 +22,7 @@ const EVENT_WORDS = [
     'collection' => 'proposed how to collect it',
     'confirmed'  => 'confirmed the arrangement',
     'dispatched' => 'gave it to the courier',
+    'reviewed'   => 'reviewed the repair',
 ];
 
 function otherRole(string $role): string
@@ -127,6 +128,7 @@ function previewOf(array $row, string $role): string
         'dispatched' => 'On its way by courier',
         'completed'  => 'Repair completed',
         'cancelled'  => 'Request cancelled',
+        'reviewed'   => 'Repair reviewed',
         default      => ($isMine ? 'You: ' : '') . (excerpt((string) $row['message_text']) ?: (isVideo($row['attachment_path']) ? 'Video' : 'Photo')),
     };
 }
@@ -266,7 +268,12 @@ function requestForPage(array $request, array $arrangements, string $role): arra
         'arrangements' => (object) $plans,
         'quotation'    => isset($request['quotations'][0]) ? (int) $request['quotations'][0]['quotation_id'] : null,
         'arrangement'  => $plans ? array_key_last($plans) : null,
-        'reviewed'     => $request['review_id'] !== null,
+        'review'       => $request['review_id'] === null ? null : [
+            'rating' => (int) $request['review_rating'],
+            'href'   => $role === 'expert'
+                ? "pages/expert-review.php?expert_id={$request['expert_id']}#review-{$request['review_id']}"
+                : "pages/my-requests.php?review={$request['request_id']}",
+        ],
     ];
 }
 

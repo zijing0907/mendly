@@ -219,12 +219,16 @@ CREATE TABLE collection_preferences (
     FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
 );
 
+-- What a customer says about a finished repair. A request has one review at most (UNIQUE), so
+-- a change goes into the same row, and review_date stays the day it was written.
 CREATE TABLE reviews (
-    review_id   INT AUTO_INCREMENT PRIMARY KEY,
-    request_id  INT NOT NULL UNIQUE,
-    rating      INT NOT NULL,
-    comment     TEXT,
-    review_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    review_id    INT AUTO_INCREMENT PRIMARY KEY,
+    request_id   INT NOT NULL UNIQUE,
+    rating       INT NOT NULL,
+    comment      TEXT,
+    review_date  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at   TIMESTAMP NULL DEFAULT NULL,   -- NULL: never changed
+    before_photo VARCHAR(255) DEFAULT NULL,     -- the photo of the request that the customer shows with it, if any
 
     FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
 );
@@ -298,7 +302,8 @@ CREATE TABLE messages (
         'request',                                          -- the customer has sent the request
         'quotation', 'accepted', 'declined',
         'started', 'ready', 'completed', 'cancelled',
-        'collection', 'confirmed', 'dispatched'             -- an arrangement, the yes to it, its courier
+        'collection', 'confirmed', 'dispatched',            -- an arrangement, the yes to it, its courier
+        'reviewed'                                          -- the customer has written a review
     ) NOT NULL DEFAULT 'text',
     message_text     TEXT,
     attachment_path  VARCHAR(255) DEFAULT NULL,

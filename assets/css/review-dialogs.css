@@ -1,0 +1,577 @@
+/* ==========================================================================
+   THE REVIEW OF A REPAIR (includes/review-dialogs.php, assets/js/review-dialogs.js), on My
+   requests. After request-dialogs.css, photo-picker.css and reviews.css.
+   1. The sheet   2. The stars   3. What stood out   4. The words and photos   5. "Before"
+   6. Sending it   7. Reading it   8. What is said about it   9. Phone
+   10. The narrowest phones
+   ========================================================================== */
+:root {
+  --color-gold: #d59a14; /* a star that is chosen, and the edge of every star */
+  --color-gold-edge: #b27607;
+}
+
+/* ==========================================================================
+   1. THE SHEET
+   ========================================================================== */
+.review-sheet .sheet-title {
+  margin: 0;
+}
+
+.review-sheet fieldset {
+  min-width: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+}
+
+.review-sheet [hidden] {
+  display: none;
+}
+
+.review-sheet .sheet-body {
+  padding-bottom: 30px;
+  scroll-padding-block: 16px; /* with the outline of the field that has the keyboard */
+}
+
+.review-sheet .sheet-item img {
+  aspect-ratio: 96 / 76;
+}
+
+.review-sheet .field-optional {
+  margin-left: 4px;
+  color: var(--color-hint);
+}
+
+/* What is missing, with the same mark as a field that is wrong */
+.review-sheet .field-error {
+  display: flex;
+  gap: 7px;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+}
+
+.review-sheet .field-error::before {
+  content: "";
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  background-color: currentColor;
+  mask: var(--mark-wrong) center / contain no-repeat;
+}
+
+/* ==========================================================================
+   2. THE STARS
+   ========================================================================== */
+.rating-field {
+  margin-top: 12px;
+}
+
+.rating-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+
+/* A star of 30px in a target of 46px. The first one begins where the words do. */
+.rating-stars {
+  display: flex;
+  margin: 4px 0 0 -8px;
+}
+
+.rating-stars label {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 46px;
+  height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.rating-stars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rating-stars .icon {
+  width: 31px;
+  height: 31px;
+  stroke: var(--color-gold-edge);
+  stroke-width: 1.75;
+  transition:
+    fill var(--dur) var(--ease-out),
+    scale var(--dur) var(--ease-out);
+}
+
+/* Up to the one that is chosen, or up to the mouse */
+.rating-stars .is-on .icon {
+  fill: var(--color-gold);
+}
+
+@media (hover: hover) {
+  .rating-stars label:hover .icon {
+    scale: 1.08;
+  }
+}
+
+.rating-stars label:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+#ratingWord {
+  font-weight: 600;
+}
+
+.rating-field .field-error {
+  margin-top: 0;
+}
+
+/* ==========================================================================
+   3. WHAT STOOD OUT
+   ========================================================================== */
+.tag-field {
+  margin-top: 9px;
+}
+
+.tag-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 3px;
+}
+
+.tag-pills label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 1px solid var(--color-edge);
+  border-radius: 99px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+
+.tag-pills input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tag-pills .icon {
+  display: none;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.9;
+}
+
+@media (hover: hover) {
+  .tag-pills label:hover {
+    background-color: var(--color-blush);
+  }
+}
+
+.tag-pills label:has(:checked) {
+  border-color: var(--color-accent);
+  background-color: var(--color-blush);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  color: var(--color-accent);
+}
+
+.tag-pills :checked + .icon {
+  display: block;
+}
+
+.tag-pills label:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   4. THE WORDS AND PHOTOS
+   ========================================================================== */
+#reviewForm .form-field {
+  margin-top: 14px;
+}
+
+#reviewForm .form-field textarea.field {
+  min-height: 78px;
+  margin-top: 6px;
+  padding-block: 11px;
+  border-radius: 10px;
+}
+
+/* Its mark stands in front of the words below */
+#reviewForm .form-field.is-wrong::after {
+  content: none;
+}
+
+#reviewForm .photo-count {
+  top: 1px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+#reviewForm .photo-tiles {
+  --tile: 240 / 139;
+  gap: 13px;
+  margin-top: 7px;
+}
+
+#reviewForm .photo-tiles button::before {
+  inset: 8px;
+}
+
+#reviewForm .photo-tiles button {
+  font-size: 1rem;
+}
+
+#reviewForm .photo-add .icon {
+  width: 28px;
+  height: 28px;
+}
+
+#reviewForm .photo-add strong {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#reviewForm .photo-types {
+  margin-top: 6px;
+  font-size: 0.9375rem;
+}
+
+/* ==========================================================================
+   5. "BEFORE"
+   ========================================================================== */
+.before-field {
+  margin-top: 2px;
+}
+
+.before-field > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.before-field [type="checkbox"] {
+  flex-shrink: 0;
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--color-edge);
+  border-radius: 6px;
+  background-color: var(--color-white);
+  cursor: pointer;
+}
+
+.before-field [type="checkbox"]:checked {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+}
+
+.before-field [type="checkbox"]:checked::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background-color: var(--color-white);
+  mask: var(--mark-right) center / contain no-repeat;
+}
+
+/* Which of the photos of the request, if there are several */
+#beforePhotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 4px 0 6px;
+}
+
+#beforePhotos label {
+  position: relative;
+  width: 76px;
+  height: 62px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+#beforePhotos img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+#beforePhotos input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#beforePhotos label:has(:checked) {
+  padding: 3px;
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+#beforePhotos :checked + img {
+  border-radius: 6px;
+}
+
+#beforePhotos label:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* ==========================================================================
+   6. SENDING IT
+   ========================================================================== */
+.review-where {
+  color: var(--color-hint);
+}
+
+#reviewWhere {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.before-field:not([hidden]) + #reviewWhere {
+  margin-top: 4px;
+}
+
+#reviewForm .sheet-actions {
+  margin-top: 5px;
+}
+
+#deleteReview {
+  display: block;
+  margin: 6px auto 0;
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   7. READING IT
+   ========================================================================== */
+.review-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 13px;
+  margin-top: 19px;
+}
+
+.review-stars {
+  display: flex;
+  gap: 8px;
+}
+
+.review-stars .icon {
+  width: 25px;
+  height: 25px;
+  stroke: var(--color-gold-edge);
+}
+
+.review-stars .icon-fill {
+  fill: var(--color-gold);
+}
+
+.review-line strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.review-line p {
+  margin-left: auto;
+  color: var(--color-hint);
+}
+
+#ownReview .review-tags {
+  margin-top: 14px;
+}
+
+#ownReview .review-text {
+  margin-top: 14px;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+#ownReview .review-photos {
+  margin-top: 16px;
+}
+
+.review-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-paper-3);
+}
+
+.review-foot .btn {
+  min-height: 52px;
+  margin-left: auto;
+  padding-inline: 34px;
+  font-size: 1.0625rem;
+}
+
+.review-foot .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ==========================================================================
+   8. WHAT IS SAID ABOUT IT, at the bottom of the page
+   ========================================================================== */
+.toast {
+  min-height: 60px;
+  font-weight: 600;
+}
+
+.toast button {
+  font-weight: inherit;
+}
+
+/* A tick in a circle */
+.toast-done::before {
+  --mark-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19M7.5 12.5l3 3 6-6.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
+   9. PHONE
+   ========================================================================== */
+@media (max-width: 640px) {
+  .review-sheet {
+    max-height: calc(95dvh - var(--keyboard, 0px));
+  }
+
+  .review-sheet .sheet-body {
+    padding-bottom: calc(18px + var(--safe-bottom));
+  }
+
+  .review-sheet .sheet-item {
+    grid-template-columns: 77px minmax(0, 1fr);
+  }
+
+  .review-sheet .sheet-item img {
+    aspect-ratio: 77 / 61;
+  }
+
+  .rating-field {
+    margin-top: 11px;
+  }
+
+  .tag-pills label {
+    padding-inline: 14px;
+    font-size: 0.96875rem;
+  }
+
+  #reviewForm .form-field textarea.field {
+    min-height: 92px;
+    padding-inline: 14px;
+  }
+
+  #reviewForm .photo-tiles {
+    --tile: 112 / 92;
+    gap: 9px;
+  }
+
+  #reviewForm .photo-add strong {
+    font-size: 0.9375rem;
+  }
+
+  #reviewForm .photo-add .icon {
+    margin-bottom: 2px;
+  }
+
+  /* The button is always in view, also above the keyboard, and never on the field that is
+     being filled in */
+  #reviewForm {
+    scroll-padding-bottom: calc(80px + var(--safe-bottom));
+  }
+
+  #reviewForm .sheet-actions {
+    position: sticky;
+    bottom: calc(-18px - var(--safe-bottom));
+    margin-top: 2px;
+    padding-block: 8px;
+    background-color: var(--color-white);
+    box-shadow: 0 -5px 7px var(--color-white); /* what is below it fades out */
+  }
+
+  #reviewForm .sheet-actions:has(+ [hidden]) {
+    margin-bottom: calc(-18px - var(--safe-bottom));
+    padding-bottom: calc(18px + var(--safe-bottom));
+  }
+
+  #deleteReview {
+    margin-top: 0;
+  }
+
+  .review-line {
+    margin-top: 14px;
+  }
+
+  .review-line p {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+  }
+
+  #ownReview .review-tags {
+    margin-top: 11px;
+  }
+
+  .review-foot {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+
+  .review-foot > * {
+    flex-basis: 100%;
+  }
+
+  .review-foot .btn {
+    min-height: 50px;
+  }
+}
+
+/* ==========================================================================
+   10. THE NARROWEST PHONES: the word has a line of its own
+   ========================================================================== */
+@media (max-width: 359px) {
+  #ratingWord {
+    flex-basis: 100%;
+  }
+}

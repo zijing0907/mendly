@@ -26,6 +26,24 @@ const fateOf = ({ state }, first) =>
 const stateOf = ({ state, words }) =>
   pill(words, ['confirmed', 'sent'].includes(state) ? 'is-green' : '');
 
+// ----------------------------------------------------------------------
+// 2. THE ITEM AT THE TOP, AND THE OTHER PERSON
+// ----------------------------------------------------------------------
+function showItem(dialog, { person, request }, words, mark) {
+  dialog
+    .querySelector('.sheet-item')
+    .replaceChildren(
+      make('img', { src: request.photo, alt: '', width: 308, height: 246 }),
+      make('div', {}, make('h3', {}, request.item), make('p', {}, words), mark)
+    );
+  setNames(dialog, person);
+}
+
+const setNames = (dialog, { first }) =>
+  dialog
+    .querySelectorAll('[data-first-name]')
+    .forEach((place) => (place.textContent = first));
+
 // The page says how it gets the latest state of a request (fresh: about => about, or null if
 // it isn't there any more), and on Messages where somebody can write to the other one (write).
 function requestDialogs({ fresh, write = null }) {
@@ -34,30 +52,6 @@ function requestDialogs({ fresh, write = null }) {
   const collectionDialog = get('collectionDialog');
   const planDialog = get('planDialog');
   const isSending = (dialog) => dialog.classList.contains('is-sending');
-
-  // ----------------------------------------------------------------------
-  // 2. THE ITEM AT THE TOP, AND THE OTHER PERSON
-  // ----------------------------------------------------------------------
-  function showItem(dialog, { person, request }, words, mark) {
-    dialog
-      .querySelector('.sheet-item')
-      .replaceChildren(
-        make('img', { src: request.photo, alt: '', width: 308, height: 246 }),
-        make(
-          'div',
-          {},
-          make('h3', {}, request.item),
-          make('p', {}, words),
-          mark
-        )
-      );
-    setNames(dialog, person);
-  }
-
-  const setNames = (dialog, { first }) =>
-    dialog
-      .querySelectorAll('[data-first-name]')
-      .forEach((place) => (place.textContent = first));
 
   const messageLink = ({ person, request }) =>
     make(

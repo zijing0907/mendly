@@ -98,20 +98,13 @@
   border: 0;
 }
 
-.choice-cards,
-.photo-tiles {
-  display: grid;
+.choice-cards {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 11px;
 }
 
 /* ==========================================================================
    4. PHOTOS
    ========================================================================== */
-.request-photos {
-  position: relative;
-}
-
 .request .request-photos .field-label {
   margin-bottom: 0;
 }
@@ -123,133 +116,11 @@
 }
 
 .photo-count {
-  position: absolute;
   top: 24px;
-  right: 0;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
 }
 
 .photo-tiles {
-  margin-top: 8px;
-}
-
-.photo-tiles li {
-  position: relative;
-  aspect-ratio: 214 / 146;
-  border-radius: 10px;
-}
-
-.photo-tiles img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  background-color: var(--color-paper-2);
-  object-fit: cover;
-}
-
-/* The X: a white circle in the corner, and a target of 44px around it */
-.photo-tiles button {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: grid;
-  place-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--color-ink);
-  font-size: 1.125rem;
-  cursor: pointer;
-}
-
-.photo-tiles button::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border-radius: var(--radius-round);
-  background-color: var(--color-white);
-}
-
-.photo-tiles button .icon {
-  position: relative;
-}
-
-.photo-tiles button:hover {
-  color: var(--color-accent);
-}
-
-.photo-tiles button:focus-visible {
-  outline-offset: -3px;
-}
-
-.photo-add {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  border: 1px dashed var(--color-thread);
-  font-size: 0.875rem;
-  line-height: 1.4;
-  text-align: center;
-  transition:
-    border-color var(--dur) var(--ease-out),
-    background-color var(--dur) var(--ease-out);
-}
-
-.photo-add:hover,
-.is-over .photo-add {
-  border-color: var(--color-accent);
-  background-color: var(--color-blush);
-}
-
-.photo-add .icon {
-  width: 34px;
-  height: 34px;
-  margin-bottom: 4px;
-  stroke-width: 1.5;
-  color: var(--color-accent);
-}
-
-.photo-add strong {
-  color: var(--color-accent);
-  font-size: 1rem;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-.photo-add input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  font-size: 0; /* the browser's own button has another cursor */
-  opacity: 0;
-  cursor: pointer;
-}
-
-.photo-add:has(:focus-visible) {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.is-wrong .photo-add {
-  border-color: var(--color-error);
-}
-
-.photo-types {
-  margin-top: 5px;
-  color: var(--color-hint);
-  font-size: 0.875rem;
-  line-height: 1.4;
+  --tile: 214 / 146;
 }
 
 /* ==========================================================================
@@ -716,11 +587,7 @@
   }
 
   .photo-tiles {
-    gap: 10px;
-  }
-
-  .photo-tiles li {
-    aspect-ratio: 1;
+    --tile: 1;
   }
 
   .photo-count {
@@ -730,19 +597,6 @@
 
   .request-photos .field-note {
     padding: 0;
-  }
-
-  /* Nothing is dropped on a phone */
-  .photo-add {
-    padding: 2px;
-  }
-
-  .photo-add span {
-    display: none;
-  }
-
-  .photo-add strong {
-    font-size: 0.875rem;
   }
 
   .next-steps img {

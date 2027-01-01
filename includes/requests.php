@@ -222,17 +222,21 @@ function itemPhoto(?string $ownPhoto, array $request): string
     return $photo;
 }
 
+// The types that a photo can have: how its name ends => what people call it
+const PHOTO_TYPES = ['jpg' => 'JPG', 'png' => 'PNG', 'webp' => 'WebP'];
+
 // The photos that came with the form, checked, in the customer's order: a print of what is
 // in the file => [temporary file, extension]. The same photo twice counts once. The type
 // comes from the file itself, never from its name: keeping that would let somebody upload
-// "photo.php" and run it. $problem says what is wrong with one of them.
-function sentPhotos(int $maxMegabytes, ?string &$problem): array
+// "photo.php" and run it. $problem says what is wrong with one of them. Without anything
+// else it is about a request; a review has another $field, fewer photos and fewer $types.
+function sentPhotos(int $maxMegabytes, ?string &$problem, string $field = 'reference_images', int $most = MAX_REQUEST_PHOTOS, array $types = PHOTO_TYPES): array
 {
-    $files  = $_FILES['reference_images'] ?? null;
+    $files  = $_FILES[$field] ?? null;
     $photos = [];
     foreach (is_array($files['name'] ?? null) ? $files['name'] : [] as $i => $name) {
         ['error' => [$i => $error], 'size' => [$i => $size], 'tmp_name' => [$i => $file]] = $files;
-        if ($error === UPLOAD_ERR_NO_FILE) {
+        if ($error === UPLOAD_ERR_NO_FILE || !is_string($name)) {
             continue;
         }
 
@@ -241,7 +245,7 @@ function sentPhotos(int $maxMegabytes, ?string &$problem): array
         $problem   = match (true) {
             $error === UPLOAD_ERR_INI_SIZE || $size > $maxMegabytes * 1024 * 1024 => "$name is larger than $maxMegabytes MB.",
             $error !== UPLOAD_ERR_OK => "$name couldn’t be uploaded. Please try again.",
-            $extension === null      => "$name isn’t a JPG, PNG or WebP photo.",
+            !isset($types[(string) $extension]) => "$name isn’t a " . preg_replace('/, (\w+)$/', ' or $1', implode(', ', $types)) . ' photo.',
             default                  => null,
         };
         if ($problem !== null) {
@@ -249,8 +253,8 @@ function sentPhotos(int $maxMegabytes, ?string &$problem): array
         }
         $photos[hash_file('sha256', $file)] ??= [$file, $extension];
     }
-    if (count($photos) > MAX_REQUEST_PHOTOS) {
-        $problem = 'You can add up to ' . MAX_REQUEST_PHOTOS . ' photos.';
+    if (count($photos) > $most) {
+        $problem = "You can add up to $most photos.";
         return [];
     }
     return $photos;

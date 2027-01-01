@@ -4,6 +4,7 @@ $pageTitle   = "Meet Our Experts";
 $currentPage = 'experts';
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/browse.php';    // reviewCount()
 
 // Category tab currently selected (?category=...), defaulting to 'all'
 $selectedCategory = $_GET['category'] ?? 'all';
@@ -39,6 +40,8 @@ $sql = "SELECT
             e.verified,
             GROUP_CONCAT(DISTINCT c.category_name ORDER BY c.category_name SEPARATOR ', ') AS specialisation,
             GROUP_CONCAT(DISTINCT c.category_group) AS category_groups,
+            MAX(rated.average_rating) AS average_rating,
+            MAX(rated.total_reviews) AS total_reviews,
             -- A photo of their work, for experts without a profile photo:
             -- the cover image of their first active service
             (SELECT COALESCE(
@@ -52,6 +55,13 @@ $sql = "SELECT
         FROM experts e
         LEFT JOIN services s   ON s.expert_id = e.expert_id AND s.status = 'active'
         LEFT JOIN categories c ON c.category_id = s.category_id
+        LEFT JOIN (
+            SELECT theirs.expert_id, AVG(r.rating) AS average_rating, COUNT(*) AS total_reviews
+            FROM reviews r
+            INNER JOIN repair_requests rq ON rq.request_id = r.request_id
+            INNER JOIN services theirs ON theirs.service_id = rq.service_id
+            GROUP BY theirs.expert_id
+        ) rated ON rated.expert_id = e.expert_id
         WHERE e.approval_status = 'approved'   -- new experts appear once an admin approves them
         GROUP BY e.expert_id
         ORDER BY e.expert_id DESC";
@@ -140,6 +150,11 @@ if ($result) {
                                 <?php if (!empty($expert['verified'])): ?>
                                     <p class="with-icon verified"><?php echo icon('check-circle'); ?> Verified</p>
                                 <?php endif; ?>
+                                <?php if ($expert['total_reviews']): ?>
+                                    <p class="with-icon"><?php echo icon('star', 'icon-fill'); ?> <span><strong><?php echo number_format((float) $expert['average_rating'], 1); ?></strong><span class="visually-hidden"> out of 5</span> (<?php echo reviewCount((int) $expert['total_reviews']); ?>)</span></p>
+                                <?php else: ?>
+                                    <p>No reviews yet</p>
+                                <?php endif; ?>
                             </div>
                             <p class="expert-bio">
                                 <?php
@@ -168,9 +183,11 @@ if ($result) {
                             <a href="pages/browse-services.php?expert=<?php echo $expert['expert_id']; ?>" class="btn btn-quiet">
                                 View Expert’s Services<span class="visually-hidden">: <?php echo e($expert['business_name'] ?: $expert['full_name']); ?></span>
                             </a>
-                            <a href="pages/expert-review.php?expert_id=<?php echo $expert['expert_id']; ?>" class="text-link">
-                                Read reviews<span class="visually-hidden"> of <?php echo e($expert['business_name'] ?: $expert['full_name']); ?></span>
-                            </a>
+                            <?php if ($expert['total_reviews']): ?>
+                                <a href="pages/expert-review.php?expert_id=<?php echo $expert['expert_id']; ?>" class="text-link">
+                                    Read reviews<span class="visually-hidden"> of <?php echo e($expert['business_name'] ?: $expert['full_name']); ?></span>
+                                </a>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </article>

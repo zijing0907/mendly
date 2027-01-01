@@ -3,9 +3,9 @@
    The page works without it: the tabs, the search, the order and "Cancel request" then load
    it anew, and all details are open. With it, everything happens in place:
    1. The list: tabs, search and order   2. The details and photos of a request
-   3. The list afresh   4. A quote and a collection   5. Cancel request
+   3. The list afresh   4. A quote, a collection and a review   5. Cancel request
    6. Where the page starts
-   After tools.js, sheet.js, lightbox.js and request-dialogs.js.
+   After tools.js, sheet.js, lightbox.js, request-dialogs.js and review-dialogs.js.
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const get = (id) => document.getElementById(id);
@@ -239,13 +239,19 @@ document.addEventListener('DOMContentLoaded', () => {
     return card && [card.id, buttonsOf(card).indexOf(button)];
   }
 
+  // Nothing has the keyboard, or only a button of a dialog that is closed (Firefox, Safari)
+  function isFree() {
+    const place = document.activeElement;
+    return place === document.body || place.matches('dialog:not([open]) *');
+  }
+
   function goOn(place) {
-    if (!place || document.activeElement !== document.body) return;
+    if (!place || !isFree()) return;
     const [id, number] = place;
     const card = get(id);
     if (card && !card.hidden) {
       buttonsOf(card)[number]?.focus({ preventScroll: true });
-      if (document.activeElement !== document.body) return;
+      if (!isFree()) return;
       card.querySelector('.card-cta').focus({ preventScroll: true });
     } else {
       get('requestsTitle').focus({ preventScroll: true });
@@ -258,24 +264,32 @@ document.addEventListener('DOMContentLoaded', () => {
   );
 
   // ----------------------------------------------------------------------
-  // 4. A QUOTE AND A COLLECTION
+  // 4. A QUOTE, A COLLECTION AND A REVIEW
   // ----------------------------------------------------------------------
-  // The same dialogs as on Messages (request-dialogs.js). The card has what they show.
+  // The first two have the same dialogs as on Messages (request-dialogs.js). The card has what
+  // they show.
   let used; // the button that opened one
 
-  const dialogs = requestDialogs({
-    async fresh({ request }) {
-      await refresh();
-      const card = get(`request-${request.id}`);
-      return card && JSON.parse(card.dataset.about);
-    },
+  async function fresh({ request }) {
+    await refresh();
+    const card = get(`request-${request.id}`);
+    return card && JSON.parse(card.dataset.about);
+  }
+
+  const dialogs = requestDialogs({ fresh });
+  const reviews = reviewDialogs({
+    fresh,
+    show: ({ request }) => act(get(`request-${request.id}`), 'review'),
   });
 
   function act(card, name) {
     const about = JSON.parse(card.dataset.about);
-    used = placeOf(document.activeElement) ?? [card.id, 0];
+    used =
+      placeOf(document.activeElement) ??
+      placeOf(card.querySelector('.card-cta'));
     if (name === 'quote') dialogs.showQuote(about, about.request.quotation);
     else if (name === 'collect') dialogs.collect(about);
+    else if (name === 'review') reviews.open(about);
     else dialogs.showPlan(about, about.request.arrangement);
   }
 
@@ -329,8 +343,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // or "Back" to where the page was. The header could then lie on half of the heading: that is
   // there as a whole, or not at all. Nobody who has begun to read is moved.
   openAgain();
-  const linked = new URLSearchParams(window.location.search).get('request');
-  const target = get(`request-${linked}`);
+  const linked = new URLSearchParams(window.location.search);
+  // ?review=12 opens its review as well. Older links say which one after the # instead
+  // (pages/review.php).
+  const toReview = linked.get('review') || window.location.hash.split('-')[1];
+  const target = get(
+    `request-${linked.has('review') ? toReview : linked.get('request')}`
+  );
   const head = document.querySelector('.requests-head');
   const header = document.querySelector('.main-header');
   let isInUse = false;
@@ -352,6 +371,11 @@ document.addEventListener('DOMContentLoaded', () => {
     })
   );
   document.fonts.ready.then(arrive); // the lines may have changed
+
+  if (linked.has('review') && target?.querySelector('[data-act="review"]')) {
+    arrive();
+    act(target, 'review');
+  }
 
   // By now the browser has gone where it wants to. What was said once isn't said again after
   // a reload.

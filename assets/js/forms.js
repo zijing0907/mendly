@@ -293,6 +293,19 @@ function checkForm(form, rules) {
   readFields();
 }
 
+// How much room is left in a field, once there isn't much. Returns how to look again, for when
+// it was the page that has filled it in.
+function lettersLeft(field, note) {
+  function show() {
+    const letters = field.maxLength - field.textLength;
+    note.hidden = letters > 100;
+    note.textContent = `${letters} ${letters === 1 ? 'character' : 'characters'} left`;
+    if (letters === 0) spoken.textContent = 'There is no room for more words.';
+  }
+  field.addEventListener('input', show);
+  return show;
+}
+
 // The fields somebody types in
 const TYPED =
   'textarea, input:not([type="checkbox"], [type="radio"], [type="file"])';

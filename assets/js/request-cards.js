@@ -34,6 +34,15 @@ const amount = ({ total, time }) =>
     time && make('span', {}, icon('clock'), time)
   );
 
+// Five stars, filled up to the rating (starRating() in includes/icons.php)
+const starsOf = (rating) =>
+  make('span', {
+    class: 'stars',
+    role: 'img',
+    'aria-label': `${rating} out of 5`,
+    style: `--rating: ${rating}`,
+  });
+
 // For a message about a repair (conversation.js): the bubble or card in its place. Without
 // one, a line says what has happened.
 function requestCard(message, { role, person, request }) {
@@ -115,20 +124,41 @@ function requestCard(message, { role, person, request }) {
             {},
             isCustomer
               ? `How was it with ${first}?`
-              : `${first} can write a review now.`
+              : request.review
+                ? `${first} has written a review.`
+                : `${first} can write a review now.`
           ),
           isCustomer &&
             make(
               'a',
               {
                 class: 'btn btn-quiet',
-                href: `pages/review.php#request-${request.id}`,
+                href: `pages/my-requests.php?review=${request.id}`,
               },
-              request.reviewed ? 'View your review' : 'Write a review'
+              request.review ? 'View your review' : 'Write a review'
             )
         ),
-      about: request.reviewed,
+      about: request.review,
     }),
+
+    // The customer has written it, so for them the line says enough
+    reviewed: () =>
+      request.review &&
+      !isCustomer && {
+        build: () =>
+          talkCard(
+            'review',
+            'star',
+            `${first}’s review`,
+            starsOf(request.review.rating),
+            make(
+              'a',
+              { class: 'btn btn-quiet', href: request.review.href },
+              'Read review'
+            )
+          ),
+        about: request.review,
+      },
   };
   return kinds[message.type]?.() || null;
 }

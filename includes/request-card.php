@@ -1,7 +1,8 @@
 <?php
 // One request on My requests (pages/my-requests.php). The page sets $request (a row of
 // requestsOfCustomer), $itsTab and $itsWords for my-requests.js, $isShown, and $openId, the
-// request whose details are open. After includes/messages.php.
+// request whose details are open, and $reviews, its review among them (reviewsWith). After
+// includes/messages.php and includes/reviews.php.
 $number    = (int) $request['request_id'];
 $item      = $request['item_name'];
 $expert    = $request['expert_name'];
@@ -42,12 +43,16 @@ $plan      = $request['wish'];
 $planState = $plan ? arrangementState($plan, 'customer', ['expert' => $firstName]) : null;
 $isTheirs  = $plan && $plan['status'] === 'proposed' && $plan['proposed_by'] === 'expert';
 
-// The conversation about this request, and what the dialogs show of it (request-dialogs.js)
-$chat  = "pages/messages.php?request=$number";
-$about = [
-    'role'    => 'customer',
-    'person'  => ['name' => $expert, 'first' => $firstName],
-    'request' => requestForPage($request, array_filter([$plan]), 'customer'),
+// The conversation about this request, and what the dialogs show of it (request-dialogs.js and
+// review-dialogs.js). An expert who isn't approved has no page where a review could appear.
+$chat   = "pages/messages.php?request=$number";
+$review = $reviews[$number] ?? null;
+$about  = [
+    'role'       => 'customer',
+    'person'     => ['name' => $expert, 'first' => $firstName],
+    'request'    => requestForPage($request, array_filter([$plan]), 'customer'),
+    'review'     => $review ? array_intersect_key($review, array_flip(['review_id', 'stamp', 'rating', 'comment', 'tags', 'media', 'before'])) : null,
+    'hasProfile' => (bool) $request['has_profile'],
 ];
 
 // What the customer sent. Without photos, and unless they wrote a lot, it takes less room, so
@@ -105,13 +110,25 @@ $facts = array_filter([
         <?php elseif ($state === 'ready'): ?>
             <button type="button" class="btn <?php echo $isTheirs ? 'btn-main' : 'btn-quiet'; ?> card-cta" data-act="plan"><?php echo $isTheirs ? 'Review' : 'View'; ?> arrangement<span class="visually-hidden">: <?php echo e($item); ?></span></button>
         <?php elseif ($state === 'completed'): ?>
-            <a class="btn btn-quiet card-cta" href="pages/review.php#request-<?php echo $number; ?>"><?php echo $request['review_id'] ? 'View your review' : 'Write a review'; ?><span class="visually-hidden">: <?php echo e($item); ?></span></a>
+            <button type="button" class="btn btn-quiet card-cta" data-act="review"><?php echo $review ? 'View your review' : 'Write a review'; ?><span class="visually-hidden">: <?php echo e($item); ?></span></button>
         <?php elseif (!$opensDetails): ?>
             <a class="btn btn-quiet card-cta" href="<?php echo $chat; ?>"><span>Message <?php echo e($firstName); ?></span><span class="visually-hidden"> about <?php echo e($item); ?></span></a>
         <?php endif; ?>
 
         <button type="button" class="<?php echo $opensDetails ? 'btn btn-quiet card-cta' : 'card-toggle'; ?>" aria-expanded="<?php echo $isOpen ? 'true' : 'false'; ?>" aria-controls="details-<?php echo $number; ?>" data-closed="<?php echo $toggleWords; ?>"><span><?php echo $isOpen ? 'Hide details' : $toggleWords; ?></span><span class="visually-hidden"> of <?php echo e($item); ?></span> <?php echo icon('chevron-down'); ?></button>
     </div>
+
+    <?php if ($review): ?>
+        <!-- What "View your review" shows -->
+        <template data-review>
+            <div class="review-line">
+                <span class="review-stars" aria-hidden="true"><?php for ($star = 1; $star <= 5; $star++): ?><?php echo icon('star', $star <= $review['rating'] ? 'icon-fill' : ''); ?><?php endfor; ?></span>
+                <strong><?php echo $review['rating']; ?> out of 5</strong>
+                <p>Reviewed <?php echo shortDay((int) $review['reviewed_time']); ?></p>
+            </div>
+            <?php include __DIR__ . '/review-body.php'; ?>
+        </template>
+    <?php endif; ?>
 
     <div class="card-details" id="details-<?php echo $number; ?>">
         <div class="card-progress">
