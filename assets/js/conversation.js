@@ -132,6 +132,7 @@ function conversationIn(
     const request = about.request && {
       state: about.request.state,
       badge: about.request.badge,
+      look: about.request.look,
       icon:
         about.request.state === 'accepted'
           ? 'check-circle'
@@ -152,7 +153,7 @@ function conversationIn(
     const words = request
       ? make(
           'p',
-          { class: `badge badge-${request.state}` },
+          { class: `badge badge-${request.look}` },
           icon(request.icon),
           request.badge
         )

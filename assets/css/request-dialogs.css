@@ -1,10 +1,15 @@
 /* ==========================================================================
    THE DIALOGS OF A REPAIR (includes/request-dialogs.php, assets/js/request-dialogs.js), on
-   Messages and on My requests. After details-shared.css and request-fields.css.
+   Messages and My requests, and on the Dashboard and Requests of an expert. After
+   details-shared.css and request-fields.css.
    1. Where a repair stands   2. Rows, and a button in words   3. Dialogs   4. A quote and an
-   arrangement   5. Arrange collection   6. A small question   7. Low windows   8. Phone
-   9. The narrowest phones
+   arrangement   5. Arrange collection   6. A small question, and one for an expert
+   7. Low windows   8. Phone   9. The narrowest phones
    ========================================================================== */
+:root {
+  --color-soon: #805100; /* a date that is close. On white it can still be read well. */
+}
+
 /* ==========================================================================
    1. WHERE A REPAIR STANDS: soft cloth, with dark words on it
    ========================================================================== */
@@ -568,8 +573,9 @@
 }
 
 /* ==========================================================================
-   6. A SMALL QUESTION, in the middle of what a phone's keyboard leaves free
+   6. A SMALL QUESTION, AND ONE FOR AN EXPERT
    ========================================================================== */
+/* The small one is in the middle of what a phone's keyboard leaves free */
 .ask-dialog {
   bottom: var(--keyboard, 0px);
   width: min(460px, 100% - 32px);
@@ -607,6 +613,86 @@
 
 .ask-buttons .btn {
   padding-inline: 10px;
+}
+
+/* --- For an expert: before a step of a repair, and a no. A sheet on phones. --- */
+.work-sheet {
+  width: min(480px, 100% - 48px);
+}
+
+.work-sheet .sheet-head {
+  padding: 24px 18px 4px 28px;
+}
+
+.work-sheet .sheet-head h2 {
+  font-size: 1.75rem;
+}
+
+.work-sheet .sheet-body {
+  padding: 2px 28px 28px;
+}
+
+.work-sheet .sheet-body > p {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.work-sheet .sheet-actions {
+  margin-top: 22px;
+}
+
+.work-sheet .sheet-actions .btn {
+  min-height: 54px;
+  font-size: 1.125rem;
+}
+
+.work-sheet .form-field {
+  margin-top: 14px;
+}
+
+.work-sheet .field {
+  height: 52px;
+  border-radius: 10px;
+}
+
+.work-sheet textarea.field {
+  height: auto;
+  min-height: 76px;
+}
+
+.work-sheet .field-note {
+  font-size: 1rem;
+}
+
+/* Below the list, when the courier isn't in it */
+#courier_name {
+  grid-area: 3 / 1;
+  margin-top: 9px;
+}
+
+/* What is wrong stands below the field, with the mark that other forms have in it */
+.work-sheet .form-field.is-wrong:has(.field)::after {
+  content: none;
+}
+
+.work-sheet .field-error:not(:empty),
+.quote-editor .field-error:not(:empty) {
+  display: flex;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.work-sheet .field-error::before,
+.quote-editor .field-error::before {
+  content: "";
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  background-color: currentColor;
+  mask: var(--mark-wrong) center / contain no-repeat;
 }
 
 /* --- The photo of a finished repair --- */
@@ -905,6 +991,35 @@
   .ask-dialog > div:only-child,
   .ask-dialog > form {
     padding: 22px 20px 20px;
+  }
+
+  .work-sheet {
+    width: auto;
+  }
+
+  .work-sheet .sheet-head h2 {
+    font-size: clamp(1.25rem, 6.6vw, 1.625rem);
+  }
+
+  .work-sheet .sheet-body > p {
+    font-size: 1.0625rem;
+  }
+
+  .work-sheet .sheet-actions {
+    margin-top: 16px;
+  }
+
+  .work-sheet .form-field {
+    margin-top: 12px;
+  }
+
+  .work-sheet .field {
+    height: 48px;
+  }
+
+  .work-sheet textarea.field {
+    height: auto;
+    min-height: 72px;
   }
 }
 

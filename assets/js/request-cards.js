@@ -84,6 +84,18 @@ function requestCard(message, { role, person, request }) {
 
     declined: () => quote?.reason && { text: quote.reason },
 
+    // The expert has declined the request or cancelled the repair, and says why
+    cancelled: () =>
+      message.text && {
+        build: () =>
+          talkCard(
+            'over',
+            'circle-x',
+            message.line,
+            make('p', { class: 'card-text' }, message.text)
+          ),
+      },
+
     ready: () => ({
       build: () => readyCard(request, isCustomer, first),
       about: [request.state, request.arrangement],
@@ -203,7 +215,7 @@ function quoteCard(quote, isCustomer, first) {
         ),
     isOpen &&
       !isCustomer &&
-      cardButton('write', id, 'Revise quote', 'pencil', 'btn btn-quiet')
+      cardButton('write', id, 'Change quote', 'pencil', 'btn btn-quiet')
   );
 }
 
@@ -251,26 +263,23 @@ function planCard(plan, text, { state, arrangement }) {
   );
 }
 
-// What an expert can do next, above the field: the item of a list for settle() (tools.js). A
-// quotation that waits for its answer has that on its own card.
+// What an expert can do next, above the field: the item of a list for settle() (tools.js). The
+// words are the same as on Requests. A quotation that waits for its answer has that on its own
+// card.
 function expertStep({ role, request }) {
   if (role !== 'expert' || !request) return null;
-  const isAgain = Boolean(request.quotation);
+  const { kind, step } = request;
+  const symbols = {
+    'In Progress': 'wrench',
+    'Ready for Collection': 'shopping-bag',
+    Completed: 'check-circle',
+  };
   const [words, symbol, act] =
     {
-      awaiting: [
-        isAgain ? 'Create new quote' : 'Create quote',
-        'file-plus',
-        'write',
-      ],
-      accepted: ['Start repair', 'wrench', 'In Progress'],
-      progress: [
-        'Mark ready for collection',
-        'shopping-bag',
-        'Ready for Collection',
-      ],
-      ready: ['Mark as completed', 'check-circle', 'Completed'],
-    }[request.state] ?? [];
+      needs: ['Write quote', 'file-plus', 'write'],
+      declined: ['Change quote', 'file-plus', 'write'],
+      send: ['Mark as sent', 'package', 'send'],
+    }[kind] ?? (step ? [step.button, symbols[step.status], 'step'] : []);
   if (!words) return null;
 
   const look = act === 'write' ? 'btn btn-main' : 'btn btn-quiet';

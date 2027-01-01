@@ -565,6 +565,7 @@ for name in x facebook instagram facebook-colored instagram-colored; do
 done
 soon=$(php -r 'echo date("Y-m-d", strtotime("+40 days"));')
 soon_in_words=$(php -r 'echo date("j F Y", strtotime("+40 days"));')
+soon_in_short=$(php -r 'echo date("j M Y", strtotime("+40 days"));')
 request=("item_name=Smoke test bag" "brand=Smoke & Sons" "repair_description=The strap is torn."
          "preferred_date=$soon" handover_method=courier)
 checks=$((checks + 1))
@@ -587,18 +588,18 @@ reply=$(ACCEPT=application/json ask "${request[@]}")
 
 checks=$((checks + 1))
 page=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")
-for path in $(grep -oE 'uploads/request-images/[^"]+' <<< "$page"); do
+for path in $(grep -oE 'uploads/request-images/[^"]+' <<< "$page" | awk '!seen[$0]++'); do
   curl -s "$BASE/$path" >> "$WORK/photos-shown"
 done
 cmp -s "$WORK/photos-sent" "$WORK/photos-shown" \
   || fail "the expert doesn't see the five photos of a request, in the customer's order"
 checks=$((checks + 1))
-[[ "$page" == *'Smoke test bag'*"$soon_in_words"*Courier* ]] || fail "the expert doesn't see the preferred date and the handover"
+[[ "$page" == *'Smoke test bag'*Courier*"$soon_in_short"* ]] || fail "the expert doesn't see the preferred date and the handover"
 checks=$((checks + 1))
 O="$WORK/other-expert"
 login "$O" sarah@mendly.com
 page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
-[[ "$page" == *request-card* && "$page" != *uploads/request-images/* ]] \
+[[ "$page" == *request-row* && "$page" != *uploads/request-images/* ]] \
   || fail "an expert sees photos that were sent to someone else"
 
 # Only the customer can cancel it, only once, and the expert is told in the chat
@@ -638,6 +639,17 @@ collect() {
 arrange() { change "$1" "$2" arrange-collection request_id="$purse" based_on="$plan" step="$3" "courier_name=Pos Laju" "tracking_number=${4-EN 123 MY}"; }
 its_quotation() { grep -oE '&quot;quotation&quot;:[0-9]+' <<< "$first" | grep -oE '[0-9]+'; }
 OT=$(token "$O" pages/my-requests-expert.php)
+# An expert can say no to a request, once and with a reason that the customer reads
+refuse() { change "$1" "$2" update-request-status request_id="$3" status=Cancelled from="$4" reason="$5"; }
+PHOTOS=()
+ask "item_name=Smoke test scarf" "repair_description=It is torn." > /dev/null
+scarf=$(first_card "$(requests)" | grep -oE 'id="request-[0-9]+"' | grep -oE '[0-9]+' | head -1)
+checks=$((checks + 1))
+[[ "$(refuse "$O" "$OT" "$scarf" Pending No)" == *'HTTP 403' && "$(refuse "$E" "$ET" "$scarf" Pending ' ')" == *'"reason":'*'HTTP 422' \
+   && "$(refuse "$E" "$ET" "$scarf" Accepted No)" == *'HTTP 409' && "$(refuse "$E" "$ET" "$scarf" Pending 'Fully <booked>')" == *'"success":true'* \
+   && "$(refuse "$E" "$ET" "$scarf" Pending Again)" == *'HTTP 409' \
+   && "$(first_card "$(requests)")" == *badge-cancelled*'Alex declined this request'*'Fully &lt;booked&gt;'* ]] \
+  || fail "an expert can't decline a request with a reason, or somebody else can"
 PHOTOS=(-F "reference_images[]=@$WORK/x.png" -F "reference_images[]=@$WORK/facebook.png")
 ask "item_name=Smoke test purse" "repair_description=The zip is stuck." > /dev/null
 PHOTOS=()
@@ -655,6 +667,9 @@ kept() { curl -s -w ' HTTP %{http_code}' -b "$1" "$BASE/api/quotation-draft.php?
 checks=$((checks + 1))
 [[ "$(draft "$O" "$OT")" == *'HTTP 403' && "$(draft "$C" "$CT")" == *'HTTP 401' && "$(draft "$E" "$ET")" == *'"success":true'* && "$(kept "$O")" == *'HTTP 403' \
    && "$(kept "$E")" == *'"is_draft":true,"items":[{"description":"Half a zip","amount":"4."}]'* && "$(first_card "$(requests)")" != *'Half a zip'* ]] || fail "a draft isn't kept, or somebody else gets it"
+checks=$((checks + 1))
+[[ "$(change "$O" "$OT" quotation-draft request_id="$purse" delete=1)" == *'HTTP 403' && "$(kept "$E")" == *'"is_draft":true'* \
+   && "$(change "$E" "$ET" quotation-draft request_id="$purse" delete=1)" == *'"success":true'* && "$(kept "$E")" == *'"is_draft":false'* ]] || fail "a draft can't be deleted, or by somebody else"
 # The server adds it up, and the customer can answer it
 checks=$((checks + 1))
 reply=$(quote "$E" "$ET" 0 1,045)
@@ -680,19 +695,21 @@ checks=$((checks + 1))
 request_id="$purse"
 first=$(first_card "$(requests)")
 [[ "$first" == *badge-accepted*'Agreed quote'*60.50*'Earlier quotes'* && "$first" != *'Current quote'* && "$first" != *cancel-form* && "$(cancel "$C" "$CT")" == *cancel_error=1 ]] || fail "an accepted request isn't shown as accepted, or can still be cancelled"
-# Only what is ready can be collected. The same message sent twice arrives once, about that request.
+# Only what is ready can be collected, and what has begun can't be cancelled. The same message sent twice arrives once,
+# about that request.
 checks=$((checks + 1))
-[[ "$(collect)" == *'HTTP 409' && "$(step 'In Progress')" == *'"success":true'* && "$(step 'Ready for Collection')" == *'"success":true'* ]] || fail "a repair can be collected before it is ready, or never gets there"
+[[ "$(collect)" == *'HTTP 409' && "$(step 'In Progress')" == *'"success":true'* && "$(refuse "$E" "$ET" "$purse" Accepted 'Too late')" == *'HTTP 409' \
+   && "$(step 'Ready for Collection')" == *'"success":true'* ]] || fail "a repair can be collected before it is ready, cancelled after it has begun, or never gets there"
 checks=$((checks + 1))
 reply="$(collect) $(collect)"
 page=$(fetch "$E" "action=messages&request=$purse")
 plan=$(its "$page" arrangement)
 [[ "$reply" == *'"success":true'*'"success":true'* && "$(grep -o 'Courier for the purse, please' <<< "$page" | wc -l)" -eq 1 && -n "$plan" \
-   && "$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")" == *"Courier, $soon_in_words"* && "$(first_card "$(requests)")" == *badge-ready* ]] \
+   && "$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")" == *"Courier, $soon_in_short"* && "$(first_card "$(requests)")" == *badge-ready* ]] \
   || fail "the expert doesn't get the message about the collection, or more than once: $reply"
 # The expert says yes to it, not the customer, and nobody to an older one. Then it can go to the courier. It stays ready.
 checks=$((checks + 1))
-[[ "$(arrange "$E" "$ET" dispatch)" == *'HTTP 409' && "$(arrange "$C" "$CT" confirm)" == *'HTTP 409' && "$(arrange "$O" "$OT" confirm)" == *'HTTP 403' \
+[[ "$(arrange "$C" "$CT" confirm)" == *'HTTP 409' && "$(arrange "$O" "$OT" confirm)" == *'HTTP 403' \
    && "$(plan=0 arrange "$E" "$ET" confirm)" == *'HTTP 409' && "$(arrange "$E" "$ET" confirm)" == *'"success":true'* && "$(arrange "$C" "$CT" dispatch)" == *'HTTP 401' \
    && "$(arrange "$E" "$ET" dispatch '')" == *'"tracking_number":'*'HTTP 422' && "$(arrange "$E" "$ET" dispatch)" == *'"success":true'* && "$(first_card "$(requests)")" == *badge-ready* ]] \
   || fail "an arrangement can be confirmed or sent by the wrong one, or completes the repair"

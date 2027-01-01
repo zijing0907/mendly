@@ -93,6 +93,7 @@ $currentPage = 'messages';
     $leaveWords = 'Back to all messages';
     $leaveName  = 'Messages';
     include __DIR__ . '/../includes/conversation.php';
+    $isInChat = true;
     include __DIR__ . '/../includes/request-dialogs.php';
     if ($role === 'expert') {
         include __DIR__ . '/../includes/quote-editor.php';
@@ -104,7 +105,7 @@ $currentPage = 'messages';
 <div class="toasts"><div role="status"></div></div>
 <?php
 // What the cards in a conversation need, beside what every conversation has
-echo iconTemplate(['file-text', 'file-plus', 'clock', 'check-circle', 'wrench', 'shopping-bag', 'store', 'package', 'verified', 'circle-x', 'star']);
+echo iconTemplate(['file-text', 'file-plus', 'clock', 'check-circle', 'wrench', 'shopping-bag', 'store', 'package', 'verified', 'circle-x', 'star', 'trash']);
 ?>
 <?php include __DIR__ . '/../includes/assistant-widget.php'; ?>
 

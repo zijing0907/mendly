@@ -121,8 +121,9 @@ function saveMessage(mysqli $conn, int $conversationId, array $message, ?array $
 
 // Something happened to a request: it goes into its conversation, in the name of the one who
 // did it. $request has its request_id, customer_id and expert_id, and $about the quotation_id
-// or preference_id it is about. Its key is made of what happened, so nothing is there twice.
-// The x keeps it apart from the keys that a browser makes up.
+// or preference_id it is about, or the "text" that goes with it. Its key is made of what
+// happened, so nothing is there twice. The x keeps it apart from the keys that a browser
+// makes up.
 function saveEvent(mysqli $conn, array $request, string $type, string $sender, array $about = []): int
 {
     $conversationId = startConversation($conn, aboutRequest($request));

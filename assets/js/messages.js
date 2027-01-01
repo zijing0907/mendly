@@ -326,7 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .querySelector('[data-leave]')
     .addEventListener('click', () => {
       if (!isNarrow.matches) {
-        editor.close(); // beside it is the quote, and the list is in its place again
+        editor.leave(); // beside it is the quote, and the list is in its place again
         return;
       }
       hide();
@@ -388,11 +388,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const dialogs = requestDialogs({ fresh, write: () => talk.write() });
 
-  // Only experts have it
+  // Only experts have it. In a wide window it stands beside the conversation.
   const editor =
     get('quoteEditor') &&
     quoteEditor({
       fresh,
+      refuse: dialogs.refuse,
+      isPanel: window.matchMedia('(min-width: 861px)'), // as in quote-editor.css
       onToggle(isOpen) {
         page.classList.toggle('is-quoting', isOpen);
         const isLost = document.activeElement === document.body;
@@ -409,7 +411,8 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (act === 'plan') dialogs.showPlan(about, number);
     else if (act === 'collect') dialogs.collect(about);
     else if (act === 'write') editor.open(about);
-    else dialogs.takeStep(about, act);
+    else if (act === 'send') dialogs.send(about);
+    else dialogs.takeStep(about);
   });
 
   // ----------------------------------------------------------------------

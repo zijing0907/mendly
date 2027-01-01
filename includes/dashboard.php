@@ -95,12 +95,6 @@ function daysUntil(string $date): int
     return (int) malaysianTime('today')->diff(malaysianTime($date))->format('%r%a');
 }
 
-// "20 Jan", or "20 Jan 2028" in another year
-function dayInShort(DateTimeImmutable $day): string
-{
-    return $day->format($day->format('Y') === malaysianTime()->format('Y') ? 'j M' : 'j M Y');
-}
-
 // When something happened (a UNIX time): "today", "yesterday", "5 Jan"
 function daySince(int $time): string
 {
@@ -109,56 +103,8 @@ function daySince(int $time): string
 }
 
 // ---------------------------------------------------------------------
-// The question before a step
+// What was agreed
 // ---------------------------------------------------------------------
-// The item as a question names it, and whether it is several: "Navy Blazer" is ["blazer", false],
-// and "Leather Boots" are ["leather boots", true]. What we don't know stays as it was typed.
-function itemInQuestion(string $name): array
-{
-    $item = lcfirst(itemFromTitle($name));
-    if ($item === '') {
-        return [preg_replace('/^(my|our|the|an?)\s+/i', '', $name), false];
-    }
-    if (in_array(substr((string) strrchr(" $item", ' '), 1, -1), PAIRS, true)) {
-        return [$item, true];
-    }
-    return preg_match("/\b$item(e?s)\b/i", $name, $end) ? [$item . strtolower($end[1]), true] : [$item, false];
-}
-
-// What the expert is asked before they start a repair or finish it. The customer hears of both
-// at once, and neither can be taken back.
-function questionBefore(array $request): array
-{
-    [$item, $isMany] = itemInQuestion(itemName($request));
-    $first = firstName($request['customer_name']);
-    $is    = $isMany ? 'Are' : 'Is';
-    $it    = $isMany ? 'them' : 'it';
-
-    return $request['state'] === 'accepted' ? [
-        'status' => 'In Progress',
-        'button' => 'Start repair',
-        'title'  => "$is the $item here?",
-        'text'   => match ($request['handover_method']) {
-            'drop_off' => "Start once $first has dropped $it off. They’ll be told that you’ve started.",
-            'courier'  => "Start once the courier has brought $it. $first will be told that you’ve started.",
-            default    => "Start once you have $it, as agreed in your chat. $first will be told that you’ve started.",
-        },
-        'yes'    => 'Yes, start repair',
-    ] : [
-        'status' => 'Ready for Collection',
-        'button' => 'Mark as ready',
-        'title'  => "$is the $item ready?",
-        'text'   => "$first will be told, and can then choose how to get $it back.",
-        'yes'    => 'Yes, mark as ready',
-    ];
-}
-
-// What the customer calls the item. Very old requests may not have a name for it.
-function itemName(array $request): string
-{
-    return trim((string) $request['item_name']) ?: $request['title'];
-}
-
 // "RM 45, drop off": what was agreed, as far as it is known
 function termsInWords(array $request): string
 {

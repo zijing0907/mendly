@@ -72,11 +72,14 @@ document.addEventListener('DOMContentLoaded', () => {
   work.addEventListener('click', ({ target }) => {
     const button = target.closest('[data-status]');
     if (!button) return;
-    const { request, status, title, text, yes, first } = button.dataset;
+    const { request, status, title, text, yes, first, talk } = button.dataset;
     step = { request, status };
     get('stepTitle').textContent = title;
     get('stepText').textContent = text;
     stepButton.textContent = yes;
+    // Where the customer knows more, "Not yet" can lead to them
+    get('stepLater').hidden = talk !== undefined;
+    get('stepTalk').hidden = talk === undefined;
     get('stepTalk').textContent = `Not yet, message ${first}`;
     get('stepTalk').href = `pages/messages.php?request=${request}`;
     askAbout(button, stepSheet);

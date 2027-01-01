@@ -167,6 +167,12 @@ function shortDay(int $time): string
     return malaysianTime("@$time")->format('j M Y');
 }
 
+// "20 Jan", or "20 Jan 2028" in another year
+function dayInShort(DateTimeImmutable $day): string
+{
+    return $day->format($day->format('Y') === malaysianTime()->format('Y') ? 'j M' : 'j M Y');
+}
+
 // ---------------------------------------------------------------------
 // Photos
 // ---------------------------------------------------------------------

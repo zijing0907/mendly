@@ -29,14 +29,17 @@ const REQUEST_STATES = [
     'cancelled' => ['name' => 'Cancelled',            'icon' => 'circle-x',     'stage' => null, 'turn' => 4],
 ];
 
-// What an expert can do next with a request. 'Accepted' isn't here, because that is up to
-// the customer.
+// The next step that an expert can take. A request that is still pending has none, because
+// that is up to the customer.
 const EXPERT_STEPS = [
-    'Pending'              => ['Cancelled'],
-    'Accepted'             => ['In Progress', 'Cancelled'],
-    'In Progress'          => ['Ready for Collection', 'Cancelled'],
-    'Ready for Collection' => ['Completed'],
+    'Accepted'             => 'In Progress',
+    'In Progress'          => 'Ready for Collection',
+    'Ready for Collection' => 'Completed',
 ];
+
+// Until the work starts they can also say no: they decline a request, or cancel a repair that
+// was agreed (refuseRequest)
+const EXPERT_CAN_REFUSE = ['Pending', 'Accepted'];
 
 // Which column says when a request got there
 const STEP_TIMES = [
@@ -52,7 +55,6 @@ const STEP_MESSAGES = [
     'In Progress'          => 'started',
     'Ready for Collection' => 'ready',
     'Completed'            => 'completed',
-    'Cancelled'            => 'cancelled',
 ];
 
 // How a finished repair can come back: its name and icon
@@ -66,6 +68,7 @@ const COLLECTION_METHODS = [
 const QUOTATION_ITEMS   = 10;
 const QUOTATION_SEN     = 9999999;   // RM 99,999.99
 const QUOTATION_LENGTHS = ['description' => 150, 'estimated_duration' => 50, 'note' => 500, 'decline_reason' => 500];
+const REASON_LENGTH     = 500;   // why an expert says no
 const COLLECTION_LENGTH = 1000;
 const COURIER_LENGTH    = 60;
 
@@ -125,13 +128,16 @@ function lastQuotation(mysqli $conn, int $requestId): ?array
 // The requests that $where finds, with all that the pages show of them: the columns of the
 // request and its service, both names, and
 //   state, first_name (of the expert), photo (for the card), photos (the customer's own),
-//   quotations (the last one first), wish (how it is to be collected)
+//   quotations (the last one first), wish (how it is to be collected),
+//   was_agreed (WAS_AGREED), cancelled_by ('customer' or 'expert') and cancel_reason, as far
+//   as that is on record
 function requestsWith(mysqli $conn, string $where, array $values): array
 {
     $requests = allRows($conn, "SELECT rq.*, r.review_id, r.rating AS review_rating, r.hidden_at IS NOT NULL AS review_is_hidden, a.reply_text,
             UNIX_TIMESTAMP(rq.request_date) AS submitted_time,
             UNIX_TIMESTAMP(rq.completed_at) AS completed_time,
             UNIX_TIMESTAMP(rq.cancelled_at) AS cancelled_time,
+            " . WAS_AGREED . " AS was_agreed,
             s.title, s.starting_price,
             s.status = 'active' AND u.approval_status = 'approved' AS is_offered,
             u.approval_status = 'approved' AS has_profile,
@@ -161,18 +167,54 @@ function requestsWith(mysqli $conn, string $where, array $values): array
         $photos[$photo['request_id']][] = $photo['image_path'];
     }
 
-    return array_map(function (array $request) use ($quotations, $wishes, $photos): array {
+    // Who has cancelled, and why, is in the conversation
+    $ends      = [];
+    $cancelled = array_column(array_filter($requests, fn(array $request): bool => $request['status'] === 'Cancelled'), 'request_id');
+    if ($cancelled) {
+        $marks = implode(', ', array_fill(0, count($cancelled), '?'));
+        $ends  = array_column(allRows($conn, "SELECT request_id, sender_type, message_text
+            FROM messages WHERE message_type = 'cancelled' AND request_id IN ($marks)", $cancelled), null, 'request_id');
+    }
+
+    return array_map(function (array $request) use ($quotations, $wishes, $photos, $ends): array {
         $number = $request['request_id'];
         $own    = customerPhotos($photos[$number] ?? [], $request['reference_image']);
         return $request + [
-            'state'      => requestState($request['status'], $quotations[$number][0]['status'] ?? null),
-            'first_name' => firstName($request['expert_name']),
-            'photo'      => itemPhoto($own[0] ?? null, $request),
-            'photos'     => $own,
-            'quotations' => $quotations[$number] ?? [],
-            'wish'       => $wishes[$number] ?? null,
+            'state'         => requestState($request['status'], $quotations[$number][0]['status'] ?? null),
+            'first_name'    => firstName($request['expert_name']),
+            'photo'         => itemPhoto($own[0] ?? null, $request),
+            'photos'        => $own,
+            'quotations'    => $quotations[$number] ?? [],
+            'wish'          => $wishes[$number] ?? null,
+            'cancelled_by'  => $ends[$number]['sender_type'] ?? null,
+            'cancel_reason' => $ends[$number]['message_text'] ?? null,
         ];
     }, $requests);
+}
+
+// Has a request (rq) ever been accepted? Before there were quotations, the expert did that
+// together with a price, and nobody noted when.
+const WAS_AGREED = '(rq.accepted_at IS NOT NULL OR rq.quoted_price IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM quotations WHERE request_id = rq.request_id))';
+
+// What has happened to what, if a request ends without a repair: an expert declines a request,
+// or cancels a repair that was agreed. A customer can only take back a request. $by is null if
+// nobody has noted who it was.
+function endingOf(?string $by, bool $wasAgreed): array
+{
+    return match (true) {
+        $by !== 'expert' => ['cancelled', 'request'],
+        $wasAgreed       => ['cancelled', 'repair'],
+        default          => ['declined', 'request'],
+    };
+}
+
+// The same as a sentence for the one who reads it ($role): "Sarah declined this request"
+function endingInWords(array $request, string $role): string
+{
+    $by = $request['cancelled_by'];
+    [$done, $what] = endingOf($by, (bool) $request['was_agreed']);
+    return $by === null ? "This $what was $done" : ($by === $role ? 'You' : firstName($request[$by . '_name'])) . " $done this $what";
 }
 
 // Every request of a customer, for My requests
@@ -214,8 +256,8 @@ function setStatus(mysqli $conn, array $request, string $status): void
     ]);
 }
 
-// The expert takes the next step, or cancels. $message is what they write with it, if they do:
-// a photo of the finished repair, a few words, or both (see saveMessage).
+// The expert takes the next step. $message is what they write with it, if they do: a photo of
+// the finished repair, a few words, or both (see saveMessage).
 function takeStep(mysqli $conn, int $expertId, int $requestId, string $status, array $message = [], ?array $file = null): void
 {
     savingFiles($conn, function (array &$paths) use ($conn, $expertId, $requestId, $status, $message, $file): void {
@@ -223,7 +265,7 @@ function takeStep(mysqli $conn, int $expertId, int $requestId, string $status, a
         if ($request['status'] === 'Pending' && $status === 'Accepted') {
             throw new Refusal('Please send a quote. The request is accepted once the customer agrees to it.', 409);
         }
-        if (!in_array($status, EXPERT_STEPS[$request['status']] ?? [], true)) {
+        if ((EXPERT_STEPS[$request['status']] ?? null) !== $status) {
             throw new Refusal("A request that is {$request['status']} can’t be moved to {$status}.", 409);
         }
         // No work without a yes. Only requests from before there were quotations have none.
@@ -238,6 +280,26 @@ function takeStep(mysqli $conn, int $expertId, int $requestId, string $status, a
             saveMessage($conn, $conversationId, $message + ['sender_type' => 'expert', 'sender_id' => $expertId], $file, $paths);
         }
         saveEvent($conn, $request, STEP_MESSAGES[$status], 'expert');
+    });
+}
+
+// The expert says no: they decline a request, or cancel a repair before the work starts. The
+// customer reads the $reason in the chat and on My requests. $from is the status that the
+// expert's page knew: somebody who declines a request doesn't mean to cancel a repair, if the
+// customer has said yes in the meantime.
+function refuseRequest(mysqli $conn, int $expertId, int $requestId, string $from, string $reason): void
+{
+    inTransaction($conn, function () use ($conn, $expertId, $requestId, $from, $reason): void {
+        $request = lockRequest($conn, $requestId, 'expert', $expertId);
+        if (!in_array($request['status'], EXPERT_CAN_REFUSE, true)) {
+            throw new Refusal($request['status'] === 'Cancelled' ? 'This request has been cancelled already.'
+                : 'The work has started, so this can’t be cancelled any more.', 409);
+        }
+        if ($request['status'] !== $from) {
+            throw new Refusal(firstName($request['customer_name']) . ' has accepted your quote in the meantime.', 409);
+        }
+        setStatus($conn, $request, 'Cancelled');
+        saveEvent($conn, $request, 'cancelled', 'expert', ['text' => $reason]);
     });
 }
 
@@ -407,6 +469,15 @@ function saveQuotationDraft(mysqli $conn, int $expertId, int $requestId, int $ba
     });
 }
 
+// The expert doesn't want their draft any more. Quotations that were sent stay as they are.
+function deleteQuotationDraft(mysqli $conn, int $expertId, int $requestId): void
+{
+    inTransaction($conn, function () use ($conn, $expertId, $requestId): void {
+        lockRequest($conn, $requestId, 'expert', $expertId);
+        runSql($conn, 'DELETE FROM quotation_drafts WHERE request_id = ?', [$requestId]);
+    });
+}
+
 // What the expert's form starts with: their draft, or else the last quotation, which they
 // change into the next one, or else an empty row and the usual time of the service.
 // "based_on" goes back with the form.
@@ -527,21 +598,38 @@ function confirmCollection(mysqli $conn, string $role, int $userId, int $request
         if ($current['proposed_by'] === $role) {
             throw new Refusal('This is up to ' . firstName($request[($role === 'customer' ? 'expert' : 'customer') . '_name']) . '.', 409);
         }
-        runSql($conn, "UPDATE collection_preferences SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP WHERE preference_id = ?", [$preferenceId]);
-        saveEvent($conn, $request, 'confirmed', $role, ['preference_id' => $preferenceId]);
+        agreeToWish($conn, $request, $role, $preferenceId);
     });
 }
 
-// The expert has given the item to the courier. They can still correct the number later: the
-// card in the conversation shows what is in the arrangement.
+function agreeToWish(mysqli $conn, array $request, string $role, int $preferenceId): void
+{
+    runSql($conn, "UPDATE collection_preferences SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP WHERE preference_id = ?", [$preferenceId]);
+    saveEvent($conn, $request, 'confirmed', $role, ['preference_id' => $preferenceId]);
+}
+
+// How a finished item gets back to its owner: 'away' (the courier has it), 'send' (a courier
+// can take it, because the owner has asked for that or has confirmed it), or 'collect'
+function wayBack(?array $wish): string
+{
+    $isWanted = ($wish['method'] ?? '') === 'courier' && ($wish['status'] === 'confirmed' || $wish['proposed_by'] === 'customer');
+    return isset($wish['dispatched_at']) ? 'away' : ($isWanted ? 'send' : 'collect');
+}
+
+// The expert has given the item to the courier. That is their yes to what the customer has
+// proposed, too. It doesn't complete the repair, because the item isn't back yet. They can
+// still correct the number later: the card in the conversation shows what is in the arrangement.
 function dispatchItem(mysqli $conn, int $expertId, int $requestId, int $preferenceId, string $courier, string $number): void
 {
     inTransaction($conn, function () use ($conn, $expertId, $requestId, $preferenceId, $courier, $number): void {
         $request = lockRequest($conn, $requestId, 'expert', $expertId);
         $current = collectionWishes($conn, [$requestId])[$requestId] ?? null;
         requireOpenArrangement($request, $current, 'expert', $preferenceId, true);
-        if (!$current || $current['method'] !== 'courier' || $current['status'] !== 'confirmed') {
+        if (wayBack($current) === 'collect') {
             throw new Refusal('Please agree on the courier with ' . firstName($request['customer_name']) . ' first.', 409);
+        }
+        if ($current['status'] !== 'confirmed') {
+            agreeToWish($conn, $request, 'expert', $preferenceId);
         }
         runSql($conn, 'UPDATE collection_preferences
             SET courier_name = ?, tracking_number = ?, dispatched_at = COALESCE(dispatched_at, CURRENT_TIMESTAMP)

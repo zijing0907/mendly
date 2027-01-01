@@ -126,26 +126,15 @@ $facts = array_filter([
     <div class="card-details" id="details-<?php echo $number; ?>">
         <div class="card-progress">
             <?php if ($stage === null): ?>
-                <h3>This request was cancelled</h3>
+                <h3><?php echo e(endingInWords($request, 'customer')); ?></h3>
                 <?php if ($over): ?>
                     <p>On <?php echo shortDay((int) $over); ?>.</p>
                 <?php endif; ?>
+                <?php if ($request['cancel_reason'] !== null): ?>
+                    <p>“<?php echo nl2br(e($request['cancel_reason'])); ?>”</p>
+                <?php endif; ?>
             <?php else: ?>
-                <h3 id="progress-<?php echo $number; ?>">Repair progress</h3>
-                <ol class="stages" role="list" aria-labelledby="progress-<?php echo $number; ?>">
-                    <?php foreach (REQUEST_STAGES as $i => $name): ?>
-                        <?php
-                        // A repair from before there were quotations may have none on record
-                        [$class, $spoken] = match (true) {
-                            $i === 1 && $stage > 1 && $price === null  => ['is-unknown', ', not on record'],
-                            $i < $stage || $state === 'completed'      => ['is-done', ', done'],
-                            $i === $stage                              => ['is-now', ''],
-                            default                                    => ['', ''],
-                        };
-                        ?>
-                        <li class="<?php echo $class; ?>"<?php echo $i === $stage ? ' aria-current="step"' : ''; ?>><?php echo $class === 'is-done' ? icon('check') : ''; ?><span><?php echo $name; ?></span><span class="visually-hidden"><?php echo $spoken; ?></span></li>
-                    <?php endforeach; ?>
-                </ol>
+                <?php include __DIR__ . '/repair-stages.php'; ?>
             <?php endif; ?>
         </div>
 
