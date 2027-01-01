@@ -91,7 +91,8 @@ for page in index.php pages/browse-services.php "pages/browse-services.php?categ
             pages/experts.php "pages/experts.php?category=leather" \
             "pages/service-details.php?id=1" "pages/expert-profile.php?id=1" "pages/expert-review.php?expert_id=1" pages/about.php pages/contact.php \
             pages/login.php pages/create-account.php pages/register-customer.php pages/register-expert.php \
-            pages/terms.php pages/forgot-password.php "pages/reset-password.php?token=invalid" admin/login.php; do
+            pages/terms.php pages/forgot-password.php "pages/reset-password.php?token=invalid" "pages/confirm-email.php?token=invalid" \
+            admin/login.php; do
   expect "$G" "$page" 200
 done
 for page in pages/my-requests.php pages/wishlist.php pages/review.php pages/dashboard.php pages/my-services.php pages/my-requests-expert.php \
@@ -298,7 +299,8 @@ E="$WORK/expert"
 login "$E" alex@mendly.com
 for page in index.php pages/dashboard.php pages/my-services.php pages/my-requests-expert.php pages/add-service.php \
             pages/messages.php "pages/messages.php?request=12&quote=1" \
-            "pages/add-service.php?id=1" pages/profile.php "pages/expert-profile.php?id=1" "pages/expert-review.php?expert_id=1"; do
+            "pages/add-service.php?id=1" pages/profile.php "pages/profile.php?tab=security" "pages/expert-profile.php?id=1" \
+            "pages/expert-review.php?expert_id=1"; do
   expect "$E" "$page" 200
 done
 expect "$E" "pages/add-service.php?id=2" 302 my-services.php   # another expert's service
@@ -973,20 +975,62 @@ public=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php")
 [[ "$page" == *"data:image/png;base64,$photo"*'being reviewed'* && "$queue" == *photo-expert@example.com* && "$public" != *'99 Shoe Repair'* && "$public" != *Muthu* ]] \
   || fail "a new expert's photo is missing, or they don't wait for approval"
 
-# My Account takes the same answers as the sign-up form
-save_business() { # <experience> <description>
-  curl -s -o /dev/null -w '%{redirect_url}' -b "$P" -c "$P" -d "csrf_token=$(token "$P" pages/profile.php)" \
-    --data-urlencode 'fullName=Muthu A/L Raman' -d email=photo-expert@example.com -d phone=0123456789 -d state=Perak \
-    -d city=Ipoh --data-urlencode 'businessName=99 Shoe Repair' --data-urlencode "experience=$1" \
-    --data-urlencode "description=$2" "$BASE/actions/update-profile.php"
+# My Account of an expert takes the same answers as the sign-up form, and the year they began instead of their
+# experience. The earlier answer counts until there is a year, and nobody can take a year back.
+account() { # <jar> <form handler> <field>...: what the script of the page gets, and the status
+  curl -s -w ' %{http_code} ' -b "$1" -c "$1" -H 'Accept: application/json' -H "X-CSRF-Token: $(token "$1" index.php)" \
+    "${@:3}" "$BASE/actions/$2.php"
+}
+save_business() { # <year> <description>
+  account "$P" update-profile --data-urlencode 'fullName=Muthu A/L Raman' -d state=Perak -d city=Ipoh \
+    --data-urlencode 'businessName=99 Shoe Repair' -d "repairingSince=$1" --data-urlencode "description=$2"
 }
 checks=$((checks + 1))
-where="$(save_business 7 "$text") $(save_business 10+ '') $(save_business 10+ "${text:0:19}")"
-where="$where $(save_business 10+ "${text}xxx") $(save_business 10+ "$text"$'\r\n'x)"
+reply="$(save_business 1800 "$text")$(save_business '' '')$(save_business '' "${text:0:19}")$(save_business '' "${text}xxx")"
+reply="$reply$(save_business '' "$text"$'\r\n'x)"
 page=$(curl -s -b "$P" "$BASE/pages/profile.php")
-[[ "$where" == *error=invalid_experience*error=missing_fields*error=invalid_description*error=invalid_description*updated=1 \
-  && "$page" == *'<dd>10+ years</dd>'* ]] \
-  || fail "an expert's experience or description isn't checked in My Account (went to $where)"
+reply="$reply$(save_business $(($(TZ=Asia/Kuala_Lumpur date +%Y) - 4)) "$text")$(save_business '' "$text")"
+later=$(curl -s -b "$P" "$BASE/pages/profile.php")
+[[ "$reply" == *'"repairingSince":'*' 422 '*'"description":'*' 422 '*'"description":'*' 422 '*'"description":'*' 422 {"success":true,'*' 200 {"success":true,'*' 200 '*'"repairingSince":'*' 422 ' \
+  && "$page" == *'>3–5 years of experience</p>'* && "$later" == *'>4 years of experience</p>'* ]] \
+  || fail "an expert's year or description isn't checked in My Account: $reply"
+
+# The other tab is private. A phone number can be typed in any way. A new email has to be free, and it only counts
+# once the button behind its link is pressed: some mail programs open every link by themselves.
+checks=$((checks + 1))
+kettle='first red kettle'
+reply="$(account "$P" update-contact -d step=phone -d phone=01234567)$(account "$P" update-contact -d step=phone --data-urlencode 'phone=+60 3-2123 4567')"
+for try in muthu@example.com/wrong "emily@gmail.com/$kettle" "muthu@example.com/$kettle"; do
+  reply="$reply$(account "$P" update-contact -d step=email --data-urlencode "newEmail=${try%/*}" --data-urlencode "emailPassword=${try#*/}")"
+done
+reply="$reply$(account "$P" update-contact -d step=again)$(account "$C" update-contact -d step=phone -d phone=0123456789)"
+page=$(curl -s -b "$P" "$BASE/pages/profile.php?tab=security")
+[[ "$reply" == *'"phone":'*' 422 {"success":true,'*' 200 '*'"emailPassword":'*' 422 '*'"newEmail":'*' 422 {"success":true,'*' 200 '*' 429 '*' 401 ' \
+  && "$page" == *'<p>photo-expert@example.com</p>'*muthu@example.com*'<p id="phoneNow">+60 3-2123 4567</p>'* ]] \
+  || fail "a new phone number or email went wrong in My Account: $reply"
+link=$(grep -oE 'confirm-email\.php\?token=[a-f0-9]{64}' <<< "$page" | head -1)
+confirm_email() {
+  curl -s -o /dev/null -b "$G" -c "$G" -d "csrf_token=$GT" -d "token=${link#*=}" "$BASE/actions/confirm-email.php"
+  curl -s -b "$G" -c "$G" "$BASE/pages/confirm-email.php?done=1"
+}
+P2="$WORK/photo-expert2"
+expect "$G" "pages/$link" 200
+login "$P2" muthu@example.com "$kettle"
+expect "$P2" pages/profile.php 302 login.php
+checks=$((checks + 1))
+[[ "$(confirm_email)" == *'Your new email is ready'* && "$(confirm_email)" == *'no longer valid'* ]] || fail "the link for a new email doesn't work, or works twice"
+login "$P2" muthu@example.com "$kettle"
+expect "$P2" pages/profile.php 200
+
+# A new password needs the one from before, and logs out every other browser
+checks=$((checks + 1))
+reply=''
+for try in 'wrong red kettle/second blue kettle' "$kettle/short" "$kettle/second blue kettle"; do
+  reply="$reply$(account "$P" update-password --data-urlencode "currentPassword=${try%/*}" --data-urlencode "newPassword=${try#*/}")"
+done
+[[ "$reply" == *'"currentPassword":'*' 422 '*'"newPassword":'*' 422 {"success":true,'*' 200 ' ]] || fail "an expert's new password went wrong: $reply"
+expect "$P" pages/profile.php 200
+expect "$P2" pages/profile.php 302 login.php
 
 # The contact form takes the same names and emails
 contact() {
@@ -1196,16 +1240,31 @@ to_alex=$(send_photo 1)
 checks=$((checks + 1))
 seen="$(files "$kept" "$to_expert" "$to_alex")"
 seen="$seen$(delete_account "$P" 'wrong red kettle')$(files "$kept" "$to_expert")"
-seen="$seen$(delete_account "$P" 'first red kettle')$(files "$kept" "$to_expert" "$to_alex")"
+seen="$seen$(delete_account "$P" 'second blue kettle')$(files "$kept" "$to_expert" "$to_alex")"
 seen="$seen$(delete_account "$K" 'first red kettle')$(files "$to_alex")"
-[[ "$seen" == '200 200 200 '*'error=wrong_password 200 200 '*'login.php?deleted=1 404 404 200 '*'login.php?deleted=1 404 ' ]] \
+[[ "$seen" == '200 200 200 '*'profile.php?tab=security 200 200 '*'login.php?deleted=1 404 404 200 '*'login.php?deleted=1 404 ' ]] \
   || fail "deleting an account leaves its files, or takes the wrong ones: $seen"
 
-# With a repair request an account stays, and so do the photos
+# With a repair request the account of a customer stays, and so do the photos. An expert has to finish what is open
 photo=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php" | grep -oE 'uploads/request-images/[^"]+' | head -1)
 checks=$((checks + 1))
-seen="$(delete_account "$C" "$PASSWORD")$(delete_account "$E" "$PASSWORD")$(files "$photo")"
-[[ "$seen" == *'error=has_requests '*'error=has_requests 200 ' ]] || fail "an account with repair requests can be deleted: $seen"
+seen="$(delete_account "$C" "$PASSWORD")$(account "$E" delete-account --data-urlencode "deletePassword=$PASSWORD")$(files "$photo")"
+[[ "$seen" == *'error=has_requests '*'"blocked":{"title":"You have open requests","text":"Answer 1 request, then '*' 409 200 ' ]] \
+  || fail "an account with repair requests can be deleted: $seen"
+
+# Daniel has finished everything. His customers keep their requests, without his name.
+D="$WORK/daniel"
+login "$D" daniel@mendly.com
+checks=$((checks + 1))
+seen="$(account "$D" delete-account -d check=1)$(account "$D" delete-account -d deletePassword=wrong)"
+seen="$seen$(account "$D" delete-account --data-urlencode "deletePassword=$PASSWORD")"
+page=$(curl -s -b "$C" "$BASE/pages/my-requests.php?tab=all")
+[[ "$seen" == '{"success":true,"blocked":null} 200 '*'"deletePassword":'*' 422 {"success":true,"next":'*' 200 ' \
+  && "$page" == *'Bifold Leather Wallet'* && "$page" == *'Former expert'* && "$page" != *Daniel* ]] \
+  || fail "deleting the account of an expert went wrong: $seen"
+expect "$D" pages/dashboard.php 302 login.php
+expect "$G" "pages/expert-profile.php?id=6" 404
+expect "$G" "pages/service-details.php?id=6" 302 browse-services.php
 
 echo "== Login protection"
 L="$WORK/lockout"
@@ -1292,7 +1351,8 @@ collect_links() {
     pages/login.php pages/contact.php pages/about.php pages/register-expert.php pages/register-customer.php pages/terms.php
   collect_links "$C" index.php pages/my-requests.php pages/wishlist.php pages/profile.php pages/messages.php \
     "pages/service-details.php?id=1"
-  collect_links "$E" pages/my-services.php pages/my-requests-expert.php pages/add-service.php pages/messages.php
+  collect_links "$E" pages/my-services.php pages/my-requests-expert.php pages/add-service.php pages/messages.php \
+    pages/profile.php "pages/profile.php?tab=security"
 } | sed 's#^/##' | sort -u > "$WORK/links"
 
 while read -r link; do

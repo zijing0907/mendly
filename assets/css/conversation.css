@@ -810,6 +810,14 @@
   display: none;
 }
 
+.conversation-over {
+  flex-shrink: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-soft-line);
+  color: var(--color-hint);
+  line-height: 1.45;
+}
+
 .composer {
   --size: 50px;
   display: grid;
@@ -943,7 +951,7 @@
 
 /* What can't be opened can't be answered either */
 .conversation:has([data-key="problem"])
-  :is(.composer, .conversation-next, .about-card) {
+  :is(.composer, .conversation-over, .conversation-next, .about-card) {
   display: none;
 }
 

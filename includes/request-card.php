@@ -218,7 +218,7 @@ $facts = array_filter([
 
                 <div class="card-links">
                     <?php if ($state !== 'awaiting'): ?>
-                        <a class="details-link" href="<?php echo $chat; ?>"><?php echo icon('message'); ?><span>Message <?php echo e($firstName); ?></span></a>
+                        <a class="details-link" href="<?php echo $chat; ?>"><?php echo icon('message'); ?><span><?php echo $request['is_gone'] ? 'View messages' : 'Message ' . e($firstName); ?></span></a>
                     <?php endif; ?>
                     <?php if ($request['is_offered']): ?>
                         <a class="details-link" href="pages/service-details.php?id=<?php echo (int) $request['service_id']; ?>"><span>View service</span><?php echo icon('arrow-right'); ?></a>

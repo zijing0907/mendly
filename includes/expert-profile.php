@@ -19,7 +19,7 @@ const ENOUGH_REPLIES = 5;
 function expertProfile(mysqli $conn, int $expertId): ?array
 {
     $isPhoto = "IN ('image/jpeg', 'image/png', 'image/webp')";   // as in api/expert-photo.php
-    $expert  = allRows($conn, "SELECT u.expert_id, u.full_name, u.city, u.state, u.description, u.experience, u.years_experience,
+    $expert  = allRows($conn, "SELECT u.expert_id, u.full_name, u.business_name, u.city, u.state, u.description, u.repairing_since, u.experience, u.years_experience,
             u.verified, u.accepting_requests, u.approval_status,
             LENGTH(u.photo_path) > 0 AND u.photo_path_mime $isPhoto AS has_photo, LENGTH(u.avatar) > 0 AND u.avatar_mime $isPhoto AS has_portrait,
             (SELECT COUNT(*) FROM repair_requests rq INNER JOIN services s ON s.service_id = rq.service_id

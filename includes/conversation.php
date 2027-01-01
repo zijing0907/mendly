@@ -28,6 +28,7 @@
     <div class="conversation-next" data-next></div>
 
     <p class="connection-note" role="status" data-connection></p>
+    <p class="conversation-over" data-over hidden>This expert isn’t on Mendly any more. Your messages stay here.</p>
     <form class="composer" data-composer>
         <div class="composer-photo" data-staged hidden></div>
         <input type="file" accept="<?php echo implode(',', array_keys(CHAT_FILES)); ?>" data-max="<?php echo CHAT_FILE_MB; ?>" hidden data-file>

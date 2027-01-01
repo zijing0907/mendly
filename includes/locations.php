@@ -142,7 +142,7 @@ function isCityInState(string $city, string $state): bool
 // The two lists of a form, with the saved place chosen in My Account. The second
 // one has the cities of all states here, so the form works without JavaScript.
 // With it, only those of the chosen state are left (section 3 in forms.js).
-function locationFields(string $state = '', string $city = ''): void
+function locationFields(string $state = '', string $city = '', string $cityLabel = 'City / Area'): void
 {
     ?>
     <div class="form-row">
@@ -159,7 +159,7 @@ function locationFields(string $state = '', string $city = ''): void
         </div>
 
         <div class="form-field">
-            <label class="field-label" for="city">City / Area</label>
+            <label class="field-label" for="city"><?php echo $cityLabel; ?></label>
             <span class="select-wrap">
                 <select id="city" name="city" class="field" autocomplete="address-level2" required aria-describedby="cityError">
                     <option value="">Select city or area</option>

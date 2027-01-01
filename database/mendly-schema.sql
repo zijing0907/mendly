@@ -38,6 +38,10 @@ CREATE TABLE experts (
     password                 VARCHAR(255) NOT NULL,
     business_name            VARCHAR(150) NOT NULL,
     experience                VARCHAR(20)  NOT NULL,
+
+    -- The year they began, chosen in My account. NULL: nobody has said it, so what the sign-up
+    -- form asked for ("experience") counts.
+    repairing_since           SMALLINT UNSIGNED DEFAULT NULL,
     description              TEXT,
 
     -- Set to FALSE for a newly registered expert, so their first login
@@ -73,7 +77,22 @@ CREATE TABLE experts (
     rejection_reason          VARCHAR(255),
     reviewed_at               DATETIME,
 
-    created_at                TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at                TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    -- When they deleted their account. The row only stays for the repairs of their customers,
+    -- without a name, and is never shown anywhere else (includes/expert-account.php).
+    deleted_at                TIMESTAMP NULL DEFAULT NULL
+);
+
+-- A new email that waits until its owner opens the link in it. Only a hash of that link is
+-- here, and until then the old email counts.
+CREATE TABLE email_changes (
+    expert_id  INT PRIMARY KEY,
+    new_email  VARCHAR(100) NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+
+    FOREIGN KEY (expert_id) REFERENCES experts(expert_id) ON DELETE CASCADE
 );
 
 -- ============================================================

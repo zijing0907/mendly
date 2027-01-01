@@ -146,6 +146,9 @@ $score = fn(string $class): string => '<a href="' . $toAll . '" class="' . $clas
                 <?php endif; ?>
             </div>
 
+            <?php if (!in_array($expert['business_name'], ['', $name], true)): ?>
+                <p class="profile-business"><?php echo e($expert['business_name']); ?></p>
+            <?php endif; ?>
             <?php if ($profile['craft'] !== ''): ?>
                 <p class="profile-craft"><?php echo e($profile['craft']); ?></p>
             <?php endif; ?>

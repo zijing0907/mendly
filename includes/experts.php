@@ -4,6 +4,7 @@
 // changes. Customers can save an expert (actions/favorite-expert.php).
 require_once __DIR__ . '/search.php';         // CRAFTS, searchTerms(), craftsFor(), the photos
 require_once __DIR__ . '/reviews.php';        // REVIEWS_FROM, PUBLIC_REVIEWS
+require_once __DIR__ . '/requests.php';       // malaysianTime()
 require_once __DIR__ . '/town-centres.php';   // placeCalled(), knownPlaces(), kilometres()
 
 // Bags and other leather goods are one craft, so only the words of a service "s" can tell them
@@ -174,7 +175,7 @@ function expertsState(array $results): array
 function findExperts(mysqli $conn, array $choices): array
 {
     [$sql, $values] = fittingExperts($choices);
-    $experts = allRows($conn, "SELECT u.expert_id, u.full_name, u.state, u.city, u.experience, u.years_experience, u.verified,
+    $experts = allRows($conn, "SELECT u.expert_id, u.full_name, u.state, u.city, u.repairing_since, u.experience, u.years_experience, u.verified,
             LENGTH(u.photo_path) > 0 AND u.photo_path_mime <> '' AS has_photo, rated.stars, COALESCE(rated.reviews, 0) AS reviews
         FROM experts u
         LEFT JOIN (SELECT s.expert_id, AVG(r.rating) AS stars, COUNT(*) AS reviews " . REVIEWS_FROM . '
@@ -275,13 +276,17 @@ function orderName(array $choices): string
     };
 }
 
-// "8 years", "5–10 years", or '' if it isn't known
+// "8 years", "5–10 years", or '' if it isn't known. It is counted from the year they began. Nobody
+// has asked older accounts for that, so there it is what they have said about it once.
 function yearsOfWork(array $expert): string
 {
-    $years = (int) $expert['years_experience'];
-    return $years > 0
-        ? $years . ($years === 1 ? ' year' : ' years')
-        : str_replace(' – ', '–', EXPERIENCE_LABELS[$expert['experience'] ?? ''] ?? '');
+    $since = $expert['repairing_since'];
+    $years = $since === null ? (int) $expert['years_experience'] : (int) malaysianTime()->format('Y') - $since;
+    return match (true) {
+        $years > 0       => $years . ($years === 1 ? ' year' : ' years'),
+        $since !== null  => EXPERIENCE_LABELS['0-1'],
+        default          => str_replace(' – ', '–', EXPERIENCE_LABELS[$expert['experience'] ?? ''] ?? ''),
+    };
 }
 
 // What to say when nobody was found: the title, and a line of text

@@ -179,6 +179,17 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                     requests.
                 </p>
             </div>
+
+            <div>
+                <h3>For repair experts: deleting your account</h3>
+                <p>
+                    You can do that as soon as you have no open repair and no open
+                    request. Your profile, contact details, photos and services are
+                    removed. Your customers keep their requests, with the quotes,
+                    chats and reviews that belong to them, but these say “Former
+                    expert” instead of your name.
+                </p>
+            </div>
         </div>
     </section>
 

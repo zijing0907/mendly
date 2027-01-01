@@ -149,6 +149,20 @@ function passwordRows(): string
     return $rows . "\n" . strrev($rows);
 }
 
+// The same rules for the page (data-rules, see checkPassword in assets/js/forms.js)
+function passwordRules(): string
+{
+    return (string) json_encode([
+        'minLength' => PASSWORD_MIN_LENGTH,
+        'maxBytes'  => PASSWORD_MAX_BYTES,
+        'minRest'   => PASSWORD_MIN_REST,
+        'words'     => COMMON_PASSWORDS,
+        'rows'      => passwordRows(),
+        'signs'     => LOOKALIKES,
+        'messages'  => PASSWORD_ERROR_MESSAGES,
+    ]);
+}
+
 // A new password, and the same once more: for sign-up, My Account and Reset
 // Password. Section 6 in forms.js brings the list and the strength to life.
 // $about is only needed where the form doesn't ask for the name and email itself.
@@ -174,15 +188,6 @@ function newPasswordFields(
     ];
 
     $confirm = 'confirm' . ucfirst($name);
-    $rules   = json_encode([
-        'minLength' => PASSWORD_MIN_LENGTH,
-        'maxBytes'  => PASSWORD_MAX_BYTES,
-        'minRest'   => PASSWORD_MIN_REST,
-        'words'     => COMMON_PASSWORDS,
-        'rows'      => passwordRows(),
-        'signs'     => LOOKALIKES,
-        'messages'  => PASSWORD_ERROR_MESSAGES,
-    ]);
     ?>
     <div class="form-field<?php echo $isQuiet ? ' is-quiet' : ''; ?>">
         <label class="field-label" for="<?php echo $name; ?>"><?php echo $label; ?></label>
@@ -196,7 +201,7 @@ function newPasswordFields(
                 minlength="<?php echo $min; ?>"
                 required
                 aria-describedby="<?php echo "{$name}Rules {$name}Note {$name}Error"; ?>"
-                data-rules="<?php echo e($rules); ?>"
+                data-rules="<?php echo e(passwordRules()); ?>"
                 data-about="<?php echo e(implode(' ', $about)); ?>"
             >
             <?php echo eyeButton(); ?>

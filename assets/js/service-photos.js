@@ -5,6 +5,7 @@
    saved already goes before the form is saved.
    1. Opening a photo, and making it smaller   2. On its way to the server   3. The tiles
    4. New photos   5. What the form asks
+   My account of an expert uses the first part for the photo of the workshop (public-profile.js).
    After forms.js and tools.js.
    ========================================================================== */
 // ----------------------------------------------------------------------
@@ -27,10 +28,15 @@ function openPhoto(file) {
 }
 
 // A small photo stays as it is, and so does one that wouldn't get any smaller
-async function makeSmaller(file, picture) {
+async function makeSmaller(
+  file,
+  picture,
+  longestSide = LONGEST_SIDE,
+  largeFile = LARGE_FILE
+) {
   const { naturalWidth, naturalHeight } = picture;
-  const scale = LONGEST_SIDE / Math.max(naturalWidth, naturalHeight);
-  if (scale >= 1 && file.size <= LARGE_FILE) return file;
+  const scale = longestSide / Math.max(naturalWidth, naturalHeight);
+  if (scale >= 1 && file.size <= largeFile) return file;
 
   const size = (side) => Math.max(1, Math.round(side * Math.min(1, scale)));
   const canvas = make('canvas', {

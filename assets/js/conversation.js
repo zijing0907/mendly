@@ -124,6 +124,8 @@ function conversationIn(
     const { person, title, photo, price, href } = about;
     name.textContent = person.name;
     part('verified').hidden = !person.verified;
+    part('over').hidden = !person.gone; // an expert who has deleted their account
+    composer.hidden = Boolean(person.gone);
     field.setAttribute('aria-label', `Message to ${person.name}`);
     settle(part('face'), [
       { key: 'face', state: person, build: () => face(person) },

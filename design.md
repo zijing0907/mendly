@@ -63,7 +63,7 @@ A new page takes the parts above and a shape of its own.
 - About: a headline in four patches, then an index of values. Contact: the address sewn to the map.
 - Experts: one craftsperson to a row. Reviews: the customers' words, large.
 - Login and Forgot Password: one label across photo and cloth. Reset Password: one card, sewn on in the middle of oat cloth. Account type: two photo doors. Customer and expert registration (`register.css`): a photo as high as the window, with a label of woven cloth sewn on near its lower corner, beside a form in two or three steps; only the form's side changes, and a phone shows just the form. The expert's business photo is one card: preview, what is allowed, and the button. Terms and Privacy: two headings, each beside its own list.
-- Wishlist: the count and filter in the band, cards below. My Account: settings in one column, the person's label beside them.
+- Wishlist: the count and filter in the band, cards below. My Account: settings in one column, the person's label beside them. An expert's (`my-account.css`) has two tabs over a stitched line: the public profile, a form beside the card that customers see (on a phone in a sheet), and one card with a row for each private setting, whose forms open in a dialog or a sheet.
 - My Services: a table. Add a Service: words on the left, photos on the right. Repair Requests: job tickets, with all photos of the item in one patch. A photo opens large on brown cloth, its label sewn on below it.
 - Admin: a dark bar over plain tables.
 

@@ -81,5 +81,5 @@ window.addEventListener("pageshow", () => {
 // The bears only fade into each other (includes/recovery.php). Where the next page
 // has none, Chrome would report the missing one as an error.
 window.addEventListener("pageswap", ({ activation, viewTransition }) => {
-    if (!/(forgot|reset)-password\.php/.test(activation?.entry?.url)) viewTransition?.skipTransition();
+    if (!/((forgot|reset)-password|confirm-email)\.php/.test(activation?.entry?.url)) viewTransition?.skipTransition();
 });
