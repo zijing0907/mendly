@@ -225,13 +225,14 @@ echo "== Customer"
 C="$WORK/customer"
 login "$C" emily@gmail.com
 for page in index.php pages/my-requests.php "pages/my-requests.php?tab=active&search=bear&sort=oldest" \
-            pages/wishlist.php pages/review.php pages/profile.php pages/messages.php \
+            pages/wishlist.php pages/profile.php pages/messages.php \
             "pages/messages.php?request=4" "pages/messages.php?service=3&tab=unread&search=bear" "pages/messages.php?request=99999" \
             "pages/submit-request.php?service=3" "pages/service-details.php?id=1"; do
   expect "$C" "$page" 200
 done
 expect "$C" pages/my-services.php 302 index.php
 expect "$C" pages/my-requests-expert.php 302 index.php
+expect "$C" pages/review.php 302 'pages/my-requests.php?tab=completed&review='   # older links to a review
 CT=$(token "$C" pages/my-requests.php)
 checks=$((checks + 1))
 reply=$(curl -s -b "$C" -H "X-CSRF-Token: $CT" -H 'Content-Type: application/json' \
@@ -258,24 +259,6 @@ page=$(curl -s -b "$C" "$BASE/pages/service-details.php?id=6")
 [[ "$page" == *'data-chat="{&quot;key&quot;:&quot;service-6&quot;'*'href="pages/messages.php?service=6"'*'id="conversation"'*service-chat.js* \
    && "$(curl -s "$BASE/pages/service-details.php?id=6")" != *service-chat.js* ]] || fail "Service Details has no chat for a customer, or one for a guest"
 
-# A file that can't be used must not disappear from a review without a word:
-# the review is refused, the answer names the file, and nothing is saved yet,
-# so the customer can send it again without that file.
-printf '\0\0\0\024ftypqt  \0\0\0\0qt  ' > "$WORK/kitchen.mov"   # the first bytes of an iPhone video
-to_review=$(curl -s -b "$C" "$BASE/pages/review.php" | tr '\n' ' ' \
-  | grep -oE 'data-request-id="[0-9]+" +>' | head -1 | grep -oE '[0-9]+')
-send_review() {
-  curl -s -w ' HTTP %{http_code}' -b "$C" -H "X-CSRF-Token: $CT" -F request_id="$to_review" -F rating=5 \
-    -F comment='Smoke test review' "$@" "$BASE/api/submit-review.php"
-}
-checks=$((checks + 1))
-reply=$(send_review -F "media[]=@$WORK/kitchen.mov")
-[[ "$reply" == *kitchen.mov*MP4*'HTTP 400' ]] \
-  || fail "api/submit-review.php didn't say that a .mov video can't be used: $reply"
-checks=$((checks + 1))
-reply=$(send_review)
-[[ "$reply" == *'"success":true'* ]] || fail "a review can't be sent again after a file was refused: $reply"
-
 echo "== Expert"
 E="$WORK/expert"
 login "$E" alex@mendly.com
@@ -286,6 +269,7 @@ for page in index.php pages/my-services.php pages/my-requests-expert.php pages/a
 done
 expect "$E" "pages/add-service.php?id=2" 302 my-services.php   # another expert's service
 expect "$E" pages/my-requests.php 302 index.php
+expect "$E" pages/review.php 302 pages/profile.php
 expect "$E" "pages/submit-request.php?service=2" 302 service-details.php
 checks=$((checks + 1))   # only customers have favorites
 page=$(curl -s -b "$E" "$BASE/index.php")
@@ -543,7 +527,7 @@ page=$(requests)
 first=$(first_card "$page")
 [[ "$page" == *'class="request-sent"'*'Alex will review your request'* && "$first" == *'Smoke test bag'*'Awaiting quote'* \
    && "$first" == *Courier* && "$first" == *'Smoke &amp; Sons'* && "$first" == *"$soon_in_words"* && "$first" == *uploads/request-images/* \
-   && "$first" != *data-review* ]] || fail "My requests doesn't show the new request with its details"
+   && "$first" != *'data-act="review"'* ]] || fail "My requests doesn't show the new request with its details"
 checks=$((checks + 1))
 [[ "$(requests)" != *'class="request-sent"'* ]] || fail "My requests says again that a request was sent"
 # A second click, or a reload, sends the same request
@@ -590,7 +574,7 @@ change() {
   local jar="$1" token="$2" endpoint="$3" fields=() field
   shift 3
   for field in "$@"; do fields+=(--form-string "$field"); done
-  curl -s -w ' HTTP %{http_code}' -b "$jar" -H "X-CSRF-Token: $token" "${fields[@]}" "$BASE/api/$endpoint.php"
+  curl -s -w ' HTTP %{http_code}' -b "$jar" -H "X-CSRF-Token: $token" "${fields[@]}" "${PHOTOS[@]}" "$BASE/api/$endpoint.php"
 }
 # quote <jar> <token> <the version it follows> <amount>: two parts, and a total that isn't theirs
 quote() {
@@ -605,8 +589,9 @@ collect() {
 arrange() { change "$1" "$2" arrange-collection request_id="$purse" based_on="$plan" step="$3" "courier_name=Pos Laju" "tracking_number=${4-EN 123 MY}"; }
 its_quotation() { grep -oE '&quot;quotation&quot;:[0-9]+' <<< "$first" | grep -oE '[0-9]+'; }
 OT=$(token "$O" pages/my-requests-expert.php)
-PHOTOS=()
+PHOTOS=(-F "reference_images[]=@$WORK/x.png" -F "reference_images[]=@$WORK/facebook.png")
 ask "item_name=Smoke test purse" "repair_description=The zip is stuck." > /dev/null
+PHOTOS=()
 purse=$(first_card "$(requests)" | grep -oE 'id="request-[0-9]+"' | grep -oE '[0-9]+' | head -1)
 
 checks=$((checks + 1))
@@ -663,12 +648,96 @@ checks=$((checks + 1))
    && "$(arrange "$E" "$ET" dispatch '')" == *'"tracking_number":'*'HTTP 422' && "$(arrange "$E" "$ET" dispatch)" == *'"success":true'* && "$(first_card "$(requests)")" == *badge-ready* ]] \
   || fail "an arrangement can be confirmed or sent by the wrong one, or completes the repair"
 checks=$((checks + 1))   # expert 2 has nothing to do with the purse
-[[ "$(write "$O" "\"request\":$purse")" == "$refused" && "$(step Completed)" == *'"success":true'* && "$(first_card "$(requests)")" == *"pages/review.php#request-$purse"* ]] \
+[[ "$(write "$O" "\"request\":$purse")" == "$refused" && "$(step Completed)" == *'"success":true'* && "$(first_card "$(requests)")" == *'data-act="review"'*'Write a review'* ]] \
   || fail "another expert can write about a request, or a finished repair can't be reviewed"
 # Its conversation has every step, each of them once
 checks=$((checks + 1))
 steps=$(fetch "$C" "action=messages&request=$purse" | grep -oE '"id":[0-9]+,"type":"[a-z]+' | sed 's/.*"//' | tr '\n' ' ')
 [[ "$steps" == 'request quotation declined quotation accepted started ready collection confirmed dispatched completed ' ]] || fail "the conversation of a repair has the steps: $steps"
+
+echo "== Reviews"
+# review <jar> <token> <field=value>...: writes the review of the purse, or changes it. PHOTOS go with it.
+review() { change "$1" "$2" submit-review request_id="$purse" "${@:3}"; }
+delete_review() { change "$1" "$2" delete-review request_id="$purse" review_id="$number"; }
+public() { curl -s "$BASE/$1" | tr -s '[:space:]' ' '; }   # a page as everybody sees it
+its_photos() { grep -oE "src=\"uploads/$1/[^\"]+" <<< "$first" | cut -d'"' -f2; }   # those on its card: request-images or reviews
+code_of() { curl -s -o /dev/null -w '%{http_code}' "$BASE/$1"; }
+words=(rating=2 "comment= Slow <but> neat " "tags[]=Value")
+
+# Only the customer writes it, once the repair is finished
+checks=$((checks + 1))
+reply="$(review "$M" "$MT" "${words[@]}") $(review "$E" "$ET" "${words[@]}") $(review "$C" wrong "${words[@]}") $(change "$C" "$CT" submit-review request_id=4 "${words[@]}")"
+[[ "$reply" == *'HTTP 403 '*'HTTP 401 '*'HTTP 403 '*'HTTP 409' ]] || fail "somebody else can review a repair, or one that isn't finished: $reply"
+# What is missing or can't be used is named at its field, and nothing is saved yet
+checks=$((checks + 1))
+reply="$(review "$C" "$CT" rating=6 'comment= ') $(review "$C" "$CT" rating=5 "comment=$(printf 'x%.0s' {1..2001})")"
+[[ "$reply" == *'"errors":{"rating":"Choose a rating","comment":"Write a short review"}'*'HTTP 422 '*'"errors":{"comment":'*'2,000'*'HTTP 422' ]] \
+  || fail "a review without a rating or words, or with too many, is answered with: $reply"
+checks=$((checks + 1))
+printf '\0\0\0\024ftypqt  \0\0\0\0qt  ' > "$WORK/kitchen.mov"   # the first bytes of an iPhone video
+reply=""
+for files in kitchen.mov script.png "x.png facebook.png instagram.png facebook-colored.png"; do
+  PHOTOS=()
+  for name in $files; do PHOTOS+=(-F "media[]=@$WORK/$name"); done
+  reply="$reply $(review "$C" "$CT" "${words[@]}")"
+done
+PHOTOS=()
+[[ "$reply" == *'"media":"kitchen.mov '*'HTTP 422 '*'"media":"script.png '*'HTTP 422 '*'"media":"You can add up to 3 photos."'*'HTTP 422' ]] \
+  || fail "a review can have files that are no photos, or four of them: $reply"
+checks=$((checks + 1))
+PHOTOS=(-F "media[]=@$WORK/instagram.png")
+reply="$(review "$C" "$CT" "${words[@]}" before=assets/images/x.png) $(review "$C" "$CT" "${words[@]}" "tags[]=Speed")"
+[[ "$reply" == *'HTTP 422 '*'HTTP 422' && "$(first_card "$(requests)")" == *'Write a review'* ]] \
+  || fail "a review can show any file as \"Before\", or have tags of its own: $reply"
+
+# It is there for everybody at once, its photos in their order, but never one of the request without being asked
+checks=$((checks + 1))
+PHOTOS=(-F "media[]=@$WORK/instagram.png" -F "media[]=@$WORK/facebook-colored.png" -F "media[]=@$WORK/instagram-colored.png")
+reply=$(review "$C" "$CT" "${words[@]}")
+number=$(grep -oE '"review_id":[0-9]+' <<< "$reply" | grep -oE '[0-9]+$')
+first=$(first_card "$(requests)")
+while read -r path; do curl -s "$BASE/$path"; done < <(its_photos reviews) > "$WORK/review-shown"
+cat "$WORK"/{instagram,facebook-colored,instagram-colored}.png > "$WORK/review-sent"
+[[ -n "$number" && "$first" == *'View your review'*'Needs improvement'*Value*'Slow &lt;but&gt; neat'* ]] && cmp -s "$WORK/review-sent" "$WORK/review-shown" \
+  || fail "My requests doesn't show the review with its photos: $reply"
+checks=$((checks + 1))
+page="$(public 'pages/service-details.php?id=1') $(public 'pages/expert-review.php?expert_id=1')"
+[[ "$page" == *'Slow &lt;but&gt; neat'*'Slow &lt;but&gt; neat'* && "$page" != *request-images* && "$page" != *'Smoke test purse'* ]] \
+  || fail "a review isn't on the pages of its service and expert, or shows what belongs to the request"
+# A rating of 5 and one of 2. Browse Services, which goes by them as well, leaves the service out from 4 stars.
+checks=$((checks + 1))
+rated() { [[ "$(public 'pages/service-details.php?id=1')" == *"<b>$1</b>"*"($2)"* && "$(public 'pages/expert-review.php?expert_id=1')" == *">$1</strong>"*"from $2"* && "$(public pages/experts.php)" == *"<strong>$1</strong>"*"($2)"* ]]; }
+rated 3.5 '2 reviews' && [[ "$(public 'api/browse-services.php?rating=4')" != *'id=1\"'* && "$(public 'api/browse-services.php?rating=3')" == *'id=1\"'* ]] \
+  || fail "a new review doesn't change the ratings everywhere"
+# The same sent twice is one review, and another one doesn't take its place by accident
+checks=$((checks + 1))
+reply="$(review "$C" "$CT" "${words[@]}") $(review "$C" "$CT" rating=4 comment=Another)"
+[[ "$reply" == *"\"review_id\":$number}"*'HTTP 200 '*'HTTP 409' ]] && rated 3.5 '2 reviews' || fail "a repair can have two reviews: $reply"
+# The expert hears of it
+checks=$((checks + 1))
+page=$(fetch "$E" "action=messages&request=$purse")
+[[ "$(grep -o '"type":"reviewed"' <<< "$page" | wc -l)" == 1 && "$(fetch "$E" action=list)" == *'reviewed'* ]] || fail "the expert isn't told about a review"
+
+# A change keeps the second photo and shows one of the request, now that the customer has agreed. What is taken out is gone.
+checks=$((checks + 1))
+PHOTOS=()
+stamp=$(grep -oE 'stamp&quot;:&quot;[0-9a-f]{32}' <<< "$first" | grep -oE '[0-9a-f]{32}')
+second=$(grep -oE 'id&quot;:[0-9]+,&quot;file&quot;:&quot;uploads' <<< "$first" | grep -oE '[0-9]+' | sed -n 2p)
+mapfile -t photos < <(its_photos reviews)
+mapfile -t private < <(its_photos request-images | sort -u)
+change_review() { review "$C" "$CT" based_on="$stamp" rating=5 "comment=Neat after all" "tags[]=Craftsmanship" "keep[]=$second" before="${private[1]}"; }
+reply="$(change_review) $(review "$C" "$CT" based_on="$stamp" rating=1 comment=Older)"
+page=$(public 'pages/service-details.php?id=1')
+[[ "$reply" == *"\"review_id\":$number}"*'HTTP 200 '*'HTTP 409' && "$page" == *'Neat after all'*"${private[1]}"*Before*"${photos[1]}"*After* && "$page" != *"${private[0]}"* \
+   && "$(code_of "${photos[0]}") $(code_of "${photos[1]}") $(code_of "${photos[2]}")" == '404 200 404' ]] && rated 5.0 '2 reviews' \
+  || fail "a review isn't changed, or an older page can undo that: $reply"
+# Deleted by its customer, it is gone everywhere. The photos of the request stay, and there can be a new one.
+checks=$((checks + 1))
+reply="$(delete_review "$M" "$MT") $(delete_review "$E" "$ET") $(delete_review "$C" "$CT")"
+[[ "$reply" == *'HTTP 403 '*'HTTP 401 '*'"success":true'* && "$(first_card "$(requests)")" == *'Write a review'* && "$(code_of "${photos[1]}") $(code_of "${private[1]}")" == '404 200' \
+   && "$(fetch "$E" "action=messages&request=$purse")" != *'"type":"reviewed"'* ]] && rated 5.0 '1 review' || fail "a review can't be deleted, or somebody else can: $reply"
+checks=$((checks + 1))
+[[ "$(review "$C" "$CT" rating=4 "comment=Once more")" == *'"success":true'* ]] && rated 4.5 '2 reviews' || fail "there can't be another review after the first one was deleted"
 
 echo "== Sign-up, passwords and open logins"
 # One new password of each kind that must be refused, and the answers in that order
@@ -1097,9 +1166,9 @@ collect_links() {
   done
 }
 {
-  collect_links "$G" index.php pages/browse-services.php "pages/service-details.php?id=1" pages/experts.php \
+  collect_links "$G" index.php pages/browse-services.php "pages/service-details.php?id=1" pages/experts.php "pages/expert-review.php?expert_id=1" \
     pages/login.php pages/contact.php pages/about.php pages/register-expert.php pages/register-customer.php pages/terms.php
-  collect_links "$C" index.php pages/my-requests.php pages/wishlist.php pages/profile.php pages/review.php pages/messages.php \
+  collect_links "$C" index.php pages/my-requests.php pages/wishlist.php pages/profile.php pages/messages.php \
     "pages/service-details.php?id=1"
   collect_links "$E" pages/my-services.php pages/my-requests-expert.php pages/add-service.php pages/messages.php
 } | sed 's#^/##' | sort -u > "$WORK/links"

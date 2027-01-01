@@ -104,7 +104,7 @@ $currentPage = 'messages';
 <div class="toasts"><div role="status"></div></div>
 <?php
 // What the cards in a conversation need, beside what every conversation has
-echo iconTemplate(['file-text', 'file-plus', 'clock', 'check-circle', 'wrench', 'shopping-bag', 'store', 'package', 'verified', 'circle-x']);
+echo iconTemplate(['file-text', 'file-plus', 'clock', 'check-circle', 'wrench', 'shopping-bag', 'store', 'package', 'verified', 'circle-x', 'star']);
 ?>
 <?php include __DIR__ . '/../includes/assistant-widget.php'; ?>
 

@@ -101,7 +101,8 @@ const isPlainClick = (event) =>
 // ----------------------------------------------------------------------
 // Without fields this only reads. The answer has its status with it, and an "error" if
 // something was wrong, also when there was no answer at all (status 0). JSON goes as a string.
-async function ask(address, fields = null) {
+// Without a login the page goes there, unless something would get lost with it (isWriting).
+async function ask(address, fields = null, isWriting = false) {
   const isFile = fields instanceof FormData;
   const options = {
     cache: 'no-store',
@@ -119,7 +120,7 @@ async function ask(address, fields = null) {
   }
   try {
     const response = await fetch(address, options);
-    if (response.status === 401) window.location.reload(); // to the login
+    if (response.status === 401 && !isWriting) window.location.reload();
     return { ...(await response.json()), status: response.status };
   } catch {
     return {
@@ -159,15 +160,28 @@ async function whileBusy(button, words, task) {
 // ----------------------------------------------------------------------
 let sayTimer;
 
-function say(text, isDone = true) {
+// next is what somebody can do about it: { words: 'View', act }. There is more time then, and
+// it stays as long as the keyboard is on it.
+function say(text, isDone = true, next = null) {
+  const button = next && make('button', { type: 'button' }, next.words);
   const box = make(
     'div',
     { class: isDone ? 'toast toast-done' : 'toast' },
-    make('p', {}, text)
+    make('p', {}, text),
+    button
   );
+  button?.addEventListener('click', () => {
+    box.remove();
+    next.act();
+  });
   document.querySelector('.toasts [role="status"]').replaceChildren(box);
+
+  const leave = () => {
+    if (box.matches(':focus-within')) sayTimer = setTimeout(leave, 1000);
+    else box.remove();
+  };
   clearTimeout(sayTimer);
-  sayTimer = setTimeout(() => box.remove(), 6000);
+  sayTimer = setTimeout(leave, next ? 10000 : 6000);
 }
 
 // ----------------------------------------------------------------------
@@ -309,11 +323,13 @@ function tellConnection({ error, status }) {
 // ----------------------------------------------------------------------
 // 7. A LIST OF REQUESTS THAT STAYS UP TO DATE
 // ----------------------------------------------------------------------
-// This page as the server shows it now: a part of it, or null if it didn't come
-async function partAfresh(selector) {
+// This page as the server shows it now: a part of it, or null if it didn't come. Without a
+// login the page goes there, unless something would get lost with it (isWriting).
+async function partAfresh(selector, isWriting = false) {
   try {
     const response = await fetch(window.location.href, { cache: 'no-store' });
-    if (response.redirected) window.location.reload(); // to the login
+    if (response.redirected && isWriting) return null;
+    if (response.redirected) window.location.reload();
     const text = response.ok ? await response.text() : '';
     return new DOMParser()
       .parseFromString(text, 'text/html')

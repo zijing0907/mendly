@@ -1,11 +1,11 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/browse.php';    // reviewCount()
+require_once __DIR__ . '/../includes/reviews.php';
 // Public "all reviews for this expert" page, reached via ?expert_id=<id>
 // from the Experts page, a service's details page, or (for experts) the
-// "My Reviews" link in their account menu.
-
-
-require_once __DIR__ . '/../includes/db.php';
+// "My Reviews" link in their account menu. #review-<id> is one of them.
 
 $expertId = (int) ($_GET['expert_id'] ?? 0);
 
@@ -31,47 +31,10 @@ if (!$expert) {
   exit;
 }
 
-$sql = "SELECT r.review_id, r.rating, r.comment, r.review_date, rq.item_name,
-               c.full_name AS reviewer_name
-        FROM reviews r
-        INNER JOIN repair_requests rq ON r.request_id = rq.request_id
-        INNER JOIN services s ON rq.service_id = s.service_id
-        INNER JOIN customers c ON rq.customer_id = c.customer_id
-        WHERE s.expert_id = ?
-        ORDER BY r.review_date DESC";
-
-$stmt = mysqli_prepare($conn, $sql);
-mysqli_stmt_bind_param($stmt, 'i', $expertId);
-mysqli_stmt_execute($stmt);
-$reviews = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
-mysqli_stmt_close($stmt);
-
-// Batch-load tags + media for every review shown on this page.
-$reviewIds = array_column($reviews, 'review_id');
-$tagsByReview  = [];
-$mediaByReview = [];
-
-if ($reviewIds) {
-  $placeholders = implode(',', array_fill(0, count($reviewIds), '?'));
-  $types        = str_repeat('i', count($reviewIds));
-
-  $tagStmt = mysqli_prepare($conn, "SELECT review_id, tag_name FROM review_tags WHERE review_id IN ($placeholders)");
-  mysqli_stmt_bind_param($tagStmt, $types, ...$reviewIds);
-  mysqli_stmt_execute($tagStmt);
-  foreach (mysqli_fetch_all(mysqli_stmt_get_result($tagStmt), MYSQLI_ASSOC) as $row) {
-    $tagsByReview[$row['review_id']][] = $row['tag_name'];
-  }
-
-  $mediaStmt = mysqli_prepare($conn, "SELECT review_id, media_path, media_type FROM review_media WHERE review_id IN ($placeholders) ORDER BY display_order");
-  mysqli_stmt_bind_param($mediaStmt, $types, ...$reviewIds);
-  mysqli_stmt_execute($mediaStmt);
-  foreach (mysqli_fetch_all(mysqli_stmt_get_result($mediaStmt), MYSQLI_ASSOC) as $row) {
-    $mediaByReview[$row['review_id']][] = $row;
-  }
-}
-
-$totalReviews  = count($reviews);
-$averageRating = $totalReviews > 0 ? array_sum(array_column($reviews, 'rating')) / $totalReviews : 0;
+// Of all their services. What somebody has called their item is between them and the expert.
+$reviews   = reviewsWith($conn, 's.expert_id = ?', [$expertId]);
+$rating    = ratingSummary($reviews);
+$hasPhotos = array_filter(array_column($reviews, 'media')) !== [];
 
 $expertName = $expert['business_name'] ?: $expert['full_name'];
 ?>
@@ -88,6 +51,10 @@ $expertName = $expert['business_name'] ?: $expert['full_name'];
   <meta name="description" content="What customers say about repairs by <?php echo e($expertName); ?> on Mendly.">
   <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
   <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+  <?php if ($hasPhotos): ?>
+    <link rel="stylesheet" href="<?php echo asset('assets/css/lightbox.css'); ?>">
+  <?php endif; ?>
+  <link rel="stylesheet" href="<?php echo asset('assets/css/reviews.css'); ?>">
   <link rel="stylesheet" href="<?php echo asset('assets/css/expert-reviews.css'); ?>">
 </head>
 
@@ -100,9 +67,10 @@ $expertName = $expert['business_name'] ?: $expert['full_name'];
       <div class="wrap">
         <h1><?php echo e($expertName); ?></h1>
         <div class="score" id="subcount">
-          <?php if ($totalReviews > 0): ?>
-            <strong class="figure"><?php echo number_format($averageRating, 1); ?></strong>
-            <p><?php echo starRating($averageRating); ?><br>from <?php echo $totalReviews; ?> review<?php echo $totalReviews === 1 ? '' : 's'; ?></p>
+          <?php if ($reviews): ?>
+            <strong class="figure"><?php echo number_format($rating['average'], 1); ?></strong>
+            <p><?php echo starRating($rating['average']); ?><br>from <?php echo reviewCount($rating['count']); ?></p>
+            <?php include __DIR__ . '/../includes/rating-bars.php'; ?>
           <?php else: ?>
             <p>No reviews yet</p>
           <?php endif; ?>
@@ -119,45 +87,20 @@ $expertName = $expert['business_name'] ?: $expert['full_name'];
       <?php endif; ?>
 
       <!-- Who and what on the left, their words large on the right -->
-      <?php foreach ($reviews as $rev): ?>
-        <?php
-        $reviewTags  = $tagsByReview[$rev['review_id']] ?? [];
-        $reviewMedia = $mediaByReview[$rev['review_id']] ?? [];
-        ?>
-        <article class="review">
+      <?php foreach ($reviews as $review): ?>
+        <article class="review" id="review-<?php echo $review['review_id']; ?>">
           <div class="reviewer">
-            <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($rev['reviewer_name'])); ?></span>
+            <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($review['customer_name'])); ?></span>
             <div>
-              <h2><?php echo htmlspecialchars($rev['reviewer_name']); ?></h2>
-              <p><?php echo htmlspecialchars($rev['item_name'] ?: 'Repair'); ?></p>
-              <p>Reviewed on <?php echo date('d M Y', strtotime($rev['review_date'])); ?></p>
+              <h2><?php echo e($review['customer_name']); ?></h2>
+              <p><?php echo e($review['title']); ?></p>
+              <p>Reviewed on <?php echo shortDay((int) $review['reviewed_time']); ?></p>
             </div>
           </div>
 
           <div class="review-body">
-            <?php echo starRating((float) $rev['rating']); ?>
-
-            <p class="review-words"><?php echo nl2br(htmlspecialchars($rev['comment'] ?? '')); ?></p>
-
-            <?php if ($reviewTags): ?>
-              <ul class="review-tags">
-                <?php foreach ($reviewTags as $t): ?>
-                  <li><?php echo htmlspecialchars($t); ?></li>
-                <?php endforeach; ?>
-              </ul>
-            <?php endif; ?>
-
-            <?php if ($reviewMedia): ?>
-              <div class="review-media">
-                <?php foreach ($reviewMedia as $m): ?>
-                  <?php if ($m['media_type'] === 'video'): ?>
-                    <video src="<?php echo htmlspecialchars($m['media_path']); ?>" muted controls></video>
-                  <?php else: ?>
-                    <img src="<?php echo htmlspecialchars($m['media_path']); ?>" alt="Photo from <?php echo e($rev['reviewer_name']); ?>" width="320" height="240" loading="lazy">
-                  <?php endif; ?>
-                <?php endforeach; ?>
-              </div>
-            <?php endif; ?>
+            <?php echo starRating($review['rating']); ?>
+            <?php include __DIR__ . '/../includes/review-body.php'; ?>
           </div>
         </article>
       <?php endforeach; ?>
@@ -166,6 +109,13 @@ $expertName = $expert['business_name'] ?: $expert['full_name'];
   </main>
 
   <?php include __DIR__ . '/../includes/footer.php'; ?>
+
+  <?php if ($hasPhotos): ?>
+    <!-- Their photos in full screen -->
+    <?php echo iconTemplate(['close', 'chevron-left', 'chevron-right']); ?>
+    <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/lightbox.js'); ?>"></script>
+  <?php endif; ?>
 
 </body>
 

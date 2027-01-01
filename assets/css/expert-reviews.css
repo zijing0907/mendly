@@ -5,9 +5,20 @@
 /* ==========================================================================
    REVIEWS OF ONE EXPERT: the customers' words, set large
    ========================================================================== */
+/* What the photos in full screen need (lightbox.css). Other pages have it from
+   home-shared.css and details-shared.css. */
+.lightbox {
+  --dur: var(--dur-short);
+  --radius-photo: 14px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
+}
+
 /* The score, as large as the name */
 .score {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-md);
   font-size: var(--text-lead);
@@ -18,9 +29,24 @@
   font-size: var(--text-statement);
 }
 
+.score p {
+  white-space: nowrap;
+}
+
 .score .stars {
   --color-star: var(--color-on-dark);
   --color-star-off: var(--color-seam-dark);
+}
+
+/* How many stars were given, as light as the large ones */
+.score .rating-bars {
+  --color-star: var(--color-on-dark);
+  flex: 1 1 200px;
+  font-size: var(--text-sm);
+}
+
+.score .rating-bar {
+  background-color: var(--color-seam-dark);
 }
 
 .review-list {
@@ -57,7 +83,7 @@
   color: var(--color-muted);
 }
 
-.review-words {
+.review-text {
   max-width: 28em;
   margin-top: var(--space-xs);
   font-family: var(--font-display);
@@ -66,34 +92,14 @@
   line-height: 1.25;
 }
 
-/* What the customer praised, as small cloth tags */
 .review-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  margin-top: var(--space-md);
-}
-
-.review-tags li {
-  padding: var(--space-2xs) var(--space-sm);
-  border-radius: var(--radius-card);
-  background-color: var(--color-paper-2);
+  margin-top: var(--space-xs);
   font-size: var(--text-sm);
 }
 
-.review-media {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: var(--space-sm);
+.review-photos {
+  max-width: 640px;
   margin-top: var(--space-lg);
-}
-
-.review-media :is(img, video) {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  background-color: var(--color-paper-3);
 }
 
 @media (max-width: 1024px) {

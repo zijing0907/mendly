@@ -108,7 +108,7 @@ INSERT INTO favorites (customer_id, service_id) VALUES
 -- Adds 3 more COMPLETED repair requests for Emily across experts she
 -- hasn't been matched with yet, then a review for each — with tags,
 -- and media on one — so her review history has more depth for testing
--- review.php, expert-review.php, and profile-style "my reviews" views.
+-- My requests, Service Details and expert-review.php.
 
 -- Emily Tan (customer_id 1) had shoes fixed by Aisyah (service_id 5)
 INSERT INTO repair_requests (customer_id, service_id, item_name, repair_description, reference_image, quoted_price, status)
@@ -145,8 +145,8 @@ INSERT INTO review_tags (review_id, tag_name) VALUES
 -- ============================================================
 -- Unreviewed completed repairs for Emily Tan (customer_id 1)
 -- ============================================================
--- Completed but no matching row in `reviews`, so review.php's LEFT JOIN
--- leaves review_id NULL and these render in the "awaiting feedback" list.
+-- Completed but no matching row in `reviews`, so My requests offers
+-- "Write a review" for these.
 
 -- Emily Tan (customer_id 1) — leather wallet by Daniel Wong (service_id 6)
 INSERT INTO repair_requests (customer_id, service_id, item_name, repair_description, reference_image, quoted_price, status)
@@ -210,7 +210,7 @@ VALUES
  'Customer requested photos before final collection.',
  'uploads/request_test4.jpg', 60.00, 'Ready for Collection', NOW() - INTERVAL 6 DAY),
 
--- #5 Completed — Michael -> Jason (book), eligible for review.php
+-- #5 Completed — Michael -> Jason (book), can be reviewed
 (2, 3, 'First Edition Hardcover', NULL,
  'Spine is cracked and several pages are loose.',
  NULL,

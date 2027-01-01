@@ -128,12 +128,13 @@ function lastQuotation(mysqli $conn, int $requestId): ?array
 //   quotations (the last one first), wish (how it is to be collected)
 function requestsWith(mysqli $conn, string $where, array $values): array
 {
-    $requests = allRows($conn, "SELECT rq.*, r.review_id,
+    $requests = allRows($conn, "SELECT rq.*, r.review_id, r.rating AS review_rating,
             UNIX_TIMESTAMP(rq.request_date) AS submitted_time,
             UNIX_TIMESTAMP(rq.completed_at) AS completed_time,
             UNIX_TIMESTAMP(rq.cancelled_at) AS cancelled_time,
             s.title, s.starting_price,
             s.status = 'active' AND u.approval_status = 'approved' AS is_offered,
+            u.approval_status = 'approved' AS has_profile,
             u.expert_id, u.full_name AS expert_name, cu.full_name AS customer_name,
             (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
             c.image_path AS category_photo

@@ -35,7 +35,7 @@ if ($role === 'expert') {
         ['pages/profile.php',     'Profile'],
         ['pages/my-requests.php', 'My Requests'],
         ['pages/wishlist.php',    'Favorites'],
-        ['pages/review.php',      'Write a Review'],
+        ['pages/my-requests.php?tab=completed', 'Write a Review'],
     ];
 }
 

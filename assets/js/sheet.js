@@ -5,20 +5,22 @@
    how they are opened, and how they are closed by hand. Escape is up to the browser.
    ========================================================================== */
 // Opens a dialog. The page behind it stays put. While something is on its way (whileBusy in
-// tools.js), it doesn't close.
+// tools.js), it doesn't close. mayClose is asked whenever somebody closes it: a form with
+// something in it says no, and asks first.
 const usedDialogs = new WeakSet();
 
-function openDialog(dialog) {
+function openDialog(dialog, mayClose = () => true) {
   if (!usedDialogs.has(dialog)) {
     usedDialogs.add(dialog);
-    const isSending = () => dialog.classList.contains('is-sending');
-    const leave = () => isSending() || dialog.close();
+    const isFree = () => !dialog.classList.contains('is-sending') && mayClose();
+    const leave = () => isFree() && dialog.close();
     dialog.addEventListener('click', ({ target }) => {
       if (target.closest('[data-close]')) leave();
     });
     closeByHand(dialog, dialog.querySelector('.sheet-head, h2'), leave);
+    // Escape. A file window that is closed without a file says "cancel" too.
     dialog.addEventListener('cancel', (event) => {
-      if (isSending()) event.preventDefault();
+      if (event.target === dialog && !isFree()) event.preventDefault();
     });
     dialog.addEventListener('close', () => {
       const isLast = !document.querySelector('dialog:modal');

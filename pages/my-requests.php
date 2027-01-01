@@ -7,6 +7,7 @@ $role       = 'customer';
 $customerId = requireRole($role);
 
 require_once __DIR__ . '/../includes/messages.php';   // where a request stands, and what its dialogs show
+require_once __DIR__ . '/../includes/reviews.php';    // the reviews of the finished ones
 
 // The tabs, and what each of them says as long as nothing is in it
 const REQUEST_TABS = [
@@ -35,7 +36,9 @@ $link   = fn(array $change): string => rtrim('pages/my-requests.php?' . http_bui
 )), '?');
 
 $requests = null;   // stays so if they can't be loaded, and the page says that
+$reviews  = [];     // the number of the request => its review
 try {
+    $reviews  = array_column(reviewsWith($conn, 'rq.customer_id = ?', [$customerId]), null, 'request_id');
     $requests = requestsOfCustomer($conn, $customerId);
 } catch (RuntimeException $problem) {
     error_log('Mendly: ' . $problem->getMessage());
@@ -102,6 +105,9 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
     <link rel="stylesheet" href="<?php echo asset('assets/css/request-fields.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/lightbox.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/request-dialogs.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/photo-picker.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/reviews.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/review-dialogs.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/my-requests.css'); ?>">
 </head>
 
@@ -206,6 +212,7 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
 
     <?php if ($requests): ?>
         <?php include __DIR__ . '/../includes/request-dialogs.php'; ?>
+        <?php include __DIR__ . '/../includes/review-dialogs.php'; ?>
 
         <!-- Before a request is cancelled -->
         <dialog class="ask-dialog" id="cancelDialog" aria-labelledby="cancelTitle" aria-describedby="cancelText">
@@ -225,7 +232,7 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
 <?php if ($requests): ?>
     <?php include __DIR__ . '/../includes/calendar.php'; ?>
     <div class="toasts"><div role="status"></div></div>
-    <?php echo iconTemplate(['message', 'shopping-bag']); // for the dialogs ?>
+    <?php echo iconTemplate(['message', 'shopping-bag', 'close', 'chevron-left', 'chevron-right']); // for the dialogs and the photos ?>
 <?php endif; ?>
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
@@ -236,7 +243,9 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
     <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/date-picker.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/lightbox.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/photo-picker.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/request-dialogs.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/review-dialogs.js'); ?>"></script>
 <?php endif; ?>
 <script src="<?php echo asset('assets/js/my-requests.js'); ?>"></script>
 

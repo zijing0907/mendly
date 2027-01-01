@@ -120,9 +120,10 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                 <h3>Who can see it</h3>
                 <p>
                     An expert sees your name, your requests to them and your chat
-                    with them. Your reviews are public and show your name. Your
-                    email address and phone number aren’t shown to experts or to
-                    other customers.
+                    with them. Your reviews are public, with your name and the
+                    photos you add. A photo of your request is shown there only if
+                    you agree. Your email address and phone number aren’t shown to
+                    experts or to other customers.
                 </p>
             </div>
 
@@ -173,7 +174,8 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                 <p>
                     You can change your details in My Account at any time. You can
                     delete your account there too, as long as there are no repair
-                    requests in it.
+                    requests in it. Your reviews can be changed and deleted on My
+                    requests.
                 </p>
             </div>
         </div>

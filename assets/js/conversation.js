@@ -6,7 +6,7 @@
    question(), and what it says goes to take().
    1. What is kept of each conversation   2. Its head   3. Its messages   4. The end of the list
    5. Older messages, and what has been seen   6. The field and a photo   7. Sending
-   8. Photos in full screen   9. For the page
+   8. What can be pressed in it   9. For the page
    ========================================================================== */
 // The page says who is logged in (owner), how a message about a repair looks (card), what an
 // expert can do next (step), and what follows when something was sent or seen (onNews).
@@ -700,85 +700,8 @@ function conversationIn(
   }
 
   // ----------------------------------------------------------------------
-  // 8. PHOTOS IN FULL SCREEN (lightbox.js)
+  // 8. WHAT CAN BE PRESSED IN IT
   // ----------------------------------------------------------------------
-  function enlarge(pictures, at) {
-    document.getElementById('chatPhotos')?.remove();
-    const count = pictures.length;
-    const stepTo = (way, words, symbol) =>
-      make(
-        'button',
-        {
-          type: 'button',
-          class: `lightbox-step ${way < 0 ? 'previous' : 'next'}`,
-          'data-step': way,
-          'aria-label': words,
-        },
-        icon(symbol)
-      );
-    const large = make(
-      'dialog',
-      { class: 'lightbox', id: 'chatPhotos', 'aria-label': 'Photo' },
-      make(
-        'div',
-        { class: 'lightbox-top' },
-        make(
-          'button',
-          { type: 'button', 'data-close': true, 'aria-label': 'Close' },
-          icon('close')
-        ),
-        count > 1 &&
-          make(
-            'p',
-            { role: 'status' },
-            make('span', { class: 'visually-hidden' }, 'Photo '),
-            make('span', { 'data-number': true }, '1'),
-            ` / ${count}`
-          )
-      ),
-      make(
-        'div',
-        { class: 'lightbox-track', 'data-track': true },
-        pictures.map((address, i) =>
-          make(
-            'figure',
-            {},
-            make('img', {
-              src: address,
-              alt: count > 1 ? `Photo ${i + 1} of ${count}` : 'Photo',
-            })
-          )
-        )
-      ),
-      count > 1 && [
-        stepTo(-1, 'Previous photo', 'chevron-left'),
-        stepTo(1, 'Next photo', 'chevron-right'),
-        make(
-          'ul',
-          { class: 'photo-strip', role: 'list' },
-          pictures.map((address, i) =>
-            make(
-              'li',
-              {},
-              make(
-                'button',
-                {
-                  type: 'button',
-                  'data-photo': true,
-                  'aria-label': `Photo ${i + 1}`,
-                  'aria-current': String(i === 0),
-                },
-                make('img', { src: address, alt: '' })
-              )
-            )
-          )
-        ),
-      ]
-    );
-    document.body.append(large);
-    fullScreen(large)(at);
-  }
-
   // A photo that has been deleted, or can't be loaded
   log.addEventListener(
     'error',
@@ -796,9 +719,8 @@ function conversationIn(
     const { enlarge: number, retry, edit: other } = button.dataset;
     const unsent = talk.unsent.find(({ sent }) => sent === (retry ?? other));
     if (number !== undefined) {
-      const box = button.parentElement;
-      const pictures = [...box.querySelectorAll('img')].map(({ src }) => src);
-      enlarge(pictures, Number(number));
+      const pictures = [...button.parentElement.querySelectorAll('img')];
+      enlarge(pictures, Number(number)); // lightbox.js
     } else if (unsent && retry) {
       deliver(talk, unsent);
       draw();
