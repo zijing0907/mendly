@@ -1,132 +1,635 @@
-/* Hallmark · page: Add a Service, Edit Service · shape: a listing sheet, the words on the left, the photos on the right with the cover largest · redesign: full · system: design.md */
-/* Hallmark · dropped 🌿 · 30a names the emoji; the welcome line has a line icon instead */
-/* Hallmark · dropped assets/js/main.js · the file is empty; what the forms share is now in forms.js */
-/* Hallmark · reworded "Describe what this service covers" to "Describe what this service covers" · same words, now under the field so they stay visible while typing */
-
 /* ==========================================================================
-   ADD A SERVICE, EDIT SERVICE
-   In the page itself the photos come before the buttons, so on a phone the
-   buttons are last. The fields are in forms.css.
+   ADDING A SERVICE, AND CHANGING ONE (pages/add-service.php), after photo-picker.css and
+   expert-shared.css
+   1. The page   2. The fields   3. The photos   4. The buttons   5. What customers see
+   6. When it couldn't be saved   7. Tablet   8. Phone
    ========================================================================== */
-.add-service {
-  padding-top: var(--space-xl);
+/* ==========================================================================
+   1. THE PAGE: the form on white cloth, and beside it what customers see
+   ========================================================================== */
+.service-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 416px;
+  align-items: start;
+  column-gap: 47px;
+  margin-top: 19px;
 }
 
 .service-form {
   display: grid;
-  grid-template:
-    "words photos" auto
-    "actions photos" 1fr / minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-lg) var(--space-2xl);
-}
-
-.service-words {
-  grid-area: words;
-}
-
-.service-photos {
-  grid-area: photos;
-  min-width: 0;
-  border: 0;
-}
-
-.service-form .form-actions {
-  grid-area: actions;
-  align-self: start;
-  margin-top: 0;
+  gap: 14px;
+  padding: 26px 30px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
 }
 
 /* ==========================================================================
-   THE PHOTOS: six fit in a square of nine, because the cover takes four
+   2. THE FIELDS
    ========================================================================== */
-.photo-tiles {
+.service-form .field-label {
+  margin-bottom: 7px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 27px;
+}
+
+.service-form .form-field .field {
+  height: 59px;
+  padding-left: 19px;
+  border-radius: var(--radius-soft);
+  font-size: 1.125rem;
+}
+
+.service-form .form-field textarea.field {
+  height: auto;
+  min-height: 92px;
+  padding: 16px 19px;
+}
+
+/* It grows with the words (request-fields.css), so nobody has to pull it */
+@supports (field-sizing: content) {
+  .service-form textarea.field {
+    resize: none;
+  }
+}
+
+.service-form .select-wrap::after {
+  right: 18px;
+  width: 22px;
+  height: 22px;
+}
+
+.price-and-time {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-sm);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 20px;
 }
 
-.photo-tiles:empty {
-  display: none;
+/* "RM" belongs to the field */
+.service-form .amount-field {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: text;
 }
 
-.photo-tiles + .form-field,
-.form-field + .photo-tiles {
-  margin-top: var(--space-md);
+.amount-field span {
+  color: var(--color-hint);
 }
 
-.photo-tile {
-  position: relative;
+.amount-field input {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.amount-field input:focus-visible {
+  outline: 0;
+}
+
+.amount-field:has(input:focus-visible) {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    0 0 0 4px var(--color-blush);
+}
+
+.price-note,
+.photo-hint,
+.photo-news {
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.price-note {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+}
+
+/* What is wrong stands below the field, and its mark before the words */
+.service-form .form-field.is-wrong:has(.field)::after {
+  content: none;
+}
+
+.service-form .field-error:not(:empty),
+.photo-news.is-wrong {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--color-error);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.service-form .field-error::before,
+.photo-news.is-wrong::before {
+  content: "";
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  background-color: currentColor;
+  mask: var(--mark-wrong) center / contain no-repeat;
+}
+
+/* ==========================================================================
+   3. THE PHOTOS
+   ========================================================================== */
+.work-photos .field-label {
+  margin-bottom: 7px;
+}
+
+.work-photos .photo-tiles {
+  --tile: 178 / 133;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 178px));
+  gap: 15px;
+  margin-top: 12px;
+}
+
+.photo-tiles li {
+  border-radius: var(--radius-soft);
+}
+
+.photo-tiles .photo-remove {
+  top: 4px;
+  right: 4px;
+}
+
+.photo-tiles .photo-remove::before {
+  inset: 2px;
+}
+
+/* Which one is the cover, or a way to make it that */
+.photo-tiles .photo-pill {
+  position: absolute;
+  inset: auto auto 8px 8px;
   display: block;
-  aspect-ratio: 1;
+  width: auto;
+  height: 31px;
+  padding: 0 13px;
+  border-radius: 99px;
+  background-color: var(--color-white);
+  font-size: 0.96875rem;
+  font-weight: 700;
+  line-height: 31px;
+}
+
+.photo-tiles button.photo-pill {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.photo-tiles button.photo-pill:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* No circle here, but a target of 44px */
+.photo-tiles button.photo-pill::before {
+  inset: -7px 0;
+  background: none;
+}
+
+/* Not there yet */
+.photo-tiles .is-waiting {
+  background-color: var(--color-grey);
+}
+
+.photo-tiles .is-waiting img {
+  opacity: 0.45;
+}
+
+.photo-tiles progress {
+  position: absolute;
+  inset: auto 9px 12px;
+  appearance: none;
+  width: calc(100% - 18px);
+  height: 7px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--color-white);
   overflow: hidden;
-  border-radius: var(--radius-card);
 }
 
-.cover-first .photo-tile:first-child {
-  grid-area: span 2 / span 2;
+.photo-tiles progress::-webkit-progress-bar {
+  background-color: var(--color-white);
 }
 
-.photo-tile img {
+.photo-tiles progress::-webkit-progress-value {
+  border-radius: 4px;
+  background-color: var(--color-accent);
+}
+
+.photo-tiles progress::-moz-progress-bar {
+  border-radius: 4px;
+  background-color: var(--color-accent);
+}
+
+.photo-refused {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background-color: var(--color-blush);
+  color: var(--color-error);
+}
+
+.work-photos .photo-add {
+  border-width: 1.5px;
+  border-color: var(--color-accent);
+}
+
+.work-photos :is(.photo-add, .photo-refused) .icon {
+  width: 31px;
+  height: 31px;
+  margin-bottom: 5px;
+  stroke-width: 1.75;
+}
+
+.photo-refused .icon {
+  margin-bottom: 0;
+}
+
+.work-photos .photo-tiles strong {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* One is needed. But nothing is wrong with this tile if another photo didn't upload. */
+.work-photos.is-wrong .photo-add:not(:only-child) {
+  border-color: var(--color-accent);
+}
+
+.work-photos.is-wrong .photo-add:only-child {
+  border: 2px solid var(--color-error);
+  background-color: var(--color-blush);
+}
+
+.photo-news:not(:empty) {
+  margin-top: 8px;
+}
+
+/* Without scripts: a ticked box below each photo */
+.photo-keep {
+  position: absolute;
+  inset: auto auto 8px 8px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background-color: var(--color-white);
+}
+
+/* ==========================================================================
+   4. THE BUTTONS
+   ========================================================================== */
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px 26px;
+  margin-top: 10px;
+}
+
+.service-actions .btn {
+  min-width: 226px;
+  min-height: 57px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.service-actions .details-link {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+#cancel {
+  color: inherit;
+}
+
+#checkLooks {
+  display: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   5. WHAT CUSTOMERS SEE
+   ========================================================================== */
+/* Always in view, also down at the photos */
+.preview-side {
+  position: sticky;
+  top: 24px;
+}
+
+.preview-side h2 {
+  font-size: 1.5rem;
+  line-height: 31px;
+}
+
+.preview-side .preview {
+  margin-top: 12px;
+  padding: 14px 14px 22px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+}
+
+.preview-side > p {
+  margin-top: 14px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+}
+
+.preview-photo {
+  position: relative;
+  display: grid;
+  place-content: center;
+  aspect-ratio: 388 / 280;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-paper-2);
+  color: var(--color-hint);
+  overflow: hidden;
+}
+
+.preview-photo .icon {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.25;
+}
+
+.preview-photo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-/* The whole photo is the target; the tick box sits in its corner */
-label.photo-tile {
-  cursor: pointer;
+.preview :is(h3, p) {
+  margin-left: 6px;
 }
 
-.photo-remove {
-  position: absolute;
-  bottom: var(--space-xs);
-  left: var(--space-xs);
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-xs);
-  border-radius: var(--radius-card);
-  background-color: var(--color-paper);
-  font-size: var(--text-sm);
-  font-weight: 600;
+.preview h3 {
+  margin-top: 16px;
+  font-size: 1.5rem;
+  line-height: 1.3;
 }
 
-.photo-remove input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--color-error);
-  cursor: pointer;
+.preview p {
+  margin-top: 6px;
+  font-size: 1.0625rem;
+  line-height: 1.45;
 }
 
-.photo-tile:has(:checked) img {
-  opacity: 0.35;
+.preview .preview-terms {
+  margin-top: 7px;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
-.photo-tile:has(:checked) .photo-remove {
-  color: var(--color-error);
+.preview .is-empty {
+  color: var(--color-hint);
 }
 
-.photo-tile:has(:focus-visible) {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
+@media (scripting: none) {
+  .preview-side {
+    display: none;
+  }
 }
 
 /* ==========================================================================
-   SMALL SCREENS
+   6. WHEN IT COULDN'T BE SAVED
+   ========================================================================== */
+.save-problem {
+  display: flex;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 18px 22px;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-blush);
+  color: var(--color-error);
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.save-problem .icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+}
+
+.save-problem :is(strong, span) {
+  display: block;
+}
+
+.save-problem a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* ==========================================================================
+   7. TABLET: one column. What customers see is in a sheet.
    ========================================================================== */
 @media (max-width: 1024px) {
-  .service-form {
-    grid-template: "words" "photos" "actions" / minmax(0, 1fr);
+  .service-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .photo-tiles {
-    max-width: 560px;
+  .preview-side {
+    display: none;
+  }
+
+  #checkLooks {
+    display: block;
+    margin-right: auto;
   }
 }
 
+@media (max-width: 1024px) and (scripting: none) {
+  #checkLooks {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   8. PHONE: right on the page, and the button as wide as the form
+   ========================================================================== */
 @media (max-width: 640px) {
-  .service-form .btn-main,
-  .add-service > .form-actions .btn {
+  .service-columns {
+    margin-top: 9px;
+  }
+
+  .service-form {
+    gap: 12px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .service-form .field-label {
+    margin-bottom: 4px;
+    font-size: 1.0625rem;
+    line-height: 24px;
+  }
+
+  .service-form .form-field .field {
+    height: 48px;
+    padding-left: 15px;
+    border-radius: 10px;
+    font-size: 1.0625rem;
+  }
+
+  .service-form .form-field textarea.field {
+    height: auto;
+    min-height: 69px;
+    padding: 11px 15px;
+    line-height: 1.37;
+  }
+
+  .service-form .select-wrap::after {
+    right: 13px;
+  }
+
+  .service-form .form-field:has(select) .field {
+    padding-right: 38px;
+  }
+
+  .price-and-time {
+    column-gap: 13px;
+  }
+
+  .price-note,
+  .photo-hint,
+  .photo-news {
+    font-size: 1rem;
+  }
+
+  .service-form .field-error:not(:empty),
+  .photo-news.is-wrong {
+    gap: 6px;
+    font-size: 0.9375rem;
+  }
+
+  .service-form .field-error::before,
+  .photo-news.is-wrong::before {
+    width: 18px;
+    height: 18px;
+  }
+
+  .price-note {
+    margin-top: 5px;
+  }
+
+  .work-photos .field-label {
+    margin-bottom: 2px;
+  }
+
+  .work-photos .photo-tiles {
+    --tile: 111 / 95;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 7px;
+  }
+
+  .photo-tiles li {
+    border-radius: 10px;
+  }
+
+  .photo-tiles .photo-remove {
+    top: 0;
+    right: 0;
+  }
+
+  .photo-tiles .photo-remove::before {
+    inset: 5px;
+  }
+
+  .photo-tiles .photo-pill {
+    inset: auto auto 5px 5px;
+    height: 24px;
+    padding: 0 9px;
+    font-size: 0.875rem;
+    line-height: 24px;
+  }
+
+  .photo-tiles button.photo-pill::before {
+    inset: -10px 0;
+  }
+
+  .photo-tiles progress {
+    inset: auto 7px 9px;
+    width: calc(100% - 14px);
+    height: 6px;
+  }
+
+  .work-photos :is(.photo-add, .photo-refused) .icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .work-photos .photo-tiles strong {
+    font-size: 1rem;
+  }
+
+  .service-actions {
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 0;
+  }
+
+  .service-actions .btn {
     width: 100%;
+    min-height: 48px;
+    font-size: 1.0625rem;
+  }
+
+  .service-actions .details-link {
+    font-size: 1.0625rem;
+  }
+
+  #checkLooks {
+    margin-inline: auto;
+  }
+
+  #cancel {
+    display: none;
+  }
+
+  #previewSheet .sheet-body {
+    padding-top: 6px;
+  }
+
+  .preview h3 {
+    margin-top: 12px;
+    font-size: 1.375rem;
+  }
+
+  .preview p {
+    margin-top: 2px;
+  }
+
+  .save-problem {
+    gap: 12px;
+    margin-block: 10px 4px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 1.0625rem;
+  }
+
+  .save-problem .icon {
+    width: 22px;
+    height: 22px;
   }
 }

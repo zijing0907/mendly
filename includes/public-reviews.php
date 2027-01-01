@@ -23,10 +23,12 @@ const REVIEW_ORDERS = ['newest' => 'Most recent', 'highest' => 'Highest rating',
 function reviewScope(mysqli $conn, array $query): ?array
 {
     $number   = fn(string $name): int => is_numeric($query[$name] ?? null) ? (int) $query[$name] : 0;
-    $service  = allRows($conn, "SELECT service_id, title, expert_id FROM services WHERE service_id = ? AND status = 'active'", [$number('service')])[0] ?? null;
+    $me       = currentRole() === 'expert' ? (int) $_SESSION['user_id'] : 0;
+    $service  = allRows($conn, "SELECT service_id, title, expert_id FROM services WHERE service_id = ? AND (status = 'active' OR expert_id = ?)",
+        [$number('service'), $me])[0] ?? null;
     $expertId = $number('service') ? $service['expert_id'] ?? 0 : $number('expert_id');
     $expert   = allRows($conn, "SELECT expert_id, full_name, accepting_requests FROM experts WHERE expert_id = ? AND (approval_status = 'approved' OR expert_id = ?)",
-        [$expertId, currentRole() === 'expert' ? $_SESSION['user_id'] : 0])[0] ?? null;
+        [$expertId, $me])[0] ?? null;
     if (!$expert) {
         return null;
     }
@@ -44,7 +46,7 @@ function reviewScope(mysqli $conn, array $query): ?array
             : implode(', ', [$expert['full_name'], ...array_map(fn(string $craft): string => str_replace('&', 'and', mb_strtolower($craft)), $crafts)]),
         'back'     => match (true) {
             $from > 0                                                                    => ['Back to service', "pages/service-details.php?id=$from"],
-            currentRole() === 'expert' && $expert['expert_id'] === $_SESSION['user_id'] => ['Back to my services', 'pages/my-services.php'],
+            $expert['expert_id'] === $me                                                 => ['Back to my services', 'pages/my-services.php'],
             str_ends_with((string) parse_url($came, PHP_URL_PATH), 'pages/experts.php')  => ['Back to experts', expertsUrl(choicesAt($came))],
             default                                                                      => ['Back to ' . firstName($expert['full_name']), profileUrl($expertId, profileAt($came)[1])],
         },

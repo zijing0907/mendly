@@ -3,34 +3,10 @@
    (includes/quote-editor.php). On Requests it is a dialog. In Messages it stands beside the
    conversation if the window is wide. What is typed is kept as a draft on the server, so it is
    there again on another day or device.
-   1. Amounts   2. The rows and their sum   3. The time it takes   4. The draft
-   5. Opening and closing   6. Sending
+   1. The rows and their sum   2. The time it takes   3. The draft   4. Opening and closing
+   5. Sending
    After tools.js, sheet.js and request-dialogs.js.
    ========================================================================== */
-// ----------------------------------------------------------------------
-// 1. AMOUNTS
-// ----------------------------------------------------------------------
-// An amount as somebody types it ("45", "RM 1,250.50"), in sen, so that no cent gets lost in a
-// sum. NaN if it can't be one. The server has the last word (includes/lifecycle.php).
-function amountInSen(typed) {
-  const part = typed
-    .trim()
-    .replace(/^RM\s*/i, '')
-    .match(/^(\d{1,3}(?:,\d{3})+|\d{1,8})(?:\.(\d{1,2}))?$/);
-  if (!part) return NaN;
-  const [, ringgit, sen = ''] = part;
-  return Number(ringgit.replaceAll(',', '')) * 100 + Number(sen.padEnd(2, '0'));
-}
-
-const MOST_SEN = 9999999; // in one row: RM 99,999.99
-
-const inRinggit = (sen) =>
-  'RM\u00a0' +
-  (sen / 100).toLocaleString('en', {
-    minimumFractionDigits: sen % 100 ? 2 : 0,
-    maximumFractionDigits: 2,
-  });
-
 // The page says how it gets the latest state of a request (fresh), how a request is declined
 // (refuse), when there is a place for the form in the page (isPanel, a media query), and what
 // follows when it comes and goes (onToggle).
@@ -51,7 +27,7 @@ function quoteEditor({ fresh, refuse, isPanel = null, onToggle = () => {} }) {
   let isOldDraft = false; // did it begin with a draft?
 
   // ----------------------------------------------------------------------
-  // 2. THE ROWS AND THEIR SUM
+  // 1. THE ROWS AND THEIR SUM
   // ----------------------------------------------------------------------
   let count = 0; // for ids
 
@@ -153,7 +129,7 @@ function quoteEditor({ fresh, refuse, isPanel = null, onToggle = () => {} }) {
   });
 
   // ----------------------------------------------------------------------
-  // 3. THE TIME IT TAKES
+  // 2. THE TIME IT TAKES
   // ----------------------------------------------------------------------
   // One of the usual times, or something else in words. A time that isn't in the list, such as
   // that of the service, gets a place in it (listWithOwn in request-dialogs.js).
@@ -165,7 +141,7 @@ function quoteEditor({ fresh, refuse, isPanel = null, onToggle = () => {} }) {
   }
 
   // ----------------------------------------------------------------------
-  // 4. THE DRAFT
+  // 3. THE DRAFT
   // ----------------------------------------------------------------------
   // Saved one after the other, so that the last one counts. Each says what became of it.
   let saving = Promise.resolve({ success: true });
@@ -246,7 +222,7 @@ function quoteEditor({ fresh, refuse, isPanel = null, onToggle = () => {} }) {
   });
 
   // ----------------------------------------------------------------------
-  // 5. OPENING AND CLOSING
+  // 4. OPENING AND CLOSING
   // ----------------------------------------------------------------------
   const keepDialog = get('keepDialog');
   const keepForm = get('keepForm');
@@ -428,7 +404,7 @@ function quoteEditor({ fresh, refuse, isPanel = null, onToggle = () => {} }) {
   }
 
   // ----------------------------------------------------------------------
-  // 6. SENDING
+  // 5. SENDING
   // ----------------------------------------------------------------------
   function mark(field, isWrong) {
     field.closest('.form-field').classList.toggle('is-wrong', Boolean(isWrong));

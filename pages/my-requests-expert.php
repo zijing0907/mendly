@@ -13,25 +13,31 @@ $currentPage = 'expert_requests';
 // The address keeps the tab, the search and the order: ?tab=quotes&search=dress&sort=due.
 // my-requests-expert.js changes them without loading the page again, and takes the list from
 // it. ?request=12 opens the details of that one, wherever it stands: a link on the Dashboard or
-// in Messages.
+// in Messages. ?service=7&status=open shows the open ones of a service instead of a tab: the
+// number of them on My services leads there.
 $asked  = fn(string $name): string => is_string($_GET[$name] ?? null) ? trimmed(mb_scrub($_GET[$name])) : '';
 $openId = (int) $asked('request');
+$only   = !$openId && $asked('status') === 'open' ? (int) $asked('service') : 0;
 $tab    = !$openId && isset(WORK_TABS[$asked('tab')]) ? $asked('tab') : 'all';
 $search = $openId ? '' : mb_substr($asked('search'), 0, 100);
 $order  = isset(WORK_ORDERS[$asked('sort')]) ? $asked('sort') : 'action';
-$link   = fn(array $change): string => rtrim('pages/my-requests-expert.php?' . http_build_query(array_filter(
-    array_merge(['tab' => $tab, 'search' => $search, 'sort' => $order], $change),
-    fn(string $value): bool => !in_array($value, ['', 'all', 'action'], true)
-)), '?');
 
 try {
     $requests = requestsOfExpert($conn, $expertId);
-    $chosen   = chosenRequests($requests, $tab, $search, $order);
+    $service  = $only ? allRows($conn, 'SELECT service_id, title FROM services WHERE service_id = ? AND expert_id = ?', [$only, $expertId])[0] ?? null : null;
+    $tab      = $service ? 'open' : $tab;
+    $its      = array_filter($requests, fn(array $request): bool => !$service || $request['service_id'] === $service['service_id']);
+    $chosen   = chosenRequests($its, $tab, $search, $order);
 } catch (RuntimeException $problem) {
     error_log('Mendly: ' . $problem->getMessage());
     http_response_code(500);
-    $requests = $chosen = null;   // never an empty list, because that would say there are none
+    $requests = $chosen = $service = null;   // never an empty list, because that would say there are none
 }
+$filter = $service ? ['service' => $service['service_id'], 'status' => 'open'] : ['tab' => $tab];
+$link   = fn(array $change): string => rtrim('pages/my-requests-expert.php?' . http_build_query(array_filter(
+    array_merge(isset($change['tab']) ? [] : $filter, ['search' => $search, 'sort' => $order], $change),
+    fn(string|int $value): bool => !in_array($value, ['', 'all', 'action'], true)
+)), '?');
 $repairs = count(chosenRequests($requests ?? [], 'active', '', 'newest'));
 $shown   = count($chosen ?? []);
 ?>
@@ -71,9 +77,9 @@ $shown   = count($chosen ?? []);
         <form class="request-search" id="requestSearch" role="search" action="pages/my-requests-expert.php">
             <?php echo icon('search'); ?>
             <input type="search" name="search" id="searchWords" value="<?php echo e($search); ?>" maxlength="100" placeholder="Search items or customers" aria-label="Search requests by item or customer" autocomplete="off" enterkeyhint="search">
-            <?php if ($tab !== 'all'): ?>
-                <input type="hidden" name="tab" value="<?php echo $tab; ?>">
-            <?php endif; ?>
+            <?php foreach ($tab === 'all' ? [] : $filter as $name => $value): ?>
+                <input type="hidden" name="<?php echo $name; ?>" value="<?php echo $value; ?>">
+            <?php endforeach; ?>
             <button type="button" id="clearSearch" aria-label="Clear search"<?php echo $search === '' ? ' hidden' : ''; ?>><?php echo icon('close'); ?></button>
         </form>
 
@@ -96,6 +102,10 @@ $shown   = count($chosen ?? []);
             <noscript><button type="submit" form="requestSearch" class="btn btn-quiet">Sort</button></noscript>
         </div>
     </div>
+
+    <?php if ($service): ?>
+        <p class="only-service" id="onlyService" data-service="<?php echo $service['service_id']; ?>"><span>Open requests for <strong><?php echo e($service['title']); ?></strong></span> <a class="details-link" href="pages/my-requests-expert.php"><span>Show all requests</span></a></p>
+    <?php endif; ?>
 
     <p class="visually-hidden" id="requestCount" role="status"></p>
 
@@ -129,6 +139,11 @@ $shown   = count($chosen ?? []);
                 <?php if (chosenRequests($requests, 'all', $search, $order)): ?>
                     <a class="btn btn-quiet" href="<?php echo e($link(['tab' => 'all'])); ?>" data-go="all">Search all requests</a>
                 <?php endif; ?>
+            </div>
+        <?php elseif ($requests && $service): ?>
+            <div class="empty-note">
+                <h2>No open requests</h2>
+                <p>New requests for this service will show here.</p>
             </div>
         <?php elseif ($requests && $tab === 'quotes'): ?>
             <div class="empty-note">

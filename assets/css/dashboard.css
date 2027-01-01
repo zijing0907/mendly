@@ -1,76 +1,16 @@
 /* ==========================================================================
-   THE DASHBOARD OF AN EXPERT (pages/dashboard.php). After home-shared.css, details-shared.css
-   and request-dialogs.css.
-   1. The page   2. What waits for the expert   3. Nothing to do, or nothing loaded
-   4. Taking new requests   5. Tablet   6. Phone
+   THE DASHBOARD OF AN EXPERT (pages/dashboard.php), after expert-shared.css
+   1. The page   2. What waits for the expert   3. Tablet   4. Phone
    ========================================================================== */
 /* ==========================================================================
    1. THE PAGE
    ========================================================================== */
-/* With little to do the footer is still at the bottom of the window */
-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100svh;
-}
-
-/* As wide as the header */
-.dashboard {
-  flex: 1 0 auto;
-  width: min(100% - 2 * var(--gutter), 1348px);
-  padding-block: 25px 64px;
-}
-
 .work-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px 32px;
-}
-
-.work-head h1 {
-  font-size: 3rem;
-  line-height: 1.15;
-  outline: 0; /* the keyboard only comes here when what it was on is gone */
-}
-
-.availability {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 57px;
-  padding: 0 20px;
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius-soft);
-  background-color: var(--color-white);
-  color: inherit;
-  font-size: 1.125rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color var(--dur) var(--ease-out);
-}
-
-.availability:hover {
-  border-color: var(--color-accent);
-}
-
-.availability .icon {
-  width: 22px;
-  height: 22px;
-  margin-left: auto;
-}
-
-.dot {
-  flex-shrink: 0;
-  width: 13px;
-  height: 13px;
-  border-radius: var(--radius-round);
-  background-color: var(--color-edge);
-}
-
-.dot.is-on {
-  background-color: var(--color-ok);
 }
 
 /* ==========================================================================
@@ -211,100 +151,9 @@ body {
 }
 
 /* ==========================================================================
-   3. NOTHING TO DO, OR NOTHING LOADED
-   ========================================================================== */
-.work-note {
-  margin-top: 26px;
-  padding: 36px;
-  border-radius: var(--radius-large);
-  background-color: var(--color-white);
-}
-
-.work-note p {
-  max-width: 36em;
-  margin-top: 8px;
-  font-size: 1.125rem;
-}
-
-.note-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 22px;
-}
-
-.note-buttons .btn {
-  min-height: 56px;
-  padding-inline: 32px;
-  font-weight: 600;
-}
-
-/* An expert whom customers can't see (yet) */
-.work-status {
-  margin-top: 22px;
-  padding: 16px 20px;
-  border-radius: var(--radius-soft);
-  background-color: var(--color-paper-2);
-  font-size: 1.0625rem;
-}
-
-.work-status a {
-  color: var(--color-accent);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-/* ==========================================================================
-   4. TAKING NEW REQUESTS
-   ========================================================================== */
-.availability-choices {
-  margin-bottom: 18px;
-}
-
-.availability-choices label {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  border-bottom: 1px solid var(--color-paper-3);
-  font-size: 1.125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* An empty circle, or a ring of burgundy around white */
-.availability-choices input {
-  flex-shrink: 0;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  margin-left: auto;
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius-round);
-  background-color: var(--color-white);
-  cursor: pointer;
-  transition: border-width var(--dur) var(--ease-out);
-}
-
-.availability-choices :checked {
-  border: 7px solid var(--color-accent);
-}
-
-/* Only what the chosen one means */
-.availability-choices:has([value="pause"]:checked) ~ #resumeText,
-.availability-choices:has([value="resume"]:checked) ~ #pauseText {
-  display: none;
-}
-
-/* ==========================================================================
-   5. TABLET: the date and the price are below the words
+   3. TABLET: the date and the price are below the words
    ========================================================================== */
 @media (max-width: 1024px) {
-  .work-head h1 {
-    font-size: 2.5rem;
-  }
-
   .work-row {
     grid-template:
       "words button" auto "facts button" auto / minmax(0, 1fr)
@@ -340,33 +189,9 @@ body {
 }
 
 /* ==========================================================================
-   6. PHONE: a square photo, and each button as wide as its row
+   4. PHONE: a square photo, and each button as wide as its row
    ========================================================================== */
 @media (max-width: 640px) {
-  .dashboard {
-    padding-block: 18px 44px;
-  }
-
-  .work-head h1 {
-    font-size: clamp(
-      1.5rem,
-      7.4vw,
-      1.875rem
-    ); /* "Welcome back, Sarah" on one line */
-  }
-
-  .availability {
-    width: 100%;
-    min-height: 50px;
-    padding-inline: 18px 16px;
-    font-size: 1.0625rem;
-  }
-
-  .dot {
-    width: 11px;
-    height: 11px;
-  }
-
   .dashboard h2 {
     font-size: 1.4375rem;
   }
@@ -429,45 +254,5 @@ body {
 
   .row-facts .on-wide {
     display: none;
-  }
-
-  .work-note {
-    margin-top: 20px;
-    padding: 24px 20px;
-  }
-
-  .work-note p {
-    margin-top: 5px;
-    font-size: 1rem;
-  }
-
-  .note-buttons {
-    display: grid;
-    gap: 10px;
-    margin-top: 16px;
-  }
-
-  .note-buttons .btn {
-    min-height: 48px;
-    padding-inline: 12px;
-  }
-
-  .work-status {
-    padding: 14px 16px;
-    font-size: 1rem;
-  }
-
-  .availability-choices {
-    margin-bottom: 14px;
-  }
-
-  .availability-choices label {
-    min-height: 58px;
-    font-size: 1.0625rem;
-  }
-
-  .availability-choices input {
-    width: 22px;
-    height: 22px;
   }
 }

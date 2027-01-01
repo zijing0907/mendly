@@ -8,11 +8,11 @@
 // own. The company logos are from Simple Icons (https://simpleicons.org, CC0) and are solid
 // shapes. Only "google" is Google's own drawing: it always keeps its four colours.
 // "arrow-up-down", "badge-check", "calendar", "camera", "check", "check-check", "circle-pause",
-// "circle-plus", "circle-x", "expand", "file-plus", "file-text", "image-plus", "info", "package",
-// "pencil", "refresh-cw", "search", "shopping-bag", "sparkles", "store", "truck", "verified" and
-// "wrench" are from Lucide 1.96 (https://lucide.dev, ISC licence), where Feather lives on: the
-// same grid and the same line. New icons come from there too. The licence is in
-// docs/lucide-LICENSE.txt.
+// "circle-plus", "circle-x", "expand", "file-plus", "file-text", "image-off", "image-plus",
+// "info", "package", "pencil", "refresh-cw", "search", "shopping-bag", "sparkles", "store",
+// "truck", "verified" and "wrench" are from Lucide 1.96 (https://lucide.dev, ISC licence), where
+// Feather lives on: the same grid and the same line. New icons come from there too. The licence
+// is in docs/lucide-LICENSE.txt.
 //
 // Usage: <?php echo icon('map-pin'); ?\> -> styled by .icon in global.css
 
@@ -48,6 +48,7 @@ function icon(string $name, string $extraClass = ''): string
         'camera'       => '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
         'ellipsis'     => '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
         'expand'       => '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
+        'image-off'    => '<line x1="2" x2="22" y1="2" y2="22"/><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><line x1="13.5" x2="6" y1="13.5" y2="21"/><line x1="18" x2="21" y1="12" y2="15"/><path d="M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/>',
         'image-plus'   => '<path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/>',
         'info'         => '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
         'package'      => '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',

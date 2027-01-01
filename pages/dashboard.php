@@ -1,7 +1,8 @@
 <?php
-require_once __DIR__ . '/../includes/helpers.php';     // starts the session, url(), e(), requireRole()
+require_once __DIR__ . '/../includes/helpers.php';        // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/dashboard.php';   // what waits for the expert
+require_once __DIR__ . '/../includes/dashboard.php';      // what waits for the expert
+require_once __DIR__ . '/../includes/availability.php';   // whether they take new requests
 /** @var mysqli $conn */
 
 // Where an expert starts: the requests that need a quote, the repairs to start or to finish, and
@@ -39,7 +40,7 @@ $toRequest = fn(array $request, string $more = ''): string => workAddress((int) 
     <!-- Fetch the fonts early so the headings don't change shape while loading -->
     <link rel="preload" href="assets/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <?php foreach (['global', 'base', 'home-shared', 'details-shared', 'request-dialogs', 'dashboard'] as $style): ?>
+    <?php foreach (['global', 'base', 'home-shared', 'details-shared', 'request-dialogs', 'expert-shared', 'dashboard'] as $style): ?>
         <link rel="stylesheet" href="<?php echo asset("assets/css/$style.css"); ?>">
     <?php endforeach; ?>
 </head>
@@ -48,17 +49,11 @@ $toRequest = fn(array $request, string $more = ''): string => workAddress((int) 
 
 <?php include __DIR__ . '/../includes/home-header.php'; ?>
 
-<main id="main-content" class="details dashboard">
+<main id="main-content" class="details expert-page dashboard">
     <div id="work">
         <div class="work-head">
             <h1 tabindex="-1"><?php echo $work && $work['isNew'] ? 'Welcome' : 'Welcome back'; ?>, <?php echo e($firstName); ?></h1>
-            <?php if ($isLive): ?>
-                <button type="button" class="availability" data-availability="<?php echo $isOpen ? 'resume' : 'pause'; ?>" aria-haspopup="dialog">
-                    <span class="dot<?php echo $isOpen ? ' is-on' : ''; ?>"></span>
-                    <?php echo $isOpen ? 'Taking new requests' : 'Not taking new requests'; ?>
-                    <?php echo icon('chevron-down'); ?>
-                </button>
-            <?php endif; ?>
+            <?php echo $isLive ? availabilityButton($isOpen) : ''; ?>
         </div>
 
         <?php if (!$work): ?>
@@ -69,14 +64,8 @@ $toRequest = fn(array $request, string $more = ''): string => workAddress((int) 
                     <a class="btn btn-main" href="pages/dashboard.php">Try again</a>
                 </div>
             </div>
-        <?php elseif ($account['approval_status'] === 'pending'): ?>
-            <p class="work-status"><strong>Your expert profile is being reviewed.</strong> Customers will see your services once it’s approved, usually within 1-2 working days.</p>
-        <?php elseif (!$isLive): ?>
-            <p class="work-status">
-                <strong>Your expert application wasn’t approved.</strong>
-                <?php echo $account['rejection_reason'] ? 'Reason: ' . e($account['rejection_reason']) . '.' : ''; ?>
-                Your services stay hidden from customers. If you think this is a mistake, please <a href="pages/contact.php">contact us</a>.
-            </p>
+        <?php else: ?>
+            <?php echo accountNotice($account); ?>
         <?php endif; ?>
 
         <?php if ($work && $work['quotes']): ?>
@@ -221,27 +210,8 @@ $toRequest = fn(array $request, string $more = ''): string => workAddress((int) 
         </form>
     </dialog>
 
-    <?php if ($isLive): ?>
-        <!-- 2. Taking new requests, or a break: the same as on My Services -->
-        <dialog class="sheet work-sheet" id="availabilitySheet" aria-labelledby="availabilityTitle">
-            <div class="sheet-head">
-                <h2 id="availabilityTitle">New requests</h2>
-                <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
-            </div>
-            <form class="sheet-body" id="availabilityForm" method="dialog">
-                <div class="availability-choices" role="radiogroup" aria-labelledby="availabilityTitle">
-                    <label><span class="dot is-on"></span> Taking new requests <input type="radio" name="availability" value="resume" aria-describedby="resumeText"></label>
-                    <label><span class="dot"></span> Not taking new requests <input type="radio" name="availability" value="pause" aria-describedby="pauseText"></label>
-                </div>
-                <p id="resumeText">Customers can send you new requests.</p>
-                <p id="pauseText">Customers will see that you’re taking a break. Your current requests and repairs stay open.</p>
-                <p class="message message-error" role="alert" hidden></p>
-                <div class="sheet-actions">
-                    <button type="submit" class="btn btn-main">Save</button>
-                </div>
-            </form>
-        </dialog>
-    <?php endif; ?>
+    <!-- 2. Taking new requests, or a break -->
+    <?php echo $isLive ? availabilitySheet() : ''; ?>
 </main>
 
 <div class="toasts"><div role="status"></div></div>
@@ -250,6 +220,7 @@ $toRequest = fn(array $request, string $more = ''): string => workAddress((int) 
 
 <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/availability.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/dashboard.js'); ?>"></script>
 
 </body>

@@ -302,6 +302,10 @@ for page in index.php pages/dashboard.php pages/my-services.php pages/my-request
   expect "$E" "$page" 200
 done
 expect "$E" "pages/add-service.php?id=2" 302 my-services.php   # another expert's service
+checks=$((checks + 1))   # the number of open requests on My services leads to exactly those
+open=$(curl -s -b "$E" "$BASE/pages/my-services.php" | grep -oE 'service=1&amp;status=open"><span>[0-9]+' | grep -oE '[0-9]+$')
+rows=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php?service=1&status=open" | grep -c 'id="request-[0-9]')
+[[ "${open:-0}" -gt 0 && "$open" == "$rows" ]] || fail "a service has '$open' open requests, but the list shows $rows"
 expect "$E" pages/my-requests.php 302 index.php
 expect "$E" pages/review.php 302 pages/profile.php
 expect "$E" "pages/submit-request.php?service=2" 302 service-details.php
@@ -378,8 +382,9 @@ checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php" "$BASE/api/browse-services.php")
 [[ "$page" == *Farah* || "$page" == *Songket* ]] && fail "a pending expert is visible on the Experts or Browse pages"
 checks=$((checks + 1))
-page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1" "$BASE/pages/my-services.php?msg=activated")
-[[ "$page" == *'is now live'* || "$page" == *'is live again'* ]] && fail "a pending expert is told that a service is live"
+page=$(curl -s -b "$F" "$BASE/pages/my-services.php?msg=added&service=$farah_service" "$BASE/pages/my-services.php?msg=activated")
+[[ "$page" == *'once your profile is approved'* && "$page" != *'Customers can now see it'* ]] \
+  || fail "a pending expert is told that customers see a service"
 
 # A customer can ask about the services of approved experts, and an expert only
 # writes in what a customer has started. A refusal is the same whether or not
@@ -412,8 +417,9 @@ checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/experts.php")
 [[ "$page" == *Farah* ]] || fail "an approved expert doesn't appear on the Experts page"
 checks=$((checks + 1))
-page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1")
-[[ "$page" == *'is now live'* ]] || fail "an approved expert isn't told that a new service is live"
+page=$(curl -s -b "$F" "$BASE/pages/my-services.php?msg=added&service=$farah_service")
+[[ "$page" == *"Customers can now see it <a href=\"pages/service-details.php?id=$farah_service\">"* ]] \
+  || fail "an approved expert isn't told that customers see a new service"
 expect "$G" "pages/service-details.php?id=$farah_service" 200
 # The About page must count the experts and services that customers can see now
 checks=$((checks + 1))
@@ -1112,12 +1118,12 @@ echo "== Uploaded files"
 # What is deleted takes its files along, and only its own. A new expert has two services with a photo each, and a new
 # customer sends one photo to this expert and one to Alex.
 K="$WORK/chat-customer"
-save_service() { # <service, or 0 for a new one> [photo to remove]
+save_service() { # <service, or 0 for a new one> [number of its photo, which the form doesn't keep]
   curl -s -o /dev/null -b "$P" -F "csrf_token=$(token "$P" pages/add-service.php)" -F "serviceId=$1" -F categoryId=1 \
-    -F 'title=New soles' -F startingPrice=30 -F 'estimatedDuration=3 days' -F "removePhotos[]=${2:-0}" \
+    -F 'title=New soles' -F 'description=Both of them.' -F startingPrice=30 -F 'estimatedDuration=2–3 days' -F "known[]=${2:-0}" \
     -F "servicePhotos[]=@$WORK/x.png" "$BASE/actions/save-service.php"
 }
-service_photo() { curl -s -b "$P" "$BASE/pages/add-service.php?id=$1" | grep -oE 'uploads/services/[^"]+'; }
+service_photo() { curl -s -b "$P" "$BASE/pages/add-service.php?id=$1" | grep -oE 'uploads/services/[^"]+' | sort -u; }
 send_photo() { # <service>: prints where the photo is. The site doesn't say that, only the database knows.
   local reply
   reply=$(curl -s -b "$K" -H "X-CSRF-Token: $(token "$K" index.php)" -F "service=$1" -F "attachment=@$WORK/x.png" "$BASE/api/chat-upload.php")
@@ -1145,13 +1151,40 @@ read -r first second <<< "$(curl -s -b "$P" "$BASE/pages/my-services.php" \
 replaced=$(service_photo "$first")
 deleted=$(service_photo "$second")
 save_service "$first" "$(curl -s -b "$P" "$BASE/pages/add-service.php?id=$first" \
-  | grep -oE 'removePhotos\[\]" value="[0-9]+' | grep -oE '[0-9]+$')"
+  | grep -oE 'known\[\]" value="[0-9]+' | grep -oE '[0-9]+$')"
 curl -s -o /dev/null -b "$P" -d "csrf_token=$(token "$P" pages/my-services.php)" -d action=delete -d "service_id=$second" \
   "$BASE/actions/service-action.php"
 kept=$(service_photo "$first")
 checks=$((checks + 1))
 [[ "$(files "$replaced" "$deleted" "$kept")" == '404 404 200 ' ]] \
   || fail "the wrong files are gone after a photo was replaced and a service deleted: $(files "$replaced" "$deleted" "$kept")"
+
+# The script of the form uploads each photo first, and then names it. The same form twice is one service.
+service() { # <address> <field>...
+  curl -s -w ' %{http_code} ' -b "$E" -H 'Accept: application/json' -H "X-CSRF-Token: $(token "$E" index.php)" "${@:2}" "$BASE/$1"
+}
+draft=$(its "$(service api/service-photo.php -F "photo[]=@$WORK/x.png")" photo)
+form=(--data-urlencode 'title=Zip & <b>strap</b>' -d categoryId=1 -d description=New -d startingPrice=15.50 -d 'estimatedDuration=1 day'
+  -d "photos[]=$draft" -d "send_key=${draft:8:16}${draft:8:16}")
+reply="$(service api/service-photo.php -F "photo[]=@$WORK/script.png")$(service actions/save-service.php "${form[@]}")"
+zip=$(grep -oE 'service=[0-9]+' <<< "$reply" | grep -oE '[0-9]+')
+page=$(curl -s "$BASE/pages/service-details.php?id=$zip")
+checks=$((checks + 1))
+[[ "$reply" == *' 422 {"success":true,'*' 200 ' && "$(service actions/save-service.php "${form[@]}")" == *"service=$zip\"} 200 " \
+   && "$page" == *'Zip &amp; &lt;b&gt;strap&lt;/b&gt;'*'15.50'* ]] || fail "adding a service with its script doesn't work: $reply"
+
+# Hidden means hidden from customers, and saving it again doesn't change that
+service actions/service-action.php -d action=deactivate -d "service_id=$zip" > "$WORK/body"
+service actions/save-service.php "${form[@]}" > "$WORK/body"
+expect "$E" "pages/service-details.php?id=$zip" 200
+expect "$G" "pages/service-details.php?id=$zip" 302 browse-services.php
+expect "$C" "pages/submit-request.php?service=$zip" 302 "pages/expert-profile.php?id=1"
+
+# One that had a request stays, and so does that of somebody else
+checks=$((checks + 1))
+photo="uploads/services/service_${zip}_${draft:8}"
+reply="$(files "$photo")$(for id in 1 2 "$zip"; do service actions/service-action.php -d action=delete -d "service_id=$id"; done)$(files "$photo" uploads/services/$draft)"
+[[ "$reply" == '200 {'*' 409 {'*' 404 {"success":true} 200 404 404 ' ]] || fail "the wrong services can be deleted: $reply"
 
 expert=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'name="expert_id" value="[0-9]+' | grep -oE '[0-9]+$' | sort -n | tail -1)
 curl -s -b "$A" -c "$A" -o /dev/null -d "expert_id=$expert" -d decision=approve \

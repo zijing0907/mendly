@@ -22,15 +22,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const order = get('requestOrder');
   const tabs = [...document.querySelectorAll('.request-tabs a')];
   const isSearching = () => opener.getAttribute('aria-expanded') === 'true';
+  // From My services: the open requests of one service, instead of a tab
+  const only = get('onlyService');
   const chosenTab = () =>
-    tabs.find((tab) => tab.hasAttribute('aria-current')).dataset.tab;
+    tabs.find((tab) => tab.hasAttribute('aria-current'))?.dataset.tab;
 
   function addressOf(tab) {
     const address = new URL('pages/my-requests-expert.php', document.baseURI);
     const search = field.value.trim();
     // On a phone the search stands in the place of the tabs, so it looks for all requests
     const isForAll = tab === 'all' || (search && isPhone.matches);
-    if (!isForAll) address.searchParams.set('tab', tab);
+    if (!tab) {
+      address.searchParams.set('service', only.dataset.service);
+      address.searchParams.set('status', 'open');
+    } else if (!isForAll) address.searchParams.set('tab', tab);
     if (search) address.searchParams.set('search', search);
     if (order.value !== 'action') {
       address.searchParams.set('sort', order.value);
@@ -62,8 +67,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (tab.dataset.tab === name) tab.setAttribute('aria-current', 'true');
       else tab.removeAttribute('aria-current');
     });
+    only?.remove();
     showChosen();
   }
+
+  only?.querySelector('a').addEventListener('click', (event) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    chooseTab('all');
+    title.focus({ preventScroll: true }); // the link is gone
+  });
 
   tabs.forEach((tab) =>
     tab.addEventListener('click', (event) => {

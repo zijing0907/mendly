@@ -23,6 +23,17 @@ body {
   font-size: clamp(2.125rem, 3.6vw, 2.875rem);
 }
 
+/* From My services: the open requests of one service only */
+.only-service {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 20px;
+  margin-bottom: 16px;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
 /* ==========================================================================
    2. A REQUEST
    All of them stand on one white panel, sewn together.
@@ -431,6 +442,11 @@ body {
 
   .request-tabs {
     margin-inline: -4px;
+  }
+
+  .only-service {
+    margin-bottom: 10px;
+    font-size: 1rem;
   }
 
   :is(.head-button, .request-order, .request-search button) .icon {
