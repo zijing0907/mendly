@@ -26,6 +26,24 @@ const EVENT_WORDS = [
     'replied'    => 'replied to the review',
 ];
 
+// How a repair stands right after such a message
+const STATE_AFTER = [
+    'request'   => 'awaiting',
+    'quotation' => 'quoted',
+    'accepted'  => 'accepted',
+    'declined'  => 'awaiting',
+    'started'   => 'progress',
+    'ready'     => 'ready',
+    'completed' => 'completed',
+    'cancelled' => 'cancelled',
+];
+
+// The badge of a request: what the customer calls "Quote ready" has been sent by the expert
+function stateName(string $state, string $role): string
+{
+    return $state === 'quoted' && $role === 'expert' ? 'Quote sent' : REQUEST_STATES[$state]['name'];
+}
+
 function otherRole(string $role): string
 {
     return $role === 'customer' ? 'expert' : 'customer';
@@ -76,7 +94,8 @@ function conversationList(mysqli $conn, string $role, int $userId, string $searc
 
     $rows = allRows($conn, "SELECT c.conversation_id, c.service_id, c.request_id, p.full_name AS person,
             m.message_type, m.sender_type, m.message_text, m.attachment_path, UNIX_TIMESTAMP(m.sent_at) AS sent_at, q.total,
-            rq.item_name, rq.reference_image, s.title, ca.image_path AS category_photo,
+            rq.item_name, rq.reference_image, rq.status, s.title, ca.image_path AS category_photo,
+            (SELECT status FROM quotations WHERE request_id = c.request_id ORDER BY version DESC LIMIT 1) AS quotation_status,
             (SELECT image_path FROM request_images WHERE request_id = c.request_id ORDER BY display_order, image_id LIMIT 1) AS own_photo,
             (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
             (SELECT COUNT(*) FROM messages u WHERE u.conversation_id = c.conversation_id AND u.is_read = FALSE AND u.sender_type = ?) AS unread,
@@ -113,13 +132,20 @@ function conversationPhoto(array $row): string
         : itemPhoto(customerPhotos(array_filter([$row['own_photo']]), $row['reference_image'])[0] ?? null, $row);
 }
 
-// The latest message in a few words: how the repair stands, or what somebody wrote
+// The latest message in a few words: how the repair stands, or what somebody wrote. How it
+// stands is up to the request. An older one can have moved on without a message about it, and
+// then the list says what the request says, not what the last message did.
 function previewOf(array $row, string $role): string
 {
+    $after = STATE_AFTER[$row['message_type']] ?? null;
+    $state = isset($row['request_id']) ? requestState($row['status'], $row['quotation_status']) : $after;
+    if ($after !== null && $after !== $state) {
+        return stateName($state, $role);
+    }
     $isMine = $row['sender_type'] === $role;
     $price  = $row['total'] === null ? '' : ', ' . ringgit((float) $row['total']);
     return match ($row['message_type']) {
-        'request'    => REQUEST_STATES['awaiting']['name'],
+        'request'    => stateName('awaiting', $role),
         'quotation'  => ($isMine ? 'Quote sent' : 'Quote ready') . $price,
         'accepted'   => 'Quote accepted' . $price,
         'declined'   => 'Quote declined' . $price,
@@ -214,7 +240,7 @@ function requestForPage(array $request, array $arrangements, string $role): arra
 {
     $names = ['customer' => firstName($request['customer_name']), 'expert' => firstName($request['expert_name'])];
     $state = $request['state'];
-    ['name' => $badge, 'icon' => $icon] = REQUEST_STATES[$state];
+    $icon  = REQUEST_STATES[$state]['icon'];
 
     // Each quotation with the price of the one before it. Only the last one can be answered,
     // and only while its request waits for that.
@@ -262,7 +288,7 @@ function requestForPage(array $request, array $arrangements, string $role): arra
         'service'      => $request['title'],
         'photo'        => $request['photo'],
         'state'        => $state,
-        'badge'        => $state === 'quoted' && $role === 'expert' ? 'Quote sent' : $badge,
+        'badge'        => stateName($state, $role),
         'icon'         => $icon,
         'words'        => trim((string) $request['repair_description']),
         'photos'       => $request['photos'],

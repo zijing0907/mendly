@@ -4,8 +4,9 @@ require_once __DIR__ . '/../includes/lifecycle.php';   // the rules
 /** @var mysqli $conn */
 
 // The expert moves a request on (Accepted -> In Progress -> Ready for Collection -> Completed)
-// or cancels it, in Messages and on pages/my-requests-expert.php. The customer sees it in the
-// conversation. To 'Accepted' it only gets by the customer's answer (api/answer-quotation.php).
+// or cancels it, in Messages, on the Dashboard and on pages/my-requests-expert.php. The customer
+// sees it in the conversation. To 'Accepted' it only gets by the customer's answer
+// (api/answer-quotation.php).
 //
 // With a repair that is ready, a photo of it can come along ("attachment") and a few words
 // about it ("text"). They are one message, right before the card.

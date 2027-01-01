@@ -14,9 +14,11 @@ $navActive = fn(string $page): string => (isset($currentPage) && $currentPage ==
 
 if ($role === 'expert') {
     $mainLinks = [
+        ['pages/dashboard.php',          'Dashboard',   'dashboard'],
         ['pages/my-requests-expert.php', 'Requests',    'expert_requests'],
         ['pages/messages.php',           'Messages',    'messages'],
         ['pages/my-services.php',        'My Services', 'my_services'],
+        ['pages/expert-review.php?expert_id=' . (int) $_SESSION['user_id'], 'Reviews', 'reviews'],
     ];
     $accountLinks = [
         ['pages/profile.php',            'Profile'],
