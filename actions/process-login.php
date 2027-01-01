@@ -101,7 +101,7 @@ if ($passwordOk) {
     $isLive   = $role === 'expert' && $account['approval_status'] === 'approved';
     $nextPage = pageAfterLogin($isLive ? 'pages/dashboard.php' : 'index.php');
     mysqli_close($conn);
-    redirect($sendToAddService ? 'pages/add-service.php?welcome=1' : $nextPage);
+    redirect($sendToAddService ? 'pages/add-service.php' : $nextPage);
 } else {
     mysqli_close($conn);
 

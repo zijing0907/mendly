@@ -1,9 +1,10 @@
 /* ==========================================================================
    SMALL TOOLS (tools.js)
-   What Messages, the chat of a service and the dialogs of a request have in common:
+   What Messages, the chat of a service, the dialogs of a request and the pages of an expert
+   have in common:
    1. Parts of the page   2. The server   3. What has just happened   4. A photo or video that
-   somebody chooses   5. Times   6. Asking every few seconds   7. A list of requests that stays
-   up to date   8. The keyboard of a phone
+   somebody chooses   5. Times   6. Prices   7. Asking every few seconds   8. What stays up to
+   date   9. The keyboard of a phone
    ========================================================================== */
 
 // ----------------------------------------------------------------------
@@ -130,6 +131,31 @@ async function ask(address, fields = null, isWriting = false) {
   }
 }
 
+// For a form with a lot in it: the login can end while somebody writes. After a new one, in
+// another tab, the old token doesn't count any more. So the page gets the one that does, and
+// nothing is lost. The answer can have a link with it then (way).
+async function askWriting(address, fields, send = ask) {
+  const answer = await send(address, fields, true);
+  if (![401, 403].includes(answer.status)) return answer;
+
+  const token = 'meta[name="csrf-token"]';
+  const now = await partAfresh(token, true);
+  if (!now) {
+    return {
+      error: 'You’ve been logged out. Nothing is lost:',
+      way: make(
+        'a',
+        { href: 'pages/login.php', target: '_blank' },
+        'log in in a new tab, then try again here'
+      ),
+    };
+  }
+  const old = document.querySelector(token);
+  if (now.content === old.content) return answer;
+  old.content = now.content;
+  return send(address, fields, true);
+}
+
 // Whatever is sent again with the same key is only saved once
 const newSendKey = () =>
   [...crypto.getRandomValues(new Uint8Array(16))]
@@ -160,20 +186,28 @@ async function whileBusy(button, words, task) {
 // ----------------------------------------------------------------------
 let sayTimer;
 
-// next is what somebody can do about it: { words: 'View', act }. There is more time then, and
-// it stays as long as the keyboard is on it.
+// next is what somebody can do about it: { words: 'Undo', act }, or { words: 'View', href }.
+// There is more time then, and it stays as long as the keyboard is on it.
 function say(text, isDone = true, next = null) {
-  const button = next && make('button', { type: 'button' }, next.words);
+  const button =
+    next &&
+    make(
+      next.href ? 'a' : 'button',
+      next.href ? { href: next.href } : { type: 'button' },
+      next.words
+    );
   const box = make(
     'div',
     { class: isDone ? 'toast toast-done' : 'toast' },
     make('p', {}, text),
     button
   );
-  button?.addEventListener('click', () => {
-    box.remove();
-    next.act();
-  });
+  if (next?.act) {
+    button.addEventListener('click', () => {
+      box.remove();
+      next.act();
+    });
+  }
   document.querySelector('.toasts [role="status"]').replaceChildren(box);
 
   const leave = () => {
@@ -261,7 +295,31 @@ function timeInShort(time) {
 }
 
 // ----------------------------------------------------------------------
-// 6. ASKING EVERY FEW SECONDS
+// 6. PRICES
+// ----------------------------------------------------------------------
+// An amount as somebody types it ("45", "RM 1,250.50"), in sen, so that no cent gets lost in a
+// sum. NaN if it can't be one. The server has the last word (includes/lifecycle.php).
+function amountInSen(typed) {
+  const part = typed
+    .trim()
+    .replace(/^RM\s*/i, '')
+    .match(/^(\d{1,3}(?:,\d{3})+|\d{1,8})(?:\.(\d{1,2}))?$/);
+  if (!part) return NaN;
+  const [, ringgit, sen = ''] = part;
+  return Number(ringgit.replaceAll(',', '')) * 100 + Number(sen.padEnd(2, '0'));
+}
+
+const MOST_SEN = 9999999; // for one price: RM 99,999.99
+
+const inRinggit = (sen) =>
+  'RM\u00a0' +
+  (sen / 100).toLocaleString('en', {
+    minimumFractionDigits: sen % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
+
+// ----------------------------------------------------------------------
+// 7. ASKING EVERY FEW SECONDS
 // ----------------------------------------------------------------------
 // Runs a task again and again: only while somebody sees the page, one after the other, and at
 // once when they come back to it. The task says whether it got an answer. Without one the
@@ -321,7 +379,7 @@ function tellConnection({ error, status }) {
 }
 
 // ----------------------------------------------------------------------
-// 7. A LIST OF REQUESTS THAT STAYS UP TO DATE
+// 8. WHAT STAYS UP TO DATE
 // ----------------------------------------------------------------------
 // This page as the server shows it now: a part of it, or null if it didn't come. Without a
 // login the page goes there, unless something would get lost with it (isWriting).
@@ -337,6 +395,42 @@ async function partAfresh(selector, isWriting = false) {
   } catch {
     return null; // no connection
   }
+}
+
+// A part of the page (box, with an id) that is always as the server shows it now: after what a
+// customer does, and after what has changed on another page or in another tab. But nothing moves
+// behind a question that is open. The keyboard stays in the same row, on the button that
+// buttons (a selector) finds there. If the row is gone, it goes to the heading. Returns how to
+// bring it up to date by hand, which says whether it could.
+function keepFresh(box, row, buttons) {
+  async function refresh() {
+    const fresh = await partAfresh(`#${box.id}`);
+    if (!fresh) return false;
+    if (fresh.isEqualNode(box)) return true;
+
+    const focused = document.activeElement;
+    const isHere = box.contains(focused);
+    const its = isHere && focused.closest(row);
+    const place = [...(its || box).querySelectorAll(buttons)].indexOf(focused);
+    box.replaceChildren(...fresh.childNodes);
+    if (isHere) {
+      const now = its ? document.getElementById(its.id) : box;
+      const next = now?.querySelectorAll(buttons)[Math.max(0, place)];
+      (next ?? box.querySelector('h1')).focus({ preventScroll: true });
+    }
+    return true;
+  }
+
+  const refreshQuietly = async () =>
+    !document.querySelector('dialog[open]') && refresh();
+  whenSomethingIsNew(refreshQuietly);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshQuietly();
+  });
+  window.addEventListener('pageshow', ({ persisted }) => {
+    if (persisted) refreshQuietly();
+  });
+  return refresh;
 }
 
 // Every step of a repair is in its conversation too, so the list of those (Messages) says when
@@ -357,7 +451,7 @@ function whenSomethingIsNew(task) {
 }
 
 // ----------------------------------------------------------------------
-// 8. THE KEYBOARD OF A PHONE
+// 9. THE KEYBOARD OF A PHONE
 // ----------------------------------------------------------------------
 // It can lie over the page. What is fixed to the window ends above it (--keyboard), and begins
 // where the browser has moved the page to (--view-top). The field of a dialog stays in view.

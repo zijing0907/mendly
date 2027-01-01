@@ -15,7 +15,7 @@ function requestsOfExpert(mysqli $conn, int $expertId): array
 }
 
 // Those of a tab that have every word of the search in the name of the item or the customer, in
-// the chosen order
+// the chosen order. 'open' stands for all that aren't closed.
 function chosenRequests(array $requests, string $tab, string $search, string $order): array
 {
     // Two kinds of apostrophe are the same to somebody who searches
@@ -24,7 +24,8 @@ function chosenRequests(array $requests, string $tab, string $search, string $or
     $chosen = array_filter($requests, function (array $request) use ($tab, $plain, $words): bool {
         $names   = $plain(itemName($request) . ' ' . $request['customer_name']);
         $missing = array_filter($words, fn(string $word): bool => !str_contains($names, $word));
-        return !$missing && in_array($tab, ['all', WORK_KINDS[workKind($request)][2]], true);
+        $its     = WORK_KINDS[workKind($request)][2];
+        return !$missing && in_array($tab, ['all', $its, $its === 'closed' ? '' : 'open'], true);
     });
     usort($chosen, fn(array $a, array $b): int => placeIn($order, $a) <=> placeIn($order, $b));
     return $chosen;

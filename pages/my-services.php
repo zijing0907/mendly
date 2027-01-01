@@ -1,54 +1,54 @@
 <?php
-require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-// Expert dashboard for their own service listings: see every listing with
-// its request count, edit it, take it off Browse Services (inactive), or
-// delete it outright if no customer has requested it yet. They can also stop
-// taking new requests for a while.
+require_once __DIR__ . '/../includes/helpers.php';        // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/services.php';       // the services of an expert
+require_once __DIR__ . '/../includes/availability.php';   // whether they take new requests
+require_once __DIR__ . '/../includes/experts.php';        // profileUrl()
+/** @var mysqli $conn */
 
+// What an expert offers. Each service can be changed (pages/add-service.php), hidden, shown again,
+// or deleted as long as nobody has ever requested it. Whatever changes meanwhile shows by itself:
+// assets/js/my-services.js takes #services from this page again.
 $expertId    = requireRole('expert');
 $currentPage = 'my_services';
 
-$sql = "SELECT s.service_id, s.title, s.description, s.starting_price, s.estimated_duration,
-               s.status, s.created_at, c.category_name,
-               COALESCE(
-                 (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order LIMIT 1),
-                 c.image_path
-               ) AS thumbnail,
-               (SELECT COUNT(*) FROM repair_requests rq WHERE rq.service_id = s.service_id) AS total_requests,
-               (SELECT COUNT(*) FROM repair_requests rq
-                 WHERE rq.service_id = s.service_id
-                   AND rq.status NOT IN ('Completed', 'Cancelled')) AS open_requests
-        FROM services s
-        INNER JOIN categories c ON s.category_id = c.category_id
-        WHERE s.expert_id = ?
-        ORDER BY s.status = 'active' DESC, s.created_at DESC";
+try {
+    $account  = allRows($conn, 'SELECT approval_status, rejection_reason, accepting_requests FROM experts WHERE expert_id = ?', [$expertId])[0];
+    $services = myServices($conn, $expertId);
+} catch (RuntimeException $problem) {
+    error_log('Mendly: ' . $problem->getMessage());
+    http_response_code(500);
+    $services = null;   // never an empty list, because that would say there is nothing
+}
 
-$stmt = mysqli_prepare($conn, $sql);
-mysqli_stmt_bind_param($stmt, 'i', $expertId);
-mysqli_stmt_execute($stmt);
-$services = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
-mysqli_stmt_close($stmt);
+$isLive = $services !== null && $account['approval_status'] === 'approved';
+$isOpen = $isLive && $account['accepting_requests'];
+$seeIt  = fn(array $service): string => 'pages/service-details.php?id=' . $service['service_id'];
+$edit   = fn(array $service): string => 'pages/add-service.php?id=' . $service['service_id'];
 
-$approval = expertApproval($conn, $expertId);
-
-$isApproved = $approval['approval_status'] === 'approved';
-$isOpen     = (bool) $approval['accepting_requests'];
-$notLiveYet = 'Customers will see it once your account is approved.';
-
-$messages = [
-    'added'       => ['success', 'Service added. ' . ($isApproved ? 'It is now live on Browse Services.' : $notLiveYet)],
-    'updated'     => ['success', 'Service updated.'],
-    'activated'   => ['success', $isApproved ? 'Service is live again on Browse Services.' : 'Service is active again. ' . $notLiveYet],
-    'deactivated' => ['success', 'Service hidden from Browse Services. Existing requests are unaffected.'],
-    'deleted'     => ['success', 'Service deleted.'],
-    'has_requests' => ['error', 'This service has repair requests linked to it, so it can’t be deleted. Deactivate it instead to hide it from customers.'],
-    'not_found'   => ['error', 'That service could not be found.'],
-    'paused'      => ['success', 'New requests are paused. Your open requests go on as usual.'],
-    'resumed'     => ['success', 'Customers can send you requests again.'],
-    'not_saved'   => ['error', 'We couldn’t save that. Please try again.'],
-];
-$flash = $messages[$_GET['msg'] ?? ''] ?? null;
+// What has just happened on the form (actions/save-service.php), or without scripts here
+// (actions/service-action.php). The page says it once, and with scripts at the bottom of the
+// window. It never says that customers see something which they don't.
+$news   = is_string($_GET['msg'] ?? null) ? $_GET['msg'] : '';
+$about  = array_column($services ?? [], null, 'service_id')[(int) ($_GET['service'] ?? 0)] ?? null;
+$notice = match ($news) {
+    'added', 'activated' => match (true) {
+        !$isLive                    => 'Saved. Customers will see it once your profile is approved.',
+        !empty($about['is_hidden']) => 'Changes saved',
+        default                     => 'Customers can now see it',
+    },
+    'updated'      => 'Changes saved',
+    'deactivated'  => 'Service hidden',
+    'deleted'      => 'Service deleted',
+    'paused'       => 'New requests are paused.',
+    'resumed'      => 'You’re taking new requests.',
+    'has_requests' => 'This service has had a request, so it can’t be deleted. You can hide it instead.',
+    'not_found'    => 'This service isn’t there any more.',
+    'not_saved'    => 'That didn’t work. Please try again.',
+    default        => '',
+};
+$isDone = !in_array($news, ['has_requests', 'not_found', 'not_saved'], true);
+$seeNew = $news === 'added' && $isLive && $about && !$about['is_hidden'] ? $seeIt($about) : '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -58,165 +58,132 @@ $flash = $messages[$_GET['msg'] ?? ''] ?? null;
     <base href="<?php echo e(url()); ?>">
     <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Services | Mendly</title>
-    <meta name="description" content="Manage the repair services customers can find and request.">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/my-services.css'); ?>">
+    <!-- cover: a sheet at the bottom of a phone reaches around its home line -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My services | Mendly</title>
+    <meta name="description" content="The repairs you offer on Mendly.">
+    <!-- Fetch the fonts early so the headings don't change shape while loading -->
+    <link rel="preload" href="assets/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <?php foreach (['global', 'base', 'home-shared', 'details-shared', 'request-dialogs', 'expert-shared', 'my-services'] as $style): ?>
+        <link rel="stylesheet" href="<?php echo asset("assets/css/$style.css"); ?>">
+    <?php endforeach; ?>
 </head>
 
 <body>
 
-    <?php include __DIR__ . '/../includes/header.php'; ?>
+<?php include __DIR__ . '/../includes/home-header.php'; ?>
 
-    <main>
+<main id="main-content" class="details expert-page">
+    <?php if ($notice !== ''): ?>
+        <p class="work-status" id="notice"<?php echo $isDone ? ' data-done' : ''; ?>><?php echo $notice; ?><?php if ($seeNew !== ''): ?> <a href="<?php echo $seeNew; ?>">See it</a><?php endif; ?></p>
+    <?php endif; ?>
 
-        <div class="page-head page-head-app">
-            <div class="wrap services-head">
-                <div>
-                    <nav class="breadcrumb" aria-label="Breadcrumb">
-                        <ol>
-                            <li><a href="index.php">Home</a></li>
-                            <li aria-current="page">My Services</li>
-                        </ol>
-                    </nav>
-                    <h1>My Services</h1>
-                    <p class="page-lead">Manage the repair services customers can find and request.</p>
-                </div>
-                <a href="pages/add-service.php" class="btn btn-main"><?php echo icon('plus'); ?> Add a Service</a>
-            </div>
-        </div>
-
-        <div class="wrap services">
-
-            <?php if ($approval['approval_status'] === 'pending'): ?>
-                <div class="message">
-                    <?php echo icon('clock'); ?>
-                    <p>
-                        <strong>Your expert profile is being reviewed.</strong>
-                        You can set up your services now. Customers will see them once the Mendly team approves
-                        your account, usually within 1-2 working days.
-                    </p>
-                </div>
-            <?php elseif ($approval['approval_status'] === 'rejected'): ?>
-                <div class="message message-error">
-                    <?php echo icon('shield'); ?>
-                    <p>
-                        <strong>Your expert application wasn’t approved.</strong>
-                        <?php if (!empty($approval['rejection_reason'])): ?>
-                            Reason: <?php echo e($approval['rejection_reason']); ?>.
-                        <?php endif; ?>
-                        Your services stay hidden from customers. If you think this is a mistake, please
-                        <a href="pages/contact.php">contact us</a>.
-                    </p>
-                </div>
-            <?php endif; ?>
-
-            <?php if ($flash): ?>
-                <?php $isError = $flash[0] === 'error'; ?>
-                <div class="message <?php echo $isError ? 'message-error' : ''; ?>" role="<?php echo $isError ? 'alert' : 'status'; ?>">
-                    <?php echo icon($isError ? 'alert-circle' : 'check-circle'); ?>
-                    <p><?php echo e($flash[1]); ?></p>
-                </div>
-            <?php endif; ?>
-
-            <?php if (!$services): ?>
-                <div class="empty-note">
-                    <h2>You haven’t listed any services yet.</h2>
-                    <p><a href="pages/add-service.php" class="text-link">Add your first one</a> so customers can find you.</p>
+    <div id="services">
+        <?php if (!$services): ?>
+            <h1 tabindex="-1">My services</h1>
+            <?php if ($services === null): ?>
+                <div class="work-note">
+                    <h2>Your services didn’t load</h2>
+                    <p>Nothing is lost. Check your connection, then try again.</p>
+                    <div class="note-buttons">
+                        <a class="btn btn-main" href="pages/my-services.php">Try again</a>
+                    </div>
                 </div>
             <?php else: ?>
-                <?php if ($isApproved): ?>
-                    <div class="services-open">
-                        <p>
-                            <strong><?php echo $isOpen ? 'You’re taking new requests.' : 'New requests are paused.'; ?></strong>
-                            <?php echo $isOpen ? 'Need a break? You can pause them.' : 'Customers see that on your profile. They can still message you about a repair.'; ?>
-                        </p>
-                        <form method="post" action="actions/service-action.php">
-                            <?php echo csrfField(); ?>
-                            <input type="hidden" name="action" value="<?php echo $isOpen ? 'pause' : 'resume'; ?>">
-                            <button type="submit" class="btn-link text-link"><?php echo $isOpen ? 'Pause new requests' : 'Take requests again'; ?></button>
-                        </form>
-                        <a href="pages/expert-profile.php?id=<?php echo $expertId; ?>" class="text-link">View my profile</a>
+                <?php echo accountNotice($account); ?>
+                <div class="work-note">
+                    <h2>Add your first service</h2>
+                    <p>Customers find you by the work you list. You’ll need a price and one photo.</p>
+                    <div class="note-buttons">
+                        <a class="btn btn-main" href="pages/add-service.php">Add a service</a>
                     </div>
-                <?php endif; ?>
-
-                <table class="table service-table">
-                    <thead>
-                        <tr>
-                            <th scope="col" colspan="2">Service</th>
-                            <th scope="col">Starting Price</th>
-                            <th scope="col">Estimated Duration</th>
-                            <th scope="col">Requests</th>
-                            <th scope="col">Status</th>
-                            <th scope="col" class="visually-hidden">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($services as $service): ?>
-                            <?php
-                            $id       = (int) $service['service_id'];
-                            $isActive = $service['status'] === 'active';
-                            $total    = (int) $service['total_requests'];
-                            $open     = (int) $service['open_requests'];
-                            ?>
-                            <tr class="<?php echo $isActive ? '' : 'is-inactive'; ?>">
-                                <td class="service-photo">
-                                    <img src="<?php echo e($service['thumbnail'] ?: 'assets/images/logo.png'); ?>" alt="<?php echo e($service['title']); ?>" loading="lazy">
-                                </td>
-                                <td class="service-words">
-                                    <h2><?php echo e($service['title']); ?></h2>
-                                    <p class="service-category"><?php echo e($service['category_name']); ?></p>
-                                    <p><?php echo nl2br(e($service['description'])); ?></p>
-                                </td>
-                                <td class="service-price" data-label="Starting Price">RM <?php echo number_format((float) $service['starting_price'], 2); ?></td>
-                                <td class="service-time" data-label="Estimated Duration"><?php echo e($service['estimated_duration']); ?></td>
-                                <td class="service-requests" data-label="Requests">
-                                    <span><?php echo $total; ?> request<?php echo $total === 1 ? '' : 's'; ?></span>
-                                    <?php if ($open > 0): ?>
-                                        <span>(<a href="pages/my-requests-expert.php"><?php echo $open; ?> open</a>)</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="service-status" data-label="Status">
-                                    <span class="status-badge <?php echo $isActive ? 'status-active' : 'status-inactive'; ?>"><?php echo $isActive ? 'Active' : 'Inactive'; ?></span>
-                                </td>
-                                <td class="service-actions">
-                                    <a href="pages/add-service.php?id=<?php echo $id; ?>" class="btn btn-quiet">Edit<span class="visually-hidden">&nbsp;<?php echo e($service['title']); ?></span></a>
-
-                                    <?php if ($isActive): ?>
-                                        <a href="pages/service-details.php?id=<?php echo $id; ?>" class="text-link">View listing<span class="visually-hidden">: <?php echo e($service['title']); ?></span></a>
-                                    <?php endif; ?>
-
-                                    <form method="post" action="actions/service-action.php">
-                                        <?php echo csrfField(); ?>
-                                        <input type="hidden" name="service_id" value="<?php echo $id; ?>">
-                                        <input type="hidden" name="action" value="<?php echo $isActive ? 'deactivate' : 'activate'; ?>">
-                                        <button type="submit" class="btn-link text-link"><?php echo $isActive ? 'Deactivate' : 'Activate'; ?><span class="visually-hidden">&nbsp;<?php echo e($service['title']); ?></span></button>
-                                    </form>
-
-                                    <?php if ($total === 0): ?>
-                                        <form method="post" action="actions/service-action.php" data-confirm="Delete this service permanently?">
-                                            <?php echo csrfField(); ?>
-                                            <input type="hidden" name="service_id" value="<?php echo $id; ?>">
-                                            <input type="hidden" name="action" value="delete">
-                                            <button type="submit" class="btn-link text-link text-link-danger">Delete<span class="visually-hidden">&nbsp;<?php echo e($service['title']); ?></span></button>
-                                        </form>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+                </div>
             <?php endif; ?>
+        <?php else: ?>
+            <div class="services-head">
+                <h1 tabindex="-1">My services</h1>
+                <?php echo $isLive ? availabilityButton($isOpen) : ''; ?>
+                <a class="btn btn-main" href="pages/add-service.php"><?php echo icon('plus'); ?> Add a service</a>
+                <?php if ($isLive && !$isOpen): ?>
+                    <p class="services-break"><?php echo BREAK_WORDS; ?></p>
+                <?php endif; ?>
+                <a class="details-link" href="<?php echo e(profileUrl($expertId)); ?>"><span>See my page<span class="on-wide"> as a customer</span></span></a>
+            </div>
+            <?php echo accountNotice($account); ?>
 
-        </div>
+            <ul class="service-list" role="list"<?php echo $isLive ? ' data-live' : ''; ?>>
+                <?php foreach ($services as $service): ?>
+                    <?php [$id, $name, $open] = [$service['service_id'], e($service['title']), $service['open_requests']]; ?>
+                    <li class="service<?php echo $service['is_hidden'] ? ' is-hidden' : ''; ?>" id="service-<?php echo $id; ?>" data-service="<?php echo $id; ?>" data-open="<?php echo $open; ?>" data-all="<?php echo $service['all_requests']; ?>">
+                        <img src="<?php echo e($service['photo']); ?>" alt="" width="476" height="324" loading="lazy">
+                        <div class="service-words">
+                            <h2><?php echo $name; ?></h2>
+                            <p class="service-category"><?php echo e($service['category_name']); ?></p>
+                            <p class="service-terms"><?php echo e($service['terms']); ?></p>
+                        </div>
+                        <div class="service-state">
+                            <?php if ($service['is_hidden']): ?>
+                                <p class="badge">Hidden</p>
+                            <?php endif; ?>
+                            <?php if ($open): ?>
+                                <a class="details-link" href="pages/my-requests-expert.php?service=<?php echo $id; ?>&amp;status=open"><span><?php echo $open; ?> open request<?php echo $open === 1 ? '' : 's'; ?><span class="visually-hidden"> for <?php echo $name; ?></span></span></a>
+                            <?php elseif (!$service['is_hidden']): ?>
+                                <p class="service-none"><?php echo $service['all_requests'] ? 'No open requests' : 'No requests yet'; ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <a class="btn btn-quiet" href="<?php echo $edit($service); ?>"><span>Edit<span class="visually-hidden"> <?php echo $name; ?></span></span></a>
+                        <button type="button" class="service-more" aria-haspopup="dialog" aria-label="More for <?php echo $name; ?>"><?php echo icon('ellipsis'); ?></button>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </div>
 
-    </main>
+    <?php if ($services !== null): ?>
+        <!-- 1. What can be done with a service: beside its button, or a sheet on a phone -->
+        <dialog class="sheet work-sheet service-menu" id="serviceMenu" aria-labelledby="menuTitle">
+            <div class="sheet-head">
+                <h2 id="menuTitle">Service</h2>
+                <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+            </div>
+            <ul class="sheet-body" role="list" tabindex="-1">
+                <li><a id="seeService" href="pages/my-services.php"><?php echo icon('eye'); ?> <span><b>See it as a customer</b></span></a></li>
+                <li><button type="button" id="hideService"><?php echo icon('eye-off'); ?> <span><b>Hide from customers</b> <small></small></span></button></li>
+                <li><button type="button" id="showService"><?php echo icon('eye'); ?> <span><b>Show to customers</b> <small>Customers can find it again.</small></span></button></li>
+                <li><button type="button" id="deleteService" aria-haspopup="dialog"><?php echo icon('trash'); ?> <span><b>Delete service</b> <small></small></span></button></li>
+            </ul>
+        </dialog>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+        <!-- 2. Gone for good, or not -->
+        <dialog class="sheet work-sheet" id="deleteSheet" aria-labelledby="deleteTitle" aria-describedby="deleteText">
+            <div class="sheet-head">
+                <h2 id="deleteTitle">Delete this service?</h2>
+                <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+            </div>
+            <form class="sheet-body" id="deleteForm" method="dialog">
+                <p id="deleteText"></p>
+                <p class="message message-error" role="alert" hidden></p>
+                <div class="sheet-actions">
+                    <button type="submit" class="btn btn-main">Delete service</button>
+                    <button type="button" class="btn btn-quiet" data-close>Keep service</button>
+                </div>
+            </form>
+        </dialog>
+    <?php endif; ?>
 
-    <script src="<?php echo asset('assets/js/confirm.js'); ?>"></script>
+    <!-- 3. Taking new requests, or a break -->
+    <?php echo $isLive ? availabilitySheet() : ''; ?>
+</main>
+
+<div class="toasts"><div role="status"></div></div>
+
+<?php include __DIR__ . '/../includes/home-footer.php'; ?>
+
+<script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/availability.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/my-services.js'); ?>"></script>
 
 </body>
 

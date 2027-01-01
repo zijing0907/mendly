@@ -1,212 +1,478 @@
-/* Hallmark · page: My Services · shape: a stock table, prices, times and requests in columns, the actions under each service · redesign: full · system: design.md */
-/* Hallmark · reworded "Service added — it is now live on Browse Services." to "Service added. It is now live on Browse Services." · 69 names the dash */
-/* Hallmark · reworded "from RM 120.00" to "Starting Price RM 120.00" · the figures now stand in columns, named with the words of the Add Service form */
-/* Hallmark · reworded "+ Add a Service" to "Add a Service" · the plus sign is now a line icon in front of the words */
-
 /* ==========================================================================
-   MY SERVICES (an expert's own listings)
-   The table itself is .table in base.css. Here every row is a grid, so the
-   actions can stand under the words instead of in a seventh column.
+   MY SERVICES OF AN EXPERT (pages/my-services.php), after expert-shared.css
+   1. The head   2. The services   3. What can be done with one   4. Tablet   5. Phone
    ========================================================================== */
-.services {
-  padding-top: var(--space-xl);
+/* ==========================================================================
+   1. THE HEAD
+   ========================================================================== */
+.services-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 16px;
 }
 
-/* The title on the left, the one thing to add on the right */
-.services-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-lg) var(--space-2xl);
+.services-head .availability {
+  min-width: 295px;
 }
 
 .services-head .btn {
-  gap: var(--space-xs);
-}
-
-/* Whether they take new requests, above the table */
-.services-open {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2xs) var(--space-lg);
-  margin-bottom: var(--space-lg);
-}
-
-.services-open p {
-  margin-right: auto;
-}
-
-.services-open :is(a, button) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
-.service-table,
-.service-table thead,
-.service-table tbody {
-  display: block;
-}
-
-.service-table tr {
-  display: grid;
-  grid-template:
-    "photo words price time requests status" auto
-    "photo actions actions actions actions actions" 1fr / 200px minmax(0, 1fr) 112px 112px 112px 88px;
-  gap: 0 var(--space-xl);
-}
-
-.service-table th {
-  align-self: end;
-  padding: 0;
-  border: 0;
-}
-
-.service-table th:first-child {
-  grid-column: 1 / 3;
-}
-
-.service-table thead tr {
-  grid-template-areas: none;
-  padding-bottom: var(--space-xs);
-  border-bottom: 2px solid var(--color-ink);
-}
-
-.service-table tbody tr {
-  padding-block: var(--space-lg);
-  border-bottom: 1px solid var(--color-rule);
-}
-
-.service-table td {
-  padding: 0;
-  border: 0;
-}
-
-/* --- One service --- */
-.service-photo {
-  grid-area: photo;
-}
-
-.service-photo img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-}
-
-.is-inactive .service-photo img {
-  opacity: 0.55;
-}
-
-.service-words {
-  grid-area: words;
-}
-
-.service-words h2 {
-  font-size: var(--text-subhead);
-  line-height: 1.2;
-}
-
-.service-category {
-  margin-bottom: var(--space-xs);
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-
-.service-price {
-  grid-area: price;
-  font-variant-numeric: tabular-nums;
+  min-height: 57px;
+  padding-inline: 34px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
-.service-time {
-  grid-area: time;
+.services-head .details-link {
+  grid-area: 2 / 1;
+  justify-self: start;
+  margin-block: 12px 14px;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
-.service-requests {
-  grid-area: requests;
+/* During a break, below the button that says so */
+.services-break {
+  grid-area: 2 / 2 / auto / -1;
+  align-self: start;
+  width: 0;
+  min-width: 100%;
+  margin-block: 14px 16px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
 }
 
-.service-requests span {
-  white-space: nowrap;
+/* The first service, or none that loaded */
+.work-note h2 {
+  font-size: 1.75rem;
+  line-height: 1.25;
 }
 
-.service-requests a {
-  color: var(--color-accent);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+.services-head + .work-status,
+#notice {
+  margin-block: 0 18px;
 }
 
-.service-status {
-  grid-area: status;
-}
-
-.service-table .service-actions {
-  grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-self: end;
-  gap: var(--space-xs) var(--space-lg);
-  padding-top: var(--space-md);
+/* With scripts it is a short message at the bottom of the window (my-services.js) */
+@media (scripting: enabled) {
+  #notice {
+    display: none;
+  }
 }
 
 /* ==========================================================================
-   SMALL SCREENS: the figures move under the words, each with its name
+   2. THE SERVICES
    ========================================================================== */
-@media (max-width: 1024px) {
-  .service-table tr {
-    grid-template:
-      "photo words words words words" auto
-      "photo price time requests status" auto
-      "photo actions actions actions actions" 1fr / clamp(120px, 20vw, 160px) minmax(92px, 1fr) minmax(92px, 1fr) minmax(92px, 1fr) 88px;
-    gap: var(--space-md) var(--space-lg);
-  }
+.service-list {
+  padding-inline: 24px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+}
 
-  .service-table .service-actions {
-    padding-top: 0;
+.service {
+  position: relative;
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr) 224px 133px 57px;
+  align-items: center;
+  gap: 12px;
+  padding-block: 21px;
+}
+
+/* A stitched line between two services */
+.service + .service::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.service img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 238 / 162;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.is-hidden img {
+  opacity: 0.75;
+  filter: grayscale(0.6);
+}
+
+.service-words {
+  padding-left: 17px;
+}
+
+.service h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.service-category {
+  margin-top: 3px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+}
+
+.service-terms {
+  margin-top: 5px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.service-state {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.service-state .details-link {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.service-none {
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+}
+
+.service .btn {
+  min-height: 57px;
+  background-color: var(--color-white);
+  color: var(--color-accent);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.service .btn:hover {
+  background-color: var(--color-blush);
+}
+
+.service-more {
+  display: grid;
+  place-content: center;
+  height: 57px;
+  padding: 0;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-soft);
+  background-color: var(--color-white);
+  color: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.service-more:hover {
+  border-color: var(--color-accent);
+}
+
+.service-more .icon {
+  stroke-width: 2.5;
+}
+
+@media (scripting: none) {
+  .service-more {
+    display: none;
   }
 }
 
-@media (max-width: 640px) {
-  .services-head .btn {
-    width: 100%;
+/* ==========================================================================
+   3. WHAT CAN BE DONE WITH ONE
+   ========================================================================== */
+.service-menu .sheet-body {
+  margin: 0;
+  list-style: none;
+  outline: 0; /* it only gets the focus when the menu opens with a click */
+}
+
+.service-menu li {
+  border-top: 1px solid var(--color-paper-3);
+}
+
+.service-menu :is(li a, li button) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: calc(100% + 20px);
+  min-height: 58px;
+  margin-inline: -10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.service-menu :is(li a, li button):focus-visible {
+  outline-offset: -3px;
+}
+
+.service-menu li .icon {
+  flex-shrink: 0;
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.75;
+}
+
+.service-menu :is(b, small) {
+  display: block;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.service-menu b {
+  font-weight: 600;
+}
+
+.service-menu small {
+  color: var(--color-hint);
+  font-size: 1rem;
+}
+
+.service-menu :is(a, button):hover b {
+  color: var(--color-accent);
+}
+
+.service-menu [aria-disabled="true"] {
+  cursor: default;
+}
+
+.service-menu button[aria-disabled="true"],
+.service-menu button[aria-disabled="true"]:hover b {
+  color: var(--color-hint);
+}
+
+/* Beside its button, which my-services.js looks after. It is clear which service it is about. */
+@media (min-width: 641px) {
+  .service-menu {
+    position: fixed;
+    width: 404px;
+    margin: 0;
+    border: 1px solid var(--color-paper-3);
+    border-radius: var(--radius-large);
   }
 
-  .service-table tr {
+  .service-menu::backdrop {
+    background: none;
+  }
+
+  .service-menu .sheet-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .service-menu .sheet-head button {
+    display: none;
+  }
+
+  .service-menu .sheet-body {
+    padding: 6px 20px;
+  }
+
+  .service-menu li:first-child {
+    border-top: 0;
+  }
+}
+
+/* ==========================================================================
+   4. TABLET: the requests are below the words
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .service {
     grid-template:
-      "photo words" auto
-      "price price" auto
-      "time time" auto
-      "requests requests" auto
-      "status status" auto
-      "actions actions" auto / 96px minmax(0, 1fr);
-    gap: var(--space-xs) var(--space-md);
+      "photo words edit more" auto
+      "photo state edit more" auto / 176px minmax(0, 1fr) 112px 52px;
+    align-content: center;
+    row-gap: 0;
   }
 
-  .service-photo img {
+  .service img {
+    grid-area: photo;
+  }
+
+  .service-words {
+    grid-area: words;
+    align-self: end;
+  }
+
+  .service-state {
+    grid-area: state;
+    align-self: start;
+    padding: 4px 0 0 17px;
+  }
+
+  .service .btn {
+    grid-area: edit;
+    min-height: 52px;
+  }
+
+  .service-more {
+    grid-area: more;
+    height: 52px;
+  }
+}
+
+/* Too narrow for the heading and both buttons in one line */
+@media (min-width: 641px) and (max-width: 860px) {
+  .services-head {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+
+  .services-head h1 {
+    grid-column: 1 / -1;
+  }
+
+  .services-head .details-link {
+    grid-area: auto / 1 / auto / -1;
+    margin-top: -2px;
+  }
+
+  .services-break {
+    grid-area: auto / 1 / auto / -1;
+    margin-block: 0;
+  }
+}
+
+/* ==========================================================================
+   5. PHONE: a small square photo, and below it the two buttons
+   ========================================================================== */
+@media (max-width: 640px) {
+  .services-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .services-head h1 {
+    margin-bottom: -3px;
+  }
+
+  .services-head .btn {
+    order: -1;
+    min-height: 48px;
+    font-size: 1.0625rem;
+  }
+
+  .services-head h1 {
+    order: -2;
+  }
+
+  .services-head .availability {
+    min-width: 0;
+    min-height: 48px;
+  }
+
+  .services-head .details-link,
+  .services-break {
+    grid-area: auto;
+    width: auto;
+    min-width: 0;
+    margin-block: 0;
+  }
+
+  .services-head .details-link {
+    margin-block: -10px 5px;
+    font-size: 1.0625rem;
+  }
+
+  .services-break {
+    margin-top: -3px;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .on-wide {
+    display: none;
+  }
+
+  .work-note h2 {
+    font-size: 1.4375rem;
+  }
+
+  .service-list {
+    padding-inline: 14px;
+  }
+
+  .service {
+    grid-template:
+      "photo words words" auto
+      "photo state state" 1fr
+      "edit edit more" auto / 104px minmax(0, 1fr) 48px;
+    column-gap: 14px;
+    padding-block: 15px;
+  }
+
+  .service img {
     aspect-ratio: 1;
+    align-self: start;
+    border-radius: 10px;
   }
 
-  .service-table [data-label] {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-md);
+  .service-words,
+  .service-state {
+    padding-left: 0;
   }
 
-  /* The name on the left, the value on the right */
-  .service-table [data-label]::before {
-    margin-right: auto;
-    line-height: 1.75;
+  .service h2 {
+    font-size: 1.125rem;
+    line-height: 1.28;
+    text-wrap: wrap;
   }
 
-  .service-table .service-requests {
-    gap: 0.25em;
+  .service-category {
+    display: none;
   }
 
-  .service-table .service-actions {
-    padding-top: var(--space-xs);
+  .service-terms {
+    margin-top: 1px;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  .service-state {
+    gap: 3px;
+    padding-top: 1px;
+  }
+
+  .service-state .badge {
+    min-height: 28px;
+    margin-top: 3px;
+    padding: 2px 12px;
+    font-size: 0.9375rem;
+  }
+
+  .service-state .details-link {
+    margin-block: -10px;
+    font-size: 1rem;
+  }
+
+  .service-none {
+    font-size: 1rem;
+  }
+
+  .service .btn {
+    min-height: 48px;
+    margin: 12px -4px 0 0;
+    font-size: 1.0625rem;
+  }
+
+  .service-more {
+    height: 48px;
+    margin-top: 12px;
+  }
+
+  .service-menu .sheet-body {
+    padding-top: 6px;
   }
 }

@@ -1,251 +1,221 @@
 <?php
-require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-
+require_once __DIR__ . '/../includes/helpers.php';    // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/services.php';   // what an expert offers, and what the form takes
+/** @var mysqli $conn */
 
-// Must be logged in as an expert - customers don't have services to list.
+// One form for a new service and for changing one (?id=). Beside it, or in a sheet on a phone, is
+// what customers will see. actions/save-service.php saves it, and assets/js/add-service.js makes
+// sure that nothing gets lost on the way.
 $expertId    = requireRole('expert');
 $currentPage = 'my_services';
+$serviceId   = (int) ($_GET['id'] ?? 0);
+$isNew       = $serviceId === 0;
 
-$welcome = isset($_GET['welcome']);
-$added   = isset($_GET['added']);
-
-// ?id=N switches this page into edit mode for one of the expert's own
-// services; the same form and actions/save-service.php handle both cases.
-$editId  = (int) ($_GET['id'] ?? 0);
-$service = [
-    'service_id'         => 0,
-    'category_id'        => 0,
-    'title'              => '',
-    'description'        => '',
-    'starting_price'     => '',
-    'estimated_duration' => '',
-];
-
-if ($editId > 0) {
-    $editStmt = mysqli_prepare(
-        $conn,
-        "SELECT service_id, category_id, title, description, starting_price, estimated_duration
-         FROM services WHERE service_id = ? AND expert_id = ?"
-    );
-    mysqli_stmt_bind_param($editStmt, 'ii', $editId, $expertId);
-    mysqli_stmt_execute($editStmt);
-    $found = mysqli_fetch_assoc(mysqli_stmt_get_result($editStmt));
-    mysqli_stmt_close($editStmt);
-
-    if (!$found) {
-        header('Location: ' . url('pages/my-services.php?msg=not_found'));
-        exit;
-    }
-    $service = $found;
+try {
+    $service = $isNew ? [] : ownService($conn, $expertId, $serviceId);
+} catch (Refusal) {
+    redirect('pages/my-services.php?msg=not_found');
 }
+$photos     = $isNew ? [] : photosOf($conn, $serviceId);
+$categories = allRows($conn, 'SELECT category_id, category_name, image_path FROM categories ORDER BY category_name');
+$expert     = allRows($conn, 'SELECT full_name, city, state, approval_status FROM experts WHERE expert_id = ?', [$expertId])[0];
+$isShown    = !$isNew && $service['status'] === 'active' && $expert['approval_status'] === 'approved';
 
-$isEdit = $service['service_id'] > 0;
+// Without scripts, a form with a mistake comes back like this
+$unsaved = $_SESSION['unsaved_service'] ?? null;
+unset($_SESSION['unsaved_service']);
+$isBack   = $unsaved && $unsaved['service_id'] === $serviceId;
+$mistakes = $isBack ? $unsaved['mistakes'] : [];
+$values   = array_map('strval', ($isBack ? $unsaved['words'] : []) + $service)
+    + array_fill_keys(['title', 'category_id', 'description', 'starting_price', 'estimated_duration'], '');
+$price    = preg_replace('/\.00$/', '', $values['starting_price']);
+$price    = $price === '0' ? '' : $price;
+$duration = durationText($values['estimated_duration']);
+$times    = in_array($duration, ['', ...SERVICE_TIMES], true) ? SERVICE_TIMES : [$duration, ...SERVICE_TIMES];
 
-// Photos already attached to this service (edit mode only)
-$photos = [];
-if ($isEdit) {
-    $photoStmt = mysqli_prepare($conn, "SELECT image_id, image_path FROM service_images WHERE service_id = ? ORDER BY display_order");
-    mysqli_stmt_bind_param($photoStmt, 'i', $service['service_id']);
-    mysqli_stmt_execute($photoStmt);
-    $photos = mysqli_fetch_all(mysqli_stmt_get_result($photoStmt), MYSQLI_ASSOC);
-}
+$mistake = fn(string $field): string => '<p class="field-error" id="' . $field . '_error">' . e($mistakes[$field] ?? '') . '</p>';
 
-$errorMessages = [
-    'missing_fields'  => 'Please fill in all required fields.',
-    'invalid_category' => 'Please choose a valid category.',
-    'invalid_price'   => 'Please enter a valid starting price.',
-    'invalid_photo'   => 'Photos must be JPG, PNG or WEBP images under 5MB each.',
-    'too_many_photos' => 'A service can have up to 6 photos. Remove some or upload fewer.',
-    'photo_rejected'  => 'One of the photos didn’t pass our safety check (no blood, violence, nudity or other disturbing content). Please choose different photos.',
-    'server_error'    => 'Something went wrong saving your service. Please try again.',
-];
-
-$formError = isset($_GET['error'])
-    ? ($errorMessages[$_GET['error']] ?? 'Something went wrong. Please try again.')
-    : null;
-
-// What the expert reads after adding a service, by approval status
-$addedNotes = [
-    'approved' => 'Your service is now live and customers can find it on Browse Services.',
-    'pending'  => 'Your service is saved. Customers will see it once the Mendly team approves your account, usually within 1-2 working days.',
-    'rejected' => 'Your service is saved, but it stays hidden from customers because your expert application wasn’t approved.',
-];
-$addedNote = $added ? $addedNotes[expertApproval($conn, $expertId)['approval_status']] : '';
-
-// Categories for the dropdown - same query used on Browse Services
-$categoryResult = mysqli_query($conn, 'SELECT category_id, category_name FROM categories ORDER BY category_name');
-
-// What the page is called in the tab, the breadcrumb and the heading
-$pageName = $isEdit ? 'Edit Service' : 'Add a Service';
-$intro    = $isEdit
-    ? 'Update the details customers see on this listing.'
-    : 'Tell customers what repair service you offer. You can add more services later from My Services.';
+// How customers see it, which the script keeps up to date. An older service without a photo of its
+// own has the one of its category.
+$cover   = $isNew ? '' : servicePhoto(reset($photos) ?: null, array_column($categories, 'image_path', 'category_id')[$service['category_id']] ?? null, $service['title']);
+$preview = '<div class="preview" data-preview' . ($photos ? '' : ' data-photo="' . e($cover) . '"') . '>
+    <div class="preview-photo">' . icon('image') . ($cover !== '' ? '<img src="' . e($cover) . '" alt="">' : '') . '</div>
+    <h3' . ($values['title'] === '' ? ' class="is-empty">Service name' : '>' . e($values['title'])) . '</h3>
+    <p>' . e(implode(', ', array_filter([$expert['full_name'], $expert['city'] ?: $expert['state']]))) . '</p>
+    <p class="preview-terms' . ($price === '' ? ' is-empty">Price and time' : '">' . e(serviceTerms((float) $values['starting_price'], $duration))) . '</p>
+</div>';
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <!-- All relative links on this page resolve from the project root -->
     <base href="<?php echo e(url()); ?>">
     <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageName; ?> | Mendly</title>
-    <meta name="description" content="<?php echo $intro; ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/forms.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/add-service.css'); ?>">
+    <!-- cover: a sheet at the bottom of a phone reaches around its home line -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title><?php echo $isNew ? 'Add a service' : 'Edit service'; ?> | Mendly</title>
+    <meta name="description" content="A repair you offer on Mendly.">
+    <!-- Fetch the fonts early so the headings don't change shape while loading -->
+    <link rel="preload" href="assets/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <?php foreach (['global', 'base', 'forms', 'home-shared', 'details-shared', 'request-fields', 'photo-picker', 'request-dialogs', 'expert-shared', 'add-service'] as $style): ?>
+        <link rel="stylesheet" href="<?php echo asset("assets/css/$style.css"); ?>">
+    <?php endforeach; ?>
 </head>
 
 <body>
 
-<?php include __DIR__ . '/../includes/header.php'; ?>
+<?php include __DIR__ . '/../includes/home-header.php'; ?>
 
-<main>
+<main id="main-content" class="details expert-page">
+    <h1><?php echo $isNew ? 'Add a service' : 'Edit service'; ?></h1>
 
-    <div class="page-head page-head-app">
-        <div class="wrap">
-            <nav class="breadcrumb" aria-label="Breadcrumb">
-                <ol>
-                    <li><a href="index.php">Home</a></li>
-                    <li><a href="pages/my-services.php">My Services</a></li>
-                    <li aria-current="page"><?php echo $pageName; ?></li>
-                </ol>
-            </nav>
-
-            <?php if ($added): ?>
-                <h1>Service Added</h1>
-                <p class="page-lead"><?php echo $addedNote; ?></p>
-            <?php else: ?>
-                <h1><?php echo $pageName; ?></h1>
-                <p class="page-lead"><?php echo $intro; ?></p>
-            <?php endif; ?>
-        </div>
+    <!-- When nothing could be saved. What was typed is still there. -->
+    <div class="save-problem" id="saveProblem" role="alert" tabindex="-1"<?php echo isset($mistakes['form']) ? '' : ' hidden'; ?>>
+        <?php echo icon('alert-circle'); ?>
+        <p><strong><?php echo $isNew ? 'Your service wasn’t added' : 'Your changes weren’t saved'; ?></strong> <span id="problemText"><?php echo e($mistakes['form'] ?? ''); ?></span></p>
     </div>
 
-    <div class="wrap add-service">
+    <div class="service-columns">
+        <form class="soft-fields service-form" id="serviceForm" action="actions/save-service.php" method="POST" enctype="multipart/form-data" autocomplete="off">
+            <?php echo csrfField(); ?>
+            <input type="hidden" name="serviceId" value="<?php echo $serviceId; ?>">
+            <!-- The same form twice is one service, never two -->
+            <input type="hidden" name="send_key" value="<?php echo bin2hex(random_bytes(16)); ?>">
+            <?php foreach (array_keys($photos) as $number): // only what is taken out of these will go ?>
+                <input type="hidden" name="known[]" value="<?php echo $number; ?>">
+            <?php endforeach; ?>
 
-        <?php if ($welcome): ?>
-            <div class="message">
-                <?php echo icon('leaf'); ?>
-                <p><strong>Welcome to Mendly!</strong> Add your first service listing so customers can find you.</p>
+            <div class="form-field">
+                <label class="field-label" for="title">Service name</label>
+                <input type="text" class="field" id="title" name="title" value="<?php echo e($values['title']); ?>" maxlength="<?php echo SERVICE_LENGTHS['title']; ?>" aria-describedby="title_error" required>
+                <?php echo $mistake('title'); ?>
             </div>
-        <?php endif; ?>
 
-        <?php if ($added): ?>
-
-            <div class="form-actions">
-                <a href="pages/add-service.php" class="btn btn-main">Add Another Service</a>
-                <a href="pages/my-services.php" class="btn btn-quiet">Go to My Services</a>
+            <div class="form-field">
+                <label class="field-label" for="categoryId">Category</label>
+                <span class="select-wrap">
+                    <select class="field" id="categoryId" name="categoryId" aria-describedby="categoryId_error" required>
+                        <option value="">Choose a category</option>
+                        <?php foreach ($categories as $category): ?>
+                            <option value="<?php echo $category['category_id']; ?>"<?php echo (string) $category['category_id'] === $values['category_id'] ? ' selected' : ''; ?>><?php echo e($category['category_name']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </span>
+                <?php echo $mistake('categoryId'); ?>
             </div>
 
-        <?php else: ?>
+            <div class="form-field">
+                <label class="field-label" for="description">What’s included</label>
+                <textarea class="field" id="description" name="description" rows="2" maxlength="<?php echo SERVICE_LENGTHS['description']; ?>" aria-describedby="description_error descriptionLeft" required><?php echo e($values['description']); ?></textarea>
+                <?php echo $mistake('description'); ?>
+                <p class="field-note" id="descriptionLeft" hidden></p>
+            </div>
 
-            <?php if ($formError): ?>
-                <div class="message message-error" role="alert">
-                    <?php echo icon('alert-circle'); ?>
-                    <p><?php echo htmlspecialchars($formError); ?></p>
+            <div class="price-and-time">
+                <div class="form-field">
+                    <label class="field-label" for="startingPrice">Price from</label>
+                    <label class="field amount-field"><span>RM</span> <input type="text" id="startingPrice" name="startingPrice" value="<?php echo e($price); ?>" inputmode="decimal" maxlength="12" aria-describedby="startingPrice_error<?php echo $isNew ? '' : ' priceNote'; ?>" required></label>
+                    <?php echo $mistake('startingPrice'); ?>
                 </div>
-            <?php endif; ?>
-
-            <form action="actions/save-service.php" method="post" enctype="multipart/form-data" class="service-form" novalidate>
-                <?php echo csrfField(); ?>
-                <input type="hidden" name="serviceId" value="<?php echo (int) $service['service_id']; ?>">
-
-                <div class="form-fields service-words">
-                    <div class="form-row">
-                        <div class="form-field">
-                            <label class="field-label" for="categoryId">Category</label>
-                            <span class="select-wrap">
-                                <select class="field" id="categoryId" name="categoryId" aria-describedby="categoryIdError">
-                                    <option value="">Select a category</option>
-                                    <?php while ($category = mysqli_fetch_assoc($categoryResult)): ?>
-                                        <option value="<?php echo (int) $category['category_id']; ?>" <?php echo (int) $category['category_id'] === (int) $service['category_id'] ? 'selected' : ''; ?>>
-                                            <?php echo htmlspecialchars($category['category_name']); ?>
-                                        </option>
-                                    <?php endwhile; ?>
-                                </select>
-                            </span>
-                            <span class="field-error" id="categoryIdError"></span>
-                        </div>
-
-                        <div class="form-field">
-                            <label class="field-label" for="title">Service Title</label>
-                            <input class="field" type="text" id="title" name="title" placeholder="e.g. Luxury Bag Repair" value="<?php echo e($service['title']); ?>" aria-describedby="titleError">
-                            <span class="field-error" id="titleError"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-field">
-                        <label class="field-label" for="description">Description</label>
-                        <textarea class="field" id="description" name="description" rows="6" aria-describedby="descriptionNote descriptionError"><?php echo e($service['description']); ?></textarea>
-                        <span class="field-note" id="descriptionNote">Describe what this service covers</span>
-                        <span class="field-error" id="descriptionError"></span>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-field">
-                            <label class="field-label" for="startingPrice">Starting Price (RM)</label>
-                            <input class="field" type="text" inputmode="decimal" id="startingPrice" name="startingPrice" placeholder="e.g. 80" value="<?php echo e($service['starting_price']); ?>" aria-describedby="startingPriceError">
-                            <span class="field-error" id="startingPriceError"></span>
-                        </div>
-
-                        <div class="form-field">
-                            <label class="field-label" for="estimatedDuration">Estimated Duration</label>
-                            <input class="field" type="text" id="estimatedDuration" name="estimatedDuration" placeholder="e.g. 3-5 Days" value="<?php echo e($service['estimated_duration']); ?>" aria-describedby="estimatedDurationError">
-                            <span class="field-error" id="estimatedDurationError"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <fieldset class="service-photos">
-                    <legend class="form-legend">Photos of your work <span class="field-optional">(optional, up to 6)</span></legend>
-
-                    <?php if ($photos): ?>
-                        <div class="photo-tiles cover-first">
-                            <?php foreach ($photos as $photo): ?>
-                                <label class="photo-tile">
-                                    <img src="<?php echo e($photo['image_path']); ?>" alt="Current service photo">
-                                    <span class="photo-remove">
-                                        <input type="checkbox" name="removePhotos[]" value="<?php echo (int) $photo['image_id']; ?>"> Remove
-                                    </span>
-                                </label>
+                <div class="form-field">
+                    <label class="field-label" for="estimatedDuration">Time needed</label>
+                    <span class="select-wrap">
+                        <select class="field" id="estimatedDuration" name="estimatedDuration" aria-describedby="estimatedDuration_error" required>
+                            <option value="">Choose a time</option>
+                            <?php foreach ($times as $time): ?>
+                                <option<?php echo $time === $duration ? ' selected' : ''; ?>><?php echo e($time); ?></option>
                             <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-
-                    <div class="form-field">
-                        <label class="file-drop" for="servicePhotos">
-                            <input type="file" id="servicePhotos" name="servicePhotos[]" accept="image/jpeg,image/png,image/webp" multiple
-                                data-existing="<?php echo count($photos); ?>" aria-describedby="servicePhotosNote servicePhotosError">
-                            <?php echo icon('image'); ?>
-                            <strong>Click to upload images</strong>
-                            <span>JPG, PNG or WEBP, up to 5MB each</span>
-                        </label>
-                        <span class="field-note" id="servicePhotosNote">The first photo is the cover customers see.</span>
-                        <span class="field-error" id="servicePhotosError"></span>
-                    </div>
-
-                    <div class="photo-tiles <?php echo $photos ? '' : 'cover-first'; ?>" id="photoPreview"></div>
-                </fieldset>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-main" <?php echo $isEdit ? '' : 'aria-disabled="true"'; ?>><?php echo $isEdit ? 'Save Changes' : 'Add Service'; ?></button>
-                    <a href="<?php echo $isEdit ? 'pages/my-services.php' : 'index.php'; ?>" class="text-link"><?php echo $isEdit ? 'Cancel' : 'Skip for now'; ?></a>
+                        </select>
+                    </span>
+                    <?php echo $mistake('estimatedDuration'); ?>
                 </div>
-            </form>
+                <?php if (!$isNew): ?>
+                    <p class="price-note" id="priceNote">Quotes you’ve sent keep their old price.</p>
+                <?php endif; ?>
+            </div>
 
-        <?php endif; ?>
+            <!-- Each photo is uploaded as soon as it is chosen (assets/js/service-photos.js).
+                 Without scripts they come with the form. -->
+            <div class="form-field work-photos">
+                <label class="field-label" id="photosLabel" for="servicePhotos">Photos of your work</label>
+                <p class="photo-hint" id="photosHint">Add 1 to <?php echo SERVICE_PHOTOS; ?>. Customers see the cover first.</p>
+                <ul class="photo-tiles" role="list">
+                    <?php foreach ($photos as $number => $file): ?>
+                        <li data-photo="<?php echo $number; ?>">
+                            <img src="<?php echo e((string) fittingPhoto($file, $service['title'])); ?>" alt="">
+                            <noscript><label class="photo-keep"><input type="checkbox" name="photos[]" value="<?php echo $number; ?>" checked> Keep</label></noscript>
+                        </li>
+                    <?php endforeach; ?>
+                    <li class="photo-add">
+                        <?php echo icon('image-plus'); ?>
+                        <strong id="addPhoto">Add photo</strong>
+                        <input type="file" id="servicePhotos" name="servicePhotos[]" accept="image/jpeg,image/png,image/webp" multiple data-most="<?php echo SERVICE_PHOTOS; ?>" data-max="<?php echo SERVICE_MB; ?>" data-takes="<?php echo uploadLimitMB(SERVICE_MB); ?>" aria-labelledby="addPhoto photosLabel" aria-describedby="photosHint photos_error"<?php echo $isNew ? ' required' : ''; ?>>
+                    </li>
+                </ul>
+                <p class="photo-news" id="photoNews" role="status"></p>
+                <?php echo $mistake('photos'); ?>
+            </div>
 
+            <div class="service-actions">
+                <button type="button" class="details-link" id="checkLooks" aria-haspopup="dialog"><span>Check how it looks</span></button>
+                <a class="details-link" id="cancel" href="pages/my-services.php"><span>Cancel</span></a>
+                <button type="submit" class="btn btn-main" data-busy="<?php echo $isNew ? 'Adding…' : 'Saving…'; ?>"><?php echo $isNew ? 'Add service' : 'Save changes'; ?></button>
+            </div>
+        </form>
+
+        <aside class="preview-side" aria-labelledby="previewTitle">
+            <h2 id="previewTitle">What customers see</h2>
+            <?php echo $preview; ?>
+            <p>You set the final price in your quote.</p>
+        </aside>
     </div>
 
+    <!-- 1. The same on a smaller screen -->
+    <dialog class="sheet work-sheet" id="previewSheet" aria-labelledby="previewSheetTitle">
+        <div class="sheet-head">
+            <h2 id="previewSheetTitle">What customers see</h2>
+            <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+        </div>
+        <div class="sheet-body">
+            <?php echo $preview; ?>
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-quiet" data-close>Back to editing</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- 2. Before something that was typed gets lost -->
+    <dialog class="sheet work-sheet" id="leaveSheet" aria-labelledby="leaveTitle" aria-describedby="leaveText">
+        <div class="sheet-head">
+            <h2 id="leaveTitle">Leave without saving?</h2>
+            <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+        </div>
+        <div class="sheet-body">
+            <p id="leaveText"><?php echo $isNew ? 'This service won’t be added.' : ($isShown ? 'Customers will still see the old version.' : 'Your changes will be lost.'); ?></p>
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-main" data-close>Keep editing</button>
+                <button type="button" class="btn btn-quiet" id="leaveNow">Leave without saving</button>
+            </div>
+        </div>
+    </dialog>
 </main>
 
-<?php include __DIR__ . '/../includes/footer.php'; ?>
+<?php echo iconTemplate(['close', 'image-off']); ?>
+
+<div class="toasts"><div role="status"></div></div>
+
+<?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/service-photos.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/add-service.js'); ?>"></script>
 
 </body>
+
 </html>

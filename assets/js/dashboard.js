@@ -1,64 +1,17 @@
 /* ==========================================================================
-   THE DASHBOARD OF AN EXPERT (dashboard.js)
-   1. The page afresh   2. Starting a repair, and finishing it   3. Taking new requests
-   After tools.js and sheet.js.
+   THE DASHBOARD OF AN EXPERT (dashboard.js), after tools.js, sheet.js and availability.js
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const get = (id) => document.getElementById(id);
   const work = get('work');
   const isSending = (dialog) => dialog.classList.contains('is-sending');
 
-  // ----------------------------------------------------------------------
-  // 1. THE PAGE AFRESH
-  // ----------------------------------------------------------------------
-  // Takes everything from the page as the server shows it now, or leaves it as it is if the
-  // server can't be reached. The keyboard stays at the same row. If that one is gone, it goes
-  // to the heading.
-  async function refresh() {
-    const fresh = await partAfresh('#work');
-    if (!fresh) return false;
-    if (fresh.isEqualNode(work)) return true;
-
-    const focused = work.contains(document.activeElement);
-    const id = document.activeElement.closest('.work-row')?.id;
-    const isHead = focused && !id;
-    work.replaceChildren(...fresh.childNodes);
-    if (focused) {
-      const row = isHead ? work.querySelector('.work-head') : get(id);
-      const next = row?.querySelector('.btn, .availability');
-      (next ?? work.querySelector('h1')).focus({ preventScroll: true });
-    }
-    return true;
-  }
-
-  // What a customer does shows here by itself, and so does what the expert has done on another
-  // page or in another tab. But not behind a question that is open.
-  const refreshQuietly = async () =>
-    !document.querySelector('dialog[open]') && refresh();
-
-  whenSomethingIsNew(refreshQuietly);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refreshQuietly();
-  });
-  window.addEventListener('pageshow', ({ persisted }) => {
-    if (persisted) refreshQuietly();
-  });
-
-  // Something has been saved: the page shows how it is now
-  async function finish(dialog, words) {
-    dialog.close();
-    say(words);
-    if (!(await refresh())) window.location.reload();
-  }
-
-  // Safari gives the keyboard to no button that is clicked. This one gets it back later.
-  function askAbout(button, dialog) {
-    button.focus({ preventScroll: true });
-    openDialog(dialog);
-  }
+  // Whatever changes meanwhile shows by itself (tools.js)
+  const refresh = keepFresh(work, '.work-row', '.btn, .availability');
+  availability(work, refresh); // availability.js
 
   // ----------------------------------------------------------------------
-  // 2. STARTING A REPAIR, AND FINISHING IT
+  // STARTING A REPAIR, AND FINISHING IT
   // ----------------------------------------------------------------------
   const stepSheet = get('stepSheet');
   const stepForm = get('stepForm');
@@ -82,7 +35,8 @@ document.addEventListener('DOMContentLoaded', () => {
     get('stepTalk').hidden = talk === undefined;
     get('stepTalk').textContent = `Not yet, message ${first}`;
     get('stepTalk').href = `pages/messages.php?request=${request}`;
-    askAbout(button, stepSheet);
+    button.focus({ preventScroll: true }); // Safari wouldn't, and then it can't go back there
+    openDialog(stepSheet);
   });
 
   stepForm.addEventListener('submit', async (event) => {
@@ -94,7 +48,9 @@ document.addEventListener('DOMContentLoaded', () => {
       ask('api/update-request-status.php', { request_id: request, status }),
     );
     if (answer.success) {
-      finish(stepSheet, DONE[status]);
+      stepSheet.close();
+      say(DONE[status]);
+      if (!(await refresh())) window.location.reload();
     } else if (answer.status === 409) {
       // Too late. Most likely it has moved on in another tab, and then the page shows where to.
       stepSheet.close();
@@ -104,40 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
       say(isSame ? answer.error : 'This repair has moved on already.', false);
     } else {
       failIn(stepSheet, answer.error);
-    }
-  });
-
-  // ----------------------------------------------------------------------
-  // 3. TAKING NEW REQUESTS, OR A BREAK
-  // ----------------------------------------------------------------------
-  const availabilitySheet = get('availabilitySheet');
-  const availabilityForm = get('availabilityForm');
-
-  work.addEventListener('click', ({ target }) => {
-    const button = target.closest('[data-availability]');
-    if (!button) return;
-    const { availability } = button.dataset;
-    availabilityForm.elements.availability.value = availability;
-    askAbout(button, availabilitySheet);
-  });
-
-  availabilityForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (isSending(availabilitySheet)) return;
-    failIn(availabilitySheet, '');
-    const action = availabilityForm.elements.availability.value;
-    const answer = await whileBusy(
-      availabilityForm.querySelector('[type="submit"]'),
-      'Saving…',
-      () => ask('actions/service-action.php', { action }),
-    );
-    if (answer.success) {
-      const words = answer.accepting
-        ? 'You’re taking new requests.'
-        : 'New requests are paused.';
-      finish(availabilitySheet, words);
-    } else {
-      failIn(availabilitySheet, answer.error);
     }
   });
 });

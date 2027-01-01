@@ -10,12 +10,13 @@ $currentPage = 'services';
 $serviceId   = is_numeric($_GET['id'] ?? null) ? (int) $_GET['id'] : 0;
 $role = currentRole();
 
-// Customers only see approved experts; an expert still waiting for approval can preview
-// their own listing. Only customers have favorites.
+// Customers only see what is offered right now, by experts who are approved. An expert can
+// always look at their own service. Only customers have favorites.
 $customerId = $role === 'customer' ? (int) $_SESSION['user_id'] : 0;
 $expertId   = $role === 'expert' ? (int) $_SESSION['user_id'] : 0;
 
 $service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.description, s.starting_price, s.estimated_duration,
+        s.status = 'inactive' AS is_hidden, u.approval_status,
         u.full_name, u.avatar, u.avatar_mime, u.city, u.state, u.verified, u.accepting_requests,
         u.experience, u.years_experience, u.completed_repairs, u.response_rate,
         c.category_name, c.image_path AS category_photo, rated.average_rating, rated.total_reviews,
@@ -25,7 +26,7 @@ $service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.desc
             INNER JOIN services theirs ON theirs.service_id = rq.service_id
             WHERE theirs.expert_id = s.expert_id AND r.hidden_at IS NULL) AS expert_has_reviews "
     . BROWSE_FROM . "
-    WHERE s.service_id = ? AND s.status = 'active' AND (u.approval_status = 'approved' OR u.expert_id = ?)",
+    WHERE s.service_id = ? AND (s.status = 'active' AND u.approval_status = 'approved' OR u.expert_id = ?)",
     [$customerId, $serviceId, $expertId])[0] ?? null;
 
 if (!$service) {
@@ -124,6 +125,17 @@ $loginThen = fn(string $then): string => "pages/login.php?service=$serviceId&amp
 [$ofExpert, $cameFrom] = profileAt($_SERVER['HTTP_REFERER'] ?? '');
 $isFromExpert          = $ofExpert === (int) $service['expert_id'] && $cameFrom !== $serviceId;
 
+// What an expert reads in the place of the buttons, above all about their own service
+$isOwn      = $expertId === (int) $service['expert_id'];
+$expertNote = match (true) {
+    !$isOwn                                    => 'You’re signed in as an expert. Log in with a customer account to request this repair.',
+    $service['approval_status'] === 'pending'  => 'Only you can see this. Customers will see it once your profile is approved.',
+    $service['approval_status'] !== 'approved' => 'Only you can see this. Your services stay hidden from customers.',
+    (bool) $service['is_hidden']               => 'Only you can see this. It’s hidden from customers.',
+    !$service['accepting_requests']            => 'This is your service. Customers can see it, but you’re not taking new requests.',
+    default                                    => 'This is your service. Customers can request a repair or chat with you here.',
+};
+
 // Where to go instead while the expert takes no new requests
 $similar = $service['accepting_requests'] || $expertId ? '' : similarExperts($conn, (int) $service['expert_id'], [$service]);
 
@@ -177,6 +189,8 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
 
         <?php if ($isFromExpert): ?>
             <a href="<?php echo e(profileUrl($ofExpert, $cameFrom)); ?>" class="details-link details-back"><?php echo icon('arrow-left'); ?> <span>Back to <?php echo e($firstName); ?></span></a>
+        <?php elseif ($isOwn): ?>
+            <a href="pages/my-services.php" class="details-link details-back"><?php echo icon('arrow-left'); ?> <span>Back to My services</span></a>
         <?php else: ?>
             <a href="<?php echo e(browseReturnUrl($conn)); ?>" class="details-link details-back" id="backToResults"><?php echo icon('arrow-left'); ?> <span>Back to results</span></a>
         <?php endif; ?>
@@ -264,7 +278,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
             </div>
             <p class="details-note">Final price may vary after inspection.</p>
             <?php if ($role === 'expert'): ?>
-                <p class="details-signed-in">You’re signed in as an expert. Log in with a customer account to request this repair.</p>
+                <p class="details-signed-in"><?php echo $expertNote; ?></p>
             <?php elseif ($similar !== ''): ?>
                 <p class="details-signed-in"><?php echo e($firstName); ?> isn’t taking new requests right now.</p>
             <?php endif; ?>

@@ -274,30 +274,6 @@ function reviewDialogs({ fresh, show }) {
   // ----------------------------------------------------------------------
   // 7. SENDING IT
   // ----------------------------------------------------------------------
-  // The login can end while somebody writes. After a new one, in another tab, the old token
-  // doesn't count any more. So the form gets the one that does, and nothing is lost.
-  async function post(address, fields) {
-    const answer = await ask(address, fields, true);
-    if (![401, 403].includes(answer.status)) return answer;
-
-    const token = 'meta[name="csrf-token"]';
-    const now = await partAfresh(token, true);
-    if (!now) {
-      return {
-        error: 'You’ve been logged out. Nothing is lost:',
-        way: make(
-          'a',
-          { href: 'pages/login.php', target: '_blank' },
-          'log in in a new tab, then try again here'
-        ),
-      };
-    }
-    const old = document.querySelector(token);
-    if (now.content === old.content) return answer;
-    old.content = now.content;
-    return ask(address, fields, true);
-  }
-
   function fail(where, { error, way }) {
     failIn(where, error);
     if (way) where.querySelector('.message-error').append(' ', way, '.');
@@ -323,7 +299,7 @@ function reviewDialogs({ fresh, show }) {
         fields.append('request_id', request.id);
         fields.append('based_on', review?.stamp ?? '');
         picker.saved().forEach((id) => fields.append('keep[]', id));
-        return post(form.action, fields);
+        return askWriting(form.action, fields);
       }
     );
 
@@ -405,7 +381,7 @@ function reviewDialogs({ fresh, show }) {
       deleteForm.querySelector('[type="submit"]'),
       'Deleting…',
       () =>
-        post(deleteForm.action, {
+        askWriting(deleteForm.action, {
           request_id: about.request.id,
           review_id: about.review.review_id,
         })

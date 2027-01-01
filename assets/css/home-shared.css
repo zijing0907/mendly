@@ -727,7 +727,7 @@
   padding-block: 10px;
 }
 
-.toast button {
+.toast :is(a, button) {
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -741,7 +741,12 @@
   cursor: pointer;
 }
 
-.toast button:hover {
+.toast a {
+  align-content: center;
+  text-align: center;
+}
+
+.toast :is(a, button):hover {
   text-decoration-thickness: 2px;
 }
 
