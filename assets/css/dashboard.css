@@ -2,12 +2,8 @@
    THE DASHBOARD OF AN EXPERT (pages/dashboard.php). After home-shared.css, details-shared.css
    and request-dialogs.css.
    1. The page   2. What waits for the expert   3. Nothing to do, or nothing loaded
-   4. Before a step, and taking new requests   5. Tablet   6. Phone
+   4. Taking new requests   5. Tablet   6. Phone
    ========================================================================== */
-:root {
-  --color-soon: #805100; /* a date that is close. On white it can still be read well. */
-}
-
 /* ==========================================================================
    1. THE PAGE
    ========================================================================== */
@@ -260,38 +256,8 @@ body {
 }
 
 /* ==========================================================================
-   4. BEFORE A STEP, AND TAKING NEW REQUESTS
+   4. TAKING NEW REQUESTS
    ========================================================================== */
-.work-sheet {
-  width: min(480px, 100% - 48px);
-}
-
-.work-sheet .sheet-head {
-  padding: 24px 18px 4px 28px;
-}
-
-.work-sheet .sheet-head h2 {
-  font-size: 1.75rem;
-}
-
-.work-sheet .sheet-body {
-  padding: 2px 28px 28px;
-}
-
-.work-sheet .sheet-body > p {
-  font-size: 1.125rem;
-  line-height: 1.45;
-}
-
-.work-sheet .sheet-actions {
-  margin-top: 22px;
-}
-
-.work-sheet .sheet-actions .btn {
-  min-height: 54px;
-  font-size: 1.125rem;
-}
-
 .availability-choices {
   margin-bottom: 18px;
 }
@@ -340,10 +306,9 @@ body {
   }
 
   .work-row {
-    grid-template: "words button" auto "facts button" auto / minmax(
-        0,
-        1fr
-      ) 190px;
+    grid-template:
+      "words button" auto "facts button" auto / minmax(0, 1fr)
+      190px;
     row-gap: 6px;
   }
 
@@ -490,23 +455,6 @@ body {
   .work-status {
     padding: 14px 16px;
     font-size: 1rem;
-  }
-
-  .work-sheet {
-    width: auto;
-  }
-
-  .work-sheet .sheet-body > p {
-    font-size: 1.0625rem;
-  }
-
-  .work-sheet .sheet-actions {
-    margin-top: 18px;
-  }
-
-  .work-sheet .sheet-actions .btn {
-    min-height: 48px;
-    font-size: 1.0625rem;
   }
 
   .availability-choices {

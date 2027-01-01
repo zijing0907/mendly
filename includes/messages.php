@@ -18,7 +18,6 @@ const EVENT_WORDS = [
     'started'    => 'started the repair',
     'ready'      => 'finished the repair',
     'completed'  => 'completed the repair',
-    'cancelled'  => 'cancelled the request',
     'collection' => 'proposed how to collect it',
     'confirmed'  => 'confirmed the arrangement',
     'dispatched' => 'gave it to the courier',
@@ -38,10 +37,12 @@ const STATE_AFTER = [
     'cancelled' => 'cancelled',
 ];
 
-// The badge of a request: what the customer calls "Quote ready" has been sent by the expert
+// The name of a state, for the one who reads it. What the customer calls "Quote ready" has been
+// sent by the expert.
 function stateName(string $state, string $role): string
 {
-    return $state === 'quoted' && $role === 'expert' ? 'Quote sent' : REQUEST_STATES[$state]['name'];
+    $forExperts = ['awaiting' => 'Needs quote', 'quoted' => 'Quote sent'];
+    return ($role === 'expert' ? $forExperts[$state] ?? null : null) ?? REQUEST_STATES[$state]['name'];
 }
 
 function otherRole(string $role): string
@@ -94,7 +95,7 @@ function conversationList(mysqli $conn, string $role, int $userId, string $searc
 
     $rows = allRows($conn, "SELECT c.conversation_id, c.service_id, c.request_id, p.full_name AS person,
             m.message_type, m.sender_type, m.message_text, m.attachment_path, UNIX_TIMESTAMP(m.sent_at) AS sent_at, q.total,
-            rq.item_name, rq.reference_image, rq.status, s.title, ca.image_path AS category_photo,
+            rq.item_name, rq.reference_image, rq.status, " . WAS_AGREED . " AS was_agreed, s.title, ca.image_path AS category_photo,
             (SELECT status FROM quotations WHERE request_id = c.request_id ORDER BY version DESC LIMIT 1) AS quotation_status,
             (SELECT image_path FROM request_images WHERE request_id = c.request_id ORDER BY display_order, image_id LIMIT 1) AS own_photo,
             (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
@@ -154,7 +155,7 @@ function previewOf(array $row, string $role): string
         'confirmed'  => 'Collection confirmed',
         'dispatched' => 'On its way by courier',
         'completed'  => 'Repair completed',
-        'cancelled'  => 'Request cancelled',
+        'cancelled'  => ucfirst(implode(' ', array_reverse(endingOf($row['sender_type'], (bool) $row['was_agreed'])))),
         'reviewed'   => 'Repair reviewed',
         'replied'    => $isMine ? 'Review answered' : 'Reply to your review',
         default      => ($isMine ? 'You: ' : '') . (excerpt((string) $row['message_text']) ?: (isVideo($row['attachment_path']) ? 'Video' : 'Photo')),
@@ -213,7 +214,7 @@ function aboutConversation(mysqli $conn, string $role, array $conversation): arr
             'photo'   => $request['photo'],
             'href'    => $role === 'customer'
                 ? "pages/my-requests.php?request={$request['request_id']}#request-{$request['request_id']}"
-                : "pages/my-requests-expert.php#request-{$request['request_id']}",
+                : workAddress((int) $request['request_id']),
             'request' => requestForPage($request, $history, $role),
         ]);
     }
@@ -234,13 +235,13 @@ function aboutConversation(mysqli $conn, string $role, array $conversation): arr
     ]);
 }
 
-// A request as its cards and dialogs show it, on Messages and on My requests. $request is a
-// row of requestsWith(), and $arrangements are those of its collection, the oldest first.
+// A request as its cards and dialogs show it, on Messages, My requests and Requests. $request is
+// a row of requestsWith(), and $arrangements are those of its collection, the oldest first.
 function requestForPage(array $request, array $arrangements, string $role): array
 {
     $names = ['customer' => firstName($request['customer_name']), 'expert' => firstName($request['expert_name'])];
     $state = $request['state'];
-    $icon  = REQUEST_STATES[$state]['icon'];
+    $kind  = $role === 'expert' ? workKind($request) : null;
 
     // Each quotation with the price of the one before it. Only the last one can be answered,
     // and only while its request waits for that.
@@ -288,8 +289,9 @@ function requestForPage(array $request, array $arrangements, string $role): arra
         'service'      => $request['title'],
         'photo'        => $request['photo'],
         'state'        => $state,
-        'badge'        => stateName($state, $role),
-        'icon'         => $icon,
+        'badge'        => $kind ? WORK_KINDS[$kind][0] : stateName($state, $role),
+        'look'         => $kind ? WORK_KINDS[$kind][1] : $state,   // of the badge
+        'icon'         => REQUEST_STATES[$state]['icon'],
         'words'        => trim((string) $request['repair_description']),
         'photos'       => $request['photos'],
         'quotations'   => (object) $quotations,
@@ -303,6 +305,131 @@ function requestForPage(array $request, array $arrangements, string $role): arra
             'reply'  => $request['reply_text'] === null || $request['review_is_hidden'] ? null
                 : ['text' => excerpt($request['reply_text']), 'href' => reviewAddress($request)],
         ],
+    ] + ($kind ? [
+        // What the expert can do next, and when the customer needs the item
+        'kind'   => $kind,
+        'step'   => questionBefore($request),
+        'needed' => $request['preferred_date'] === null ? null : dayInShort(malaysianTime($request['preferred_date'])),
+    ] : []);
+}
+
+// ---------------------------------------------------------------------
+// A request, from the side of its expert
+// ---------------------------------------------------------------------
+// Where it stands for them, more exactly than its state says: the words of its badge and their
+// look (.badge-... in request-dialogs.css), and its tab on Requests
+const WORK_KINDS = [
+    'needs'     => ['Needs quote', 'awaiting', 'quotes'],
+    'sent'      => ['Quote sent', 'completed', 'quotes'],
+    'declined'  => ['Quote declined', 'quoted', 'quotes'],
+    'accepted'  => ['Accepted', 'accepted', 'active'],
+    'progress'  => ['In progress', 'progress', 'active'],
+    'collect'   => ['Ready for collection', 'ready', 'active'],
+    'send'      => ['Ready to send', 'ready', 'active'],
+    'away'      => ['On its way', 'ready', 'active'],
+    'completed' => ['Completed', 'completed', 'closed'],
+    'refused'   => ['Declined', 'cancelled', 'closed'],
+    'cancelled' => ['Cancelled', 'cancelled', 'closed'],
+];
+
+function workKind(array $request): string
+{
+    return match ($request['state']) {
+        'awaiting'  => $request['quotations'] ? 'declined' : 'needs',
+        'quoted'    => 'sent',
+        'ready'     => wayBack($request['wish']),
+        'cancelled' => endingOf($request['cancelled_by'], (bool) $request['was_agreed'])[0] === 'declined' ? 'refused' : 'cancelled',
+        default     => $request['state'],
+    };
+}
+
+// Where the expert finds it, with its details open. With "&quote=1" their quote opens too.
+function workAddress(int $requestId, string $more = ''): string
+{
+    return "pages/my-requests-expert.php?request=$requestId$more#request-$requestId";
+}
+
+// What the customer calls the item. Very old requests may not have a name for it.
+function itemName(array $request): string
+{
+    return trim((string) $request['item_name']) ?: $request['title'];
+}
+
+// The item as a question names it, and whether it is several: "Navy Blazer" is ["blazer", false],
+// and "Leather Boots" are ["leather boots", true]. What we don't know stays as it was typed.
+function itemInQuestion(string $name): array
+{
+    $item = lcfirst(itemFromTitle($name));
+    if ($item === '') {
+        return [preg_replace('/^(my|our|the|an?)\s+/i', '', $name), false];
+    }
+    if (in_array(substr((string) strrchr(" $item", ' '), 1, -1), PAIRS, true)) {
+        return [$item, true];
+    }
+    return preg_match("/\b$item(e?s)\b/i", $name, $end) ? [$item . strtolower($end[1]), true] : [$item, false];
+}
+
+// What the expert is asked before the next step of a repair, or null if there is none. The
+// customer hears of each step at once, and none can be taken back. "talk" is there where the
+// customer knows what the expert waits for: the page then offers to ask them.
+function questionBefore(array $request): ?array
+{
+    [$item, $isMany] = itemInQuestion(itemName($request));
+    $first = firstName($request['customer_name']);
+    $is    = $isMany ? 'Are' : 'Is';
+    $it    = $isMany ? 'them' : 'it';
+    $over  = "This closes the repair, and $first can then leave a review.";
+
+    return match (workKind($request)) {
+        'accepted' => [
+            'status' => 'In Progress',
+            'button' => 'Start repair',
+            'title'  => "$is the $item here?",
+            'text'   => match ($request['handover_method']) {
+                'drop_off' => "Start once $first has dropped $it off. They’ll be told that you’ve started.",
+                'courier'  => "Start once the courier has brought $it. $first will be told that you’ve started.",
+                default    => "Start once you have $it, as agreed in your chat. $first will be told that you’ve started.",
+            },
+            'yes'    => 'Yes, start repair',
+            'talk'   => true,
+        ],
+        'progress' => [
+            'status' => 'Ready for Collection',
+            'button' => 'Mark as ready',
+            'title'  => "$is the $item ready?",
+            'text'   => "$first will be told that " . ($isMany ? 'they’re' : 'it’s') . ' ready to collect.',
+            'yes'    => 'Yes, mark as ready',
+            'talk'   => false,
+        ],
+        // The owner gets it from the expert
+        'collect' => [
+            'status' => 'Completed',
+            'button' => 'Mark as collected',
+            'title'  => "Collected by $first?",
+            'text'   => $over,
+            'yes'    => "Yes, $first has $it",
+            'talk'   => false,
+        ],
+        // The courier has it, and that alone doesn't mean that it has arrived
+        'away' => [
+            'status' => 'Completed',
+            'button' => 'Mark as delivered',
+            'title'  => "Delivered to $first?",
+            'text'   => "Only say yes once $first has $it. $over",
+            'yes'    => "Yes, $first has $it",
+            'talk'   => true,
+        ],
+        default => null,
+    };
+}
+
+// What the dialogs of a repair know of it, for its expert (request-dialogs.js, quote-editor.js)
+function aboutWork(array $request): array
+{
+    return [
+        'role'    => 'expert',
+        'person'  => ['name' => $request['customer_name'], 'first' => firstName($request['customer_name'])],
+        'request' => requestForPage($request, array_filter([$request['wish']]), 'expert'),
     ];
 }
 
@@ -351,8 +478,8 @@ function conversationMessages(mysqli $conn, ?int $conversationId, string $role, 
 }
 
 const MESSAGES = 'SELECT message_id, sender_type, message_type, message_text, attachment_path, quotation_id, preference_id,
-        send_key, UNIX_TIMESTAMP(sent_at) AS sent_at
-    FROM messages';
+        send_key, UNIX_TIMESTAMP(sent_at) AS sent_at, ' . WAS_AGREED . ' AS was_agreed
+    FROM messages LEFT JOIN repair_requests rq ON rq.request_id = messages.request_id';
 
 // One message. "line" is what happened, in words. The words of a card aren't here: the page
 // takes them from the quotation or arrangement whose number is. "sent" is the key that the
@@ -364,14 +491,15 @@ function messageForPage(array $row, string $role, string $firstName): array
     $leads  = ['quotation' => $row['quotation_id'], 'arrangement' => $row['preference_id']];
 
     $message = ['id' => (int) $row['message_id'], 'type' => $type, 'mine' => $isMine, 'time' => (int) $row['sent_at']];
-    if ($type === 'text' || $type === 'collection') {
+    if (in_array($type, ['text', 'collection', 'cancelled'], true)) {
         $message['text'] = (string) $row['message_text'];
     }
     if ($isMine && $type === 'text' && $row['send_key'] !== null) {
         $message['sent'] = $row['send_key'];
     }
     if ($type !== 'text') {
-        $message['line'] = ($isMine ? 'You' : $firstName) . ' ' . EVENT_WORDS[$type];
+        $message['line'] = ($isMine ? 'You' : $firstName) . ' '
+            . ($type === 'cancelled' ? implode(' the ', endingOf($row['sender_type'], (bool) $row['was_agreed'])) : EVENT_WORDS[$type]);
     }
     if ($row['attachment_path'] !== null) {
         $message += ['file' => "api/chat-file.php?message={$row['message_id']}", 'video' => isVideo($row['attachment_path'])];

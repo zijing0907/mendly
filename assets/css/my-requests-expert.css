@@ -1,401 +1,695 @@
-/* Hallmark · page: Repair Requests (expert) · shape: job tickets, each photo sewn to its cloth label with the thread along the hem; finished jobs in a short list below · redesign: full · system: design.md */
-/* Hallmark · reworded "Update status…" to "Update status", "Choose a status" · the select had no label; its first choice now is the label above it */
-
 /* ==========================================================================
-   REPAIR REQUESTS (an expert's jobs)
-   1. The customer's photos   2. An open job: a ticket
-   3. A finished job: one row 4. Small screens         5. One photo, large
+   REPAIR REQUESTS OF AN EXPERT (pages/my-requests-expert.php, includes/expert-request-row.php)
+   After request-dialogs.css and my-requests.css, which has the heading, the search, the tabs,
+   the order and the stages of a repair.
+   1. The page   2. A request   3. Its details   4. Nothing to show   5. Small laptop
+   6. Tablet   7. Phone
    ========================================================================== */
-.requests {
-  padding-top: var(--space-xl);
+/* ==========================================================================
+   1. THE PAGE
+   ========================================================================== */
+/* With little to do the footer is still at the bottom of the window */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
 }
 
-.request-card h2 {
-  font-size: var(--text-subhead);
-  line-height: 1.2;
+.work-requests {
+  flex: 1 0 auto;
 }
 
-.request-photo {
-  width: 100%;
-  object-fit: cover;
-}
-
-.request-meta {
-  margin-top: var(--space-2xs);
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-
-.request-meta strong {
-  color: var(--color-ink);
-  font-weight: 600;
-}
-
-.request-desc,
-.request-notes {
-  max-width: 38em;
-  margin-top: var(--space-sm);
+.work-requests h1 {
+  font-size: clamp(2.125rem, 3.6vw, 2.875rem);
 }
 
 /* ==========================================================================
-   1. THE CUSTOMER'S PHOTOS
-   Pieces of one patch: the first photo large, the others in pairs below it.
-   A last one without a partner takes the whole row, so the patch has no hole.
-   Each photo is a button that opens it large (section 5).
+   2. A REQUEST
+   All of them stand on one white panel, sewn together.
    ========================================================================== */
-.request-photos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: 2fr;
-  grid-auto-rows: 1fr;
-  gap: var(--space-2xs);
-  background-color: var(--color-paper-2);
+.request-rows {
+  padding-inline: 24px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
 }
 
-.request-photos li:first-child,
-.request-photos li:last-child:nth-child(even) {
-  grid-column: 1 / -1;
-}
-
-.photo-button {
+.request-row {
+  --gap: 26px;
   position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background-color: var(
-    --color-paper-3
-  ); /* a plain patch if the photo can't load */
-  color: var(--color-ink);
-  cursor: zoom-in;
-}
-
-.photo-button img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* The outline lies on the photos around it and on the stitches. The light band
-   inside it shows on a dark photo. */
-.photo-button:focus-visible {
-  z-index: calc(var(--z-raised) + 1);
-  box-shadow: 0 0 0 3px var(--color-paper);
-}
-
-/* ==========================================================================
-   2. AN OPEN JOB: its photo, and the ticket sewn to it
-   ========================================================================== */
-.is-open {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-}
-
-.is-open + .is-open {
-  margin-top: var(--space-xl);
-}
-
-.is-open .request-photo {
-  height: 100%;
-  min-height: 100%;
-}
-
-/* However long the text gets, only the first photo grows with the ticket */
-.is-open .request-photos {
-  grid-auto-rows: 98px;
-  min-height: 300px;
-}
-
-/* A patch this wide has room for the others side by side */
-@media (min-width: 1025px), (max-width: 640px) {
-  .is-open .request-photos {
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  }
-
-  .is-open .request-photos li:first-child:nth-last-child(2),
-  .is-open .request-photos li:last-child:nth-child(even) {
-    grid-column: auto;
-  }
-}
-
-.is-open .request-label {
   display: grid;
   grid-template:
-    "words status" auto
-    "words update" 1fr
-    "talk talk" auto
-    "thread thread" auto / minmax(0, 1fr) 320px;
-  gap: var(--space-md) var(--space-xl);
-  padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl);
+    "photo words state do" auto
+    "details details details details" auto / 180px minmax(0, 1fr) 238px 227px;
+  align-items: center;
+  column-gap: var(--gap);
+  padding-block: 18px;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Stitches between two of them */
+.request-row + .request-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.row-photo {
+  grid-area: photo;
+  align-self: start;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 180 / 134;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
+  object-fit: cover;
 }
 
-/* Only the edge that meets the photo is sewn */
-.is-open .sewn::before {
-  clip-path: inset(0 calc(100% - 16px) 0 0);
-}
-
-.is-open .sewn::after {
-  content: none;
-}
-
-.request-words {
+.row-words {
   grid-area: words;
 }
 
-.request-status {
-  grid-area: status;
+.request-row h2 {
+  margin-bottom: 2px;
+  font-size: 1.5rem;
+  line-height: 1.25;
 }
 
-.is-open .progress {
-  grid-area: thread;
+.row-person,
+.row-when span,
+.row-notes {
+  color: var(--color-hint);
 }
 
-/* The choice and its button, joined like the search field */
-.request-update {
-  grid-area: update;
+.row-person {
+  margin-top: 3px;
 }
 
-/* Filled once there is something to update */
-.request-update .btn:enabled {
-  border-color: var(--color-accent);
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
-}
-
-.request-update .btn:enabled:hover {
-  border-color: var(--color-ink);
-  background-color: var(--color-ink);
-}
-
-/* What became of the last quote, and the way to the conversation */
-.request-talk {
-  grid-area: talk;
-}
-
-.talk-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.request-talk p {
-  margin-bottom: var(--space-sm);
-}
-
-/* ==========================================================================
-   3. A FINISHED JOB: nothing left to do, so it takes one row
-   ========================================================================== */
-.request-card:not(.is-open) {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: var(--space-xl);
-  padding-block: var(--space-lg);
-  border-bottom: 1px solid var(--color-rule);
-}
-
-.is-open + .request-card:not(.is-open) {
-  margin-top: var(--space-xl);
-  border-top: 1px solid var(--color-rule);
-}
-
-.request-card:not(.is-open) .request-photo {
-  aspect-ratio: 4 / 3;
-}
-
-.request-card:not(.is-open) .request-photos {
-  align-self: start;
-  height: 192px; /* the small ones are 46px high: room for a finger */
-}
-
-.request-card:not(.is-open) .request-photos:has(> :only-child) {
-  height: auto;
-  aspect-ratio: 4 / 3;
-}
-
-.request-card:not(.is-open) .request-label {
-  display: grid;
-  grid-template: "words status" "talk talk" / minmax(0, 1fr) auto;
-  gap: var(--space-md) var(--space-lg);
-}
-
-.request-card:not(.is-open) h2 {
-  font-size: 1.125rem;
-}
-
-/* ==========================================================================
-   4. SMALL SCREENS
-   ========================================================================== */
-@media (max-width: 1024px) {
-  .is-open {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
-
-  .is-open .request-label {
-    grid-template: "words status" "update update" "talk talk" "thread thread" / minmax(
-        0,
-        1fr
-      ) auto;
-  }
-
-  .request-update {
-    max-width: 360px;
-  }
-}
-
-@media (max-width: 640px) {
-  .is-open {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .is-open .request-photo {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 16 / 9;
-  }
-
-  .is-open .request-photos {
-    min-height: 0;
-    aspect-ratio: 5 / 4;
-  }
-
-  /* One or two photos are as high as a single one */
-  .is-open .request-photos:not(:has(li:nth-child(3))) {
-    aspect-ratio: 16 / 9;
-  }
-
-  .is-open .request-label {
-    grid-template: "words" "status" "update" "talk" "thread" / minmax(0, 1fr);
-    padding: var(--space-lg) var(--space-md);
-  }
-
-  .is-open .sewn::before {
-    content: none;
-  }
-
-  .is-open .sewn::after {
-    content: "";
-    clip-path: inset(0 0 calc(100% - 16px) 0);
-  }
-
-  .request-update {
-    max-width: none;
-  }
-
-  .request-card:not(.is-open) {
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: var(--space-md);
-  }
-
-  .request-card:not(.is-open) .request-photo,
-  .request-card:not(.is-open) .request-photos:has(> :only-child) {
-    aspect-ratio: 1;
-  }
-
-  .request-card:not(.is-open) .request-label {
-    grid-template: "words" "status" "talk" / minmax(0, 1fr);
-    gap: var(--space-sm);
-  }
-}
-
-/* ==========================================================================
-   5. ONE PHOTO, LARGE
-   It fills the window, on the dark cloth. Its label is sewn on along the
-   bottom, where a thumb reaches the buttons.
-   ========================================================================== */
-.photo-viewer {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  border: 0;
-  background-color: var(--color-ink-deep);
-  color: var(--color-ink);
-  overflow: hidden; /* the label's stitches stick out below it */
-}
-
-.photo-viewer[open] {
-  display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-}
-
-/* The page behind stays where it is */
-html:has(.photo-viewer[open]) {
-  overflow: hidden;
-}
-
-.viewer-photo {
-  position: relative;
-  color: var(--color-on-dark); /* the words shown if a photo can't load */
-  text-align: center;
-}
-
-.viewer-photo img {
-  position: absolute;
-  inset: 0;
-  zoom: 2; /* a small photo is enlarged; a big one still fits the window */
-  max-height: 100%;
-  margin: auto;
-}
-
-.viewer-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  padding: var(--space-sm) var(--gutter);
-  background-color: var(--color-paper-2);
-}
-
-/* Only the edge that meets the photo is sewn */
-.viewer-label::before {
-  content: none;
-}
-
-.viewer-label::after {
-  clip-path: inset(0 0 calc(100% - 16px) 0);
-}
-
-.viewer-words {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Two lines at most: the room is for the photo */
-.viewer-words h2 {
+/* All of it is in the details */
+.row-text {
   display: -webkit-box;
+  margin-top: 4px;
   overflow: hidden;
-  font-size: var(--text-subhead);
-  line-height: 1.3;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.viewer-count {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
+.row-state {
+  grid-area: state;
+  display: grid;
+  justify-items: start;
+  gap: 9px;
 }
 
-.viewer-button {
-  display: flex;
+/* When it is needed, and below it what else counts */
+.row-when {
+  display: grid;
+}
+
+.row-when .is-soon {
+  color: var(--color-soon);
+}
+
+.row-do {
+  grid-area: do;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.requests .row-cta {
+  width: 100%;
+  min-height: 57px;
+  padding-inline: 12px;
+  font-size: 1.125rem;
+}
+
+.row-toggle {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 10px;
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius: 8px;
   background: none;
   color: var(--color-ink);
-  font-size: var(--text-title);
+  font-size: 1.125rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
-.viewer-button:hover {
-  background-color: var(--color-paper);
+.row-toggle:hover {
+  color: var(--color-accent);
 }
 
-.viewer-button:active {
-  background-color: var(--color-paper-3);
+.row-toggle .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+  transition: rotate var(--dur) var(--ease-out);
+}
+
+.row-toggle[aria-expanded="true"] .icon {
+  rotate: 180deg;
+}
+
+/* Where nothing is to be done, the button leads to the details first. With them open it leads
+   to the customer. Without scripts only the customer is left. */
+.request-row:has([aria-expanded="true"]) .row-cta[data-act="details"],
+.request-row:has(.row-toggle[aria-expanded="false"]) [data-act="details"] + a {
+  display: none;
+}
+
+@media (scripting: none) {
+  .row-do button {
+    display: none;
+  }
+
+  .request-row .row-do a {
+    display: flex !important;
+  }
+}
+
+/* "View details" says it all. "View quote" has the other one below it, as every row does. */
+@media (min-width: 641px) {
+  .is-over .row-toggle[aria-expanded="false"] {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   3. ITS DETAILS: how far the repair is, then what the customer needs beside what was agreed
+   ========================================================================== */
+@media (scripting: enabled) {
+  .request-row:has(.row-toggle[aria-expanded="false"]) .row-details {
+    display: none;
+  }
+}
+
+.row-details {
+  grid-area: details;
+  min-width: 0;
+  padding-top: 18px;
+}
+
+.request-row:has([aria-expanded="true"]) {
+  padding-bottom: 26px;
+}
+
+.row-progress,
+.row-columns {
+  animation: appear 220ms var(--ease-out);
+}
+
+.work-requests .stages li {
+  font-size: 1.125rem;
+}
+
+.row-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-paper-3);
+}
+
+.row-needs {
+  padding-right: var(--gap);
+}
+
+.row-more {
+  padding-left: 37px;
+  border-left: 1px solid var(--color-paper-3);
+}
+
+/* An old request without a description */
+.row-more:only-child {
+  grid-column: 1 / -1;
+  padding-left: 0;
+  border-left: 0;
+}
+
+.row-details p {
+  margin-top: 3px;
+}
+
+/* Two photos are as large as they can be. With more there are three in a row. */
+.row-needs .card-photos {
+  grid-template-columns: repeat(2, minmax(0, 226px));
+  margin-top: 15px;
+}
+
+.row-needs .card-photos:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 226px));
+}
+
+.row-needs .card-photos img {
+  aspect-ratio: 226 / 147;
+}
+
+.row-details .rows > div {
+  padding-block: 11px;
+  font-size: inherit;
+}
+
+/* --- The quote waits for its answer, or the customer said no --- */
+.row-answer {
+  margin-bottom: 22px;
+}
+
+.row-answer .rows {
+  margin-top: 4px;
+}
+
+.row-answer .quote-words {
+  margin-top: 0;
+  padding: 14px 18px;
+}
+
+.row-answer .quote-words h3 {
+  font-size: 1.125rem;
+}
+
+/* --- Everything else one can do --- */
+.row-links,
+.row-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 28px;
+}
+
+.row-links {
+  margin-top: 14px;
+}
+
+.row-ways {
+  flex: 1;
+}
+
+.row-links .details-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-links .details-link .icon {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+.row-links .row-no {
+  margin-left: auto;
+  color: var(--color-ink);
+}
+
+/* ==========================================================================
+   4. NOTHING TO SHOW
+   ========================================================================== */
+.work-requests .empty-note {
+  justify-items: start;
+  padding: 36px 40px 40px;
+  border: 0;
+  text-align: left;
+}
+
+.work-requests .empty-note h2 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+
+.work-requests .empty-note p {
+  margin: 8px 0 0;
+  font-size: 1.125rem;
+}
+
+.work-requests .empty-note .btn {
+  min-width: 227px;
+  min-height: 57px;
+  margin-top: 22px;
+  font-size: 1.125rem;
+}
+
+.work-requests .empty-note .btn + .btn {
+  margin-top: 12px;
+}
+
+/* ==========================================================================
+   5. SMALL LAPTOP
+   ========================================================================== */
+@media (max-width: 1239px) {
+  .request-row {
+    --gap: 20px;
+    grid-template-columns: 150px minmax(0, 1fr) 196px 196px;
+    font-size: 1.0625rem;
+  }
+
+  .request-row h2 {
+    font-size: 1.375rem;
+  }
+
+  .requests .row-cta {
+    min-height: 52px;
+    font-size: 1.0625rem;
+  }
+
+  .work-requests .stages li {
+    font-size: 1rem;
+  }
+
+  .row-more {
+    padding-left: 26px;
+  }
+
+  .row-links,
+  .row-ways {
+    column-gap: 20px;
+  }
+}
+
+/* ==========================================================================
+   6. TABLET: where it stands is below its words
+   ========================================================================== */
+@media (max-width: 959px) {
+  .request-row {
+    grid-template:
+      "photo words do" auto
+      "photo state do" auto
+      "details details details" auto / 150px minmax(0, 1fr) 190px;
+  }
+
+  .row-state {
+    margin-top: 10px;
+  }
+
+  .row-columns {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
+  }
+
+  .row-needs {
+    padding-right: 0;
+  }
+
+  .row-more {
+    padding: 16px 0 0;
+    border-top: 1px solid var(--color-paper-3);
+    border-left: 0;
+  }
+
+  .row-more:only-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* ==========================================================================
+   7. PHONE
+   ========================================================================== */
+@media (max-width: 640px) {
+  .requests-head {
+    margin-bottom: 14px;
+  }
+
+  .work-requests h1 {
+    font-size: clamp(1.5rem, 7.3vw, 1.875rem);
+  }
+
+  .request-tabs {
+    margin-inline: -4px;
+  }
+
+  :is(.head-button, .request-order, .request-search button) .icon {
+    color: var(--color-accent);
+  }
+
+  /* While somebody searches, the field stands in the place of the tabs. It looks for all
+     requests then (my-requests-expert.js), and its X ends the search. */
+  @media (scripting: enabled) {
+    .requests-head:has(.head-button[aria-expanded="true"]) {
+      border-bottom-color: transparent;
+    }
+
+    .requests-head:has(.head-button[aria-expanded="true"])
+      :is(.head-button, .request-order, .request-tabs) {
+      display: none;
+    }
+  }
+
+  .request-rows {
+    padding-inline: 12px;
+  }
+
+  /* One column. Closed: the photo and the words, and the button over the full width. */
+  .request-row {
+    grid-template:
+      "photo words toggle" auto
+      "photo state state" 1fr
+      "line line line" auto
+      "needs needs needs" auto
+      "cta cta cta" auto
+      "talk talk talk" auto
+      "progress progress progress" auto
+      "facts facts facts" auto
+      "ways ways ways" auto / 100px minmax(0, 1fr) 35px;
+    align-items: start;
+    column-gap: 13px;
+    padding-block: 14px;
+    font-size: 1rem;
+  }
+
+  /* Where somebody has answered or waits, that comes first */
+  .request-row.has-answer {
+    grid-template-areas:
+      "photo words toggle" "photo state state" "line line line"
+      "answer answer answer" "cta cta cta" "talk talk talk" "needs needs needs"
+      "progress progress progress" "facts facts facts" "ways ways ways";
+    grid-template-rows: auto 1fr;
+  }
+
+  .request-row.is-over {
+    grid-template-areas:
+      "photo words toggle" "photo state state" "line line line"
+      "progress progress progress" "needs needs needs" "cta cta cta"
+      "facts facts facts" "ways ways ways";
+  }
+
+  .row-photo {
+    aspect-ratio: 1;
+    border-radius: 10px;
+  }
+
+  .request-row h2,
+  .row-person {
+    margin-block: 0;
+  }
+
+  .request-row h2 {
+    font-size: 1.125rem;
+  }
+
+  .row-text {
+    display: none;
+  }
+
+  .row-state {
+    gap: 5px;
+    margin-top: 5px;
+  }
+
+  .row-state .badge {
+    min-height: 27px;
+    padding-block: 2px;
+  }
+
+  .row-when {
+    line-height: 1.45;
+  }
+
+  .row-do {
+    display: contents;
+  }
+
+  .requests .row-cta {
+    grid-area: cta;
+    min-height: 48px;
+    margin-top: 13px;
+    font-size: 1.0625rem;
+  }
+
+  /* Only its arrow, with 44px for a finger */
+  .row-toggle {
+    grid-area: toggle;
+    justify-content: center;
+    width: 44px;
+    margin: -8px -9px 0 0;
+    padding: 0;
+  }
+
+  .row-toggle > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .row-toggle .icon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2;
+    color: var(--color-accent);
+  }
+
+  /* The details give their parts to the row, so that the button stands between them */
+  .row-details,
+  .row-columns,
+  .row-more,
+  .row-links {
+    display: contents;
+  }
+
+  .request-row:has([aria-expanded="true"]) {
+    padding-bottom: 14px;
+  }
+
+  .request-row:has([aria-expanded="true"])::after {
+    content: "";
+    grid-area: line;
+    height: 2px;
+    margin-block: 14px 12px;
+    background-color: var(--color-thread-light);
+    mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+  }
+
+  .row-needs {
+    grid-area: needs;
+  }
+
+  .row-details p {
+    margin-top: 2px;
+    line-height: 1.45;
+  }
+
+  .row-needs .card-photos,
+  .row-needs .card-photos:has(> :nth-child(3)) {
+    gap: 11px;
+    margin-top: 10px;
+  }
+
+  .row-answer {
+    grid-area: answer;
+    margin-bottom: 0;
+  }
+
+  .row-answer .quote-words {
+    padding: 11px 14px;
+  }
+
+  .row-answer .quote-words h3 {
+    font-size: 1rem;
+  }
+
+  .has-answer .row-needs {
+    margin-top: 18px;
+  }
+
+  .row-talk {
+    grid-area: talk;
+    justify-self: center;
+    margin-top: 2px;
+  }
+
+  .row-progress {
+    grid-area: progress;
+    margin-top: 12px;
+  }
+
+  .is-over .row-progress {
+    margin-block: 0 16px;
+  }
+
+  .work-requests .stages {
+    margin-top: 6px;
+  }
+
+  .work-requests .stages li {
+    min-height: 25px;
+    font-size: 1rem;
+  }
+
+  .row-facts {
+    grid-area: facts;
+    margin-top: 12px;
+  }
+
+  .row-facts h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .row-details .rows > div {
+    padding-block: 7px;
+  }
+
+  /* What the head of the row says already */
+  .rows .in-head {
+    display: none;
+  }
+
+  .row-ways {
+    grid-area: ways;
+    gap: 0 20px;
+    margin-top: 4px;
+  }
+
+  .row-ways:not(:has(*)) {
+    display: none;
+  }
+
+  .work-requests .empty-note {
+    padding: 22px 20px;
+  }
+
+  .work-requests .empty-note h2 {
+    font-size: 1.375rem;
+  }
+
+  .work-requests .empty-note p {
+    margin-top: 6px;
+    font-size: 1rem;
+  }
+
+  .work-requests .empty-note .btn {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 16px;
+    font-size: 1.0625rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .request-row {
+    grid-template-columns: 84px minmax(0, 1fr) 35px;
+    column-gap: 11px;
+  }
 }

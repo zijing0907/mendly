@@ -1,9 +1,11 @@
 /* ==========================================================================
-   A QUOTE IN THE MAKING (quote-editor.js), for experts on Messages (includes/quote-editor.php)
-   In a wide window it stands beside the conversation, on a phone it is a sheet over it. What
-   is typed is kept as a draft on the server, so it is there again on another day or device.
+   A QUOTE IN THE MAKING (quote-editor.js), for experts on Requests and on Messages
+   (includes/quote-editor.php). On Requests it is a dialog. In Messages it stands beside the
+   conversation if the window is wide. What is typed is kept as a draft on the server, so it is
+   there again on another day or device.
    1. Amounts   2. The rows and their sum   3. The time it takes   4. The draft
    5. Opening and closing   6. Sending
+   After tools.js, sheet.js and request-dialogs.js.
    ========================================================================== */
 // ----------------------------------------------------------------------
 // 1. AMOUNTS
@@ -29,23 +31,24 @@ const inRinggit = (sen) =>
     maximumFractionDigits: 2,
   });
 
-// The page says how it gets the latest state of a request (fresh), and what follows when the
-// form comes and goes (onToggle).
-function quoteEditor({ fresh, onToggle }) {
+// The page says how it gets the latest state of a request (fresh), how a request is declined
+// (refuse), when there is a place for the form in the page (isPanel, a media query), and what
+// follows when it comes and goes (onToggle).
+function quoteEditor({ fresh, refuse, isPanel = null, onToggle = () => {} }) {
   const get = (id) => document.getElementById(id);
   const dialog = get('quoteEditor');
   const form = get('quoteForm');
   const rows = get('quoteRows');
   const add = get('addRow');
-  const time = get('repairTime');
-  const own = get('ownTime');
+  const time = listWithOwn(get('repairTime'), get('ownTime')); // request-dialogs.js
   const sendButton = form.querySelector('[type="submit"]');
-  const words = () => [...form.querySelectorAll('[name="description[]"]')];
   const amounts = () => [...form.querySelectorAll('[name="amount[]"]')];
-  const isNarrow = window.matchMedia('(max-width: 860px)'); // as in messages.css
+  const fieldsOf = (row) => [...row.querySelectorAll('input')];
 
   let about = null; // the request, as long as the form is open
+  let start = ''; // how the form began
   let saved = ''; // what the server has of it
+  let isOldDraft = false; // did it begin with a draft?
 
   // ----------------------------------------------------------------------
   // 2. THE ROWS AND THEIR SUM
@@ -54,9 +57,7 @@ function quoteEditor({ fresh, onToggle }) {
 
   function row({ description = '', amount = '' } = {}) {
     count += 1;
-    const [wordsError, amountError] = [`words-${count}`, `amount-${count}`];
-    const error = (id) =>
-      make('p', { class: 'field-error', id, 'aria-live': 'polite' });
+    const error = `row-error-${count}`;
     return make(
       'li',
       { class: 'quote-row' },
@@ -69,13 +70,12 @@ function quoteEditor({ fresh, onToggle }) {
           name: 'description[]',
           value: description,
           maxlength: form.dataset.letters,
-          placeholder: 'What you’ll do',
+          placeholder: 'For example new zip',
           'aria-label': 'What you’ll do',
-          'aria-describedby': wordsError,
+          'aria-describedby': error,
           autocomplete: 'off',
           enterkeyhint: 'next',
-        }),
-        error(wordsError)
+        })
       ),
       make(
         'div',
@@ -90,14 +90,12 @@ function quoteEditor({ fresh, onToggle }) {
             name: 'amount[]',
             value: amount,
             maxlength: 12,
-            placeholder: '0',
-            'aria-label': 'Amount in RM',
-            'aria-describedby': amountError,
+            'aria-label': 'Price in RM',
+            'aria-describedby': error,
             autocomplete: 'off',
             enterkeyhint: 'next',
           })
-        ),
-        error(amountError)
+        )
       ),
       make(
         'button',
@@ -107,8 +105,9 @@ function quoteEditor({ fresh, onToggle }) {
           'data-remove': true,
           'aria-label': 'Remove this item',
         },
-        icon('circle-x')
-      )
+        icon('trash')
+      ),
+      make('p', { class: 'field-error', id: error, 'aria-live': 'polite' })
     );
   }
 
@@ -124,7 +123,7 @@ function quoteEditor({ fresh, onToggle }) {
   add.addEventListener('click', () => {
     rows.append(row());
     changed();
-    words().pop().focus();
+    rows.lastElementChild.querySelector('input').focus();
   });
 
   // The last one is emptied, so there is always one to fill in
@@ -157,48 +156,38 @@ function quoteEditor({ fresh, onToggle }) {
   // 3. THE TIME IT TAKES
   // ----------------------------------------------------------------------
   // One of the usual times, or something else in words. A time that isn't in the list, such as
-  // that of the service, gets a place in it.
-  function setTime(value) {
-    time.querySelector('[data-added]')?.remove();
-    if (value && ![...time.options].some((option) => option.value === value)) {
-      time.options[0].after(make('option', { 'data-added': true }, value));
-    }
-    time.value = value;
-    own.value = '';
-    own.hidden = true;
-  }
+  // that of the service, gets a place in it (listWithOwn in request-dialogs.js).
+  const timeBox = get('repairTime').closest('.form-field');
 
-  time.addEventListener('change', () => {
-    own.hidden = time.value !== 'own';
-    if (!own.hidden) own.focus();
-  });
+  function setTimeError(text) {
+    showError(timeBox, text);
+    [get('repairTime'), get('ownTime')].forEach((field) => mark(field, text));
+  }
 
   // ----------------------------------------------------------------------
   // 4. THE DRAFT
   // ----------------------------------------------------------------------
-  let saving = Promise.resolve(); // one after the other, so that the last one counts
+  // Saved one after the other, so that the last one counts. Each says what became of it.
+  let saving = Promise.resolve({ success: true });
   let timer;
+
+  const isLoading = () => dialog.classList.contains('is-loading');
 
   function typed() {
     const fields = new URLSearchParams(new FormData(form));
-    fields.set(
-      'estimated_duration',
-      time.value === 'own' ? own.value : time.value
-    );
+    fields.set('estimated_duration', time.value);
     return fields;
   }
 
-  const DRAFT = {
-    saving: ['Saving…'],
-    saved: ['Draft saved', 'check'],
-    failed: ['Not saved yet. We’ll keep trying.', 'alert-circle'],
-  };
+  const saveDraft = (fields) => ask('api/quotation-draft.php', fields, true);
+  const removeDraft = ({ request }) =>
+    saveDraft({ request_id: request.id, delete: 1 });
 
-  function showDraft(state) {
-    const [text = '', symbol] = DRAFT[state] ?? [];
-    const place = get('draftState');
-    place.className = `draft-state is-${state}`;
-    place.replaceChildren(...[symbol && icon(symbol), text].filter(Boolean));
+  // It is only mentioned when it doesn't work
+  function tellDraft(text) {
+    get('draftState').replaceChildren(
+      ...(text ? [icon('alert-circle'), text] : [])
+    );
   }
 
   function changed() {
@@ -209,41 +198,44 @@ function quoteEditor({ fresh, onToggle }) {
 
   function keep() {
     clearTimeout(timer);
-    if (!about || dialog.classList.contains('is-loading')) return;
+    if (!about || isLoading()) return saving;
     const its = about;
     const fields = typed();
     const print = String(fields);
+    // Somebody has taken everything back that they typed: then there is no draft either
+    const isNothing = !isOldDraft && print === start;
     saving = saving.then(async () => {
-      if (print === saved) return;
-      showDraft('saving');
-      const { success, error, status } = await ask(
-        'api/quotation-draft.php',
-        fields
-      );
+      if (print === saved) return { success: true };
+      const answer = await (isNothing ? removeDraft(its) : saveDraft(fields));
+      const { success, error, status } = answer;
       if (success) saved = print;
-      if (its !== about) return;
+      if (its !== about) return answer;
       if (success) {
-        showDraft('saved');
+        tellDraft('');
       } else if (status === 409) {
         // A newer quote has been sent, or the request doesn't take one any more
-        showDraft('');
-        failIn(dialog, error);
+        tellDraft('');
+        tellTrouble(error);
       } else {
-        showDraft('failed');
+        tellDraft('Not saved yet. We’ll keep trying.');
         timer = setTimeout(keep, 5000);
       }
+      return answer;
     });
+    return saving;
   }
 
   form.addEventListener('input', ({ target }) => {
-    setError(target, '');
-    failIn(dialog, '');
+    const its = target.closest('.quote-row');
+    if (its) setRowError(its, '');
+    else if (timeBox.contains(target)) setTimeError('');
+    tellTrouble('');
     changed();
   });
 
   // Somebody leaves the page right after the last letter
   window.addEventListener('pagehide', () => {
-    if (!about || dialog.classList.contains('is-loading')) return;
+    if (!about || isLoading()) return;
     const fields = typed();
     if (String(fields) === saved) return;
     fields.set(
@@ -256,20 +248,86 @@ function quoteEditor({ fresh, onToggle }) {
   // ----------------------------------------------------------------------
   // 5. OPENING AND CLOSING
   // ----------------------------------------------------------------------
+  const keepDialog = get('keepDialog');
+  const keepForm = get('keepForm');
+
   function show() {
-    if (isNarrow.matches)
-      openDialog(dialog); // sheet.js
-    else dialog.show();
+    if (isPanel?.matches) dialog.show();
+    else openDialog(dialog, () => leave()); // sheet.js. leave() closes it by itself.
     onToggle(true);
   }
 
   // A tablet is turned: the panel becomes a sheet, or the other way round
-  isNarrow.addEventListener('change', () => {
+  isPanel?.addEventListener('change', () => {
     if (!dialog.open) return;
     dialog.close();
     show();
   });
 
+  // Somebody closes it. With something in it that the customer hasn't got, there is a question
+  // first.
+  function leave() {
+    if (dialog.classList.contains('is-sending')) return;
+    const isUnsent = !isLoading() && (isOldDraft || String(typed()) !== start);
+    if (!isUnsent) {
+      dialog.close();
+      return;
+    }
+    setNames(keepDialog, about.person);
+    openDialog(keepDialog);
+    dialog.classList.add('is-behind');
+  }
+
+  // A question stands in the place of the form, not on top of it
+  [keepDialog, get('refuseDialog')].forEach((question) =>
+    question.addEventListener('close', () =>
+      dialog.classList.remove('is-behind')
+    )
+  );
+
+  keepForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (keepDialog.classList.contains('is-sending')) return;
+    failIn(keepDialog, '');
+    const { success, error, status } = await whileBusy(
+      keepForm.querySelector('[type="submit"]'),
+      'Saving…',
+      keep
+    );
+    if (success) {
+      keepDialog.close();
+      dialog.close();
+      say('Your draft is saved.');
+    } else if (status === 409) {
+      keepDialog.close(); // the form says what has happened
+    } else {
+      failIn(keepDialog, error);
+    }
+  });
+
+  get('deleteDraft').addEventListener('click', async ({ currentTarget }) => {
+    if (keepDialog.classList.contains('is-sending')) return;
+    failIn(keepDialog, '');
+    clearTimeout(timer);
+    const { success, error } = await whileBusy(
+      currentTarget,
+      'Deleting…',
+      async () => {
+        await saving; // a draft that is on its way must not come after it
+        return removeDraft(about);
+      }
+    );
+    if (!success) {
+      failIn(keepDialog, error);
+      return;
+    }
+    about = null;
+    keepDialog.close();
+    dialog.close();
+    say('Your draft is deleted.');
+  });
+
+  // Closed in any way, such as for another conversation: what is in it stays as a draft
   dialog.addEventListener('close', () => {
     if (dialog.open) return; // it only looks different now
     keep();
@@ -277,40 +335,47 @@ function quoteEditor({ fresh, onToggle }) {
     onToggle(false);
   });
   dialog.addEventListener('click', ({ target }) => {
-    const isSending = dialog.classList.contains('is-sending');
-    if (target.closest('[data-close]') && !isSending) dialog.close();
+    if (target.closest('[data-close]') && !dialog.matches(':modal')) leave();
   });
   dialog.addEventListener('keydown', ({ key }) => {
-    if (key === 'Escape' && !dialog.matches(':modal')) dialog.close();
+    if (key === 'Escape' && !dialog.matches(':modal')) leave();
+  });
+
+  // They can't take this one. Once the customer knows, there is nothing left to write.
+  get('editorNo').addEventListener('click', () => {
+    if (dialog.classList.contains('is-sending')) return;
+    refuse(about, () => {
+      about = null;
+      dialog.close();
+    });
+    dialog.classList.add('is-behind');
   });
 
   function open(its) {
     const { person, request } = its;
-    const current = request.quotations[request.quotation];
     about = its;
-    get('editorTitle').textContent =
-      current?.state === 'open'
-        ? 'Revise quote'
-        : current
-          ? 'Create new quote'
-          : 'Create quote';
-    get('quoteHint').textContent =
-      (current?.state === 'open'
-        ? `It takes the place of your quote for ${current.total}. `
-        : '') + `${person.first} can accept, decline or message you.`;
+    get('editorTitle').textContent = request.quotation
+      ? 'Change quote'
+      : 'Write quote';
     dialog
       .querySelector('.sheet-item')
       .replaceChildren(
-        make('img', { src: request.photo, alt: '', width: 308, height: 246 }),
+        make('img', { src: request.photo, alt: '', width: 308, height: 218 }),
         make(
           'div',
           {},
           make('h3', {}, request.item),
-          make('p', {}, person.name)
+          make('p', {}, person.name),
+          request.words && make('p', { class: 'item-words' }, request.words)
         )
       );
-    form.querySelector('[data-first-name]').textContent = person.first;
+    get('repairTimeNote').textContent = request.needed
+      ? `${person.first} needs it by ${request.needed}.`
+      : '';
+    setNames(dialog, person);
     form.elements.request_id.value = request.id;
+    rows.replaceChildren(row()); // it keeps its height until the draft is there
+    dialog.querySelector('.sheet-body').scrollTop = 0;
     load();
     show();
     get('editorTitle').focus({ preventScroll: true });
@@ -320,6 +385,7 @@ function quoteEditor({ fresh, onToggle }) {
     const its = about;
     const state = get('editorState');
     dialog.classList.add('is-loading');
+    tellTrouble('');
     state.replaceChildren('Loading…');
     await saving; // the draft that was just closed
     const { quote, error, status } = await ask(
@@ -349,69 +415,91 @@ function quoteEditor({ fresh, onToggle }) {
     form.elements.based_on.value = based_on;
     form.elements.note.value = note;
     rows.replaceChildren(...items.map(row));
-    setTime(estimated_duration);
-    setError(time, '');
-    failIn(dialog, '');
+    time.value = estimated_duration;
+    setTimeError('');
+    tellDraft('');
     sumUp();
-    saved = String(typed());
-    showDraft(is_draft ? 'saved' : '');
+    start = saved = String(typed());
+    isOldDraft = is_draft;
     // With a keyboard one can start at once
     const isTouch = matchMedia('(pointer: coarse)').matches;
-    if (!isTouch && !words()[0].value) words()[0].focus();
+    const [first] = fieldsOf(rows);
+    if (!isTouch && !first.value) first.focus({ preventScroll: true });
   }
 
   // ----------------------------------------------------------------------
   // 6. SENDING
   // ----------------------------------------------------------------------
-  function setError(field, message) {
-    const box = field.closest('.form-field');
-    const control = box.querySelector('input:not([hidden]), select');
-    const place = box.querySelector('.field-error');
-    if (!place) return;
-    place.textContent = message;
-    box.classList.toggle('is-wrong', message !== '');
-    if (message) control.setAttribute('aria-invalid', 'true');
-    else control.removeAttribute('aria-invalid');
+  function mark(field, isWrong) {
+    field.closest('.form-field').classList.toggle('is-wrong', Boolean(isWrong));
+    if (isWrong) field.setAttribute('aria-invalid', 'true');
+    else field.removeAttribute('aria-invalid');
   }
 
-  // What is wrong, under each field. A row that is left empty isn't sent, unless it is the
-  // only one. The server checks the same (sentQuotation in includes/lifecycle.php).
-  function check() {
-    const isEmpty = (i) =>
-      !words()[i].value.trim() && !amounts()[i].value.trim();
-    const isNothing = words().every((field, i) => isEmpty(i));
+  const showError = (box, text) =>
+    (box.querySelector('.field-error').textContent = text);
 
-    words().forEach((field, i) => {
-      const price = amounts()[i];
-      const sen = amountInSen(price.value);
-      const isLeftOut = isEmpty(i) && !(isNothing && i === 0);
-      setError(
-        field,
-        isLeftOut || field.value.trim() ? '' : 'Please say what this is for.'
-      );
-      setError(
-        price,
-        isLeftOut || (sen > 0 && sen <= MOST_SEN)
-          ? ''
-          : sen > MOST_SEN
-            ? `Up to ${inRinggit(MOST_SEN)}`
-            : 'For example 45.50'
-      );
+  // What is wrong stands below the row: in its words (0), its price (1) or both
+  function setRowError(its, text, wrong = [0, 1]) {
+    showError(its, text);
+    fieldsOf(its).forEach((field, i) => mark(field, text && wrong.includes(i)));
+  }
+
+  // A row that is left empty isn't sent, unless it is the only one. The server checks the same
+  // (sentQuotation in includes/lifecycle.php).
+  function check() {
+    const all = [...rows.children];
+    const isEmpty = (its) => fieldsOf(its).every(({ value }) => !value.trim());
+    const isNothing = all.every(isEmpty);
+
+    all.forEach((its, i) => {
+      const [text, price] = fieldsOf(its).map(({ value }) => value.trim());
+      const sen = amountInSen(price);
+      if (isEmpty(its)) {
+        const isMissing = isNothing && i === 0;
+        setRowError(its, isMissing ? 'Add what you’ll do, and its price.' : '');
+      } else if (!text) {
+        setRowError(its, 'Say what this price is for.', [0]);
+      } else if (!price) {
+        const name = text.length > 40 ? 'this' : `“${text}”`;
+        setRowError(its, `Add a price for ${name}.`, [1]);
+      } else if (!(sen > 0)) {
+        setRowError(its, 'Enter a price such as 45 or 45.50.', [1]);
+      } else if (sen > MOST_SEN) {
+        setRowError(its, `A price can be up to ${inRinggit(MOST_SEN)}.`, [1]);
+      } else {
+        setRowError(its, '');
+      }
     });
-    const isTimeMissing = !typed().get('estimated_duration').trim();
-    setError(
-      time,
-      isTimeMissing ? 'Please say how long the repair takes.' : ''
-    );
+    setTimeError(time.value ? '' : 'Choose how long it will take.');
     return !form.querySelector('[aria-invalid]');
   }
 
-  const goToMistake = () => form.querySelector('[aria-invalid]')?.focus();
+  const goToMistake = () =>
+    form.querySelector('[aria-invalid]:not([hidden])')?.focus();
+
+  // What went wrong, at the top of the form. Everything is still there, and the same button
+  // tries it again.
+  function tellTrouble(title, text = '') {
+    const box = get('editorTrouble');
+    dialog.classList.toggle('has-trouble', Boolean(title));
+    sendButton.textContent = title ? 'Try again' : 'Send quote';
+    if (!title && !box.hasChildNodes()) return;
+    box.replaceChildren(
+      ...(title
+        ? [
+            icon('alert-circle'),
+            make('h3', {}, title),
+            text && make('p', {}, text),
+          ].filter(Boolean)
+        : [])
+    );
+    if (title) dialog.querySelector('.sheet-body').scrollTop = 0;
+  }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (dialog.classList.contains('is-sending')) return;
-    failIn(dialog, '');
     if (!check()) {
       goToMistake();
       return;
@@ -424,29 +512,34 @@ function quoteEditor({ fresh, onToggle }) {
       'Sending…',
       async () => {
         await saving; // a draft that is on its way must not come after it
-        return ask(form.getAttribute('action'), typed());
+        return ask(form.getAttribute('action'), typed(), true);
       }
     );
     if (success) {
       about = null; // it is no draft any more
-      showDraft('');
       dialog.close();
       say(`Your quote was sent to ${its.person.first}.`);
       fresh(its);
     } else if (errors) {
       // The server names a row by its place in the form
+      tellTrouble('');
       Object.entries(errors).forEach(([name, message]) => {
         const [kind, place] = name.split('-');
-        const field = { description: words, amount: amounts }[kind]?.()[place];
-        if (field) setError(field, message);
-        else if (kind === 'estimated_duration') setError(time, message);
+        const its = rows.children[place];
+        if (its) setRowError(its, message, [kind === 'amount' ? 1 : 0]);
+        else if (kind === 'estimated_duration') setTimeError(message);
+        else tellTrouble(message);
       });
-      failIn(dialog, error);
       goToMistake();
     } else if (status === 409) {
       sendAgain(its, error);
+    } else if (!status || status >= 500) {
+      tellTrouble(
+        'Your quote wasn’t sent',
+        'Nothing is lost. Check your connection.'
+      );
     } else {
-      failIn(dialog, error);
+      tellTrouble('Your quote wasn’t sent', error);
     }
   });
 
@@ -460,10 +553,7 @@ function quoteEditor({ fresh, onToggle }) {
     if (its !== about) return;
     if (quote) {
       form.elements.based_on.value = quote.based_on;
-      failIn(
-        dialog,
-        `${error} If this one should take its place, send it now.`
-      );
+      tellTrouble(error, 'If this one should take its place, send it again.');
     } else {
       about = null;
       dialog.close();
@@ -471,11 +561,5 @@ function quoteEditor({ fresh, onToggle }) {
     }
   }
 
-  return {
-    open,
-    close: () => dialog.close(),
-    get about() {
-      return about;
-    },
-  };
+  return { open, leave, close: () => dialog.close() };
 }

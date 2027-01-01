@@ -1,51 +1,65 @@
 /* ==========================================================================
-   A QUOTE IN THE MAKING (includes/quote-editor.php, assets/js/quote-editor.js), after
-   request-dialogs.css and messages.css
-   1. Its fields   2. The draft, and the buttons   3. Beside the conversation   4. Phone
+   A QUOTE IN THE MAKING (includes/quote-editor.php, assets/js/quote-editor.js), on Requests and
+   on Messages. After request-dialogs.css and messages.css.
+   1. Its fields   2. What went wrong, and the buttons   3. In the middle of a window
+   4. Beside the conversation   5. Phone
    ========================================================================== */
 /* ==========================================================================
    1. ITS FIELDS
    ========================================================================== */
+.quote-editor {
+  --field: 48px; /* how high a field is */
+}
+
 #editorTitle {
   outline: 0; /* it only tells screen readers what has opened */
 }
 
+/* Two lines of what the customer wrote */
+.sheet-item .item-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .quote-editor fieldset {
   min-width: 0;
-  margin-top: 16px;
+  margin-top: 12px;
   padding: 0;
   border: 0;
 }
 
-.quote-editor .sheet-title {
-  margin-top: 0;
-}
-
-.quote-rows {
-  display: grid;
-  gap: 9px;
-  margin-top: 8px;
-  list-style: none;
-}
-
-.quote-row {
-  --padding: 14px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 122px 44px;
-  gap: 0 9px;
+.quote-editor .field-label {
+  margin-bottom: 6px;
+  font-size: 1.0625rem;
 }
 
 .quote-editor .field {
-  height: 48px;
+  height: var(--field);
   border-radius: 10px;
+  font-size: 1.0625rem;
 }
 
 .quote-editor textarea.field {
   height: auto;
-  min-height: 76px;
+  min-height: 64px;
 }
 
-/* "RM" at the start, the amount at the end */
+.quote-rows {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.quote-row {
+  --padding: 15px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 44px;
+  column-gap: 12px;
+}
+
+/* "RM" at the start, the price at the end */
 .quote-editor .amount-field {
   display: flex;
   align-items: center;
@@ -80,12 +94,13 @@
     0 0 0 4px var(--color-blush);
 }
 
-/* What is wrong stands below a field. There is no mark in it, because a price needs the room. */
 .quote-row .form-field > .field {
   grid-area: 1 / 1;
 }
 
-.quote-row .form-field.is-wrong:has(.field)::after {
+/* There is no mark in a wrong field, because a price needs the room. What is wrong stands
+   below the whole row (request-dialogs.css). */
+.quote-editor .form-field.is-wrong:has(.field)::after {
   content: none;
 }
 
@@ -93,36 +108,46 @@
   padding-inline: var(--padding);
 }
 
+.quote-row .field-error {
+  grid-column: 1 / -1;
+}
+
 .remove-row {
   display: grid;
   place-content: center;
   width: 44px;
-  height: 48px;
+  height: var(--field);
   padding: 0;
   border: 0;
   border-radius: 10px;
   background: none;
-  color: var(--color-accent);
-  font-size: 1.4375rem;
+  color: var(--color-hint);
+  font-size: 1.375rem;
   cursor: pointer;
+}
+
+.remove-row .icon {
+  stroke-width: 1.75;
 }
 
 .remove-row:hover,
 .add-row:hover {
   background-color: var(--color-blush);
+  color: var(--color-accent);
 }
 
 .add-row {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 44px;
-  margin: 8px 0 0 -8px;
+  margin: 4px 0 0 -8px;
   padding: 0 12px 0 8px;
   border: 0;
   border-radius: 10px;
   background: none;
   color: var(--color-accent);
+  font-size: 1.0625rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -132,93 +157,253 @@
 }
 
 .add-row .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.quote-editor .quote-total {
+  min-height: 52px;
+  margin-block: 6px 0;
+}
+
+.quote-editor form > .form-field {
+  margin-top: 12px;
+}
+
+.quote-editor .select-wrap::after {
+  right: 16px;
+}
+
+.quote-editor #ownTime {
+  grid-area: 3 / 1;
+  margin-top: 8px;
+}
+
+.time-note {
+  margin-top: 5px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.time-note:empty {
+  display: none;
+}
+
+/* ==========================================================================
+   2. WHAT WENT WRONG, AND THE BUTTONS
+   ========================================================================== */
+.editor-trouble {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 12px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background-color: var(--color-blush);
+  color: var(--color-accent);
+  line-height: 1.4;
+}
+
+.editor-trouble:empty {
+  display: none;
+}
+
+.editor-trouble > * {
+  grid-column: 2;
+}
+
+.editor-trouble .icon {
+  grid-area: 1 / 1;
   width: 22px;
   height: 22px;
 }
 
-.quote-editor .quote-total {
-  margin-block: 8px 0;
-}
-
-.quote-editor form > .form-field {
-  margin-top: 15px;
-}
-
-.quote-editor form .field-label {
-  margin-bottom: 6px;
+.editor-trouble h3 {
+  font-family: var(--font-body);
   font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: inherit;
 }
 
-.quote-editor .select-wrap::after {
-  right: 14px;
-}
-
-.quote-editor #ownTime {
-  margin-top: 9px;
-}
-
-.quote-editor [hidden] {
-  display: none;
-}
-
-/* ==========================================================================
-   2. THE DRAFT, AND THE BUTTONS
-   ========================================================================== */
 .draft-state {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 24px;
-  margin-top: 9px;
-  color: var(--color-hint);
-  font-size: 0.9375rem;
-}
-
-.draft-state .icon {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2;
-}
-
-.is-saved .icon {
-  color: var(--color-ok);
-}
-
-.draft-state.is-failed {
+  gap: 8px;
+  margin-top: 10px;
   color: var(--color-error);
 }
 
-.quote-editor .sheet-actions {
-  margin-top: 9px;
+.draft-state:empty,
+.has-trouble .draft-state {
+  display: none;
 }
 
-.quote-editor .quote-note {
-  margin-top: 9px;
+.draft-state .icon {
+  width: 19px;
+  height: 19px;
 }
 
-.quote-editor form > .text-button {
-  display: block;
-  min-width: 44px;
-  margin-inline: auto;
-  color: var(--color-ink);
+/* The button is always in view, and never on the field that is being filled in */
+.sheet.quote-editor .sheet-actions {
+  position: sticky;
+  bottom: 0;
+  margin-block: 0 -12px;
+  padding-block: 10px 12px;
+  background-color: var(--color-white);
+}
+
+.quote-editor .sheet-body {
+  scroll-padding-bottom: 90px;
+}
+
+.editor-no {
+  position: relative; /* above the white below the button */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 7px;
+  font-size: 1.0625rem;
+  line-height: 44px;
+}
+
+.editor-no button {
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
   font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- It is on its way, or it didn't come. The form keeps its place. --- */
+.quote-editor .sheet-body {
+  position: relative;
+}
+
+.quote-editor.is-loading form {
+  visibility: hidden;
 }
 
 .editor-state:not(:empty) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: grid;
+  place-content: center;
   justify-items: center;
   gap: 14px;
-  padding: 40px 12px;
+  padding: 12px 24px;
   color: var(--color-hint);
   text-align: center;
 }
 
-.quote-editor.is-loading form {
-  display: none;
+/* A question stands in its place, not on top of it */
+.quote-editor.is-behind:modal,
+.quote-editor.is-behind::backdrop {
+  opacity: 0;
 }
 
 /* ==========================================================================
-   3. BESIDE THE CONVERSATION: two boxes in the place of one, and no list
+   3. IN THE MIDDLE OF A WINDOW. In a low one everything is closer together, so that the button
+   is in view as well.
+   ========================================================================== */
+@media (min-width: 641px) {
+  .quote-editor:modal {
+    width: min(738px, 100% - 48px);
+    border-radius: 18px;
+  }
+
+  .quote-editor:modal .sheet-head {
+    padding: 18px 26px 8px 38px;
+  }
+
+  .quote-editor:modal .sheet-body {
+    padding: 2px 38px 12px;
+  }
+
+  .quote-editor:modal .sheet-item {
+    grid-template-columns: 116px minmax(0, 1fr);
+    padding-bottom: 15px;
+  }
+
+  .quote-editor .sheet-item img {
+    aspect-ratio: 155 / 110;
+  }
+
+  @media (min-height: 970px) {
+    .quote-editor:modal {
+      --field: 57px;
+    }
+
+    .quote-editor:modal .sheet-head {
+      padding-block: 29px 12px;
+    }
+
+    .quote-editor:modal .sheet-body {
+      padding-bottom: 21px;
+    }
+
+    .quote-editor:modal .sheet-item {
+      grid-template-columns: 155px minmax(0, 1fr);
+      padding-bottom: 19px;
+    }
+
+    .quote-editor:modal :is(.field-label, .field, .add-row, .time-note) {
+      font-size: 1.125rem;
+    }
+
+    .quote-editor:modal fieldset {
+      margin-top: 14px;
+    }
+
+    .quote-editor:modal .field-label {
+      margin-bottom: 8px;
+    }
+
+    .quote-editor:modal .quote-rows {
+      gap: 10px;
+    }
+
+    .quote-editor:modal .quote-row {
+      --padding: 17px;
+    }
+
+    .quote-editor:modal .add-row {
+      margin-top: 8px;
+    }
+
+    .quote-editor:modal .quote-total {
+      min-height: 61px;
+      margin-top: 9px;
+    }
+
+    .quote-editor:modal form > .form-field {
+      margin-top: 14px;
+    }
+
+    .quote-editor:modal textarea.field {
+      min-height: 86px;
+    }
+
+    .sheet.quote-editor:modal .sheet-actions {
+      padding-top: 18px;
+    }
+
+    .quote-editor:modal .sheet-actions .btn {
+      min-height: 62px;
+    }
+
+    .quote-editor:modal .editor-no {
+      margin-top: 3px;
+      font-size: 1.125rem;
+    }
+  }
+}
+
+/* ==========================================================================
+   4. BESIDE THE CONVERSATION: two boxes in the place of one, and no list
    ========================================================================== */
 @media (min-width: 861px) {
   .messages.is-quoting {
@@ -235,12 +420,12 @@
   }
 
   .is-quoting .conversation,
-  .quote-editor[open] {
+  .messages .quote-editor[open] {
     border: 1px solid var(--color-paper-3);
     border-radius: 20px;
   }
 
-  .quote-editor[open] {
+  .messages .quote-editor[open] {
     position: static;
     width: auto;
     min-width: 0;
@@ -251,16 +436,16 @@
     transition: none;
   }
 
-  .quote-editor .sheet-head {
+  .messages .quote-editor .sheet-head {
     padding: 18px 20px 4px 26px;
   }
 
-  .quote-editor .sheet-body {
+  .messages .quote-editor .sheet-body {
     flex: 1;
     padding: 4px 26px 18px;
   }
 
-  .quote-editor .sheet-item {
+  .messages .quote-editor .sheet-item {
     padding-bottom: 16px;
   }
 
@@ -305,26 +490,67 @@
 }
 
 /* ==========================================================================
-   4. PHONE
+   5. PHONE
    ========================================================================== */
 @media (max-width: 640px) {
+  .quote-editor .sheet-item {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .quote-editor .sheet-item img {
+    aspect-ratio: 84 / 88;
+  }
+
+  .quote-editor .sheet-item h3 {
+    font-size: 1.125rem;
+  }
+
+  /* After a try that failed, what counts is at the top */
+  .has-trouble .sheet-item {
+    display: none;
+  }
+
+  .has-trouble fieldset {
+    margin-top: 0;
+  }
+
+  .quote-editor :is(.field-label, .field, .add-row, .time-note, .editor-no) {
+    font-size: 1rem;
+  }
+
   .quote-row {
     --padding: 11px;
-    grid-template-columns: minmax(0, 1fr) 118px 34px;
-    gap: 0 7px;
+    grid-template-columns: minmax(0, 1fr) 108px 34px;
+    column-gap: 8px;
   }
 
   /* 44px for a finger, also where it looks smaller */
   .remove-row {
-    width: 44px;
     margin-inline: -5px;
+  }
+
+  .quote-editor textarea.field {
+    min-height: 72px;
+  }
+
+  .sheet.quote-editor .sheet-actions {
+    padding-top: 14px;
+  }
+
+  .quote-editor .quote-total {
+    margin-block: 4px 0;
+  }
+
+  .quote-editor .sheet-body {
+    padding-bottom: calc(8px + var(--safe-bottom));
   }
 }
 
 @media (max-width: 359px) {
   .quote-row {
     --padding: 9px;
-    grid-template-columns: minmax(0, 1fr) 102px 34px;
-    gap: 0 5px;
+    grid-template-columns: minmax(0, 1fr) 96px 34px;
+    column-gap: 6px;
   }
 }

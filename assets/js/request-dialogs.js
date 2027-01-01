@@ -1,10 +1,12 @@
 /* ==========================================================================
    THE DIALOGS OF A REPAIR (request-dialogs.js)
-   On Messages and on My requests, for customers and experts (includes/request-dialogs.php).
-   Everything they show comes from the request as the server last described it (requestForPage()
-   in includes/messages.php): about is { role, person, request }.
-   1. What became of a quote or an arrangement   2. The item at the top   3. A quote
-   4. Arrange collection   5. An arrangement   6. The next step of an expert
+   On Messages, My requests and Requests, for customers and experts
+   (includes/request-dialogs.php). Everything they show comes from the request as the server
+   last described it (requestForPage() in includes/messages.php): about is { role, person,
+   request }.
+   1. What became of a quote or an arrangement   2. The item, and a list with "something else"
+   3. A quote   4. Arrange collection   5. An arrangement   6. The next step of an expert
+   7. The no of an expert
    After tools.js and sheet.js.
    ========================================================================== */
 // ----------------------------------------------------------------------
@@ -27,7 +29,7 @@ const stateOf = ({ state, words }) =>
   pill(words, ['confirmed', 'sent'].includes(state) ? 'is-green' : '');
 
 // ----------------------------------------------------------------------
-// 2. THE ITEM AT THE TOP, AND THE OTHER PERSON
+// 2. THE ITEM AT THE TOP, AND A LIST WITH "SOMETHING ELSE"
 // ----------------------------------------------------------------------
 function showItem(dialog, { person, request }, words, mark) {
   dialog
@@ -43,6 +45,29 @@ const setNames = (dialog, { first }) =>
   dialog
     .querySelectorAll('[data-first-name]')
     .forEach((place) => (place.textContent = first));
+
+// The last choice of a list ("own") opens a field for something that isn't in it. A value that
+// was typed earlier gets a place in the list.
+function listWithOwn(list, own) {
+  list.addEventListener('change', () => {
+    own.hidden = list.value !== 'own';
+    if (!own.hidden) own.focus();
+  });
+  return {
+    get value() {
+      return (list.value === 'own' ? own.value : list.value).trim();
+    },
+    set value(text) {
+      list.querySelector('[data-added]')?.remove();
+      if (text && ![...list.options].some((one) => one.value === text)) {
+        list.options[0].after(make('option', { 'data-added': true }, text));
+      }
+      list.value = text;
+      own.value = '';
+      own.hidden = true;
+    },
+  };
+}
 
 // The page says how it gets the latest state of a request (fresh: about => about, or null if
 // it isn't there any more), and on Messages where somebody can write to the other one (write).
@@ -340,7 +365,7 @@ function requestDialogs({ fresh, write = null }) {
       person.name,
       make(
         'p',
-        { class: `badge badge-${request.state}` },
+        { class: `badge badge-${request.look}` },
         icon(request.icon),
         request.badge
       )
@@ -453,9 +478,7 @@ function requestDialogs({ fresh, write = null }) {
         hasCourier &&
           button(
             'courier',
-            state === 'sent'
-              ? 'Correct courier details'
-              : 'Add courier details',
+            state === 'sent' ? 'Correct courier details' : 'Mark as sent',
             state === 'sent' ? 'btn btn-quiet' : 'btn btn-main'
           ),
         messageLink(about),
@@ -514,40 +537,87 @@ function requestDialogs({ fresh, write = null }) {
   // --- The expert says which courier has it, and can correct that later ---
   const courierDialog = get('courierDialog');
   const courierForm = get('courierForm');
+  const courierSave = courierForm?.querySelector('[type="submit"]');
+  const tracking = get('tracking_number');
+  const courier =
+    courierForm && listWithOwn(get('courierList'), get('courier_name'));
 
   function openCourier() {
     const { about, plan } = shown;
-    const { courier_name: courier, tracking_number: number } =
-      courierForm.elements;
+    const isSent = plan.state === 'sent';
+    get('courierTitle').textContent = isSent
+      ? 'Courier details'
+      : 'Have you sent it?';
+    courierSave.textContent = isSent ? 'Save details' : 'Mark as sent';
     courier.value = plan.courier ?? '';
-    number.value = plan.number ?? '';
+    tracking.value = plan.number ?? '';
     markFields(courierForm, {});
     setNames(courierDialog, about.person);
     openDialog(courierDialog);
   }
 
+  // From a list of requests, without the arrangement before it
+  function send(about) {
+    const { arrangements, arrangement } = about.request;
+    shown = { about, plan: arrangements[arrangement] };
+    openCourier();
+  }
+
+  // What is wrong, below each field: its id => the words. They go as soon as it is changed.
   function markFields(form, errors) {
     form.querySelectorAll('.field-error').forEach((place) => {
-      place.textContent = errors[place.id.replace(/_error$/, '')] ?? '';
+      const words = errors[place.id.replace(/_error$/, '')] ?? '';
+      const box = place.closest('.form-field');
+      place.textContent = words;
+      box.classList.toggle('is-wrong', words !== '');
+      box.querySelectorAll('.field').forEach((field) => {
+        if (words) field.setAttribute('aria-invalid', 'true');
+        else field.removeAttribute('aria-invalid');
+      });
     });
-    const [first] = Object.keys(errors);
-    if (first) form.elements[first].focus();
+    form
+      .querySelector('[aria-invalid]:not([hidden])')
+      ?.focus({ preventScroll: true });
   }
+
+  function unmark({ target }) {
+    const box = target.closest('.form-field.is-wrong');
+    if (!box) return;
+    box.classList.remove('is-wrong');
+    box.querySelector('.field-error').textContent = '';
+    box
+      .querySelectorAll('.field')
+      .forEach((field) => field.removeAttribute('aria-invalid'));
+  }
+  courierForm?.addEventListener('input', unmark);
 
   courierForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (isSending(courierDialog)) return;
     failIn(courierDialog, '');
+    const fields = {
+      courier_name: courier.value,
+      tracking_number: tracking.value.trim(),
+    };
+    const missing = {
+      ...(!fields.courier_name && { courier_name: 'Choose the courier.' }),
+      ...(!fields.tracking_number && {
+        tracking_number: 'Enter the tracking number.',
+      }),
+    };
+    markFields(courierForm, missing);
+    if (Object.keys(missing).length) return;
+
     const { about, plan } = shown;
     const { success, error, errors, status } = await whileBusy(
-      courierForm.querySelector('[type="submit"]'),
+      courierSave,
       'Saving…',
       () =>
         ask('api/arrange-collection.php', {
           step: 'dispatch',
           request_id: about.request.id,
           based_on: plan.id,
-          ...Object.fromEntries(new FormData(courierForm)),
+          ...fields,
         })
     );
     if (success) {
@@ -568,57 +638,45 @@ function requestDialogs({ fresh, write = null }) {
   // ----------------------------------------------------------------------
   // 6. THE NEXT STEP OF AN EXPERT
   // ----------------------------------------------------------------------
-  // The customer hears of each of them at once, so there is a question first. With a repair
-  // that is ready, a photo of the result can come along.
+  // The customer hears of each of them at once, so there is a question first. What it says
+  // comes from the server (questionBefore() in includes/messages.php). With a repair that is
+  // ready, a photo of the result can come along, if the page has a place for it.
   const stepDialog = get('stepDialog');
   const stepForm = get('stepForm');
   const picker = get('stepPhoto');
   let step; // { about, status, file, picture }
 
-  const STEPS = {
-    'In Progress': {
-      title: 'Start this repair?',
-      text: (name, item) =>
-        `We’ll tell ${name} that you’re working on “${item}”.`,
-      yes: 'Start repair',
-      done: 'The repair is in progress.',
-    },
-    'Ready for Collection': {
-      title: 'Ready for collection?',
-      text: (name, item) =>
-        `${name} can then choose how to get “${item}” back.`,
-      yes: 'Mark as ready',
-      done: 'The item is ready for collection.',
-    },
-    Completed: {
-      title: 'Is this repair completed?',
-      text: (name, item) =>
-        `Only say so once ${name} has “${item}” back. You can’t undo this.`,
-      yes: 'Mark as completed',
-      done: 'The repair is completed.',
-    },
+  const DONE = {
+    'In Progress': 'The repair is in progress.',
+    'Ready for Collection': 'The item is ready for collection.',
+    Completed: 'The repair is completed.',
   };
 
-  function takeStep(about, status) {
+  function takeStep(about) {
     const { person, request } = about;
-    const its = STEPS[status];
+    const { status, title, text, yes, talk } = request.step;
     if (step?.about.request.id !== request.id || step.status !== status) {
       stepForm.reset();
       step = { file: null, picture: '' };
       showPhoto();
     }
     Object.assign(step, { about, status });
-    get('stepTitle').textContent = its.title;
-    get('stepText').textContent = its.text(person.first, request.item);
-    stepForm.querySelector('[type="submit"]').textContent = its.yes;
+    get('stepTitle').textContent = title;
+    get('stepText').textContent = text;
+    stepForm.querySelector('[type="submit"]').textContent = yes;
     stepForm.querySelectorAll('[data-result]').forEach((part) => {
       part.hidden = status !== 'Ready for Collection';
     });
+    // Where the customer knows more, "Not yet" can lead to them. In a chat it is there already.
+    get('stepTalk').hidden = !talk || write !== null;
+    get('stepLater').hidden = !get('stepTalk').hidden;
+    get('stepTalk').href = `pages/messages.php?request=${request.id}`;
     setNames(stepDialog, person);
     openDialog(stepDialog);
   }
 
   function showPhoto() {
+    if (!picker) return;
     const { file, picture } = step;
     get('step_photo_error').textContent = '';
     get('stepPreview').hidden = !file;
@@ -657,7 +715,7 @@ function requestDialogs({ fresh, write = null }) {
     const fields = new FormData();
     fields.append('request_id', about.request.id);
     fields.append('status', next);
-    if (next === 'Ready for Collection') {
+    if (picker && next === 'Ready for Collection') {
       fields.append('text', stepForm.elements.text.value);
       if (file) fields.append('attachment', file);
     }
@@ -669,14 +727,90 @@ function requestDialogs({ fresh, write = null }) {
     if (success) {
       step = null;
       stepDialog.close();
-      say(STEPS[next].done);
+      say(DONE[next]);
       fresh(about);
     } else if (status === 409) {
-      catchUp(stepDialog, about, error, () => false);
+      // Most likely it has moved on in another tab, and then the page shows where to
+      stepDialog.close();
+      const now = (await fresh(about))?.request.step;
+      const isSame = now?.status === next;
+      say(isSame ? error : 'This repair has moved on already.', false);
     } else {
       failIn(stepDialog, error);
     }
   });
 
-  return { showQuote, collect, showPlan, takeStep };
+  // ----------------------------------------------------------------------
+  // 7. THE NO OF AN EXPERT
+  // ----------------------------------------------------------------------
+  // They decline a request, or cancel a repair that they haven't started yet. The customer
+  // gets to know why. done is called once the request is over, or has moved on.
+  const refuseDialog = get('refuseDialog');
+  const refuseForm = get('refuseForm');
+  const reason = get('refuseReason');
+  let refused; // { about, done }
+
+  function refuse(about, done = () => {}) {
+    const { first } = about.person;
+    const isAgreed = about.request.state === 'accepted';
+    if (refused?.about.request.id !== about.request.id) reason.value = '';
+    refused = { about, done };
+    get('refuseTitle').textContent = isAgreed
+      ? 'Cancel this repair?'
+      : 'Decline this request?';
+    get('refuseText').textContent = isAgreed
+      ? `${first} has already accepted your quote. This can’t be undone.`
+      : `${first} will be told, and can then ask someone else.`;
+    refuseForm.querySelector('[type="submit"]').textContent = isAgreed
+      ? 'Cancel repair'
+      : 'Decline request';
+    get('refuseBack').textContent = isAgreed ? 'Keep repair' : 'Go back';
+    markFields(refuseForm, {});
+    setNames(refuseDialog, about.person);
+    openDialog(refuseDialog);
+  }
+  refuseForm?.addEventListener('input', unmark);
+
+  refuseForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (isSending(refuseDialog)) return;
+    failIn(refuseDialog, '');
+    if (!reason.value.trim()) {
+      markFields(refuseForm, { reason: 'Please give a reason.' });
+      return;
+    }
+
+    const { about, done } = refused;
+    const { first } = about.person;
+    const isAgreed = about.request.state === 'accepted';
+    const { success, error, errors, status } = await whileBusy(
+      refuseForm.querySelector('[type="submit"]'),
+      isAgreed ? 'Cancelling…' : 'Declining…',
+      () =>
+        ask('api/update-request-status.php', {
+          request_id: about.request.id,
+          status: 'Cancelled',
+          from: isAgreed ? 'Accepted' : 'Pending',
+          reason: reason.value,
+        })
+    );
+    if (errors) {
+      markFields(refuseForm, errors);
+    } else if (success || status === 409) {
+      refused = null;
+      refuseDialog.close();
+      done();
+      say(
+        success
+          ? `${isAgreed ? 'The repair is cancelled' : 'The request is declined'}. ${first} has been told.`
+          : error,
+        success
+      );
+      fresh(about);
+    } else {
+      failIn(refuseDialog, error);
+    }
+  });
+
+  return { showQuote, collect, showPlan, send, takeStep, refuse };
 }

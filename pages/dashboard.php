@@ -22,7 +22,7 @@ try {
 
 $isLive    = $work && $account['approval_status'] === 'approved';
 $isOpen    = $isLive && $account['accepting_requests'];
-$toRequest = fn(array $request): string => "pages/my-requests-expert.php#request-{$request['request_id']}";
+$toRequest = fn(array $request, string $more = ''): string => workAddress((int) $request['request_id'], $more);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -103,7 +103,7 @@ $toRequest = fn(array $request): string => "pages/my-requests-expert.php#request
                                 <strong<?php echo $look; ?>><?php echo $when; ?></strong>
                                 <span class="on-wide"><?php echo ucfirst($photos); ?>, sent <?php echo daySince((int) $request['submitted_time']); ?></span>
                             </p>
-                            <a class="btn btn-main" href="pages/messages.php?request=<?php echo (int) $request['request_id']; ?>&amp;quote=1"><?php echo $last ? 'Write new quote' : 'Write quote'; ?><span class="visually-hidden"> for <?php echo e(itemName($request)); ?></span></a>
+                            <a class="btn btn-main" href="<?php echo e($toRequest($request, '&quote=1')); ?>"><?php echo $last ? 'Change quote' : 'Write quote'; ?><span class="visually-hidden"> for <?php echo e(itemName($request)); ?></span></a>
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -132,7 +132,7 @@ $toRequest = fn(array $request): string => "pages/my-requests-expert.php#request
                             </p>
                             <button type="button" class="btn btn-main" aria-haspopup="dialog"
                                 data-request="<?php echo (int) $request['request_id']; ?>"
-                                data-status="<?php echo $ask['status']; ?>"
+                                data-status="<?php echo $ask['status']; ?>"<?php echo $ask['talk'] ? ' data-talk' : ''; ?>
                                 data-title="<?php echo e($ask['title']); ?>"
                                 data-text="<?php echo e($ask['text']); ?>"
                                 data-yes="<?php echo $ask['yes']; ?>"
@@ -215,6 +215,7 @@ $toRequest = fn(array $request): string => "pages/my-requests-expert.php#request
             <p class="message message-error" role="alert" hidden></p>
             <div class="sheet-actions">
                 <button type="submit" class="btn btn-main"></button>
+                <button type="button" class="btn btn-quiet" id="stepLater" data-close>Not yet</button>
                 <a class="btn btn-quiet" id="stepTalk" href="pages/messages.php"></a>
             </div>
         </form>

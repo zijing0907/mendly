@@ -1,9 +1,13 @@
 <?php
-// The dialogs of a repair, on Messages and on My requests: a quote, how the item gets back to
-// its owner, and for experts the next step. They are in the middle of a wide window, and a
-// sheet at the bottom of a phone. assets/js/request-dialogs.js fills them in and sends what is
-// chosen. The page sets $role, and has the calendar (calendar.php) too.
+// The dialogs of a repair, on Messages, My requests and Requests: a quote, how the item gets
+// back to its owner, and for experts the next step, or their no. They are in the middle of a
+// wide window, and a sheet at the bottom of a phone. assets/js/request-dialogs.js fills them in
+// and sends what is chosen. The page sets $role, and has the calendar (calendar.php) too. In
+// Messages ($isInChat) a photo of the finished repair can go with the news that it is ready.
 $isExpert = $role === 'expert';
+
+// Who delivers parcels in Malaysia. An expert can also name another one.
+const COURIERS = ['Pos Laju', 'J&T Express', 'Ninja Van', 'DHL eCommerce', 'SPX Express', 'City-Link Express', 'GDEX', 'Flash Express'];
 ?>
 <!-- 1. A quote: to review it, or to look it up -->
 <dialog class="sheet slim-sheet" id="quoteDialog" aria-labelledby="quoteTitle">
@@ -99,48 +103,86 @@ $isExpert = $role === 'expert';
 </dialog>
 
 <?php if ($isExpert): ?>
-    <!-- 4. The courier has it -->
-    <dialog class="ask-dialog" id="courierDialog" aria-labelledby="courierTitle" aria-describedby="courierText">
-        <form class="soft-fields" id="courierForm" method="dialog" novalidate>
-            <h2 id="courierTitle">Courier details</h2>
-            <p id="courierText"><span data-first-name></span> can follow the parcel with them.</p>
+    <!-- 4. The courier has it, or its details were wrong -->
+    <dialog class="sheet work-sheet" id="courierDialog" aria-labelledby="courierTitle">
+        <div class="sheet-head">
+            <h2 id="courierTitle"></h2>
+            <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+        </div>
+        <form class="sheet-body soft-fields" id="courierForm" method="dialog" novalidate>
             <div class="form-field">
-                <label class="field-label" for="courier_name">Courier</label>
-                <input class="field" type="text" id="courier_name" name="courier_name" maxlength="<?php echo COURIER_LENGTH; ?>" placeholder="For example Pos Laju" autocomplete="off" aria-describedby="courier_name_error">
+                <label class="field-label" for="courierList">Courier</label>
+                <span class="select-wrap">
+                    <select class="field" id="courierList" aria-describedby="courier_name_error">
+                        <option value="">Choose a courier</option>
+                        <?php foreach (COURIERS as $courier): ?>
+                            <option><?php echo e($courier); ?></option>
+                        <?php endforeach; ?>
+                        <option value="own">Another courier</option>
+                    </select>
+                </span>
+                <input class="field" type="text" id="courier_name" maxlength="<?php echo COURIER_LENGTH; ?>" placeholder="Name of the courier" aria-label="Name of the courier" aria-describedby="courier_name_error" autocomplete="off" enterkeyhint="next" hidden>
                 <p class="field-error" id="courier_name_error" aria-live="polite"></p>
             </div>
             <div class="form-field">
                 <label class="field-label" for="tracking_number">Tracking number</label>
-                <input class="field" type="text" id="tracking_number" name="tracking_number" maxlength="<?php echo COURIER_LENGTH; ?>" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="tracking_number_error">
+                <input class="field" type="text" id="tracking_number" maxlength="<?php echo COURIER_LENGTH; ?>" placeholder="From your receipt" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="tracking_number_note tracking_number_error">
+                <p class="field-note" id="tracking_number_note"><span data-first-name></span> will get this too.</p>
                 <p class="field-error" id="tracking_number_error" aria-live="polite"></p>
             </div>
             <p class="message message-error" role="alert" hidden></p>
-            <div class="ask-buttons">
-                <button type="button" class="btn btn-quiet" data-close>Not now</button>
-                <button type="submit" class="btn btn-main">Save details</button>
+            <div class="sheet-actions">
+                <button type="submit" class="btn btn-main"></button>
             </div>
         </form>
     </dialog>
 
-    <!-- 5. The next step of the repair. A photo of the result can come along when it is ready. -->
-    <dialog class="ask-dialog" id="stepDialog" aria-labelledby="stepTitle" aria-describedby="stepText">
-        <form class="soft-fields" id="stepForm" method="dialog">
+    <!-- 5. The next step of the repair -->
+    <dialog class="sheet work-sheet" id="stepDialog" aria-labelledby="stepTitle" aria-describedby="stepText">
+        <div class="sheet-head">
             <h2 id="stepTitle"></h2>
+            <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+        </div>
+        <form class="sheet-body soft-fields" id="stepForm" method="dialog">
             <p id="stepText"></p>
-            <div class="form-field step-photo" data-result>
-                <div class="composer-photo" id="stepPreview" hidden></div>
-                <input type="file" class="visually-hidden" id="stepPhoto" accept="<?php echo implode(',', array_keys(CHAT_FILES)); ?>" data-max="<?php echo CHAT_FILE_MB; ?>" aria-describedby="step_photo_error">
-                <label class="btn btn-quiet" for="stepPhoto"><?php echo icon('image'); ?> Show the result <span class="field-optional">(optional)</span></label>
-                <p class="field-error" id="step_photo_error" aria-live="polite"></p>
+            <?php if ($isInChat ?? false): ?>
+                <div class="form-field step-photo" data-result>
+                    <div class="composer-photo" id="stepPreview" hidden></div>
+                    <input type="file" class="visually-hidden" id="stepPhoto" accept="<?php echo implode(',', array_keys(CHAT_FILES)); ?>" data-max="<?php echo CHAT_FILE_MB; ?>" aria-describedby="step_photo_error">
+                    <label class="btn btn-quiet" for="stepPhoto"><?php echo icon('image'); ?> Show the result <span class="field-optional">(optional)</span></label>
+                    <p class="field-error" id="step_photo_error" aria-live="polite"></p>
+                </div>
+                <div class="form-field" data-result>
+                    <label class="field-label" for="stepWords">Message to <span data-first-name></span> <span class="field-optional">(optional)</span></label>
+                    <textarea class="field" id="stepWords" name="text" rows="2" maxlength="<?php echo MESSAGE_LENGTH; ?>"></textarea>
+                </div>
+            <?php endif; ?>
+            <p class="message message-error" role="alert" hidden></p>
+            <div class="sheet-actions">
+                <button type="submit" class="btn btn-main"></button>
+                <button type="button" class="btn btn-quiet" id="stepLater" data-close>Not yet</button>
+                <a class="btn btn-quiet" id="stepTalk" href="pages/messages.php"><span>Not yet, message <span data-first-name></span></span></a>
             </div>
-            <div class="form-field" data-result>
-                <label class="field-label" for="stepWords">Message to <span data-first-name></span> <span class="field-optional">(optional)</span></label>
-                <textarea class="field" id="stepWords" name="text" rows="2" maxlength="<?php echo MESSAGE_LENGTH; ?>"></textarea>
+        </form>
+    </dialog>
+
+    <!-- 6. Their no, with a reason for the customer -->
+    <dialog class="sheet work-sheet" id="refuseDialog" aria-labelledby="refuseTitle" aria-describedby="refuseText">
+        <div class="sheet-head">
+            <h2 id="refuseTitle"></h2>
+            <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+        </div>
+        <form class="sheet-body soft-fields" id="refuseForm" method="dialog" novalidate>
+            <p id="refuseText"></p>
+            <div class="form-field">
+                <label class="field-label" for="refuseReason">Reason <span class="field-optional">(<span data-first-name></span> will see this)</span></label>
+                <textarea class="field" id="refuseReason" rows="2" maxlength="<?php echo REASON_LENGTH; ?>" required aria-describedby="reason_error"></textarea>
+                <p class="field-error" id="reason_error" aria-live="polite"></p>
             </div>
             <p class="message message-error" role="alert" hidden></p>
-            <div class="ask-buttons">
-                <button type="button" class="btn btn-quiet" data-close autofocus>Not yet</button>
+            <div class="sheet-actions">
                 <button type="submit" class="btn btn-main"></button>
+                <button type="button" class="btn btn-quiet" id="refuseBack" data-close></button>
             </div>
         </form>
     </dialog>

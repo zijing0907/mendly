@@ -8,7 +8,8 @@ require_once __DIR__ . '/../includes/lifecycle.php';   // the rules
 // GET  ?request=5   what the form starts with: their draft, or else the last quote, or nothing
 // POST              keeps what they have typed so far, with the same fields as
 //                   api/send-quotation.php. It is saved as it is, also when something is still
-//                   missing: that is checked once they send it.
+//                   missing: that is checked once they send it. With delete=1 they don't want it
+//                   any more. Quotes that were sent stay as they are.
 answerJson(function () use ($conn): array {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         if (currentRole() !== 'expert') {
@@ -16,7 +17,12 @@ answerJson(function () use ($conn): array {
         }
         return ['quote' => quotationToEdit($conn, (int) $_SESSION['user_id'], (int) ($_GET['request'] ?? 0))];
     }
-    $expertId = sentBy('expert');
-    saveQuotationDraft($conn, $expertId, (int) ($_POST['request_id'] ?? 0), (int) ($_POST['based_on'] ?? 0), typedQuotation());
+    $expertId  = sentBy('expert');
+    $requestId = (int) ($_POST['request_id'] ?? 0);
+    if (isset($_POST['delete'])) {
+        deleteQuotationDraft($conn, $expertId, $requestId);
+    } else {
+        saveQuotationDraft($conn, $expertId, $requestId, (int) ($_POST['based_on'] ?? 0), typedQuotation());
+    }
     return ['success' => true];
 });
