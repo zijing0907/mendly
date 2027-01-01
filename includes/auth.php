@@ -55,7 +55,8 @@ const AFTER_LOGIN = [
 
 // The login page keeps that wish in the session until somebody has logged in: also after a
 // mistake, a new password or a new account. Any other visit to it forgets the wish. Only
-// the number and the word are kept, never an address, so no link can lead to another site.
+// the number and the word are kept, never an address, so no link can lead to another site. The
+// heart of an expert is a wish too (actions/favorite-expert.php). Its list comes from us.
 function keepWish(): void
 {
     $service = filter_var($_GET['service'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -64,7 +65,7 @@ function keepWish(): void
 
     if ($service && is_string($then) && isset(AFTER_LOGIN[$then])) {
         $_SESSION['wish'] = [$service, $then];
-    } elseif (!isset($_GET['error']) && !isset($_GET['registered'])
+    } elseif ($then !== 'save-expert' && !isset($_GET['error']) && !isset($_GET['registered'])
         && !preg_match('/^(login|create-account|register-\w+|forgot-password|reset-password)\.php$/', $from)) {
         unset($_SESSION['wish']);
     }
@@ -74,12 +75,20 @@ function keepWish(): void
 // service, which says so. Without a wish it's the home page.
 function pageAfterLogin(): string
 {
-    [$service, $then] = $_SESSION['wish'] ?? [0, ''];
+    [$number, $then] = $_SESSION['wish'] ?? [0, ''];
+    $list = $_SESSION['wish'][2] ?? '';
     unset($_SESSION['wish']);
-    if (!$service) {
+    if (!$number) {
         return 'index.php';
     }
-    return sprintf(AFTER_LOGIN[$_SESSION['role'] === 'customer' ? $then : 'save'], $service);
+    if ($then === 'save-expert') {
+        global $conn;   // the login has opened it already, its page hasn't
+        require_once __DIR__ . '/db.php';
+        require_once __DIR__ . '/experts.php';
+        saveAndReturn($conn, $number);
+        return $list;
+    }
+    return sprintf(AFTER_LOGIN[$_SESSION['role'] === 'customer' ? $then : 'save'], $number);
 }
 
 // Which password a session belongs to: a fingerprint of the stored hash, not

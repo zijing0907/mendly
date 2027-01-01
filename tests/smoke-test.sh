@@ -202,6 +202,15 @@ page=$(curl -s "$BASE/pages/service-details.php?id=6")
   && "$page" == *'No reviews yet'* && "$page" == *'No reviews for this service yet.'* && "$page" != *'class="stars'* ]] \
   || fail "Service Details has the buttons of another service, or a rating nobody gave"
 
+echo "== Find experts"
+# who <what the address asks for>: the first names of the experts, in their order
+who() { curl -s "$BASE/pages/experts.php?$1" | grep -oE 'data-name="[^" ]+' | sed 's/.*"//' | tr '\n' ' '; }
+checks=$((checks + 3))
+[[ "$(who 'search=zip&category=leather')" == 'Daniel Alex ' ]] || fail "Find experts doesn't go by the search and the category together"
+[[ "$(who 'near=George+Town%2C+Penang')" == 'Jason '* && "$(who 'near=Johor+Bahru%2C+Johor')" == 'Grace Nur '* ]] \
+  || fail "Find experts doesn't put the nearest first"
+[[ "$(who sort=rating)" == *'Daniel ' ]] || fail "Find experts doesn't put an expert without reviews last"
+
 echo "== What a visitor wanted before the login"
 # wish <service> <word> [email]: the page after logging in for it
 wish() {
@@ -220,6 +229,16 @@ checks=$((checks + 5))
   || fail "a login doesn't save the service that was chosen"
 [[ "$(wish 6 request alex@mendly.com)" == */pages/service-details.php?id=6 ]] || fail "an expert's login doesn't lead back to the service"
 [[ "$(wish 6 https://example.com)" == */index.php ]] || fail "a link can choose the page after the login"
+# The heart of an expert: their list comes back with the expert saved, and says so once
+checks=$((checks + 1))
+jar="$WORK/heart"
+next=$(curl -s -o /dev/null -w '%{redirect_url}' -c "$jar" -b "$jar" -d save=4 --data-urlencode 'list=pages/experts.php?search=doll' \
+  --data-urlencode "csrf_token=$(token "$jar" pages/experts.php)" "$BASE/actions/favorite-expert.php")
+list=$(curl -s -o /dev/null -w '%{redirect_url}' -c "$jar" -b "$jar" -d email=michael@gmail.com --data-urlencode "password=$PASSWORD" \
+  --data-urlencode "csrf_token=$(token "$jar" "${next#"$BASE"/}")" "$BASE/actions/process-login.php")
+page=$(curl -s -b "$jar" -c "$jar" "$list")
+[[ "$list" == */pages/experts.php?search=doll && "$page" == *data-saved=*'name="unsave" value="4"'* \
+   && "$(curl -s -b "$jar" "$list")" != *data-saved=* ]] || fail "a login doesn't save the expert that was chosen: $next $list"
 
 echo "== Customer"
 C="$WORK/customer"
@@ -249,6 +268,15 @@ saved=$(grep -oE 'true|false' <<< "$reply" | head -1)
 page=$(curl -s -b "$C" "$BASE/index.php" | tr -s '[:space:]' ' ')
 [[ "$page" == *"aria-pressed=\"$saved\" data-service-id=\"3\""* && "$page" == *'aria-pressed="true" data-service-id="1"'* \
    && "$page" != *'class="join"'* ]] || fail "the home page doesn't show what a customer has saved"
+# Saving an expert: twice is once, and only customers can, for somebody who is approved (7 isn't yet)
+heart() { # <jar> <token> <what to do>
+  curl -s -w ' %{http_code} ' -b "$1" -H 'Accept: application/json' -H "X-CSRF-Token: $2" -d "$3" "$BASE/actions/favorite-expert.php"
+}
+checks=$((checks + 1))
+reply="$(heart "$C" "$CT" save=2)$(heart "$C" "$CT" save=2)$(heart "$C" "$CT" unsave=2)"
+reply+="$(heart "$C" "$CT" save=7)$(heart "$C" wrong save=2)$(heart "$G" "$(token "$G" pages/experts.php)" save=2)"
+[[ "$reply" == '{"saved":true} 200 {"saved":true} 200 {"saved":false} 200 '*' 404 '*' 403 '*' 401 ' ]] \
+  || fail "an expert can't be saved, or by somebody who mustn't: $reply"
 checks=$((checks + 1))
 page=$(curl -s -b "$C" "$BASE/api/chat-fetch.php?action=list")
 [[ "$page" == *'"key":"request-1","title":"Louis Vuitton Bag"'*'"preview":"You: Smoke test message"'* ]] \
@@ -368,7 +396,7 @@ page=$(curl -s -b "$F" "$BASE/pages/add-service.php?added=1")
 expect "$G" "pages/service-details.php?id=$farah_service" 200
 # The About page must count the experts and services that customers can see now
 checks=$((checks + 1))
-experts=$(curl -s "$BASE/pages/experts.php" | grep -c '<article class="expert-card"')
+experts=$(curl -s "$BASE/pages/experts.php" | grep -c '<li class="expert"')
 services=$(curl -s "$BASE/pages/browse-services.php" | grep -oE 'id="resultCount"[^>]*>[0-9]+' | grep -oE '[0-9]+$')
 figures=$(curl -s "$BASE/pages/about.php" | grep -oE 'class="figure">[^<]+' | head -2 | sed 's/.*>//' | tr '\n' ' ')
 [[ "$figures" == "$experts $services " ]] \
@@ -707,7 +735,7 @@ page="$(public 'pages/service-details.php?id=1') $(public 'pages/expert-review.p
   || fail "a review isn't on the pages of its service and expert, or shows what belongs to the request"
 # A rating of 5 and one of 2. Browse Services, which goes by them as well, leaves the service out from 4 stars.
 checks=$((checks + 1))
-rated() { [[ "$(public 'pages/service-details.php?id=1')" == *"<b>$1</b>"*"($2)"* && "$(public 'pages/expert-review.php?expert_id=1')" == *">$1</strong>"*"<p>$2</p>"* && "$(public pages/experts.php)" == *"<strong>$1</strong>"*"($2)"* ]]; }
+rated() { [[ "$(public 'pages/service-details.php?id=1')" == *"<b>$1</b>"*"($2)"* && "$(public 'pages/expert-review.php?expert_id=1')" == *">$1</strong>"*"<p>$2</p>"* && "$(public pages/experts.php)" == *"<strong>$1</strong>"*"(${2% *}<"* ]]; }
 rated 3.5 '2 reviews' && [[ "$(public 'api/browse-services.php?rating=4')" != *'id=1\"'* && "$(public 'api/browse-services.php?rating=3')" == *'id=1\"'* ]] \
   || fail "a new review doesn't change the ratings everywhere"
 # The same sent twice is one review, and another one doesn't take its place by accident
@@ -898,7 +926,7 @@ photo=$(base64 < "$WORK/x.png" | tr -d '\n')
 page="$(curl -s -b "$P" "$BASE/pages/profile.php" "$BASE/pages/my-services.php")"
 queue=$(curl -s -b "$A" "$BASE/admin/experts.php")
 public=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php")
-[[ "$page" == *"data:image/png;base64,$photo"*'being reviewed'* && "$queue" == *photo-expert@example.com* && "$public" != *'99 Shoe Repair'* ]] \
+[[ "$page" == *"data:image/png;base64,$photo"*'being reviewed'* && "$queue" == *photo-expert@example.com* && "$public" != *'99 Shoe Repair'* && "$public" != *Muthu* ]] \
   || fail "a new expert's photo is missing, or they don't wait for approval"
 
 # My Account takes the same answers as the sign-up form

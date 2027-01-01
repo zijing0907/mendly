@@ -5,6 +5,7 @@
 require_once __DIR__ . '/browse.php';       // reviewCount()
 require_once __DIR__ . '/messages.php';     // aboutRepair()
 require_once __DIR__ . '/moderation.php';   // reviews, and who has reported one
+require_once __DIR__ . '/experts.php';      // the way back to Find experts
 
 const REVIEWS_AT_ONCE = 10;
 
@@ -43,7 +44,7 @@ function reviewScope(mysqli $conn, array $query): ?array
         'back'     => match (true) {
             $from > 0                                                                    => ['Back to service', "pages/service-details.php?id=$from"],
             currentRole() === 'expert' && $expert['expert_id'] === $_SESSION['user_id'] => ['Back to my services', 'pages/my-services.php'],
-            default                                                                      => ['Back to experts', 'pages/experts.php'],
+            default                                                                      => ['Back to experts', expertsUrl(choicesAt($_SERVER['HTTP_REFERER'] ?? ''))],
         },
         'address'  => $service ? ['service' => $from] : array_filter(['expert_id' => $expertId, 'from' => $from]),
         'where'    => ($service ? 'rq.service_id' : 's.expert_id') . ' = ? AND ' . PUBLIC_REVIEWS,

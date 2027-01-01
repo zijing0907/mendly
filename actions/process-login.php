@@ -96,10 +96,9 @@ if ($passwordOk) {
         mysqli_stmt_close($saveStmt);
     }
 
-    mysqli_close($conn);
-
     // Everybody else goes to the home page, or to what they wanted (includes/auth.php)
     $nextPage = pageAfterLogin();
+    mysqli_close($conn);
     redirect($sendToAddService ? 'pages/add-service.php?welcome=1' : $nextPage);
 } else {
     mysqli_close($conn);

@@ -246,6 +246,18 @@ CREATE TABLE favorites (
     FOREIGN KEY (service_id)  REFERENCES services(service_id) ON DELETE CASCADE
 );
 
+-- The experts that a customer has saved on Find experts
+CREATE TABLE expert_favorites (
+    customer_id INT NOT NULL,
+    expert_id   INT NOT NULL,
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (customer_id, expert_id),
+
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE,
+    FOREIGN KEY (expert_id)   REFERENCES experts(expert_id) ON DELETE CASCADE
+);
+
 -- ============================================================
 -- Password reset tokens
 -- ============================================================

@@ -1,84 +1,33 @@
 <?php
-require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-$pageTitle   = "Meet Our Experts";
-$currentPage = 'experts';
-
+require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), currentRole()
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/browse.php';    // reviewCount()
+require_once __DIR__ . '/../includes/experts.php';
+/** @var mysqli $conn */
 
-// Category tab currently selected (?category=...), defaulting to 'all'
-$selectedCategory = $_GET['category'] ?? 'all';
+// Find experts: search by what needs fixing or by name, choose a category, and have the nearest
+// or the best rated first. The address keeps it all (expertChoices). Every change asks
+// api/experts.php for the experts, and without scripts the links and the search still work.
+$currentPage = 'find-experts';
+$role        = currentRole();
 
-// The three groups shown on the home page; categories.category_group
-// stores which group each repair category belongs to.
-$categories = [
-    'all'      => 'All',
-    'textiles' => 'Textiles & Apparel',
-    'toys'     => 'Toys & Memorabilia',
-    'leather'  => 'Leather & Accessories'
-];
-
-if (!isset($categories[$selectedCategory])) {
-    $selectedCategory = 'all';
+try {
+    $results = expertResults($conn, $_GET);
+    $failed  = false;
+} catch (RuntimeException $problem) {
+    error_log('Mendly: ' . $problem->getMessage());
+    http_response_code(500);
+    $results = ['choices' => expertChoices($_GET), 'experts' => [], 'all' => 0, 'others' => 0];
+    $failed  = true;
 }
+$choices = $results['choices'];
+$state   = expertsState($results);
 
-// An expert's specialisation is whatever categories their active services
-// are listed under, so it can never drift out of sync with what they offer.
-$sql = "SELECT
-            e.expert_id,
-            e.full_name,
-            e.business_name,
-            e.experience,
-            e.years_experience,
-            e.completed_repairs,
-            e.bio,
-            e.description,
-            e.photo_path,
-            e.photo_path_mime,
-            e.avatar,
-            e.avatar_mime,
-            e.verified,
-            GROUP_CONCAT(DISTINCT c.category_name ORDER BY c.category_name SEPARATOR ', ') AS specialisation,
-            GROUP_CONCAT(DISTINCT c.category_group) AS category_groups,
-            MAX(rated.average_rating) AS average_rating,
-            MAX(rated.total_reviews) AS total_reviews,
-            -- A photo of their work, for experts without a profile photo:
-            -- the cover image of their first active service
-            (SELECT COALESCE(
-                        (SELECT si.image_path FROM service_images si
-                         WHERE si.service_id = s2.service_id ORDER BY si.display_order LIMIT 1),
-                        c2.image_path)
-             FROM services s2
-             INNER JOIN categories c2 ON c2.category_id = s2.category_id
-             WHERE s2.expert_id = e.expert_id AND s2.status = 'active'
-             ORDER BY s2.service_id LIMIT 1) AS work_photo
-        FROM experts e
-        LEFT JOIN services s   ON s.expert_id = e.expert_id AND s.status = 'active'
-        LEFT JOIN categories c ON c.category_id = s.category_id
-        LEFT JOIN (
-            SELECT theirs.expert_id, AVG(r.rating) AS average_rating, COUNT(*) AS total_reviews
-            FROM reviews r
-            INNER JOIN repair_requests rq ON rq.request_id = r.request_id
-            INNER JOIN services theirs ON theirs.service_id = rq.service_id
-            WHERE r.hidden_at IS NULL
-            GROUP BY theirs.expert_id
-        ) rated ON rated.expert_id = e.expert_id
-        WHERE e.approval_status = 'approved'   -- new experts appear once an admin approves them
-        GROUP BY e.expert_id
-        ORDER BY e.expert_id DESC";
+// An expert who has just been saved on the way here, after a login
+$justSaved = $_SESSION['saved_expert'] ?? null;
+unset($_SESSION['saved_expert']);
 
-$result  = mysqli_query($conn, $sql);
-$experts = [];
-
-if ($result) {
-    while ($row = mysqli_fetch_assoc($result)) {
-        $groups = $row['category_groups'] ? explode(',', $row['category_groups']) : [];
-
-        if ($selectedCategory === 'all' || in_array($selectedCategory, $groups, true)) {
-            $experts[] = $row;
-        }
-    }
-}
+// What a form takes along to come back to this list
+$sentAlong = csrfField() . '<input type="hidden" name="list" value="' . e($state['back']) . '">';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -88,123 +37,119 @@ if ($result) {
     <base href="<?php echo e(url()); ?>">
     <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageTitle; ?> | Mendly</title>
-    <meta name="description" content="Connect with master craftspeople dedicated to restoring your cherished possessions.">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
-    <link rel="stylesheet" href="<?php echo asset('assets/css/experts.css'); ?>">
+    <!-- cover: a sheet at the bottom of a phone reaches around its home line -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Find experts | Mendly</title>
+    <meta name="description" content="Find somebody near you who repairs bags, leather, clothes, shoes, toys or books, with reviews from real customers.">
+    <!-- Fetch the fonts early so the headings don't change shape while loading -->
+    <link rel="preload" href="assets/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <?php foreach (['global', 'base', 'home-shared', 'details-shared', 'request-dialogs', 'experts'] as $style): ?>
+        <link rel="stylesheet" href="<?php echo asset("assets/css/$style.css"); ?>">
+    <?php endforeach; ?>
 </head>
 
 <body>
 
-    <?php include __DIR__ . '/../includes/header.php'; ?>
+<?php include __DIR__ . '/../includes/home-header.php'; ?>
 
-    <main>
-
-        <!-- Page title, with the category tabs along the bottom of the band -->
-        <div class="page-head page-head-ink page-head-split experts-head">
-            <div class="wrap">
-                <h1>Meet Our Experts</h1>
-                <p class="page-lead">Connect with master craftspeople dedicated to restoring your cherished possessions.</p>
-
-                <nav class="tabs tabs-light" aria-label="Expert categories">
-                    <?php foreach ($categories as $key => $label): ?>
-                        <a
-                            href="pages/experts.php?category=<?php echo $key; ?>"
-                            <?php echo ($selectedCategory === $key) ? 'class="active" aria-current="page"' : ''; ?>>
-                            <?php echo htmlspecialchars($label); ?>
-                        </a>
-                    <?php endforeach; ?>
-                </nav>
-            </div>
-        </div>
-
-        <!-- One expert to a row: a photo of the work, and who does it -->
-        <div class="wrap experts-list">
-            <?php foreach ($experts as $number => $expert):
-                // Business photo, then personal photo, then a photo of their
-                // work; experts with none of those get their initials
-                $photo = imageDataUri($expert['photo_path'], $expert['photo_path_mime'])
-                    ?? imageDataUri($expert['avatar'], $expert['avatar_mime'])
-                    ?? $expert['work_photo'];
-                $years = (int) ($expert['years_experience'] ?? 0);
-            ?>
-                <article class="expert-card">
-                    <div class="expert-photo">
-                        <?php if ($photo): ?>
-                            <img
-                                src="<?php echo e($photo); ?>"
-                                alt="<?php echo e($expert['business_name']); ?>"
-                                width="1600" height="893"
-                                <?php echo $number > 1 ? 'loading="lazy"' : ''; ?>>
-                        <?php else: ?>
-                            <span aria-hidden="true"><?php echo e(nameInitials($expert['full_name'])); ?></span>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="expert-label sewn">
-                        <div class="expert-who">
-                            <h2><?php echo htmlspecialchars($expert['business_name'] ?: $expert['full_name']); ?></h2>
-                            <div class="expert-by">
-                                <p>By <?php echo htmlspecialchars($expert['full_name']); ?></p>
-                                <?php if (!empty($expert['verified'])): ?>
-                                    <p class="with-icon verified"><?php echo icon('check-circle'); ?> Verified</p>
-                                <?php endif; ?>
-                                <?php if ($expert['total_reviews']): ?>
-                                    <p class="with-icon"><?php echo icon('star', 'icon-fill'); ?> <span><strong><?php echo number_format((float) $expert['average_rating'], 1); ?></strong><span class="visually-hidden"> out of 5</span> (<?php echo reviewCount((int) $expert['total_reviews']); ?>)</span></p>
-                                <?php else: ?>
-                                    <p>No reviews yet</p>
-                                <?php endif; ?>
-                            </div>
-                            <p class="expert-bio">
-                                <?php
-                                $bioText = $expert['bio'] ?: ($expert['description'] ?: 'No bio provided yet.');
-                                // Trim long bios to 120 characters
-                                echo htmlspecialchars(mb_strimwidth($bioText, 0, 120, '...'));
-                                ?>
-                            </p>
-                            <?php if (!empty($expert['specialisation'])): ?>
-                                <p class="specialisation"><?php echo e($expert['specialisation']); ?></p>
-                            <?php endif; ?>
-                        </div>
-
-                        <dl class="expert-figures">
-                            <div>
-                                <dt>Years Experience</dt>
-                                <dd class="figure"><?php echo $years > 0 ? $years : e($expert['experience']); ?></dd>
-                            </div>
-                            <div>
-                                <dt>Repairs Completed</dt>
-                                <dd class="figure"><?php echo (int)($expert['completed_repairs'] ?? 0); ?></dd>
-                            </div>
-                        </dl>
-
-                        <div class="expert-links">
-                            <a href="pages/browse-services.php?expert=<?php echo $expert['expert_id']; ?>" class="btn btn-quiet">
-                                View Expert’s Services<span class="visually-hidden">: <?php echo e($expert['business_name'] ?: $expert['full_name']); ?></span>
-                            </a>
-                            <?php if ($expert['total_reviews']): ?>
-                                <a href="pages/expert-review.php?expert_id=<?php echo $expert['expert_id']; ?>" class="text-link">
-                                    Read reviews<span class="visually-hidden"> of <?php echo e($expert['business_name'] ?: $expert['full_name']); ?></span>
-                                </a>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </article>
+<main id="main-content" class="browse experts-page">
+    <div class="experts-top">
+        <h1>Find experts</h1>
+        <form class="expert-search" id="expertSearch" action="pages/experts.php" role="search">
+            <label for="expertWords" class="visually-hidden">What needs fixing?</label>
+            <?php echo icon('search'); ?>
+            <input type="search" id="expertWords" name="search" value="<?php echo e($choices['search']); ?>" maxlength="100"
+                placeholder="What needs fixing?" autocomplete="off" enterkeyhint="search">
+            <button type="button" id="clearWords" aria-label="Clear search" hidden><?php echo icon('close'); ?></button>
+            <?php foreach (['category', 'near', 'sort'] as $name): // what is chosen stays, also without scripts ?>
+                <?php if ($choices[$name] !== ''): ?>
+                    <input type="hidden" name="<?php echo $name; ?>" value="<?php echo e($choices[$name]); ?>">
+                <?php endif; ?>
             <?php endforeach; ?>
+        </form>
+    </div>
 
-            <?php if (!$experts): ?>
-                <div class="empty-note">
-                    <h2>No experts found in this category.</h2>
-                    <p>Try switching to another category to view our artisans.</p>
-                </div>
-            <?php endif; ?>
+    <div class="experts-bar">
+        <nav class="expert-chips" id="expertChips" aria-label="Categories"<?php echo $results['all'] || $failed ? '' : ' hidden'; ?>>
+            <ul role="list">
+                <?php foreach (['' => ['All']] + EXPERT_CATEGORIES as $category => [$name]): ?>
+                    <li><a href="<?php echo e(expertsUrl($choices, ['category' => $category])); ?>" data-category="<?php echo $category; ?>"<?php echo $category === $choices['category'] ? ' aria-current="true"' : ''; ?>><?php echo $name; ?><?php if ($category === ''): ?> <span id="everybody"><?php echo $failed ? '' : $results['all']; ?></span><?php endif; ?></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
+        <button type="button" class="expert-order" id="openOrder" aria-haspopup="dialog" aria-expanded="false" aria-controls="orderSheet"<?php echo $results['experts'] ? '' : ' hidden'; ?>><span><?php echo e($state['order']); ?></span> <?php echo icon('chevron-down'); ?></button>
+    </div>
+
+    <p class="visually-hidden" role="status" id="expertsStatus"></p>
+    <div id="expertsFound" data-state="<?php echo e(json_encode($state)); ?>"<?php echo $justSaved ? ' data-saved="' . e(json_encode($justSaved)) . '"' : ''; ?>>
+        <?php if (!$failed) { include __DIR__ . '/../includes/expert-results.php'; } ?>
+    </div>
+    <div class="experts-note" id="expertsProblem" role="alert"<?php echo $failed ? '' : ' hidden'; ?>>
+        <h2>We couldn’t load the experts</h2>
+        <p>Check your connection, then try again.</p>
+        <a class="btn btn-main" id="tryAgain" href="<?php echo e($state['url']); ?>">Try again</a>
+    </div>
+
+    <?php if ($role !== 'expert'): ?>
+        <!-- The hearts belong to it. With scripts they don't leave the page. -->
+        <form id="saveForm" action="actions/favorite-expert.php" method="post" hidden><?php echo $sentAlong; ?></form>
+    <?php endif; ?>
+</main>
+
+<!-- The order, and where somebody is: below its button, and a sheet on a phone -->
+<dialog class="sheet slim-sheet order-sheet" id="orderSheet" aria-labelledby="orderTitle">
+    <div class="sheet-head">
+        <h2 id="orderTitle">Show experts</h2>
+        <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+    </div>
+    <form class="sheet-body" id="orderForm" novalidate>
+        <fieldset role="radiogroup" aria-labelledby="orderTitle">
+            <label><span>Nearest first</span> <input type="radio" name="sort" value="nearest" checked></label>
+            <label><span>Highest rated</span> <input type="radio" name="sort" value="rating"></label>
+        </fieldset>
+        <label for="place" class="place-label">Your location</label>
+        <div class="place-field">
+            <?php echo icon('map-pin'); ?>
+            <input type="text" id="place" name="near" placeholder="City or area" autocomplete="off" role="combobox"
+                aria-expanded="false" aria-autocomplete="list" aria-controls="placeList" aria-describedby="placeHint">
         </div>
+        <p class="place-hint" id="placeHint" role="status"></p>
+        <ul id="placeList" role="listbox" aria-label="Places" tabindex="-1" hidden></ul>
+        <button type="button" class="text-button" id="usePosition">Use my current location</button>
+        <div class="sheet-actions"><button type="submit" class="btn btn-main" id="showExperts">Show experts</button></div>
+    </form>
+</dialog>
 
-    </main>
+<?php if ($role !== 'expert'): ?>
+    <!-- For a visitor who wants to save somebody, and for a login that has ended -->
+    <dialog class="sheet slim-sheet login-sheet" id="loginSheet" aria-labelledby="loginTitle"<?php echo $role === 'guest' ? ' data-guest' : ''; ?>>
+        <div class="sheet-head">
+            <h2 id="loginTitle">Log in to save <span data-first></span></h2>
+            <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+        </div>
+        <form class="sheet-body" id="loginForm" action="actions/favorite-expert.php" method="post">
+            <?php echo $sentAlong; ?>
+            <input type="hidden" name="save">
+            <div class="login-who">
+                <span data-photo></span>
+                <p>We’ll save <span data-name></span> as soon as you’re in, and bring you back here.</p>
+            </div>
+            <div class="sheet-actions">
+                <button type="submit" class="btn btn-main">Log in</button>
+                <button type="submit" class="btn btn-quiet" name="join" value="1">Create an account</button>
+            </div>
+        </form>
+    </dialog>
+<?php endif; ?>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+<div class="toasts"><div role="status"></div></div>
+
+<?php include __DIR__ . '/../includes/home-footer.php'; ?>
+
+<?php foreach (['tools', 'sheet', 'experts'] as $script): ?>
+    <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
+<?php endforeach; ?>
 
 </body>
 

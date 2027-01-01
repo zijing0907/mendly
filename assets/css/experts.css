@@ -1,181 +1,844 @@
-/* Hallmark · page: Experts · shape: roster, one craftsperson to a row · redesign: full · system: design.md */
-/* Hallmark · waive 78 · each second-level head is one expert's name in a list of six · at 38px it is a row's title; a section size would push the photo off a phone */
-/* Hallmark · reworded "ALL", "TEXTILES & APPAREL", "TOYS & MEMORABILIA", "LEATHER & ACCESSORIES" to "All", "Textiles & Apparel", "Toys & Memorabilia", "Leather & Accessories" · 67 names the capitals */
-/* Hallmark · reworded "View Expert's Services →" to "View Expert’s Services" · 63 names the arrow in the link */
-
 /* ==========================================================================
-   EXPERTS: a roster, one craftsperson to a row
-   1. Title and tabs   2. One expert   3. Small screens
+   FIND EXPERTS (pages/experts.php, includes/expert-results.php). After home-shared.css,
+   details-shared.css and request-dialogs.css.
+   1. The page   2. Search   3. Categories and order   4. The experts   5. Nobody found, and
+   nothing loaded   6. Waiting   7. Order and location   8. Log in to save   9. Tablet
+   10. Phone
    ========================================================================== */
 
 /* ==========================================================================
-   1. TITLE AND TABS
+   1. THE PAGE
    ========================================================================== */
-.experts-head {
-  padding-bottom: var(--space-md);
+/* With few experts the footer is still at the bottom of the window */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
 }
 
-.experts-head .tabs {
-  grid-column: 1 / -1;
+.experts-page {
+  flex: 1 0 auto;
+  padding-bottom: 72px;
+}
+
+.experts-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 40px;
+  padding-top: 28px;
+}
+
+.experts-top h1 {
+  font-size: 3rem;
+  line-height: 1.2;
 }
 
 /* ==========================================================================
-   2. ONE EXPERT
+   2. SEARCH
    ========================================================================== */
-.experts-list {
-  display: grid;
-  gap: var(--space-xl);
-  margin-top: var(--space-2xl);
-}
-
-.expert-card {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  min-height: 330px;
-}
-
-.expert-photo {
+.expert-search {
   position: relative;
-  display: grid;
-  place-items: center;
-  background-color: var(--color-paper-3);
-  font-family: var(--font-display);
-  font-size: var(--text-statement);
-  font-weight: 700;
+  flex: 0 1 512px;
 }
 
-.expert-photo img {
+.expert-search > .icon,
+.place-field .icon {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  top: calc(50% - 11px);
+  left: 18px;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.75;
+  pointer-events: none;
 }
 
-.expert-label {
+:is(.expert-search, .place-field) input {
+  width: 100%;
+  height: 58px;
+  padding-inline: 54px;
+  border: 1.5px solid var(--color-edge);
+  border-radius: var(--radius-soft);
+  background-color: var(--color-white);
+  color: var(--color-ink);
+  font-size: 1.0625rem;
+  text-overflow: ellipsis;
+  appearance: none;
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+:is(.expert-search, .place-field) input::placeholder {
+  color: var(--color-hint);
+  opacity: 1;
+}
+
+:is(.expert-search, .place-field) input:focus-visible {
+  border-color: var(--color-accent);
+  outline: 3px solid rgb(118 60 72 / 0.22);
+  outline-offset: 0;
+}
+
+/* The page has an X of its own */
+.expert-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.expert-search button {
+  position: absolute;
+  top: calc(50% - 22px);
+  right: 6px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: 1fr auto;
-  gap: var(--space-lg) var(--space-xl);
-  padding: var(--space-xl);
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.expert-search button:hover {
   background-color: var(--color-paper-2);
 }
 
-/* Sewn to the photo along the side where they meet */
-.expert-label::before {
-  clip-path: inset(0 calc(100% - 16px) 0 0);
-}
-
-.expert-label::after {
-  content: none;
-}
-
-.expert-who h2 {
-  font-size: clamp(1.625rem, 1.4vw + 1.0625rem, 2.375rem);
-  line-height: 1.15;
-}
-
-.expert-by {
+/* ==========================================================================
+   3. CATEGORIES AND ORDER
+   ========================================================================== */
+.experts-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-lg);
-  margin-top: var(--space-xs);
-  color: var(--color-muted);
-}
-
-.expert-by p {
-  min-width: 0;
-}
-
-.verified {
-  color: var(--color-ink);
-  font-weight: 600;
-}
-
-.expert-bio {
-  max-width: 34em;
-  margin-top: var(--space-md);
-  font-size: var(--text-lg);
-}
-
-.specialisation {
-  margin-top: var(--space-2xs);
-}
-
-.expert-figures {
-  display: grid;
-  align-content: start;
-  gap: var(--space-md);
-}
-
-.expert-figures div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-
-.expert-figures dd {
-  font-size: var(--text-section);
-}
-
-.expert-figures dt {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-
-.expert-links {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
   align-items: center;
-  gap: var(--space-md) var(--space-lg);
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-top: 16px;
+}
+
+/* They never break into a second row. What has no room can be pulled into view. The space
+   around them is for the line of the keyboard. */
+.expert-chips {
+  position: relative; /* for offsetLeft */
+  max-width: calc(100% + 10px);
+  margin: -5px;
+  padding: 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.expert-chips ul {
+  display: flex;
+  gap: 10px;
+  width: max-content;
+}
+
+.expert-chips a {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: 48px;
+  padding-inline: 21px;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 99px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.expert-chips a:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.expert-chips a[aria-current] {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-light);
+}
+
+.expert-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.expert-order:hover {
+  color: var(--color-accent);
+}
+
+.expert-order .icon {
+  width: 20px;
+  height: 20px;
+  transition: rotate var(--dur) var(--ease-out);
+}
+
+.expert-order[aria-expanded="true"] .icon {
+  rotate: 180deg;
+}
+
+/* Without scripts it can't open anything */
+@media (scripting: none) {
+  .expert-order {
+    display: none;
+  }
 }
 
 /* ==========================================================================
-   3. SMALL SCREENS
+   4. THE EXPERTS
    ========================================================================== */
-@media (max-width: 1024px) {
-  .experts-head .tabs {
-    margin-top: var(--space-lg);
+.experts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 30px;
+  margin-top: 24px;
+}
+
+/* The photo, the repair, who does it beside their rating, and their years */
+.expert {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: 16px;
+  overflow-wrap: anywhere; /* a name in one long word */
+  scroll-margin-block: 24px;
+}
+
+.expert-photo {
+  grid-area: 1 / 1 / 2 / -1;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 304 / 198;
+  border-radius: var(--radius-photo);
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.expert h2 {
+  grid-area: 2 / 1 / 3 / -1;
+  margin-top: 14px;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+/* The link covers the whole card. What can be pressed besides lies above it. */
+.expert h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-photo);
+}
+
+.expert h2 a:focus-visible {
+  outline: 0;
+}
+
+.expert h2 a:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 5px;
+}
+
+.expert h2 a {
+  transition: color var(--dur) var(--ease-out);
+}
+
+.expert-who {
+  grid-area: 3 / 1;
+  margin-top: 2px;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.expert-verified .icon {
+  width: 17px;
+  height: 17px;
+  margin-left: 2px;
+  fill: var(--color-accent);
+  color: var(--color-accent);
+  vertical-align: -0.16em;
+}
+
+.expert-verified .icon path {
+  stroke: var(--color-light);
+}
+
+.expert-years {
+  grid-area: 4 / 1 / 5 / -1;
+  color: var(--color-hint);
+  line-height: 1.5;
+}
+
+.expert-rating {
+  display: flex;
+  grid-area: 3 / 2;
+  margin-top: 2px;
+  color: var(--color-hint);
+  line-height: 1.6;
+}
+
+/* It is 44px high, but takes no more room than its line */
+.expert-rating a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  margin-block: -9px;
+}
+
+.expert-rating strong {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.expert-rating a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.expert-rating .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--color-star);
+}
+
+.expert-heart {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-content: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--color-white);
+  color: var(--color-accent);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+/* After a tap it would stay like that */
+@media (hover: hover) {
+  .expert:hover h2 a {
+    color: var(--color-accent);
+  }
+
+  .expert-heart:hover {
+    background-color: var(--color-blush);
   }
 }
 
-@media (max-width: 900px) {
-  /* The photo above the label, so the seam moves to the label's top edge */
-  .expert-card {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
+.expert-heart .icon {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.75;
+  transition:
+    fill var(--dur) var(--ease-out),
+    scale var(--dur) var(--ease-out);
+}
+
+.expert-heart[aria-pressed="true"] .icon {
+  fill: currentColor;
+}
+
+.expert-heart:active .icon {
+  scale: 0.85;
+}
+
+.on-phone {
+  display: none;
+}
+
+/* ==========================================================================
+   5. NOBODY FOUND, AND NOTHING LOADED
+   ========================================================================== */
+.experts-note {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 640px;
+  margin: 72px auto 0;
+  text-align: center;
+}
+
+.experts-note h2 {
+  font-size: 1.875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.experts-note h2:focus {
+  outline: 0; /* only a script goes there, so that it is read aloud */
+}
+
+.experts-note p {
+  margin-bottom: 8px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.experts-page .experts-note .btn {
+  width: min(420px, 100%);
+  min-height: 50px;
+  font-size: 1.0625rem;
+}
+
+.experts-note .btn-quiet {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* ==========================================================================
+   6. WAITING: the same cards, without anything in them
+   ========================================================================== */
+.is-waiting {
+  animation: wait 900ms ease-in-out infinite alternate;
+}
+
+.is-waiting :is(h2, p) {
+  width: 62%;
+  height: 0.9em;
+  margin-top: 0.7em;
+  border-radius: 6px;
+  background-color: var(--color-paper-2);
+}
+
+.is-waiting .expert-years {
+  width: 42%;
+}
+
+@keyframes wait {
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* ==========================================================================
+   7. ORDER AND LOCATION: below its button, without a shade behind it
+   ========================================================================== */
+@media (min-width: 641px) {
+  .order-sheet {
+    position: absolute;
+    width: 384px;
+    max-height: none;
+    margin: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-large);
+  }
+
+  .order-sheet[open]::backdrop {
+    opacity: 0;
+  }
+
+  /* The button says it already. Escape or a press beside it closes it. */
+  .order-sheet .sheet-head {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .order-sheet .sheet-head button {
+    display: none;
+  }
+
+  .order-sheet .sheet-body {
+    padding: 10px 22px 22px;
+  }
+}
+
+.order-sheet fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+.order-sheet fieldset label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.order-sheet fieldset label:has(:checked) {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.order-sheet [type="radio"] {
+  flex-shrink: 0;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--color-hint);
+  border-radius: 50%;
+  background-color: var(--color-white);
+  cursor: pointer;
+}
+
+.order-sheet [type="radio"]:checked {
+  border: 8px solid var(--color-accent);
+}
+
+.place-label {
+  display: block;
+  margin-block: 14px 6px;
+  font-weight: 600;
+}
+
+.place-field {
+  position: relative;
+}
+
+.place-field .icon {
+  left: 15px;
+  color: var(--color-accent);
+}
+
+.place-field input {
+  height: 50px;
+  padding-inline: 47px 14px;
+}
+
+.place-field input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+#placeList {
+  max-height: 234px; /* half of the last one shows that there are more */
+  margin-top: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-soft);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#placeList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 0 8px;
+  min-height: 46px;
+  padding: 6px 15px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+#placeList small {
+  color: var(--color-hint);
+  font-size: 0.9375rem;
+}
+
+#placeList li:hover {
+  background-color: var(--color-light);
+}
+
+#placeList li[aria-selected="true"] {
+  background-color: var(--color-paper-2);
+}
+
+.place-hint {
+  margin-top: 6px;
+  color: var(--color-error);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.place-hint:empty {
+  display: none;
+}
+
+.order-sheet .text-button {
+  margin-top: 6px;
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.order-sheet .text-button[aria-disabled="true"] {
+  color: var(--color-hint);
+  text-decoration: none;
+  cursor: default;
+}
+
+.slim-sheet.order-sheet .sheet-actions {
+  margin-top: 8px;
+}
+
+/* As on the page behind them */
+:is(.order-sheet, .login-sheet) .sheet-actions .btn {
+  border-radius: var(--radius-soft);
+}
+
+.login-sheet .btn-quiet {
+  border: 1.5px solid var(--color-accent);
+}
+
+/* ==========================================================================
+   8. LOG IN TO SAVE, and what is saved
+   ========================================================================== */
+@media (min-width: 641px) {
+  .login-sheet {
+    width: min(480px, 100% - 48px);
+  }
+
+  .login-sheet .sheet-head {
+    padding: 26px 20px 12px 32px;
+  }
+
+  .login-sheet .sheet-head h2 {
+    font-size: 1.75rem;
+  }
+
+  .login-sheet .sheet-body {
+    padding: 4px 32px 32px;
+  }
+}
+
+.login-who {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 8px;
+  line-height: 1.45;
+}
+
+.login-who img {
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+/* A heart instead of a tick */
+.toast-done::before {
+  width: 22px;
+  height: 22px;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
+   9. TABLET
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .experts-top h1 {
+    font-size: 2.5rem;
+  }
+
+  .expert-search {
+    flex-basis: 400px;
+  }
+
+  .expert-order {
+    margin-left: 0;
+  }
+
+  .experts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px 24px;
+    margin-top: 16px;
+  }
+}
+
+/* ==========================================================================
+   10. PHONE: one row for each expert, with a line of stitches above it
+   ========================================================================== */
+@media (max-width: 640px) {
+  .experts-page {
+    padding-bottom: 40px;
+  }
+
+  .experts-top {
+    display: block;
+    padding-top: 16px;
+  }
+
+  .experts-top h1 {
+    font-size: 2rem;
+  }
+
+  .expert-search {
+    margin-top: 10px;
+  }
+
+  .expert-search input {
+    height: 50px;
+    padding-inline: 49px 50px;
+    font-size: 1rem;
+  }
+
+  .expert-search > .icon {
+    left: 16px;
+  }
+
+  .expert-search button {
+    right: 3px;
+  }
+
+  /* They go on to the edges of the screen */
+  .experts-bar {
+    display: block;
+    margin-top: 12px;
+  }
+
+  .expert-chips {
+    max-width: none;
+    margin: -5px calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+  }
+
+  .expert-chips ul {
+    gap: 8px;
+  }
+
+  .expert-chips a {
+    min-height: 44px;
+    padding-inline: 17px;
+    font-size: 1rem;
+  }
+
+  .expert-order {
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 5px;
+    font-size: 1rem;
+  }
+
+  .expert-order .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .experts {
+    display: block;
+    margin-top: 2px;
+  }
+
+  .expert {
+    grid-template: repeat(3, auto) 1fr / 112px minmax(0, 1fr) 40px;
+    column-gap: 14px;
+    min-height: 144px;
+    padding-block: 16px;
+  }
+
+  .expert::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background-color: var(--color-thread);
+    mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
   }
 
   .expert-photo {
-    aspect-ratio: 16 / 9;
+    grid-area: 1 / 1 / -1 / 2;
+    aspect-ratio: 1;
+    border-radius: 10px;
   }
 
-  .expert-label {
-    padding: var(--space-lg);
+  .expert h2 {
+    grid-area: 1 / 2;
+    margin-top: -2px;
+    font-size: 1.1875rem;
+    line-height: 1.25;
+    text-wrap: wrap;
   }
 
-  .expert-label::before {
-    content: none;
+  .expert h2 a::after {
+    inset: 8px -6px;
+    border-radius: 10px;
   }
 
-  .expert-label::after {
-    content: "";
-    clip-path: inset(0 0 calc(100% - 16px) 0);
-  }
-}
-
-@media (max-width: 640px) {
-  .experts-list {
-    margin-top: var(--space-xl);
+  .expert h2 a:focus-visible::after {
+    outline-offset: 0;
   }
 
-  .expert-label {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-md);
+  .expert-who {
+    grid-area: 2 / 2;
+    margin-top: 4px;
+    font-size: 1rem;
   }
 
-  /* Figure and words on one line, two figures side by side */
-  .expert-figures {
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  .expert-years {
+    grid-area: 3 / 2 / 4 / -1;
+    font-size: 0.9375rem;
+  }
+
+  .expert-rating {
+    grid-area: 4 / 2 / 5 / -1;
+    margin-top: 2px;
+    font-size: 0.9375rem;
+  }
+
+  .expert-rating .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* No circle: it is beside the words, not on a photo */
+  .expert-heart {
+    top: 6px;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    background: none;
+  }
+
+  .expert-heart .icon {
+    width: 23px;
+    height: 23px;
+  }
+
+  .on-wide {
+    display: none;
+  }
+
+  .on-phone {
+    display: inline;
+  }
+
+  .experts-note {
+    margin-top: 44px;
+  }
+
+  .experts-note h2 {
+    font-size: 1.4rem;
+  }
+
+  .is-waiting .expert-rating {
+    width: 30%;
+  }
+
+  .slim-sheet.order-sheet .sheet-actions {
+    margin-top: 6px;
+  }
+
+  #placeList {
+    max-height: 188px;
   }
 }

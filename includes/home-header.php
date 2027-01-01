@@ -32,7 +32,7 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                             <a href="pages/browse-services.php" class="view-all">View all services <?php echo icon('arrow-right'); ?></a>
                         </div>
                     </li>
-                    <li><a href="pages/experts.php">Find experts</a></li>
+                    <li><a href="pages/experts.php"<?php echo $navActive('find-experts'); ?>>Find experts</a></li>
                 <?php endif; ?>
                 <li><a href="index.php#how-it-works">How it works</a></li>
                 <?php if ($role === 'customer'): ?>
