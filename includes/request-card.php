@@ -43,17 +43,10 @@ $plan      = $request['wish'];
 $planState = $plan ? arrangementState($plan, 'customer', ['expert' => $firstName]) : null;
 $isTheirs  = $plan && $plan['status'] === 'proposed' && $plan['proposed_by'] === 'expert';
 
-// The conversation about this request, and what the dialogs show of it (request-dialogs.js and
-// review-dialogs.js). An expert who isn't approved has no page where a review could appear.
+// The conversation about this request, and what its dialogs show
 $chat   = "pages/messages.php?request=$number";
 $review = $reviews[$number] ?? null;
-$about  = [
-    'role'       => 'customer',
-    'person'     => ['name' => $expert, 'first' => $firstName],
-    'request'    => requestForPage($request, array_filter([$plan]), 'customer'),
-    'review'     => $review ? array_intersect_key($review, array_flip(['review_id', 'stamp', 'rating', 'comment', 'tags', 'media', 'before'])) : null,
-    'hasProfile' => (bool) $request['has_profile'],
-];
+$about  = aboutRepair($request, $review);
 
 // What the customer sent. Without photos, and unless they wrote a lot, it takes less room, so
 // the details stand in two columns beside it.

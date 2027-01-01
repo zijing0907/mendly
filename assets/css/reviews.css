@@ -2,7 +2,13 @@
    REVIEWS (includes/review-body.php and rating-bars.php), before the page's own file. For
    Service Details, the reviews of an expert and My requests.
    1. What the customer picked out   2. Their words and photos   3. How many stars were given
+   4. Stars with an edge   5. A review as everybody sees it   6. The reply to it
    ========================================================================== */
+:root {
+  --color-gold: #d59a14; /* a star that was given, and its edge */
+  --color-gold-edge: #b27607;
+}
+
 /* ==========================================================================
    1. WHAT THE CUSTOMER PICKED OUT, as small patches of cloth
    ========================================================================== */
@@ -101,40 +107,275 @@
 /* ==========================================================================
    3. HOW MANY STARS WERE GIVEN
    ========================================================================== */
-.rating-bars {
+.rating-bars > li > * {
   display: grid;
-  gap: 4px;
-  max-width: 340px;
-}
-
-.rating-bars li {
-  display: grid;
-  grid-template-columns: 2.5em minmax(0, 1fr) 2.25em;
+  grid-template-columns: 3.55em minmax(0, 1fr) 2em;
   align-items: center;
-  gap: 10px;
-  line-height: 1.5;
+  gap: 15px;
+  min-height: 34px;
+  color: inherit;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
 
-.rating-bars .icon {
-  color: var(--color-star);
-  vertical-align: -0.17em;
-}
-
 .rating-bar {
-  height: 8px;
-  border-radius: 4px;
-  background-color: var(--color-paper-2);
+  height: 10px;
+  border-radius: 3px;
+  background-color: #efe1de;
   overflow: hidden;
 }
 
 .rating-bar > span {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  background-color: var(--color-star);
+  background-color: var(--color-accent);
 }
 
-.rating-bars li > :last-child {
+.rating-bars b {
   text-align: right;
+}
+
+.rating-bars :is(a:hover, [aria-current]) {
+  color: var(--color-accent);
+}
+
+.rating-bars [aria-current] {
+  font-weight: 700;
+}
+
+/* A finger needs more room than a mouse */
+@media (pointer: coarse) {
+  .rating-bars:has(a) > li > * {
+    min-height: 44px;
+  }
+}
+
+/* ==========================================================================
+   4. STARS WITH AN EDGE: gold as far as the rating goes, and empty after that
+   ========================================================================== */
+:is(.review, .rating-score) .stars {
+  --given: calc(var(--rating, 0) * 20%);
+  --edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+  position: relative;
+  width: 5.95em; /* five of them, and the room between them */
+  background: none;
+  mask: none;
+}
+
+:is(.review, .rating-score) .stars::before,
+:is(.review, .rating-score) .stars::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--color-gold) var(--given),
+    transparent 0
+  );
+  mask: var(--star) 0 0 / 1em 1em space;
+}
+
+:is(.review, .rating-score) .stars::after {
+  background: linear-gradient(
+    90deg,
+    var(--color-gold-edge) var(--given),
+    var(--color-hint) 0
+  );
+  mask-image: var(--edge);
+}
+
+/* ==========================================================================
+   5. A REVIEW AS EVERYBODY SEES IT (includes/public-review.php)
+   ========================================================================== */
+.review {
+  position: relative;
+  padding-block: 28px 30px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 12px;
+}
+
+/* Sewn to the one above it */
+.review + .review {
+  padding-top: 32px;
+}
+
+.review + .review::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  color: var(--color-hint);
+  line-height: 1.4;
+}
+
+.review-head :is(h3, h4) {
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: inherit;
+}
+
+/* A button in words, 44px on each side without taking more room than they do */
+.review-edit {
+  position: relative;
+  min-width: 44px;
+  margin: -10px -8px;
+  padding: 10px 8px;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.review-edit:hover {
+  text-decoration-thickness: 2px;
+}
+
+.review-head > :is(.review-edit, .review-more) {
+  margin-left: auto;
+  text-align: right;
+}
+
+.review-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin-top: 7px;
+  font-size: 1.375rem;
+  line-height: 1.35;
+}
+
+.review-item {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+}
+
+.review > .review-tags {
+  margin-top: 10px;
+  font-size: 0.9375rem;
+}
+
+.review > .review-text {
+  max-width: 720px;
+  margin-top: 8px;
+  font-size: 1.1875rem;
+  line-height: 1.55;
+}
+
+/* All of the same size, beside each other */
+.review > .review-photos {
+  grid-template-columns: repeat(auto-fill, minmax(0, 244px));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.review > .review-photos :is(a, video) {
+  aspect-ratio: 244 / 187;
+  border-radius: 12px;
+}
+
+.review > .review-photos p {
+  margin-top: 6px;
+}
+
+@media (max-width: 640px) {
+  .review {
+    padding-block: 20px 22px;
+  }
+
+  .review + .review {
+    padding-top: 24px;
+  }
+
+  .review-head :is(h3, h4) {
+    font-size: 1.0625rem;
+  }
+
+  .review-head {
+    gap: 0 10px;
+    font-size: 0.9375rem;
+  }
+
+  .review-edit {
+    font-size: 1rem;
+  }
+
+  .review-about {
+    gap: 2px 12px;
+    margin-top: 5px;
+    font-size: 1.1875rem;
+  }
+
+  .review > .review-text {
+    margin-top: 6px;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  .review > .review-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .review > .review-photos li:where(:last-child:nth-child(odd)) {
+    grid-column: auto;
+  }
+
+  .review > .review-photos li :is(a, video) {
+    aspect-ratio: 1.26;
+  }
+}
+
+/* ==========================================================================
+   6. THE REPLY TO IT
+   ========================================================================== */
+.review-reply {
+  max-width: 757px;
+  margin-top: 18px;
+  padding: 14px 19px 16px;
+  border-radius: 12px;
+  background-color: var(--color-note);
+}
+
+.reply-text {
+  margin-top: 1px;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.review > .review-edit {
+  margin-top: 8px;
+  margin-bottom: -10px;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 640px) {
+  .review-reply {
+    margin-top: 16px;
+    padding: 12px 15px 14px;
+  }
+
+  .review-reply :is(h4, .reply-text) {
+    font-size: 1rem;
+  }
 }

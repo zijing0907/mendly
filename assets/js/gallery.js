@@ -32,21 +32,4 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("openLightbox").addEventListener("click", open);
     gallery.track.addEventListener("click", open);
   }
-
-  // ----------------------------------------------------------------------
-  // 3. REVIEWS: the first four, and the others with a button
-  // ----------------------------------------------------------------------
-  const more = document.getElementById("moreReviews");
-
-  if (more) {
-    const later = [...document.querySelectorAll("[data-later]")];
-    later.forEach((review) => (review.hidden = true));
-    more.hidden = false;
-    more.addEventListener("click", () => {
-      later.forEach((review) => (review.hidden = false));
-      later[0].tabIndex = -1;
-      later[0].focus({ preventScroll: true }); // the button goes
-      more.remove();
-    });
-  }
 });

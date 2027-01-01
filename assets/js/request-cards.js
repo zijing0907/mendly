@@ -159,6 +159,25 @@ function requestCard(message, { role, person, request }) {
           ),
         about: request.review,
       },
+
+    // It is below the review, where everybody can read it
+    replied: () =>
+      request.review?.reply &&
+      isCustomer && {
+        build: () =>
+          talkCard(
+            'review',
+            'message',
+            `${first}’s reply`,
+            make('p', {}, request.review.reply.text),
+            make(
+              'a',
+              { class: 'btn btn-quiet', href: request.review.reply.href },
+              'Read reply'
+            )
+          ),
+        about: request.review.reply,
+      },
   };
   return kinds[message.type]?.() || null;
 }

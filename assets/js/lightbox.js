@@ -2,7 +2,8 @@
    PHOTOS, LARGE (lightbox.js)
    For Service Details (gallery.js) and My requests: a row of photos to swipe, with small
    pictures to choose from and the arrow keys, and the same in full screen
-   (includes/lightbox.php). The photos of a chat or a review get their full screen here.
+   (includes/lightbox.php). The photos of a chat or a review get their full screen here. Those of
+   a public review say what it is about, and can be compared and made larger.
    ========================================================================== */
 function photoRow(box, onChange = () => {}) {
   const track = box.querySelector("[data-track]");
@@ -18,7 +19,7 @@ function photoRow(box, onChange = () => {}) {
   function mark(photo) {
     if (photo === now) return;
     now = photo;
-    number.textContent = photo + 1;
+    if (number) number.textContent = photo + 1;
     thumbs.forEach((thumb, i) => thumb.setAttribute("aria-current", String(i === photo)));
     showThumb();
     onChange(photo);
@@ -67,6 +68,7 @@ function photoRow(box, onChange = () => {}) {
       e.key
     ];
     if (next === undefined || slides.length < 2 || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (box.querySelector(".is-large")) return; // the keys move the large photo
     e.preventDefault();
     show(next);
     if (thumbs.includes(document.activeElement)) thumbs[now].focus({ preventScroll: true });
@@ -82,11 +84,15 @@ function photoRow(box, onChange = () => {}) {
 // focus back. Returns how to open it at a photo. onClose gets the photo it was closed at.
 function fullScreen(lightbox, onClose = () => {}) {
   const steps = [...lightbox.querySelectorAll("[data-step]")];
-  const last = lightbox.querySelectorAll("[data-photo]").length - 1;
-  const setSteps = (photo) =>
+  const sides = [...lightbox.querySelectorAll("[data-side]")]; // "Before" and "After"
+  const last = lightbox.querySelector("[data-track]").children.length - 1;
+  const setSteps = (photo) => {
     steps.forEach((step) =>
       step.setAttribute("aria-disabled", String(photo === (step.dataset.step < 0 ? 0 : last)))
     );
+    sides.forEach((side, i) => side.setAttribute("aria-pressed", String(i === Math.min(photo, 1))));
+    lightbox.querySelectorAll(".is-large").forEach((frame) => frame.classList.remove("is-large"));
+  };
   const large = photoRow(lightbox, setSteps);
   setSteps(0);
 
@@ -94,6 +100,7 @@ function fullScreen(lightbox, onClose = () => {}) {
   steps.forEach((step) =>
     step.addEventListener("click", () => large.show(large.current() + Number(step.dataset.step)))
   );
+  sides.forEach((side, i) => side.addEventListener("click", () => large.show(i)));
   lightbox.addEventListener("close", () => onClose(large.current()));
 
   return (photo) => {
@@ -105,9 +112,19 @@ function fullScreen(lightbox, onClose = () => {}) {
 // The same for photos without a dialog of their own (includes/lightbox.php): those of a chat
 // or a review. Each has its address in src, and a caption if there is something to say. After
 // tools.js, and the page has the icons of the three buttons: close, chevron-left and -right.
-function enlarge(pictures, at) {
-  document.getElementById("largePhotos")?.remove();
+// about is { title, by, text } for a public review: if it has a "Before", that stands beside
+// the others, or on a phone two buttons change between them.
+function enlarge(all, at, about = null) {
+  const old = document.getElementById("largePhotos");
+  old?.close();
+  old?.remove();
+  const isWide = window.matchMedia("(min-width: 641px)");
+  const canCompare = about && all[0].caption === "Before";
+  const before = canCompare && isWide.matches ? all[0] : null;
+  const pictures = before ? all.slice(1) : all;
   const count = pictures.length;
+  const hasSides = canCompare && !before;
+  const hasStrip = count > 1 && !(hasSides && count === 2);
   const stepTo = (way, words, symbol) =>
     make(
       "button",
@@ -122,14 +139,42 @@ function enlarge(pictures, at) {
   const nameOf = ({ caption }, i) =>
     (count > 1 ? `Photo ${i + 1} of ${count}` : "Photo") + (caption ? `: ${caption}` : "");
 
+  // A press makes it larger, where it was pressed
+  const frameOf = (picture, i) => {
+    const photo = make("img", { src: picture.src, alt: nameOf(picture, i) });
+    if (!about) return photo;
+    const button = make("button", { type: "button", "data-zoom": true }, photo);
+    const frame = make("div", { class: "lightbox-frame" }, button);
+    button.addEventListener("click", ({ clientX, clientY }) => {
+      const { left, top, width, height } = frame.getBoundingClientRect();
+      const [x, y] = clientX || clientY ? [clientX - left, clientY - top] : [width / 2, height / 2];
+      if (!frame.classList.toggle("is-large")) return;
+      const scale = frame.scrollWidth / width;
+      frame.scrollTo(x * scale - width / 2, y * scale - height / 2);
+    });
+    return frame;
+  };
+  const figure = (picture, i) =>
+    make(
+      "figure",
+      { class: picture === before && "lightbox-before" },
+      frameOf(picture, i),
+      picture.caption && !hasSides && make("figcaption", { "aria-hidden": "true" }, picture.caption)
+    );
+
   const lightbox = make(
     "dialog",
-    { class: "lightbox", id: "largePhotos", "aria-label": count > 1 ? "Photos" : "Photo" },
+    {
+      class: `lightbox${about ? " of-review" : ""}${before ? " has-before" : ""}`,
+      id: "largePhotos",
+      "aria-label": about ? `Photos of ${about.title}` : count > 1 ? "Photos" : "Photo",
+    },
     make(
       "div",
       { class: "lightbox-top" },
+      about && make("div", {}, make("h2", {}, about.title), make("p", {}, about.by)),
       make("button", { type: "button", "data-close": true, "aria-label": "Close" }, icon("close")),
-      count > 1 &&
+      hasStrip &&
         make(
           "p",
           { role: "status" },
@@ -138,6 +183,7 @@ function enlarge(pictures, at) {
           ` / ${count}`
         )
     ),
+    before && figure(before, 0),
     make(
       "div",
       {
@@ -145,16 +191,17 @@ function enlarge(pictures, at) {
         "data-track": true,
         ...(count > 1 && { tabindex: 0, role: "group", "aria-label": "Photos" }),
       },
-      pictures.map((picture, i) =>
-        make(
-          "figure",
-          {},
-          make("img", { src: picture.src, alt: nameOf(picture, i) }),
-          picture.caption && make("figcaption", { "aria-hidden": "true" }, picture.caption)
-        )
-      )
+      pictures.map(figure)
     ),
-    count > 1 && [
+    hasSides &&
+      make(
+        "div",
+        { class: "lightbox-sides", role: "group", "aria-label": "Photo" },
+        ["Before", "After"].map((words) =>
+          make("button", { type: "button", "data-side": true }, words)
+        )
+      ),
+    hasStrip && [
       stepTo(-1, "Previous photo", "chevron-left"),
       stepTo(1, "Next photo", "chevron-right"),
       make(
@@ -177,10 +224,15 @@ function enlarge(pictures, at) {
           )
         )
       ),
-    ]
+    ],
+    about?.text && make("p", { class: "lightbox-text" }, about.text)
   );
   document.body.append(lightbox);
-  fullScreen(lightbox)(at);
+  fullScreen(lightbox)(before ? Math.max(0, at - 1) : at);
+
+  // A phone that is turned, or a window that gets narrower
+  const again = () => lightbox.open && enlarge(all, at, about);
+  if (canCompare) isWide.addEventListener("change", again, { once: true });
 }
 
 // The photos of a review, wherever one is shown (includes/review-body.php)
@@ -190,5 +242,15 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   const all = [...photo.closest(".review-photos").querySelectorAll("a")];
   const pictures = all.map(({ href, dataset }) => ({ src: href, caption: dataset.caption }));
-  enlarge(pictures, all.indexOf(photo));
+  const review = photo.closest(".review"); // as everybody sees it (includes/public-review.php)
+  const words = (part) => review.querySelector(part)?.textContent.trim();
+  enlarge(
+    pictures,
+    all.indexOf(photo),
+    review && {
+      title: words(".review-item"),
+      by: `${words("h3")}, ${words(".review-head p")}`,
+      text: words(".review-text"),
+    }
+  );
 });

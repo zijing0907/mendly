@@ -71,6 +71,7 @@ $photoMB = uploadLimitMB(REVIEW_PHOTO_MB);
         </div>
 
         <p class="review-where" id="reviewWhere"><span></span> <span data-first-name></span>’s profile.</p>
+        <p class="review-where" hidden>Mendly has hidden this review. Only you can see it.</p>
         <p class="message message-error" role="alert" hidden></p>
         <div class="sheet-actions">
             <button type="submit" class="btn btn-main" id="sendReview">Submit review</button>
@@ -90,6 +91,7 @@ $photoMB = uploadLimitMB(REVIEW_PHOTO_MB);
         <div id="ownReview"></div>
         <div class="review-foot">
             <p class="review-where">Shown on <span data-first-name></span>’s profile.</p>
+            <p class="review-where" hidden>Mendly has hidden this review. Only you can see it.</p>
             <button type="button" class="btn btn-quiet" id="editReview"><?php echo icon('pencil'); ?> Edit review</button>
         </div>
     </div>

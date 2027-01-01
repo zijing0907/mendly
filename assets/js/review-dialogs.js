@@ -8,7 +8,8 @@
    After tools.js, forms.js, sheet.js, photo-picker.js, lightbox.js and request-dialogs.js.
    ========================================================================== */
 // The page says how it gets the latest state of a request (fresh: about => about, or null if
-// it isn't there any more), and how it opens this one again (show).
+// it isn't there any more), and how it opens this one again (show). Returns how to open it: what
+// fits (open), or the form (write).
 function reviewDialogs({ fresh, show }) {
   const get = (id) => document.getElementById(id);
   const dialog = get('reviewDialog');
@@ -176,10 +177,17 @@ function reviewDialogs({ fresh, show }) {
     send.textContent = isNew ? 'Submit review' : 'Save changes';
     get('deleteReview').hidden = isNew;
     const where = get('reviewWhere');
-    where.hidden = !about.hasProfile;
+    showWhere(where);
     where.firstElementChild.textContent = isNew
       ? 'Your review will appear on'
       : 'Shown on';
+  }
+
+  // Who can read it: everybody, or only its customer once an admin has hidden it
+  function showWhere(where) {
+    const isHidden = Boolean(about.review?.is_hidden);
+    where.hidden = isHidden || !about.hasProfile;
+    where.nextElementSibling.hidden = !isHidden;
   }
 
   // ----------------------------------------------------------------------
@@ -365,13 +373,13 @@ function reviewDialogs({ fresh, show }) {
 
   function read(latest) {
     about = latest;
-    const { person, request, hasProfile } = about;
+    const { person, request } = about;
     const card = get(`request-${request.id}`);
     get('ownReview').replaceChildren(
       card.querySelector('[data-review]').content.cloneNode(true)
     );
     showItem(ownDialog, about, `${request.service} by ${person.name}`);
-    ownDialog.querySelector('.review-where').hidden = !hasProfile;
+    showWhere(ownDialog.querySelector('.review-where'));
     openDialog(ownDialog);
     ownDialog.querySelector('.sheet-body').scrollTop = 0;
   }
@@ -412,5 +420,8 @@ function reviewDialogs({ fresh, show }) {
     fresh(about);
   });
 
-  return { open: (latest) => (latest.review ? read(latest) : write(latest)) };
+  return {
+    open: (latest) => (latest.review ? read(latest) : write(latest)),
+    write,
+  };
 }

@@ -229,6 +229,7 @@ CREATE TABLE reviews (
     review_date  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMP NULL DEFAULT NULL,   -- NULL: never changed
     before_photo VARCHAR(255) DEFAULT NULL,     -- the photo of the request that the customer shows with it, if any
+    hidden_at    TIMESTAMP NULL DEFAULT NULL,   -- NULL: everybody sees it. An admin has hidden the others.
 
     FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
 );
@@ -303,7 +304,7 @@ CREATE TABLE messages (
         'quotation', 'accepted', 'declined',
         'started', 'ready', 'completed', 'cancelled',
         'collection', 'confirmed', 'dispatched',            -- an arrangement, the yes to it, its courier
-        'reviewed'                                          -- the customer has written a review
+        'reviewed', 'replied'                               -- a review, and the expert's reply to it
     ) NOT NULL DEFAULT 'text',
     message_text     TEXT,
     attachment_path  VARCHAR(255) DEFAULT NULL,
@@ -348,6 +349,20 @@ CREATE TABLE IF NOT EXISTS review_media (
  
 CREATE INDEX idx_review_media_review ON review_media(review_id);
 
+-- What the expert answers to a review, below it. There is one reply at most, and it goes with
+-- its review.
+CREATE TABLE review_replies (
+    reply_id   INT AUTO_INCREMENT PRIMARY KEY,
+    review_id  INT NOT NULL UNIQUE,
+    expert_id  INT NOT NULL,
+    reply_text TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL,   -- NULL: never changed
+
+    FOREIGN KEY (review_id) REFERENCES reviews(review_id) ON DELETE CASCADE,
+    FOREIGN KEY (expert_id) REFERENCES experts(expert_id) ON DELETE CASCADE
+);
+
 -- ============================================================
 -- Contact form inquiries + admin accounts
 -- ============================================================
@@ -373,6 +388,45 @@ CREATE TABLE admins (
     username   VARCHAR(50) NOT NULL UNIQUE,
     password   VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- A review that somebody finds wrong. An admin decides about it (admin/reviews.php), and until
+-- then nothing changes. Somebody has one open report about a review at most: is_open is NULL
+-- once it is handled, and NULL is never the same as another NULL.
+CREATE TABLE review_reports (
+    report_id     INT AUTO_INCREMENT PRIMARY KEY,
+    review_id     INT NOT NULL,
+    reporter_type ENUM('customer', 'expert') NOT NULL,
+    reporter_id   INT NOT NULL,              -- matches customer_id or expert_id depending on reporter_type
+    reason        ENUM('fake', 'offensive', 'personal', 'other') NOT NULL,
+    details       VARCHAR(500),
+    status        ENUM('pending', 'dismissed', 'resolved') NOT NULL DEFAULT 'pending',
+    is_open       BOOLEAN DEFAULT TRUE,
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    handled_at    TIMESTAMP NULL DEFAULT NULL,
+    handled_by    INT DEFAULT NULL,
+
+    UNIQUE KEY unique_open_report (review_id, reporter_type, reporter_id, is_open),
+    INDEX idx_review_reports_status (status, created_at),
+    FOREIGN KEY (review_id)  REFERENCES reviews(review_id) ON DELETE CASCADE,
+    FOREIGN KEY (handled_by) REFERENCES admins(admin_id)   ON DELETE SET NULL
+);
+
+-- What admins have decided about reviews, and who it was. It belongs to the repair, so it
+-- stays when the customer deletes the review: if the last one was hidden, the next one is too,
+-- until an admin has seen it.
+CREATE TABLE review_moderation (
+    action_id  INT AUTO_INCREMENT PRIMARY KEY,
+    request_id INT NOT NULL,
+    review_id  INT NOT NULL,       -- it may be gone by now
+    report_id  INT DEFAULT NULL,   -- the report that led to it, if it was one
+    admin_id   INT DEFAULT NULL,
+    action     ENUM('dismissed', 'hidden', 'restored') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_review_moderation (request_id, action_id),
+    FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE,
+    FOREIGN KEY (admin_id)   REFERENCES admins(admin_id)            ON DELETE SET NULL
 );
 
 -- ============================================================

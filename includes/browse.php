@@ -32,7 +32,7 @@ const BROWSE_FROM = "FROM services s
     INNER JOIN categories c ON c.category_id = s.category_id
     LEFT JOIN (
         SELECT rq.service_id, AVG(r.rating) AS average_rating, COUNT(r.review_id) AS total_reviews
-        FROM repair_requests rq INNER JOIN reviews r ON r.request_id = rq.request_id
+        FROM repair_requests rq INNER JOIN reviews r ON r.request_id = rq.request_id AND r.hidden_at IS NULL
         GROUP BY rq.service_id
     ) rated ON rated.service_id = s.service_id";
 

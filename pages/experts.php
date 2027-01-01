@@ -60,6 +60,7 @@ $sql = "SELECT
             FROM reviews r
             INNER JOIN repair_requests rq ON rq.request_id = r.request_id
             INNER JOIN services theirs ON theirs.service_id = rq.service_id
+            WHERE r.hidden_at IS NULL
             GROUP BY theirs.expert_id
         ) rated ON rated.expert_id = e.expert_id
         WHERE e.approval_status = 'approved'   -- new experts appear once an admin approves them
