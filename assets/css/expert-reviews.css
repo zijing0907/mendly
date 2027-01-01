@@ -1,9 +1,9 @@
 /* ==========================================================================
    CUSTOMER REVIEWS of an expert or a service (pages/expert-review.php). The reviews and the
    bars are in reviews.css, sheets in request-dialogs.css, photos in full screen in lightbox.css.
+   The page where an expert replies has the tabs, the order and the report too (my-reviews.css).
    1. The heading   2. The rating   3. Filters and order   4. The reviews   5. No reviews
-   6. The menu of a review   7. Report, reply and choose a service   8. Small screens
-   9. Phones
+   6. The menu of a review   7. Report and choose a service   8. Small screens   9. Phones
    ========================================================================== */
 /* ==========================================================================
    1. THE HEADING
@@ -358,14 +358,13 @@ body:has(> .reviews-page) {
 
 /* Without scripts they can't do anything */
 @media (scripting: none) {
-  .review-more,
-  [data-reply] {
+  .review-more {
     display: none;
   }
 }
 
 /* ==========================================================================
-   7. REPORT, REPLY AND CHOOSE A SERVICE
+   7. REPORT AND CHOOSE A SERVICE
    ========================================================================== */
 @media (min-width: 641px) {
   .report-sheet {
@@ -429,47 +428,6 @@ body:has(> .reviews-page) {
 
 .report-sheet [hidden] {
   display: none;
-}
-
-/* Below the review, in place of the old one */
-.is-replying > :is(.review-reply, [data-reply]) {
-  display: none;
-}
-
-.review > .reply-form {
-  max-width: 757px;
-  margin-top: 18px;
-  padding: 16px 19px 19px;
-  border-radius: 12px;
-  background-color: var(--color-note);
-}
-
-.reply-form .field-label {
-  font-weight: 700;
-}
-
-.reply-form .form-field .field {
-  min-height: 96px;
-}
-
-.reply-form .message {
-  margin: 12px 0 0;
-}
-
-.reply-form .message[hidden] {
-  display: none;
-}
-
-.reply-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.reply-actions .btn {
-  padding-inline: 26px;
-  font-weight: 600;
 }
 
 .service-choices {
@@ -656,10 +614,6 @@ body:has(> .reviews-page) {
 
   #moreReviews {
     width: 100%;
-  }
-
-  .reply-form .reply-actions {
-    display: grid;
   }
 }
 

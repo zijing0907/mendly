@@ -1,7 +1,7 @@
 <?php
 // One review as everybody sees it, on Service Details and among the reviews of an expert
 // (assets/css/reviews.css). The page sets $review, one of those from reviewsToShow(), and on
-// the page of the reviews $canAct: there somebody can reply to it or report it
+// the page of the reviews $canAct: there somebody can change their own or report another one
 // (assets/js/expert-reviews.js). The profile of an expert names the service and not the item
 // ($reviewShows). The page goes on with its own variables after this, so all of these begin with
 // $review.
@@ -45,8 +45,5 @@ $reviewActs   = $canAct ?? false;
             </div>
             <p class="reply-text"><?php echo e($review['reply']['text']); ?></p>
         </div>
-    <?php endif; ?>
-    <?php if ($reviewActs && $review['replies']): ?>
-        <button type="button" class="review-edit" id="reply-<?php echo $reviewId; ?>" data-reply="<?php echo $reviewId; ?>"><?php echo $review['reply'] ? 'Edit reply' : 'Reply'; ?><span class="visually-hidden"> to <?php echo e($reviewWriter); ?></span></button>
     <?php endif; ?>
 </article>

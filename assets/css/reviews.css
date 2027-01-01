@@ -1,6 +1,7 @@
 /* ==========================================================================
    REVIEWS (includes/review-body.php and rating-bars.php), before the page's own file. For
-   Service Details, the reviews of an expert and My requests.
+   Service Details, the reviews of an expert and My requests. The page where an expert replies
+   has the stars, the bars and the stitches between two reviews from here (my-reviews.css).
    1. What the customer picked out   2. Their words and photos   3. How many stars were given
    4. Stars with an edge   5. A review as everybody sees it   6. The reply to it
    ========================================================================== */
@@ -361,12 +362,6 @@
   font-size: 1.0625rem;
   line-height: 1.5;
   white-space: pre-line;
-}
-
-.review > .review-edit {
-  margin-top: 8px;
-  margin-bottom: -10px;
-  font-size: 1.0625rem;
 }
 
 @media (max-width: 640px) {

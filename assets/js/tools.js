@@ -381,11 +381,16 @@ function tellConnection({ error, status }) {
 // ----------------------------------------------------------------------
 // 8. WHAT STAYS UP TO DATE
 // ----------------------------------------------------------------------
-// This page as the server shows it now: a part of it, or null if it didn't come. Without a
-// login the page goes there, unless something would get lost with it (isWriting).
-async function partAfresh(selector, isWriting = false) {
+// This page as the server shows it now, or at another address of it: a part of it, or null if
+// it didn't come. Without a login the page goes there, unless something would get lost with it
+// (isWriting).
+async function partAfresh(
+  selector,
+  isWriting = false,
+  address = window.location.href
+) {
   try {
-    const response = await fetch(window.location.href, { cache: 'no-store' });
+    const response = await fetch(address, { cache: 'no-store' });
     if (response.redirected && isWriting) return null;
     if (response.redirected) window.location.reload();
     const text = response.ok ? await response.text() : '';

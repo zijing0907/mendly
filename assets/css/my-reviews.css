@@ -1,0 +1,817 @@
+/* ==========================================================================
+   CUSTOMER REVIEWS, FOR THEIR EXPERT (pages/my-reviews.php), after expert-shared.css. The stars
+   and the bars are in reviews.css, the tabs, the order and the reasons of a report in
+   expert-reviews.css, sheets in request-dialogs.css.
+   1. The page   2. The rating   3. The list   4. A review   5. What lies on sand   6. A reply
+   7. The photos, large   8. Small screens   9. Phones
+   ========================================================================== */
+/* ==========================================================================
+   1. THE PAGE
+   ========================================================================== */
+.my-reviews-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 24px;
+}
+
+.my-reviews-head .details-link {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* The rating a quarter, the reviews the rest */
+.my-reviews {
+  display: grid;
+  grid-template-columns: minmax(280px, 25.6%) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px clamp(24px, 2.65vw, 38px);
+  margin-top: 20px;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+#reviewsBody[aria-busy] {
+  opacity: 0.45;
+}
+
+#reviewsBody[hidden] {
+  display: none;
+}
+
+.work-note :is(h2, h3) {
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+
+.my-reviews .work-note {
+  margin-top: 0;
+}
+
+/* ==========================================================================
+   2. THE RATING: it stays beside the reviews
+   ========================================================================== */
+.rating-card {
+  padding: 25px 26px 24px;
+  border-radius: 18px;
+  background-color: var(--color-white);
+}
+
+@media (min-width: 900px) and (min-height: 620px) {
+  .rating-card {
+    position: sticky;
+    top: calc(var(--main-header-height) + 16px);
+  }
+}
+
+.rating-card .rating-score {
+  gap: 20px;
+  min-height: 0;
+}
+
+.rating-card .rating-score strong {
+  font-size: 3.75rem;
+}
+
+.rating-card .stars {
+  font-size: 1.25rem;
+}
+
+.rating-card .rating-score p {
+  margin-top: 5px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+#ratingMore {
+  display: none;
+}
+
+.rating-card .rating-bars {
+  margin-top: 18px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+}
+
+.rating-card .rating-bars > li > * {
+  grid-template-columns: 3.75em minmax(0, 1fr) 1.5em;
+  gap: 12px;
+  min-height: 38px;
+}
+
+.rating-card .rating-bar {
+  border-radius: 5px;
+  background-color: #f4e2e0;
+}
+
+.rating-card .rating-bars b {
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Sewn off */
+.rating-card .reviews-note {
+  position: relative;
+  max-width: none;
+  margin-top: 15px;
+  padding-top: 17px;
+}
+
+.rating-card .reviews-note::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+/* ==========================================================================
+   3. THE LIST, and what stands above it
+   ========================================================================== */
+.my-reviews .reviews-tools {
+  min-height: 58px;
+  margin-bottom: 18px;
+}
+
+.my-reviews .review-tabs {
+  gap: 14px;
+}
+
+.review-order .icon-arrow-up-down {
+  display: none;
+}
+
+/* One piece of white cloth for all of them */
+.own-reviews {
+  padding-inline: 24px;
+  border-radius: 18px;
+  background-color: var(--color-white);
+}
+
+.my-reviews #moreReviews {
+  display: flex;
+  width: fit-content;
+  margin: 20px auto 0;
+  color: var(--color-accent);
+}
+
+/* ==========================================================================
+   4. A REVIEW (includes/own-review.php)
+   ========================================================================== */
+.own-review {
+  padding-block: 23px 21px;
+}
+
+.own-review + .own-review {
+  padding-top: 24px;
+}
+
+.own-review-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.own-review h3 {
+  min-width: 0;
+  font-size: 1.375rem;
+  line-height: 1.35;
+  outline: 0; /* it only gets the focus when more reviews have come */
+}
+
+.own-review-head .review-edit {
+  flex-shrink: 0;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+.own-review-head .review-edit:hover {
+  color: var(--color-accent);
+}
+
+.own-review-by {
+  margin-top: 5px;
+}
+
+:is(.own-review-by, .own-review-picked) {
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.own-review > .stars {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.25rem;
+}
+
+.own-review > .review-text {
+  max-width: 690px;
+  margin-top: 10px;
+  font-size: 1.125rem;
+  line-height: 1.58;
+}
+
+.own-review-picked {
+  margin-top: 5px;
+}
+
+.own-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(0, 208px));
+  gap: 12px;
+  margin-top: 13px;
+}
+
+.own-photos :is(a, video) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 12px;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+  overflow: hidden;
+}
+
+.own-photos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* "Before" and "After" */
+.own-photos p {
+  margin-top: 5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.own-review > .btn {
+  min-width: 142px;
+  min-height: 54px;
+  margin-top: 16px;
+  color: var(--color-accent);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.my-reviews .btn-quiet:hover {
+  background-color: var(--color-blush);
+}
+
+/* Without scripts they can't do anything */
+@media (scripting: none) {
+  .own-review :is([data-report], [data-reply], [data-delete]) {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   5. WHAT LIES ON SAND: the reply, and that the review was reported
+   ========================================================================== */
+.own-note {
+  margin-top: 16px;
+  padding: 13px 19px 14px;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-note);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.own-note h4 {
+  font-family: var(--font-body);
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: inherit;
+}
+
+.own-note small {
+  margin-left: 6px;
+  color: var(--color-hint);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.own-reply {
+  display: grid;
+  grid-template-columns: minmax(0, 690px) auto;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 32px;
+}
+
+.own-reply-actions {
+  display: flex;
+  gap: 24px;
+}
+
+.own-reply-actions .review-edit {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.own-reply-actions [data-delete] {
+  color: var(--color-ink);
+}
+
+/* ==========================================================================
+   6. A REPLY: in the place of the button, or in a sheet
+   ========================================================================== */
+.is-replying > :is(.own-reply, [data-reply]) {
+  display: none;
+}
+
+.own-review .reply-form {
+  margin-top: 16px;
+  padding: 16px 20px 20px;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-note);
+}
+
+.reply-form h4 {
+  font-size: 1.375rem;
+  line-height: 1.35;
+}
+
+.reply-note {
+  margin-block: 3px 11px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.reply-form .form-field textarea.field {
+  min-height: 104px;
+  padding: 13px 18px;
+  border-radius: 10px;
+  font-size: 1.125rem;
+  scroll-margin-bottom: 90px; /* the button below it stays in view too */
+}
+
+.reply-form .field:focus-visible {
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.reply-form .form-field.is-wrong:has(.field)::after {
+  content: none;
+}
+
+.reply-form .field-error {
+  font-size: 1rem;
+}
+
+.reply-form .sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 32px;
+  margin-top: 16px;
+}
+
+.reply-form .btn {
+  min-width: 224px;
+  min-height: 56px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.reply-form [data-cancel] {
+  color: var(--color-ink);
+  font-size: 1.125rem;
+}
+
+/* It didn't arrive, and what was typed is still there */
+.reply-failed {
+  display: flex;
+  gap: 14px;
+  margin-block: 6px 12px;
+  padding: 13px 18px 14px;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-blush);
+  color: var(--color-accent);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.reply-failed[hidden] {
+  display: none;
+}
+
+.reply-failed .icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+}
+
+.reply-failed a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* ==========================================================================
+   7. THE PHOTOS, LARGE: one, how to get to the next, and what the review says
+   ========================================================================== */
+.photo-viewer {
+  padding: 18px calc(40px + var(--safe-right)) calc(28px + var(--safe-bottom))
+    calc(40px + var(--safe-left));
+  background-color: #1e1312;
+  overflow: hidden auto;
+}
+
+.photo-viewer[open] {
+  grid-template: auto minmax(min-content, 1fr) / minmax(0, 1fr);
+}
+
+.photo-viewer::backdrop {
+  background-color: #1e1312;
+}
+
+.viewer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-right: -12px;
+}
+
+.viewer-top h2 {
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.viewer-main {
+  align-self: center;
+  width: min(100%, 1100px);
+  margin-inline: auto;
+}
+
+/* As high as its photos, so what is below them stays close */
+.photo-viewer .lightbox-track {
+  align-items: center;
+}
+
+.photo-viewer figure {
+  display: block;
+}
+
+.photo-viewer img {
+  position: static;
+  display: block;
+  max-height: max(200px, 100dvh - 320px);
+  border-radius: var(--radius-soft);
+}
+
+.photo-viewer figcaption {
+  margin-top: 10px;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+}
+
+.viewer-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 480px);
+  margin: 12px auto 0;
+  font-size: 1.125rem;
+}
+
+.photo-viewer button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* What does not fit can be scrolled */
+.viewer-words {
+  max-width: 690px;
+  max-height: 7.8em;
+  margin: 16px auto 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   8. SMALL SCREENS: one column, and the rating in one row until somebody opens it
+   ========================================================================== */
+@media (max-width: 899px) {
+  .my-reviews {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .rating-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 14px 22px;
+  }
+
+  .rating-card .rating-score strong {
+    font-size: 3.25rem;
+  }
+
+  #ratingMore {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-right: -6px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--color-accent);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  #ratingMore .icon {
+    width: 21px;
+    height: 21px;
+    transition: rotate var(--dur) var(--ease-out);
+  }
+
+  #ratingMore[aria-expanded="true"] .icon {
+    rotate: 180deg;
+  }
+
+  #ratingDetails {
+    grid-column: 1 / -1;
+  }
+
+  .rating-card .rating-bars {
+    margin-top: 6px;
+  }
+
+  .rating-card .rating-bars > li > * {
+    min-height: 34px;
+  }
+
+  .rating-card .reviews-note {
+    margin-top: 10px;
+    padding-top: 13px;
+  }
+
+  @media (scripting: enabled) {
+    #ratingMore[aria-expanded="false"] + #ratingDetails {
+      display: none;
+    }
+  }
+
+  @media (scripting: none) {
+    #ratingMore {
+      display: none;
+    }
+  }
+}
+
+/* ==========================================================================
+   9. PHONES
+   ========================================================================== */
+@media (max-width: 640px) {
+  .my-reviews-head .details-link {
+    display: none; /* My services and Profile have it */
+  }
+
+  .my-reviews {
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .work-note {
+    margin-top: 14px;
+  }
+
+  .work-note :is(h2, h3) {
+    font-size: 1.375rem;
+  }
+
+  .rating-card {
+    padding: 12px 14px 12px 16px;
+    border-radius: 16px;
+  }
+
+  .rating-card .rating-score {
+    gap: 16px;
+  }
+
+  .rating-card .rating-score strong {
+    font-size: 2.625rem;
+  }
+
+  .rating-card .stars {
+    font-size: 1.125rem;
+  }
+
+  .rating-card .rating-score p {
+    margin-top: 1px;
+    font-size: 1rem;
+  }
+
+  #ratingMore {
+    font-size: 1rem;
+  }
+
+  .rating-card .rating-bars {
+    font-size: 1rem;
+  }
+
+  .rating-card .rating-bars > li > * {
+    min-height: 31px;
+  }
+
+  .my-reviews .reviews-tools {
+    flex-wrap: nowrap;
+    min-height: 52px;
+    margin: 0 0 14px;
+  }
+
+  .my-reviews .review-tabs {
+    align-self: stretch;
+    gap: 0;
+  }
+
+  .my-reviews .review-tabs a {
+    padding-inline: clamp(8px, 2.9vw, 12px);
+  }
+
+  .my-reviews .review-tabs [aria-current]::after {
+    bottom: -2px;
+    height: 3px;
+    mask-size: 9px 3px;
+  }
+
+  /* The order is only its picture. A finger opens the list of the phone. */
+  .my-reviews .review-order {
+    justify-content: center;
+    min-width: 44px;
+    margin-right: -6px;
+    padding: 0;
+  }
+
+  .my-reviews .review-order > :is(span, .icon-chevron-down) {
+    display: none;
+  }
+
+  .my-reviews .icon-arrow-up-down {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+
+  .own-reviews {
+    padding-inline: 15px;
+    border-radius: 16px;
+  }
+
+  .own-review {
+    padding-block: 17px 18px;
+  }
+
+  .own-review + .own-review {
+    padding-top: 21px;
+  }
+
+  .own-review h3 {
+    font-size: 1.1875rem;
+  }
+
+  .own-review-head {
+    gap: 14px;
+  }
+
+  .own-review-by {
+    margin-top: 3px;
+  }
+
+  :is(.own-review-by, .own-review-picked, .own-review-head .review-edit) {
+    font-size: 1rem;
+  }
+
+  .own-review > .stars {
+    margin-top: 6px;
+    font-size: 1.125rem;
+  }
+
+  .own-review > .review-text {
+    margin-top: 8px;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  .own-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .own-review > .btn,
+  .my-reviews #moreReviews {
+    width: 100%;
+  }
+
+  .own-review > .btn {
+    min-height: 48px;
+    margin-top: 14px;
+    font-size: 1.0625rem;
+  }
+
+  .own-note {
+    margin-top: 14px;
+    padding: 12px 15px 14px;
+    font-size: 1rem;
+  }
+
+  .own-note small {
+    font-size: 0.9375rem;
+  }
+
+  .own-reply {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+  }
+
+  .own-reply .reply-text,
+  .own-reply-actions .review-edit {
+    font-size: 1rem;
+  }
+
+  /* In a sheet the X closes it, and its button is always in view, also above the keyboard */
+  .sheet .reply-note {
+    margin-block: 0 9px;
+    font-size: 1rem;
+  }
+
+  .sheet .reply-form .form-field textarea.field {
+    min-height: 100px;
+    max-height: 38dvh;
+    padding: 12px 15px;
+    font-size: 1.0625rem;
+  }
+
+  .sheet .reply-form .sheet-actions {
+    position: sticky;
+    bottom: calc(-18px - var(--safe-bottom));
+    margin-block: 6px calc(-18px - var(--safe-bottom));
+    padding-block: 10px calc(18px + var(--safe-bottom));
+    background-color: var(--color-white);
+  }
+
+  .sheet .reply-form [data-cancel] {
+    display: none;
+  }
+
+  .sheet .reply-form .btn {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .reply-failed {
+    margin-block: 4px 12px;
+    padding: 12px 14px;
+    font-size: 1rem;
+  }
+
+  .photo-viewer {
+    padding: 10px calc(16px + var(--safe-right)) calc(20px + var(--safe-bottom))
+      calc(16px + var(--safe-left));
+  }
+
+  .viewer-top {
+    margin-right: -10px;
+  }
+
+  .viewer-top h2 {
+    font-size: 1.0625rem;
+  }
+
+  .viewer-main {
+    align-self: start;
+    padding-top: 5dvh;
+  }
+
+  .photo-viewer img {
+    max-height: max(180px, 100dvh - 370px);
+  }
+
+  .viewer-words {
+    margin-top: 12px;
+    font-size: 1.0625rem;
+  }
+}
