@@ -94,7 +94,7 @@ for page in index.php pages/browse-services.php "pages/browse-services.php?categ
             pages/terms.php pages/forgot-password.php "pages/reset-password.php?token=invalid" admin/login.php; do
   expect "$G" "$page" 200
 done
-for page in pages/my-requests.php pages/wishlist.php pages/review.php pages/my-services.php pages/my-requests-expert.php \
+for page in pages/my-requests.php pages/wishlist.php pages/review.php pages/dashboard.php pages/my-services.php pages/my-requests-expert.php \
             "pages/messages.php?request=1" pages/add-service.php pages/profile.php "pages/submit-request.php?service=1"; do
   expect "$G" "$page" 302 login.php
 done
@@ -229,6 +229,8 @@ checks=$((checks + 5))
   || fail "a login doesn't save the service that was chosen"
 [[ "$(wish 6 request alex@mendly.com)" == */pages/service-details.php?id=6 ]] || fail "an expert's login doesn't lead back to the service"
 [[ "$(wish 6 https://example.com)" == */index.php ]] || fail "a link can choose the page after the login"
+checks=$((checks + 1))   # an expert who didn't want anything starts with their work
+[[ "$(wish 6 https://example.com alex@mendly.com)" == */pages/dashboard.php ]] || fail "an expert's login doesn't lead to the Dashboard"
 checks=$((checks + 1))   # the same from the profile of an expert
 [[ "$(wish 6 book)" == *'/pages/submit-request.php?service=6&from=expert' && "$(wish 6 message)" == */pages/messages.php?service=6 \
    && "$(wish 6 message alex@mendly.com)" == */pages/expert-profile.php?id=6 ]] || fail "a login doesn't lead on from a profile"
@@ -252,6 +254,7 @@ for page in index.php pages/my-requests.php "pages/my-requests.php?tab=active&se
             "pages/submit-request.php?service=3" "pages/service-details.php?id=1"; do
   expect "$C" "$page" 200
 done
+expect "$C" pages/dashboard.php 302 index.php
 expect "$C" pages/my-services.php 302 index.php
 expect "$C" pages/my-requests-expert.php 302 index.php
 expect "$C" pages/review.php 302 'pages/my-requests.php?tab=completed&review='   # older links to a review
@@ -293,7 +296,7 @@ page=$(curl -s -b "$C" "$BASE/pages/service-details.php?id=6")
 echo "== Expert"
 E="$WORK/expert"
 login "$E" alex@mendly.com
-for page in index.php pages/my-services.php pages/my-requests-expert.php pages/add-service.php \
+for page in index.php pages/dashboard.php pages/my-services.php pages/my-requests-expert.php pages/add-service.php \
             pages/messages.php "pages/messages.php?request=12&quote=1" \
             "pages/add-service.php?id=1" pages/profile.php "pages/expert-profile.php?id=1" "pages/expert-review.php?expert_id=1"; do
   expect "$E" "$page" 200

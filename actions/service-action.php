@@ -1,11 +1,29 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 // Handles the Activate / Deactivate / Delete buttons on pages/my-services.php, and the one
-// that pauses all new requests.
+// that pauses all new requests. The Dashboard has that one too: its script gets JSON and
+// stays there.
 // Every query is scoped to the logged-in expert, so one expert can never
 // change another expert's listing by editing the posted service_id.
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/uploads.php';
+
+$action = $_POST['action'] ?? '';
+
+// Taking a break, or going on. This is about the expert, not about one service.
+$isBreak   = $action === 'pause' || $action === 'resume';
+$saveBreak = fn(int $expertId) => runSql($conn, 'UPDATE experts SET accepting_requests = ? WHERE expert_id = ?', [$action === 'resume' ? 1 : 0, $expertId]);
+
+if (wantsJson()) {
+    answerJson(function () use ($isBreak, $saveBreak, $action): array {
+        $expertId = sentBy('expert');
+        if (!$isBreak) {
+            throw new Refusal('Unknown action', 400);
+        }
+        $saveBreak($expertId);
+        return ['success' => true, 'accepting' => $action === 'resume'];
+    });
+}
 
 $expertId = requireRole('expert');
 
@@ -15,12 +33,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $serviceId = (int) ($_POST['service_id'] ?? 0);
-$action    = $_POST['action'] ?? '';
 
-// Taking a break, or going on. This is about the expert, not about one service.
-if ($action === 'pause' || $action === 'resume') {
+if ($isBreak) {
     try {
-        runSql($conn, 'UPDATE experts SET accepting_requests = ? WHERE expert_id = ?', [$action === 'resume' ? 1 : 0, $expertId]);
+        $saveBreak($expertId);
         redirect("pages/my-services.php?msg={$action}d");
     } catch (RuntimeException $problem) {
         error_log('Mendly: ' . $problem->getMessage());

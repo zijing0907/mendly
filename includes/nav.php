@@ -1,19 +1,25 @@
 <?php
 // Site navigation, included by includes/header.php. Links change with the
 // visitor's role: guests and customers browse services, experts manage
-// their own listings and incoming requests (includes/nav-links.php).
+// their own listings and incoming requests (includes/nav-links.php). In a wide
+// window experts only have their own links: Home is the logo, and the footer
+// has the other two.
 require __DIR__ . '/nav-links.php';
 ?>
 
 <!-- 1. Desktop primary navigation -->
 <nav id="primary-nav" aria-label="Main">
     <ul class="primary-nav-list">
-        <li><a href="index.php"<?php echo $navActive('home'); ?>>Home</a></li>
+        <?php if ($role !== 'expert'): ?>
+            <li><a href="index.php"<?php echo $navActive('home'); ?>>Home</a></li>
+        <?php endif; ?>
         <?php foreach ($mainLinks as [$href, $label, $key]): ?>
             <li><a href="<?php echo $href; ?>"<?php echo $navActive($key); ?>><?php echo $linkText($label, $key); ?></a></li>
         <?php endforeach; ?>
-        <li><a href="pages/about.php"<?php echo $navActive('about'); ?>>About Us</a></li>
-        <li><a href="pages/contact.php"<?php echo $navActive('contact'); ?>>Contact</a></li>
+        <?php if ($role !== 'expert'): ?>
+            <li><a href="pages/about.php"<?php echo $navActive('about'); ?>>About Us</a></li>
+            <li><a href="pages/contact.php"<?php echo $navActive('contact'); ?>>Contact</a></li>
+        <?php endif; ?>
     </ul>
 </nav>
 

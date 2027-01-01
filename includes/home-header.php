@@ -1,13 +1,13 @@
 <?php
-// The header of the home page, Browse Services, Service Details, Request a repair and My
-// requests: the wide logo, the crafts in a menu, and "Log in" beside "Sign up". All other
-// pages use includes/header.php.
+// The header of the home page, Browse Services, Service Details, Request a repair, My requests
+// and the Dashboard: the wide logo, the crafts in a menu, and "Log in" beside "Sign up". Experts
+// have their own links instead of the crafts. All other pages use includes/header.php.
 // Both have the same links for each role (nav-links.php) and the same account menu.
 require __DIR__ . '/nav-links.php';
 require_once __DIR__ . '/search.php';   // CRAFTS
 ?>
 
-<header class="main-header home-header">
+<header class="main-header home-header<?php echo $role === 'expert' ? ' expert-header' : ''; ?>">
     <div class="header-container">
         <a href="index.php" class="home-logo">
             <img src="assets/images/logo-wide.png" alt="Mendly, home page" width="669" height="168">
@@ -33,8 +33,8 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                         </div>
                     </li>
                     <li><a href="pages/experts.php"<?php echo $navActive('find-experts'); ?>>Find experts</a></li>
+                    <li><a href="index.php#how-it-works">How it works</a></li>
                 <?php endif; ?>
-                <li><a href="index.php#how-it-works">How it works</a></li>
                 <?php if ($role === 'customer'): ?>
                     <li><a href="pages/messages.php"<?php echo $navActive('messages'); ?>>Messages<?php echo $unreadCount; ?></a></li>
                 <?php endif; ?>

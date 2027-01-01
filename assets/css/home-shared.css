@@ -267,6 +267,52 @@
   box-shadow: var(--shadow-menu);
 }
 
+/* --- For an expert: a button around "Ask Mendly", and the account on pink, with an arrow --- */
+.expert-header .assistant-launcher {
+  min-height: 48px;
+  padding-inline: 18px;
+  border: 1.5px solid var(--color-accent);
+}
+
+.expert-header .header-right::before {
+  display: none;
+}
+
+.expert-header .avatar-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 99px;
+  color: var(--color-ink);
+}
+
+.expert-header .avatar-btn::after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  mask: var(--chevron) center / contain no-repeat;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.expert-header .avatar-btn[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+.expert-header .user-avatar {
+  width: 48px;
+  height: 48px;
+  border-color: var(--color-paper-3);
+}
+
+.expert-header .user-avatar-initial {
+  background-color: var(--color-paper-3);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
 /* --- The menu of tablets and phones --- */
 .home-header .bar {
   width: 24px;
@@ -736,6 +782,15 @@
 
   .home-header .header-right .btn {
     padding-inline: 18px;
+  }
+
+  /* Five links, and a number beside "Messages" */
+  .expert-header .home-nav > ul {
+    gap: clamp(12px, 1.4vw, 20px);
+  }
+
+  .expert-header .assistant-launcher {
+    padding-inline: 12px;
   }
 
   .search-field {

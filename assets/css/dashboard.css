@@ -1,0 +1,525 @@
+/* ==========================================================================
+   THE DASHBOARD OF AN EXPERT (pages/dashboard.php). After home-shared.css, details-shared.css
+   and request-dialogs.css.
+   1. The page   2. What waits for the expert   3. Nothing to do, or nothing loaded
+   4. Before a step, and taking new requests   5. Tablet   6. Phone
+   ========================================================================== */
+:root {
+  --color-soon: #805100; /* a date that is close. On white it can still be read well. */
+}
+
+/* ==========================================================================
+   1. THE PAGE
+   ========================================================================== */
+/* With little to do the footer is still at the bottom of the window */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+/* As wide as the header */
+.dashboard {
+  flex: 1 0 auto;
+  width: min(100% - 2 * var(--gutter), 1348px);
+  padding-block: 25px 64px;
+}
+
+.work-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+}
+
+.work-head h1 {
+  font-size: 3rem;
+  line-height: 1.15;
+  outline: 0; /* the keyboard only comes here when what it was on is gone */
+}
+
+.availability {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 57px;
+  padding: 0 20px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-soft);
+  background-color: var(--color-white);
+  color: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.availability:hover {
+  border-color: var(--color-accent);
+}
+
+.availability .icon {
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: var(--radius-round);
+  background-color: var(--color-edge);
+}
+
+.dot.is-on {
+  background-color: var(--color-ok);
+}
+
+/* ==========================================================================
+   2. WHAT WAITS FOR THE EXPERT
+   ========================================================================== */
+.dashboard h2 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+
+.dashboard section {
+  margin-top: 30px;
+}
+
+.work-list {
+  margin-top: 12px;
+  padding-inline: 24px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+}
+
+.work-row {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) clamp(180px, 15.7vw, 225px)
+    clamp(150px, 14.5vw, 208px);
+  align-items: center;
+  column-gap: 28px;
+  padding-block: 20px;
+  line-height: 1.6;
+}
+
+.work-row.has-photo {
+  grid-template-columns:
+    clamp(150px, 14.5vw, 208px) minmax(0, 1fr) clamp(180px, 15.7vw, 225px)
+    clamp(150px, 14.5vw, 208px);
+}
+
+/* Stitches between two rows */
+.work-row + .work-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.work-row img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 208 / 133;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.work-row h3 {
+  font-size: 1.4375rem;
+  line-height: 1.3;
+}
+
+.row-words p,
+.row-facts {
+  font-size: 1.125rem;
+}
+
+/* What the customer wrote, two lines at most. They are short enough to be read easily. */
+.row-text {
+  display: -webkit-box;
+  max-width: 34em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.row-more,
+.row-facts span {
+  color: var(--color-hint);
+}
+
+.row-facts :is(strong, span) {
+  display: block;
+}
+
+.row-facts strong {
+  font-weight: 700;
+}
+
+.row-facts .is-soon {
+  color: var(--color-soon);
+}
+
+.row-facts .is-late {
+  color: var(--color-error);
+}
+
+.work-row .btn {
+  width: 100%;
+  min-height: 58px;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+/* The whole row leads to the request, and its button lies on top. Without a request it leads
+   where the button does. */
+.work-row h3 a::after,
+.work-row .btn-quiet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.work-row .btn-main {
+  position: relative;
+  z-index: 1;
+}
+
+.work-row h3 a:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.dashboard .btn-quiet {
+  background-color: var(--color-white);
+  color: var(--color-accent);
+}
+
+.dashboard .btn-quiet:hover {
+  background-color: var(--color-blush);
+}
+
+.on-phone {
+  display: none;
+}
+
+/* ==========================================================================
+   3. NOTHING TO DO, OR NOTHING LOADED
+   ========================================================================== */
+.work-note {
+  margin-top: 26px;
+  padding: 36px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+}
+
+.work-note p {
+  max-width: 36em;
+  margin-top: 8px;
+  font-size: 1.125rem;
+}
+
+.note-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.note-buttons .btn {
+  min-height: 56px;
+  padding-inline: 32px;
+  font-weight: 600;
+}
+
+/* An expert whom customers can't see (yet) */
+.work-status {
+  margin-top: 22px;
+  padding: 16px 20px;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-paper-2);
+  font-size: 1.0625rem;
+}
+
+.work-status a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* ==========================================================================
+   4. BEFORE A STEP, AND TAKING NEW REQUESTS
+   ========================================================================== */
+.work-sheet {
+  width: min(480px, 100% - 48px);
+}
+
+.work-sheet .sheet-head {
+  padding: 24px 18px 4px 28px;
+}
+
+.work-sheet .sheet-head h2 {
+  font-size: 1.75rem;
+}
+
+.work-sheet .sheet-body {
+  padding: 2px 28px 28px;
+}
+
+.work-sheet .sheet-body > p {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.work-sheet .sheet-actions {
+  margin-top: 22px;
+}
+
+.work-sheet .sheet-actions .btn {
+  min-height: 54px;
+  font-size: 1.125rem;
+}
+
+.availability-choices {
+  margin-bottom: 18px;
+}
+
+.availability-choices label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--color-paper-3);
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* An empty circle, or a ring of burgundy around white */
+.availability-choices input {
+  flex-shrink: 0;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  cursor: pointer;
+  transition: border-width var(--dur) var(--ease-out);
+}
+
+.availability-choices :checked {
+  border: 7px solid var(--color-accent);
+}
+
+/* Only what the chosen one means */
+.availability-choices:has([value="pause"]:checked) ~ #resumeText,
+.availability-choices:has([value="resume"]:checked) ~ #pauseText {
+  display: none;
+}
+
+/* ==========================================================================
+   5. TABLET: the date and the price are below the words
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .work-head h1 {
+    font-size: 2.5rem;
+  }
+
+  .work-row {
+    grid-template: "words button" auto "facts button" auto / minmax(
+        0,
+        1fr
+      ) 190px;
+    row-gap: 6px;
+  }
+
+  .work-row.has-photo {
+    grid-template:
+      "photo words button" 1fr
+      "photo facts button" 1fr / 176px minmax(0, 1fr) 190px;
+  }
+
+  .work-row img {
+    grid-area: photo;
+  }
+
+  .row-words {
+    grid-area: words;
+    align-self: end;
+  }
+
+  .row-facts {
+    grid-area: facts;
+    align-self: start;
+  }
+
+  .work-row .btn {
+    grid-area: button;
+    min-height: 52px;
+    font-size: 1.0625rem;
+  }
+}
+
+/* ==========================================================================
+   6. PHONE: a square photo, and each button as wide as its row
+   ========================================================================== */
+@media (max-width: 640px) {
+  .dashboard {
+    padding-block: 18px 44px;
+  }
+
+  .work-head h1 {
+    font-size: clamp(
+      1.5rem,
+      7.4vw,
+      1.875rem
+    ); /* "Welcome back, Sarah" on one line */
+  }
+
+  .availability {
+    width: 100%;
+    min-height: 50px;
+    padding-inline: 18px 16px;
+    font-size: 1.0625rem;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+  }
+
+  .dashboard h2 {
+    font-size: 1.4375rem;
+  }
+
+  .dashboard section {
+    margin-top: 24px;
+  }
+
+  .work-list {
+    margin-top: 9px;
+    padding-inline: 16px;
+  }
+
+  .work-row {
+    grid-template: "words" auto "facts" auto "button" auto / minmax(0, 1fr);
+    row-gap: 0;
+    padding-block: 16px;
+    line-height: 1.45;
+  }
+
+  .work-row.has-photo {
+    grid-template:
+      "photo words" auto
+      "photo facts" 1fr
+      "button button" auto / 104px minmax(0, 1fr);
+    column-gap: 14px;
+  }
+
+  .work-row img {
+    align-self: start;
+    aspect-ratio: 1;
+    border-radius: 10px;
+  }
+
+  .work-row h3 {
+    font-size: 1.1875rem;
+  }
+
+  .row-words p,
+  .row-facts {
+    font-size: 1rem;
+  }
+
+  .has-photo .row-text {
+    display: none;
+  }
+
+  .row-facts {
+    margin-top: 5px;
+  }
+
+  .work-row .btn {
+    min-height: 48px;
+    margin-top: 12px;
+  }
+
+  .on-phone {
+    display: inline;
+  }
+
+  .row-facts .on-wide {
+    display: none;
+  }
+
+  .work-note {
+    margin-top: 20px;
+    padding: 24px 20px;
+  }
+
+  .work-note p {
+    margin-top: 5px;
+    font-size: 1rem;
+  }
+
+  .note-buttons {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .note-buttons .btn {
+    min-height: 48px;
+    padding-inline: 12px;
+  }
+
+  .work-status {
+    padding: 14px 16px;
+    font-size: 1rem;
+  }
+
+  .work-sheet {
+    width: auto;
+  }
+
+  .work-sheet .sheet-body > p {
+    font-size: 1.0625rem;
+  }
+
+  .work-sheet .sheet-actions {
+    margin-top: 18px;
+  }
+
+  .work-sheet .sheet-actions .btn {
+    min-height: 48px;
+    font-size: 1.0625rem;
+  }
+
+  .availability-choices {
+    margin-bottom: 14px;
+  }
+
+  .availability-choices label {
+    min-height: 58px;
+    font-size: 1.0625rem;
+  }
+
+  .availability-choices input {
+    width: 22px;
+    height: 22px;
+  }
+}

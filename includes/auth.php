@@ -76,14 +76,14 @@ function keepWish(): void
 }
 
 // The page to go on to, once. An expert can't do any of this and comes back to the service or
-// the profile, which says so. Without a wish it's the home page.
-function pageAfterLogin(): string
+// the profile, which says so. Without a wish it's $home.
+function pageAfterLogin(string $home = 'index.php'): string
 {
     [$number, $then] = $_SESSION['wish'] ?? [0, ''];
     $list = $_SESSION['wish'][2] ?? '';
     unset($_SESSION['wish']);
     if (!$number) {
-        return 'index.php';
+        return $home;
     }
     $isCustomer = $_SESSION['role'] === 'customer';
     if ($then === 'save-expert' || $then === 'message' && $isCustomer) {

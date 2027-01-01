@@ -42,7 +42,7 @@ $role    = 'customer';
 mysqli_stmt_close($stmt);
 
 if (!$account) {
-    $stmt = mysqli_prepare($conn, "SELECT expert_id AS id, password, first_login_done FROM experts WHERE email = ?");
+    $stmt = mysqli_prepare($conn, "SELECT expert_id AS id, password, first_login_done, approval_status FROM experts WHERE email = ?");
 
     mysqli_stmt_bind_param($stmt, 's', $email);
     mysqli_stmt_execute($stmt);
@@ -96,8 +96,10 @@ if ($passwordOk) {
         mysqli_stmt_close($saveStmt);
     }
 
-    // Everybody else goes to the home page, or to what they wanted (includes/auth.php)
-    $nextPage = pageAfterLogin();
+    // Everybody else goes to what they wanted (includes/auth.php), or else to their start: the
+    // Dashboard for experts whom customers can see, the home page for all others
+    $isLive   = $role === 'expert' && $account['approval_status'] === 'approved';
+    $nextPage = pageAfterLogin($isLive ? 'pages/dashboard.php' : 'index.php');
     mysqli_close($conn);
     redirect($sendToAddService ? 'pages/add-service.php?welcome=1' : $nextPage);
 } else {
