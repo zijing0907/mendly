@@ -14,8 +14,8 @@ const MAX_REQUEST_PHOTOS = 5;
 // because the expert hasn't agreed to anything yet.
 const HANDOVER_METHODS = [
     'chat'     => ['Arrange in chat', 'message', 'You arrange the handover with %s.'],
-    'drop_off' => ['Drop off', 'map-pin', 'You arrange the drop-off with %s.'],
-    'courier'  => ['Courier', 'package', 'You arrange the courier with %s.'],
+    'drop_off' => ['Drop off', 'package', 'You arrange the drop-off with %s.'],
+    'courier'  => ['Courier', 'truck', 'You arrange the courier with %s.'],
 ];
 
 // ---------------------------------------------------------------------
@@ -263,9 +263,23 @@ function sentPhotos(int $maxMegabytes, ?string &$problem, string $field = 'refer
 // ---------------------------------------------------------------------
 // Saving
 // ---------------------------------------------------------------------
+// Why nobody can request this service right now, in words, or '' if they can. $service has its
+// status, and the full_name, approval_status and accepting_requests of its expert.
+function whyNoRequest(?array $service): string
+{
+    return match (true) {
+        !$service || $service['status'] !== 'active' || $service['approval_status'] !== 'approved'
+            => 'This service isn’t available any more.',
+        !$service['accepting_requests']
+            => firstName($service['full_name']) . ' isn’t taking new requests right now.',
+        default => '',
+    };
+}
+
 // The request together with its photos, and the conversation that starts with it, or nothing
 // at all. $values are the fields of the form, $photos come from sentPhotos(). Returns its
-// number, or null if it couldn't be saved.
+// number, or null if it couldn't be saved. A Refusal says that the service can't be requested
+// any more.
 function saveRequest(mysqli $conn, int $customerId, int $expertId, int $serviceId, array $values, array $photos): ?int
 {
     $root   = dirname(__DIR__) . '/';
@@ -284,6 +298,15 @@ function saveRequest(mysqli $conn, int $customerId, int $expertId, int $serviceI
     try {
         return inTransaction($conn, function () use ($conn, $customerId, $expertId, $serviceId, $values, $photos, $root, $forget, &$paths): int {
             $forget();   // the photos of a try that the database has stopped
+
+            // The expert can have stopped since the form was opened, and can't until this is saved
+            $why = whyNoRequest(allRows($conn, 'SELECT s.status, u.full_name, u.approval_status, u.accepting_requests
+                FROM services s INNER JOIN experts u ON u.expert_id = s.expert_id
+                WHERE s.service_id = ? AND s.expert_id = ? LOCK IN SHARE MODE', [$serviceId, $expertId])[0] ?? null);
+            if ($why !== '') {
+                throw new Refusal($why, 409);
+            }
+
             runSql($conn, 'INSERT INTO repair_requests
                     (customer_id, service_id, item_name, brand, repair_description, preferred_date, handover_method)
                 VALUES (?, ?, ?, ?, ?, ?, ?)', [
@@ -302,6 +325,8 @@ function saveRequest(mysqli $conn, int $customerId, int $expertId, int $serviceI
             saveEvent($conn, ['request_id' => $requestId, 'customer_id' => $customerId, 'expert_id' => $expertId], 'request', 'customer');
             return $requestId;
         });
+    } catch (Refusal $refusal) {
+        throw $refusal;   // nothing is saved yet, also no photo
     } catch (RuntimeException $problem) {
         error_log('Mendly: ' . $problem->getMessage());
         $forget();

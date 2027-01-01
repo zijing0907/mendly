@@ -89,7 +89,7 @@ G="$WORK/guest"
 for page in index.php pages/browse-services.php "pages/browse-services.php?category%5B%5D=4" \
             "pages/browse-services.php?expert=2&sort=price_low" "pages/browse-services.php?search%5B%5D=x&location%5B%5D=x" \
             pages/experts.php "pages/experts.php?category=leather" \
-            "pages/service-details.php?id=1" "pages/expert-review.php?expert_id=1" pages/about.php pages/contact.php \
+            "pages/service-details.php?id=1" "pages/expert-profile.php?id=1" "pages/expert-review.php?expert_id=1" pages/about.php pages/contact.php \
             pages/login.php pages/create-account.php pages/register-customer.php pages/register-expert.php \
             pages/terms.php pages/forgot-password.php "pages/reset-password.php?token=invalid" admin/login.php; do
   expect "$G" "$page" 200
@@ -212,13 +212,13 @@ checks=$((checks + 3))
 [[ "$(who sort=rating)" == *'Daniel ' ]] || fail "Find experts doesn't put an expert without reviews last"
 
 echo "== What a visitor wanted before the login"
-# wish <service> <word> [email]: the page after logging in for it
+# wish <service or expert> <word> [email]: the page after logging in for it
 wish() {
   local jar="$WORK/wish"
   rm -f "$jar"
   curl -s -o /dev/null -w '%{redirect_url}' -c "$jar" -b "$jar" \
     --data-urlencode "email=${3:-michael@gmail.com}" --data-urlencode "password=$PASSWORD" \
-    --data-urlencode "csrf_token=$(token "$jar" "pages/login.php?service=$1&then=$2")" \
+    --data-urlencode "csrf_token=$(token "$jar" "pages/login.php?service=$1&expert=$1&then=$2")" \
     "$BASE/actions/process-login.php"
 }
 checks=$((checks + 5))
@@ -229,6 +229,9 @@ checks=$((checks + 5))
   || fail "a login doesn't save the service that was chosen"
 [[ "$(wish 6 request alex@mendly.com)" == */pages/service-details.php?id=6 ]] || fail "an expert's login doesn't lead back to the service"
 [[ "$(wish 6 https://example.com)" == */index.php ]] || fail "a link can choose the page after the login"
+checks=$((checks + 1))   # the same from the profile of an expert
+[[ "$(wish 6 book)" == *'/pages/submit-request.php?service=6&from=expert' && "$(wish 6 message)" == */pages/messages.php?service=6 \
+   && "$(wish 6 message alex@mendly.com)" == */pages/expert-profile.php?id=6 ]] || fail "a login doesn't lead on from a profile"
 # The heart of an expert: their list comes back with the expert saved, and says so once
 checks=$((checks + 1))
 jar="$WORK/heart"
@@ -292,7 +295,7 @@ E="$WORK/expert"
 login "$E" alex@mendly.com
 for page in index.php pages/my-services.php pages/my-requests-expert.php pages/add-service.php \
             pages/messages.php "pages/messages.php?request=12&quote=1" \
-            "pages/add-service.php?id=1" pages/profile.php "pages/expert-review.php?expert_id=1"; do
+            "pages/add-service.php?id=1" pages/profile.php "pages/expert-profile.php?id=1" "pages/expert-review.php?expert_id=1"; do
   expect "$E" "$page" 200
 done
 expect "$E" "pages/add-service.php?id=2" 302 my-services.php   # another expert's service
@@ -308,6 +311,21 @@ ET=$(token "$E" pages/my-requests-expert.php)
 reply=$(curl -s -b "$E" -H "X-CSRF-Token: $ET" -d request_id=1 -d status=Completed "$BASE/api/update-request-status.php")
 [[ "$reply" == *"t be moved to Completed"* ]] \
   || fail "api/update-request-status.php allowed skipping straight to Completed"
+
+echo "== Expert profile"
+expect "$G" pages/expert-profile.php 302 pages/experts.php
+expect "$G" "pages/expert-profile.php?id=7" 404   # she isn't approved yet
+# While an expert takes a break nobody can send them a request, whichever way they try
+pause() { curl -s -o /dev/null -w '%{redirect_url}' -b "$E" -d "action=$1" -d "csrf_token=$ET" "$BASE/actions/service-action.php"; }
+checks=$((checks + 1))
+reply=$(pause pause)
+expect "$C" "pages/submit-request.php?service=1" 302 "pages/expert-profile.php?id=1"
+page=$(curl -s "$BASE/pages/expert-profile.php?id=1")
+reply+=$(curl -s -w ' %{http_code} ' -b "$C" -H 'Accept: application/json' -H "X-CSRF-Token: $CT" -d item_name=Bag -d repair_description=Torn \
+  -d handover_method=chat "$BASE/pages/submit-request.php?service=1")
+reply+=$(pause resume)
+[[ "$reply" == *'msg=paused{"errors":{"form":"Alex isn'*' new requests right now."}} 422 '*msg=resumed \
+   && "$page" == *'Not taking new requests'*'Find similar experts'* && "$page" != *profile-bar* ]] || fail "an expert gets requests during a break: $reply"
 
 echo "== Admin"
 A="$WORK/admin"
@@ -1217,7 +1235,7 @@ collect_links() {
   done
 }
 {
-  collect_links "$G" index.php pages/browse-services.php "pages/service-details.php?id=1" pages/experts.php "pages/expert-review.php?expert_id=1" \
+  collect_links "$G" index.php pages/browse-services.php "pages/service-details.php?id=1" pages/experts.php "pages/expert-profile.php?id=2" "pages/expert-review.php?expert_id=1" \
     pages/login.php pages/contact.php pages/about.php pages/register-expert.php pages/register-customer.php pages/terms.php
   collect_links "$C" index.php pages/my-requests.php pages/wishlist.php pages/profile.php pages/messages.php \
     "pages/service-details.php?id=1"

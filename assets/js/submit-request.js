@@ -1,7 +1,7 @@
 /* ==========================================================================
-   REQUEST A REPAIR (submit-request.js, after forms.js and photo-picker.js)
-   1. What the form needs   2. The service and the handover   3. Photos
-   4. Sending the form without leaving the page
+   REQUEST A REPAIR (submit-request.js, after tools.js, forms.js and photo-picker.js)
+   1. What the form needs   2. The service and the handover   3. Another service
+   4. Photos   5. Sending the form without leaving the page
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const get = (id) => document.getElementById(id);
@@ -27,9 +27,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // 2. THE SERVICE AND THE HANDOVER
   // ----------------------------------------------------------------------
   // On small screens an arrow shows the rest about the service
-  get('showService').addEventListener('click', ({ currentTarget }) => {
-    const isOpen = currentTarget.getAttribute('aria-expanded') === 'true';
-    currentTarget.setAttribute('aria-expanded', String(!isOpen));
+  document.addEventListener('click', ({ target }) => {
+    const more = target.closest('#showService');
+    if (!more) return;
+    const isOpen = more.getAttribute('aria-expanded') === 'true';
+    more.setAttribute('aria-expanded', String(!isOpen));
   });
 
   // The last step of "What happens next?" fits the choice
@@ -42,7 +44,89 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('pageshow', showStep); // the browser may have kept a choice
 
   // ----------------------------------------------------------------------
-  // 3. PHOTOS
+  // 3. ANOTHER SERVICE of the same expert (includes/choose-service.php)
+  // ----------------------------------------------------------------------
+  // Everything that somebody has filled in stays, also the photos. What is about the service
+  // comes from the same page for the new one.
+  const sheet = get('chooseSheet');
+  const services = get('chooseForm');
+
+  document.addEventListener('click', (event) => {
+    const change = event.target.closest('#changeService');
+    if (!change || !isPlainClick(event)) return; // tools.js
+    event.preventDefault();
+    const { searchParams } = new URL(form.action);
+    services.elements.service.value = searchParams.get('service');
+    openDialog(sheet); // sheet.js
+    services.querySelector(':checked').focus({ preventScroll: true });
+  });
+
+  services?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (sheet.classList.contains('is-sending')) return;
+    const address = new URL(form.action);
+    const chosen = services.elements.service.value;
+    if (chosen !== address.searchParams.get('service')) {
+      address.searchParams.set('service', chosen);
+      const button = services.querySelector('.btn-main');
+      const mistake = await whileBusy(button, 'One moment…', () =>
+        changeTo(address)
+      );
+      if (mistake) return failIn(sheet, mistake);
+      const title = form.parentElement.querySelector('.service-card h2');
+      spoken.textContent = `${title.textContent} chosen`; // forms.js
+    }
+    sheet.close();
+    get('changeService').focus({ preventScroll: true });
+  });
+
+  // Returns what went wrong, or ''
+  async function changeTo(address) {
+    let page;
+    try {
+      const response = await fetch(address, { cache: 'no-store' });
+      if (response.redirected) {
+        return 'You can’t request this service right now. Please choose another one.';
+      }
+      page = new DOMParser().parseFromString(
+        response.ok ? await response.text() : '',
+        'text/html'
+      );
+    } catch {
+      // no connection
+    }
+    if (!page?.getElementById('requestForm')) {
+      return 'We couldn’t change the service. Please try again.';
+    }
+
+    form.action = address;
+    window.history.replaceState(window.history.state, '', address);
+    const partOf = (one, part) => one.querySelector(part);
+    partOf(document, '.service-card').replaceWith(
+      partOf(page, '.service-card')
+    );
+    partOf(document, '.request-head .details-link').href = partOf(
+      page,
+      '.request-head .details-link'
+    ).getAttribute('href');
+
+    // The examples in the fields, and the name of the item unless somebody has changed it
+    ['item_name', 'brand', 'repair_description'].forEach((name) => {
+      const field = get(name);
+      const next = page.getElementById(name);
+      field.placeholder = next.placeholder;
+      if (name !== 'item_name') return;
+      const isOurs = field.value === field.defaultValue;
+      field.defaultValue = next.defaultValue;
+      if (!isOurs) return;
+      field.value = next.defaultValue;
+      field.dispatchEvent(new Event('restart', { bubbles: true })); // no mark yet
+    });
+    return '';
+  }
+
+  // ----------------------------------------------------------------------
+  // 4. PHOTOS
   // ----------------------------------------------------------------------
   const photos = photoPicker(
     get('reference_images'),
@@ -50,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
   );
 
   // ----------------------------------------------------------------------
-  // 4. SENDING THE FORM WITHOUT LEAVING THE PAGE
+  // 5. SENDING THE FORM WITHOUT LEAVING THE PAGE
   // ----------------------------------------------------------------------
   // If the server finds a mistake, everything is still here, also the photos, which no
   // browser fills in again

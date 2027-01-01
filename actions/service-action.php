@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-// Handles the Activate / Deactivate / Delete buttons on pages/my-services.php.
+// Handles the Activate / Deactivate / Delete buttons on pages/my-services.php, and the one
+// that pauses all new requests.
 // Every query is scoped to the logged-in expert, so one expert can never
 // change another expert's listing by editing the posted service_id.
 require_once __DIR__ . '/../includes/db.php';
@@ -15,6 +16,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $serviceId = (int) ($_POST['service_id'] ?? 0);
 $action    = $_POST['action'] ?? '';
+
+// Taking a break, or going on. This is about the expert, not about one service.
+if ($action === 'pause' || $action === 'resume') {
+    try {
+        runSql($conn, 'UPDATE experts SET accepting_requests = ? WHERE expert_id = ?', [$action === 'resume' ? 1 : 0, $expertId]);
+        redirect("pages/my-services.php?msg={$action}d");
+    } catch (RuntimeException $problem) {
+        error_log('Mendly: ' . $problem->getMessage());
+        redirect('pages/my-services.php?msg=not_saved');
+    }
+}
 
 $ownerStmt = mysqli_prepare($conn, "SELECT service_id FROM services WHERE service_id = ? AND expert_id = ?");
 mysqli_stmt_bind_param($ownerStmt, 'ii', $serviceId, $expertId);

@@ -103,10 +103,10 @@ function inTransaction(mysqli $conn, callable $work): mixed
 // Has an admin approved this expert yet? Customers only see approved experts
 // and their services (see admin/experts.php), so an expert still under review
 // must not be told that a service is live.
-// Returns approval_status and rejection_reason.
+// Returns approval_status and rejection_reason, and whether the expert takes new requests.
 function expertApproval(mysqli $conn, int $expertId): ?array
 {
-    $stmt = prepareOrFail($conn, "SELECT approval_status, rejection_reason FROM experts WHERE expert_id = ?");
+    $stmt = prepareOrFail($conn, "SELECT approval_status, rejection_reason, accepting_requests FROM experts WHERE expert_id = ?");
     mysqli_stmt_bind_param($stmt, 'i', $expertId);
     mysqli_stmt_execute($stmt);
     return mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));

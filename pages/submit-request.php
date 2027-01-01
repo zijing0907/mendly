@@ -1,31 +1,45 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), redirect()
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/ai.php';         // photoRejectionReason()
-require_once __DIR__ . '/../includes/browse.php';     // the service, its price and duration in words
-require_once __DIR__ . '/../includes/requests.php';   // what the form offers, checking and saving it
+require_once __DIR__ . '/../includes/ai.php';               // photoRejectionReason()
+require_once __DIR__ . '/../includes/requests.php';         // what the form offers, checking and saving it
+require_once __DIR__ . '/../includes/expert-profile.php';   // the other services of the expert
+/** @var mysqli $conn */
 $currentPage = 'services';
 
-$serviceId = is_numeric($_GET['service'] ?? null) ? (int) $_GET['service'] : 0;
+// from=expert: somebody comes from the profile of the expert, and the way back leads there
+$serviceId    = is_numeric($_GET['service'] ?? null) ? (int) $_GET['service'] : 0;
+$isFromExpert = ($_GET['from'] ?? '') === 'expert';
 
 // Only customers can send a request. Visitors log in first and come back here, experts go
 // to the service (they can't hire other experts).
 if (!isset($_SESSION['user_id'])) {
-    redirect("pages/login.php?service=$serviceId&then=request");
+    redirect("pages/login.php?service=$serviceId&then=" . ($isFromExpert ? 'book' : 'request'));
 }
 if (currentRole() !== 'customer') {
     redirect("pages/service-details.php?id=$serviceId");
 }
 $customerId = (int) $_SESSION['user_id'];
 
-$service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.starting_price, s.estimated_duration,
-        u.full_name, u.avatar, u.avatar_mime, u.city, u.state, u.verified, c.image_path AS category_photo,
+$service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.starting_price, s.estimated_duration, s.status,
+        u.full_name, u.avatar, u.avatar_mime, u.city, u.state, u.verified, u.approval_status, u.accepting_requests, c.image_path AS category_photo,
         (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS photo "
     . BROWSE_FROM . "
-    WHERE s.service_id = ? AND s.status = 'active' AND u.approval_status = 'approved'", [$serviceId])[0] ?? null;
+    WHERE s.service_id = ? AND u.approval_status = 'approved'", [$serviceId])[0] ?? null;
 
 if (!$service) {
     redirect('pages/browse-services.php');
+}
+
+// Nobody can request it right now. The profile of the expert has a notice if they take no
+// requests at all, and otherwise shows the services that are left. Whoever has the form open
+// already hears it when they send it.
+$why = whyNoRequest($service);
+if ($why !== '' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    if ($service['accepting_requests']) {
+        $_SESSION['profile_notice'] = $why;
+    }
+    redirect(profileUrl((int) $service['expert_id']));
 }
 
 $name      = $service['full_name'];
@@ -58,6 +72,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($requestId !== null && !searchRows($conn, "SELECT 1 FROM repair_requests WHERE request_id = ? AND status = 'Pending'", [$requestId])) {
         $requestId = null;
     }
+    if ($why !== '' && $requestId === null) {
+        $errors['form'] = $why;
+    }
 
     if (!$errors && $requestId === null) {
         // AI safety check (no gore, violence or sexual content); skipped if AI is off
@@ -69,11 +86,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         if (!$errors) {
-            $requestId = saveRequest($conn, $customerId, (int) $service['expert_id'], $serviceId, $values, $photos);
-            if ($requestId === null) {
-                $errors['form'] = 'We couldn’t save your request. Please try again.';
-            } else {
-                $_SESSION['sent_requests'][$print] = $requestId;
+            try {
+                $requestId = saveRequest($conn, $customerId, (int) $service['expert_id'], $serviceId, $values, $photos);
+                if ($requestId === null) {
+                    $errors['form'] = 'We couldn’t save your request. Please try again.';
+                } else {
+                    $_SESSION['sent_requests'][$print] = $requestId;
+                }
+            } catch (Refusal $refusal) {
+                $errors['form'] = $refusal->getMessage();
             }
         }
     }
@@ -103,6 +124,19 @@ $place         = placeName($service);
 $duration      = durationText($service['estimated_duration']);
 $price         = $service['starting_price'] > 0 ? ringgit((float) $service['starting_price']) : null;
 $photoOfExpert = imageDataUri($service['avatar'], $service['avatar_mime']);
+$address       = "pages/submit-request.php?service=$serviceId" . ($isFromExpert ? '&from=expert' : '');
+[$backTo, $back] = $isFromExpert
+    ? [profileUrl((int) $service['expert_id']), "Back to $firstName"]
+    : ["pages/service-details.php?id=$serviceId", 'Back to service'];
+
+// The services of the expert, if there is another one to choose instead
+try {
+    $services = servicesOf($conn, (int) $service['expert_id']);
+} catch (RuntimeException $problem) {
+    error_log('Mendly: ' . $problem->getMessage());
+    $services = [];
+}
+$canChange = count($services) > 1;
 
 // The line under a field: empty, or what is wrong with it (assets/js/forms.js marks the field)
 $error = fn(string $field): string => '<p class="field-error" id="' . $field . '_error" aria-live="polite">' . e($errors[$field] ?? '') . '</p>';
@@ -129,6 +163,10 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
     <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/request-fields.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/photo-picker.css'); ?>">
+    <?php if ($canChange): ?>
+        <link rel="stylesheet" href="<?php echo asset('assets/css/request-dialogs.css'); ?>">
+        <link rel="stylesheet" href="<?php echo asset('assets/css/choose-service.css'); ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="<?php echo asset('assets/css/submit-request.css'); ?>">
 </head>
 
@@ -142,7 +180,7 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
 <main id="main-content" class="details request">
 
     <div class="request-head">
-        <a href="pages/service-details.php?id=<?php echo $serviceId; ?>" class="details-link"><?php echo icon('arrow-left'); ?> <span>Back to service</span></a>
+        <a href="<?php echo e($backTo); ?>" class="details-link"><?php echo icon('arrow-left'); ?> <span><?php echo e($back); ?></span></a>
         <h1>Request a repair</h1>
         <p class="request-lead">Tell <?php echo e($firstName); ?> what you’d like changed or repaired.</p>
         <p class="request-required"><span class="field-required">*</span> Required</p>
@@ -176,13 +214,18 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
                 </ul>
             <?php endif; ?>
 
-            <p class="card-price">
-                <?php if ($price !== null): ?>
-                    From <strong><?php echo $price; ?></strong>
-                <?php else: ?>
-                    <strong class="no-price">Price on request</strong>
+            <div class="card-line">
+                <p class="card-price">
+                    <?php if ($price !== null): ?>
+                        From <strong><?php echo $price; ?></strong>
+                    <?php else: ?>
+                        <strong class="no-price">Price on request</strong>
+                    <?php endif; ?>
+                </p>
+                <?php if ($canChange): // what is in the form stays (assets/js/submit-request.js) ?>
+                    <a class="card-change" id="changeService" href="<?php echo e(profileUrl((int) $service['expert_id'])); ?>#services" aria-haspopup="dialog">Change<span class="visually-hidden"> the service</span></a>
                 <?php endif; ?>
-            </p>
+            </div>
             <p class="card-note">Final price may vary after inspection.</p>
 
             <!-- On small screens the place, the duration and the note are folded away -->
@@ -201,7 +244,7 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
         </section>
     </aside>
 
-    <form class="request-form soft-fields" id="requestForm" method="post" action="pages/submit-request.php?service=<?php echo $serviceId; ?>" enctype="multipart/form-data">
+    <form class="request-form soft-fields" id="requestForm" method="post" action="<?php echo e($address); ?>" enctype="multipart/form-data">
         <div class="request-fields">
             <?php echo csrfField(); ?>
 
@@ -282,8 +325,17 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
 
 <?php include __DIR__ . '/../includes/calendar.php'; ?>
 
+<?php
+if ($canChange) {
+    $expert = $service;
+    $chosen = $serviceId;
+    include __DIR__ . '/../includes/choose-service.php';
+}
+?>
+
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
+<script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/date-picker.js'); ?>"></script>

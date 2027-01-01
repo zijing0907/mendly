@@ -2,7 +2,8 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 // Expert dashboard for their own service listings: see every listing with
 // its request count, edit it, take it off Browse Services (inactive), or
-// delete it outright if no customer has requested it yet.
+// delete it outright if no customer has requested it yet. They can also stop
+// taking new requests for a while.
 require_once __DIR__ . '/../includes/db.php';
 
 $expertId    = requireRole('expert');
@@ -32,6 +33,7 @@ mysqli_stmt_close($stmt);
 $approval = expertApproval($conn, $expertId);
 
 $isApproved = $approval['approval_status'] === 'approved';
+$isOpen     = (bool) $approval['accepting_requests'];
 $notLiveYet = 'Customers will see it once your account is approved.';
 
 $messages = [
@@ -42,6 +44,9 @@ $messages = [
     'deleted'     => ['success', 'Service deleted.'],
     'has_requests' => ['error', 'This service has repair requests linked to it, so it can’t be deleted. Deactivate it instead to hide it from customers.'],
     'not_found'   => ['error', 'That service could not be found.'],
+    'paused'      => ['success', 'New requests are paused. Your open requests go on as usual.'],
+    'resumed'     => ['success', 'Customers can send you requests again.'],
+    'not_saved'   => ['error', 'We couldn’t save that. Please try again.'],
 ];
 $flash = $messages[$_GET['msg'] ?? ''] ?? null;
 ?>
@@ -122,6 +127,21 @@ $flash = $messages[$_GET['msg'] ?? ''] ?? null;
                     <p><a href="pages/add-service.php" class="text-link">Add your first one</a> so customers can find you.</p>
                 </div>
             <?php else: ?>
+                <?php if ($isApproved): ?>
+                    <div class="services-open">
+                        <p>
+                            <strong><?php echo $isOpen ? 'You’re taking new requests.' : 'New requests are paused.'; ?></strong>
+                            <?php echo $isOpen ? 'Need a break? You can pause them.' : 'Customers see that on your profile. They can still message you about a repair.'; ?>
+                        </p>
+                        <form method="post" action="actions/service-action.php">
+                            <?php echo csrfField(); ?>
+                            <input type="hidden" name="action" value="<?php echo $isOpen ? 'pause' : 'resume'; ?>">
+                            <button type="submit" class="btn-link text-link"><?php echo $isOpen ? 'Pause new requests' : 'Take requests again'; ?></button>
+                        </form>
+                        <a href="pages/expert-profile.php?id=<?php echo $expertId; ?>" class="text-link">View my profile</a>
+                    </div>
+                <?php endif; ?>
+
                 <table class="table service-table">
                     <thead>
                         <tr>

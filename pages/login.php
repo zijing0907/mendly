@@ -4,11 +4,15 @@ require_once __DIR__ . '/../includes/passwords.php';   // eyeButton()
 require_once __DIR__ . '/../includes/social-login.php';
 require_once __DIR__ . '/../includes/auth.php';   // keepWish()
 
-// "Request a repair", "Chat" or "Save" on Service Details brought them here. Somebody who
-// has logged in meanwhile, in another tab, goes right on.
+// "Request a repair", "Chat" or "Save" on Service Details or on the profile of an expert
+// brought them here. Somebody who has logged in meanwhile, in another tab, goes right on, and
+// somebody who wants a new account (join=1) makes that first.
 keepWish();
 if (currentRole() !== 'guest' && isset($_SESSION['wish'])) {
     redirect(pageAfterLogin());
+}
+if (isset($_GET['join'], $_SESSION['wish'])) {
+    redirect('pages/create-account.php');
 }
 
 $errorMessages = [

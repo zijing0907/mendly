@@ -2,8 +2,9 @@
 // One review as everybody sees it, on Service Details and among the reviews of an expert
 // (assets/css/reviews.css). The page sets $review, one of those from reviewsToShow(), and on
 // the page of the reviews $canAct: there somebody can reply to it or report it
-// (assets/js/expert-reviews.js). The page goes on with its own variables after this, so all of
-// these begin with $review.
+// (assets/js/expert-reviews.js). The profile of an expert names the service and not the item
+// ($reviewShows). The page goes on with its own variables after this, so all of these begin with
+// $review.
 $reviewId     = $review['review_id'];
 $reviewWriter = publicName($review['customer_name']);
 $reviewActs   = $canAct ?? false;
@@ -29,7 +30,7 @@ $reviewActs   = $canAct ?? false;
     </div>
     <div class="review-about">
         <?php echo starRating($review['rating']); ?>
-        <p class="review-item"><?php echo e($review['item']); ?></p>
+        <p class="review-item"><?php echo e($review[$reviewShows ?? 'item']); ?></p>
     </div>
     <?php include __DIR__ . '/review-body.php'; ?>
 

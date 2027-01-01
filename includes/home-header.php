@@ -43,7 +43,7 @@ require_once __DIR__ . '/search.php';   // CRAFTS
 
         <!-- 2. "Ask Mendly" opens the help panel (includes/assistant-widget.php).
              A phone has it in the menu. -->
-        <button id="assistantLauncher" class="assistant-launcher" type="button" aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('message'); ?> Ask Mendly</button>
+        <button id="assistantLauncher" class="assistant-launcher" type="button" aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> Ask Mendly</button>
 
         <!-- 3. The account (wide screens) -->
         <div class="header-right">
@@ -96,7 +96,7 @@ require_once __DIR__ . '/search.php';   // CRAFTS
             <?php endif; ?>
             <li><a href="pages/about.php">About us</a></li>
             <li><a href="pages/contact.php">Contact</a></li>
-            <li><button type="button" class="drawer-ask" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('message'); ?> Ask Mendly</button></li>
+            <li><button type="button" class="drawer-ask" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> Ask Mendly</button></li>
         </ul>
 
         <hr class="drawer-divider">

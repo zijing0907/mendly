@@ -25,6 +25,25 @@
   gap: var(--space-xs);
 }
 
+/* Whether they take new requests, above the table */
+.services-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.services-open p {
+  margin-right: auto;
+}
+
+.services-open :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .service-table,
 .service-table thead,
 .service-table tbody {

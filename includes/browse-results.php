@@ -23,7 +23,7 @@ $filters = filtersInUse($choices, $expertName);
         <?php foreach ($links as $number => [$label, $address]): ?>
             <a href="<?php echo e($address); ?>" class="<?php echo $number ? 'browse-link' : 'btn btn-main'; ?>"><?php echo e($label); ?><?php echo $number ? '' : ' ' . icon('arrow-right'); ?></a>
         <?php endforeach; ?>
-        <button type="button" class="browse-link" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('message'); ?> Ask Mendly</button>
+        <button type="button" class="browse-link" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> Ask Mendly</button>
     </div>
 <?php else: ?>
     <h2 class="result-count<?php echo $choices['search'] !== '' ? ' searched' : ''; ?>" id="resultCount" tabindex="-1"><?php echo serviceCount($count); ?></h2>

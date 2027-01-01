@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/browse.php';    // the services, their photos, and the way back to the results
 require_once __DIR__ . '/../includes/messages.php';  // what the chat about a service shows
 require_once __DIR__ . '/../includes/public-reviews.php';
+require_once __DIR__ . '/../includes/expert-profile.php';   // similarExperts(), when this one takes no requests
 $currentPage = 'services';
 
 $serviceId   = is_numeric($_GET['id'] ?? null) ? (int) $_GET['id'] : 0;
@@ -15,7 +16,7 @@ $customerId = $role === 'customer' ? (int) $_SESSION['user_id'] : 0;
 $expertId   = $role === 'expert' ? (int) $_SESSION['user_id'] : 0;
 
 $service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.description, s.starting_price, s.estimated_duration,
-        u.full_name, u.avatar, u.avatar_mime, u.city, u.state, u.verified,
+        u.full_name, u.avatar, u.avatar_mime, u.city, u.state, u.verified, u.accepting_requests,
         u.experience, u.years_experience, u.completed_repairs, u.response_rate,
         c.category_name, c.image_path AS category_photo, rated.average_rating, rated.total_reviews,
         EXISTS (SELECT 1 FROM favorites WHERE service_id = s.service_id AND customer_id = ?) AS is_favorite,
@@ -80,7 +81,7 @@ $others = array_slice([...$others, ...$alike], 0, 2);
 // The expert. A figure that isn't known is left out.
 $name       = $service['full_name'];
 $firstName  = strtok($name, ' ') ?: $name;
-$expertPage = 'pages/expert-review.php?expert_id=' . (int) $service['expert_id'] . "&amp;from=$serviceId";
+$expertPage = e(profileUrl((int) $service['expert_id'], $serviceId));
 $years      = (int) $service['years_experience'];
 $figures    = array_filter([
     'Experience'        => $years > 0
@@ -118,6 +119,13 @@ if ($customerId) {
 
 // Visitors log in first, and then get what they wanted (includes/auth.php)
 $loginThen = fn(string $then): string => "pages/login.php?service=$serviceId&amp;then=$then";
+
+// Back to the results, or to the profile of the expert for somebody who has chosen the service there
+[$ofExpert, $cameFrom] = profileAt($_SERVER['HTTP_REFERER'] ?? '');
+$isFromExpert          = $ofExpert === (int) $service['expert_id'] && $cameFrom !== $serviceId;
+
+// Where to go instead while the expert takes no new requests
+$similar = $service['accepting_requests'] || $expertId ? '' : similarExperts($conn, (int) $service['expert_id'], [$service]);
 
 // The heart: beside the way back or the category, and again above the enlarged photos
 $heart = fn(string $words, string $class): string => '<button type="button" class="favorite-btn ' . $class . ($service['is_favorite'] ? ' active' : '')
@@ -167,7 +175,11 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
          window (.details-buy). -->
     <div class="details-top">
 
-        <a href="<?php echo e(browseReturnUrl($conn)); ?>" class="details-link details-back" id="backToResults"><?php echo icon('arrow-left'); ?> <span>Back to results</span></a>
+        <?php if ($isFromExpert): ?>
+            <a href="<?php echo e(profileUrl($ofExpert, $cameFrom)); ?>" class="details-link details-back"><?php echo icon('arrow-left'); ?> <span>Back to <?php echo e($firstName); ?></span></a>
+        <?php else: ?>
+            <a href="<?php echo e(browseReturnUrl($conn)); ?>" class="details-link details-back" id="backToResults"><?php echo icon('arrow-left'); ?> <span>Back to results</span></a>
+        <?php endif; ?>
 
         <?php if ($role !== 'expert'): // only customers have favorites, and a visitor can log in ?>
             <?php echo $heart(' <span class="favorite-text">' . ($service['is_favorite'] ? 'Saved' : 'Save') . '</span>', 'details-save'); ?>
@@ -210,7 +222,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
                 <?php if (!$reviews): ?>
                     <?php echo icon('star'); ?> <span>No reviews yet</span>
                 <?php else: ?>
-                    <?php echo icon('star', 'icon-fill'); ?> <span><span class="visually-hidden">Rated </span><?php echo number_format($service['average_rating'], 1); ?><span class="visually-hidden"> out of 5</span> (<?php echo reviewCount(count($reviews)); ?>)</span>
+                    <?php echo icon('star', 'icon-fill'); ?> <span><span class="visually-hidden">Rated </span><?php echo number_format($service['average_rating'], 1); ?><span class="visually-hidden"> out of 5</span> (<?php echo reviewCount($rating['count']); ?>)</span>
                 <?php endif; ?>
             </a>
 
@@ -241,7 +253,11 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
                 </p>
                 <?php if ($role !== 'expert'): ?>
                     <div class="details-actions">
-                        <a href="pages/submit-request.php?service=<?php echo $serviceId; ?>" class="btn btn-main">Request a repair <?php echo icon('arrow-right'); ?></a>
+                        <?php if ($similar === ''): ?>
+                            <a href="pages/submit-request.php?service=<?php echo $serviceId; ?>" class="btn btn-main">Request a repair <?php echo icon('arrow-right'); ?></a>
+                        <?php else: ?>
+                            <a href="<?php echo e($similar); ?>" class="btn btn-main">Find similar experts <?php echo icon('arrow-right'); ?></a>
+                        <?php endif; ?>
                         <a href="<?php echo $customerId ? "pages/messages.php?service=$serviceId" : $loginThen('chat'); ?>" class="btn btn-quiet"<?php echo $chat ? ' id="chatWithExpert"' : ''; ?>><?php echo icon('message'); ?> <span>Chat with <?php echo e($firstName); ?></span></a>
                     </div>
                 <?php endif; ?>
@@ -249,6 +265,8 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
             <p class="details-note">Final price may vary after inspection.</p>
             <?php if ($role === 'expert'): ?>
                 <p class="details-signed-in">You’re signed in as an expert. Log in with a customer account to request this repair.</p>
+            <?php elseif ($similar !== ''): ?>
+                <p class="details-signed-in"><?php echo e($firstName); ?> isn’t taking new requests right now.</p>
             <?php endif; ?>
         </div>
 
@@ -317,7 +335,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
             <img src="assets/images/browse/teddy-help.webp" alt="" width="360" height="230" loading="lazy">
             <p>No reviews for this service yet.</p>
             <?php if ($service['expert_has_reviews']): ?>
-                <a href="<?php echo $expertPage; ?>" class="details-link"><span>See all reviews for <?php echo e($name); ?> <?php echo icon('arrow-right'); ?></span></a>
+                <a href="pages/expert-review.php?expert_id=<?php echo (int) $service['expert_id']; ?>&amp;from=<?php echo $serviceId; ?>" class="details-link"><span>See all reviews for <?php echo e($name); ?> <?php echo icon('arrow-right'); ?></span></a>
             <?php endif; ?>
         <?php endif; ?>
     </section>

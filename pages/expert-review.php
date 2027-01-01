@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), currentRole()
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/public-reviews.php';
+require_once __DIR__ . '/../includes/expert-profile.php';   // similarExperts(), when this one takes no requests
 
 // Customer reviews: of all services of an expert (?expert_id=1) or of one service (?service=3).
 // Everybody can read them. Customers can edit their own here, and the expert can reply. The
@@ -22,6 +23,7 @@ $isOwn       = $currentPage === 'reviews';
 // What customers and visitors can do: ask for a repair, or write to the expert first. Both are
 // about a service, so with several of them they choose one (the dialog below).
 $canAsk   = $role !== 'expert' && $services;
+$isPaused = $canAsk && !$expert['accepting_requests'];
 $leadsTo  = fn(array $service): array => [
     'request' => "pages/submit-request.php?service={$service['service_id']}",
     'message' => $role === 'customer' ? "pages/messages.php?service={$service['service_id']}" : "pages/login.php?service={$service['service_id']}&then=chat",
@@ -57,14 +59,18 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
 <?php include __DIR__ . '/../includes/home-header.php'; ?>
 
 <main id="main-content" class="details reviews-page">
-    <a href="<?php echo e($back[1]); ?>" class="details-link"><?php echo icon('arrow-left'); ?> <span><?php echo $back[0]; ?></span></a>
+    <a href="<?php echo e($back[1]); ?>" class="details-link"><?php echo icon('arrow-left'); ?> <span><?php echo e($back[0]); ?></span></a>
     <h1 id="reviewsTitle" tabindex="-1">Customer reviews</h1>
     <p class="reviews-of"><?php echo e($scope['title']); ?></p>
 
     <?php ob_start(); // below the rating, and on a phone a bar at the bottom of the window ?>
     <?php if ($canAsk): ?>
         <div class="reviews-ask">
-            <a class="btn btn-main" <?php echo $askWith('request'); ?>>Request a repair</a>
+            <?php if ($isPaused): ?>
+                <a class="btn btn-main" href="<?php echo e(similarExperts($conn, (int) $expert['expert_id'], $services)); ?>">Find similar experts</a>
+            <?php else: ?>
+                <a class="btn btn-main" <?php echo $askWith('request'); ?>>Request a repair</a>
+            <?php endif; ?>
             <?php if (!$rating['count']): ?>
                 <a class="btn btn-quiet" <?php echo $askWith('message'); ?>><?php echo icon('message'); ?> <span>Message <?php echo e($firstName); ?></span></a>
             <?php endif; ?>
@@ -75,7 +81,11 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
     <?php if (!$rating['count']): ?>
         <div class="reviews-empty">
             <h2>No reviews yet</h2>
-            <p>Reviews show here after <?php echo $isOwn ? 'you complete' : e($firstName) . ' completes'; ?> a repair.<?php echo $canAsk ? ' You can message ' . e($firstName) . ' before you send a request.' : ''; ?></p>
+            <p>Reviews show here after <?php echo $isOwn ? 'you complete' : e($firstName) . ' completes'; ?> a repair.<?php echo match (true) {
+                $isPaused      => ' They aren’t taking new requests right now.',
+                (bool) $canAsk => ' You can message ' . e($firstName) . ' before you send a request.',
+                default        => '',
+            }; ?></p>
         </div>
         <?php echo $buttons; ?>
     <?php else: ?>
@@ -85,6 +95,9 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
                 <!-- The parts with an id come again from api/reviews.php -->
                 <div id="reviewSummary"><?php echo reviewPart('summary', $results); ?></div>
                 <p class="reviews-note">Only customers with a completed repair can review.</p>
+                <?php if ($isPaused): ?>
+                    <p class="reviews-note"><?php echo e($firstName); ?> isn’t taking new requests right now.</p>
+                <?php endif; ?>
                 <?php echo $buttons; ?>
             </div>
             <section aria-labelledby="reviewsHead">
