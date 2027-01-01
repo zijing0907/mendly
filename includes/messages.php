@@ -303,9 +303,9 @@ function requestForPage(array $request, array $arrangements, string $role): arra
         // What an admin has hidden is only there for the customer, without the reply
         'review'       => $request['review_id'] === null || $request['review_is_hidden'] && $role === 'expert' ? null : [
             'rating' => (int) $request['review_rating'],
-            'href'   => $role === 'expert' ? reviewAddress($request) : "pages/my-requests.php?review={$request['request_id']}",
+            'href'   => $role === 'expert' ? reviewAddress($request, $role) : "pages/my-requests.php?review={$request['request_id']}",
             'reply'  => $request['reply_text'] === null || $request['review_is_hidden'] ? null
-                : ['text' => excerpt($request['reply_text']), 'href' => reviewAddress($request)],
+                : ['text' => excerpt($request['reply_text']), 'href' => reviewAddress($request, $role)],
         ],
     ] + ($kind ? [
         // What the expert can do next, and when the customer needs the item
@@ -435,10 +435,12 @@ function aboutWork(array $request): array
     ];
 }
 
-// Where everybody sees the review of a request
-function reviewAddress(array $request): string
+// Where the review of a request is: among those that its expert replies to, or where everybody
+// sees it
+function reviewAddress(array $request, string $role): string
 {
-    return "pages/expert-review.php?expert_id={$request['expert_id']}&review={$request['review_id']}#review-{$request['review_id']}";
+    $page = $role === 'expert' ? 'pages/my-reviews.php?' : "pages/expert-review.php?expert_id={$request['expert_id']}&";
+    return "{$page}review={$request['review_id']}#review-{$request['review_id']}";
 }
 
 // What the dialogs of a repair know of it, for its customer (request-dialogs.js and

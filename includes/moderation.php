@@ -12,6 +12,15 @@ const REPORT_REASONS = [
 ];
 const REPORT_LENGTH = 500;
 
+// What experts choose from about a review of their own (pages/my-reviews.php). The first one is
+// no reason of its own: admins read it below "Something else" (api/report-review.php).
+const OWN_REPORT_REASONS = [
+    'repair'    => 'It’s about a different repair',
+    'offensive' => 'It’s rude or threatening',
+    'personal'  => 'It shares private details',
+    'other'     => 'Something else',
+];
+
 // ---------------------------------------------------------------------
 // Reporting
 // ---------------------------------------------------------------------

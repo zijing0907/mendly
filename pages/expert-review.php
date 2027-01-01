@@ -5,9 +5,9 @@ require_once __DIR__ . '/../includes/public-reviews.php';
 require_once __DIR__ . '/../includes/expert-profile.php';   // similarExperts(), when this one takes no requests
 
 // Customer reviews: of all services of an expert (?expert_id=1) or of one service (?service=3).
-// Everybody can read them. Customers can edit their own here, and the expert can reply. The
-// address keeps the filters, the order and how many are shown (reviewChoices), and review=12
-// leads to one of them.
+// Everybody can read them, and customers can edit their own here. Experts reply to theirs on
+// pages/my-reviews.php. The address keeps the filters, the order and how many are shown
+// (reviewChoices), and review=12 leads to one of them.
 $scope = reviewScope($conn, $_GET);
 if (!$scope) {
     redirect('index.php');
@@ -17,8 +17,7 @@ $results = reviewResults($conn, $scope, reviewChoices($_GET), is_numeric($_GET['
 
 ['expert' => $expert, 'first' => $firstName, 'services' => $services, 'back' => $back] = $scope;
 $role        = currentRole();
-$currentPage = $role === 'expert' && $expert['expert_id'] === $_SESSION['user_id'] ? 'reviews' : 'experts';
-$isOwn       = $currentPage === 'reviews';
+$currentPage = 'experts';
 
 // What customers and visitors can do: ask for a repair, or write to the expert first. Both are
 // about a service, so with several of them they choose one (the dialog below).
@@ -81,7 +80,7 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
     <?php if (!$rating['count']): ?>
         <div class="reviews-empty">
             <h2>No reviews yet</h2>
-            <p>Reviews show here after <?php echo $isOwn ? 'you complete' : e($firstName) . ' completes'; ?> a repair.<?php echo match (true) {
+            <p>Reviews show here after <?php echo e($firstName); ?> completes a repair.<?php echo match (true) {
                 $isPaused      => ' They aren’t taking new requests right now.',
                 (bool) $canAsk => ' You can message ' . e($firstName) . ' before you send a request.',
                 default        => '',
@@ -152,32 +151,6 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
                 <p class="message message-error" role="alert" hidden></p>
                 <div class="sheet-actions"><button type="submit" class="btn btn-main">Send report</button></div>
             </form>
-        </dialog>
-    <?php endif; ?>
-
-    <?php if ($isOwn && $reviews): ?>
-        <!-- Below the review, or in a sheet on a phone -->
-        <template id="replyEditor">
-            <form class="reply-form soft-fields" action="api/reply-review.php" method="post" novalidate>
-                <div class="form-field">
-                    <label class="field-label" for="replyText">Your reply</label>
-                    <textarea class="field" id="replyText" name="reply" rows="3" maxlength="<?php echo REPLY_LENGTH; ?>" required aria-describedby="replyNote reply_error"></textarea>
-                    <p class="field-note" id="replyNote">Everybody can read it.</p>
-                    <p class="field-error" id="reply_error" aria-live="polite"></p>
-                </div>
-                <p class="message message-error" role="alert" hidden></p>
-                <div class="reply-actions">
-                    <button type="submit" class="btn btn-main">Save reply</button>
-                    <button type="button" class="btn btn-quiet" data-cancel>Cancel</button>
-                </div>
-            </form>
-        </template>
-        <dialog class="sheet slim-sheet" id="replyDialog" aria-labelledby="replyTitle">
-            <div class="sheet-head">
-                <h2 id="replyTitle">Reply</h2>
-                <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
-            </div>
-            <div class="sheet-body"></div>
         </dialog>
     <?php endif; ?>
 

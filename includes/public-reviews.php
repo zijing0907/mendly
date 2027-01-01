@@ -46,7 +46,6 @@ function reviewScope(mysqli $conn, array $query): ?array
             : implode(', ', [$expert['full_name'], ...array_map(fn(string $craft): string => str_replace('&', 'and', mb_strtolower($craft)), $crafts)]),
         'back'     => match (true) {
             $from > 0                                                                    => ['Back to service', "pages/service-details.php?id=$from"],
-            $expert['expert_id'] === $me                                                 => ['Back to my services', 'pages/my-services.php'],
             str_ends_with((string) parse_url($came, PHP_URL_PATH), 'pages/experts.php')  => ['Back to experts', expertsUrl(choicesAt($came))],
             default                                                                      => ['Back to ' . firstName($expert['full_name']), profileUrl($expertId, profileAt($came)[1])],
         },
@@ -88,7 +87,8 @@ function ratingsWith(mysqli $conn, array $scope): array
 }
 
 // These reviews in this order, with what somebody can do: "mine" is their own, which they can
-// edit ("about" is for the editor), and they can reply or report if they may.
+// edit ("about" is for the editor), and others they can report. Experts do that, and reply, on
+// a page of their own (includes/own-reviews.php).
 function reviewsToShow(mysqli $conn, array $ids): array
 {
     if (!$ids) {
@@ -105,8 +105,7 @@ function reviewsToShow(mysqli $conn, array $ids): array
     return array_map(fn(array $review): array => $review + [
         'mine'     => $isMine($review),
         'about'    => isset($repairs[$review['request_id']]) ? aboutRepair($repairs[$review['request_id']], $review) : null,
-        'replies'  => $role === 'expert' && $review['expert_id'] === $userId,
-        'reports'  => $userId > 0 && !$isMine($review),
+        'reports'  => $userId > 0 && !$isMine($review) && !($role === 'expert' && $review['expert_id'] === $userId),
         'reported' => in_array($review['review_id'], $reports, true),
     ], array_values(array_filter(array_map(fn(int $id): ?array => $found[$id] ?? null, $ids))));
 }

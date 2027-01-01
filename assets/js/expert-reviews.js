@@ -3,7 +3,7 @@
    The reviews of an expert or a service (pages/expert-review.php). Without this script the
    filters, the order and "Load more reviews" are links that load the page again.
    1. Filters and order   2. More reviews   3. Your own   4. The menu of a review   5. Report
-   6. Reply   7. Choose a service
+   6. Choose a service
    After tools.js, sheet.js and lightbox.js, for customers also review-dialogs.js and what that
    needs.
    ========================================================================== */
@@ -32,7 +32,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // too: one of them may have changed. If that doesn't work, everything stays as it was.
   async function showReviews(address) {
     const question = ++latest;
-    const replying = putReplyAway();
     results.setAttribute('aria-busy', 'true');
     const answer = await askFor(address);
     if (question !== latest) return;
@@ -61,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!used.isConnected) {
       (get(used.id) ?? get('reviewsTitle')).focus({ preventScroll: true });
     }
-    if (replying) get(`reply-${replying}`)?.click();
   }
 
   document.addEventListener('click', (event) => {
@@ -226,117 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ----------------------------------------------------------------------
-  // 6. REPLY
-  // ----------------------------------------------------------------------
-  // Below the review, or in a sheet on a phone. What has been typed is there again until it is
-  // saved or cancelled.
-  const replyDialog = get('replyDialog');
-  const onPhone = window.matchMedia('(max-width: 640px)');
-  const drafts = new Map();
-  let reply = null; // the one that is open: { number, form, before }
-
-  // Returns which one it was, if it was open below its review
-  function putReplyAway() {
-    if (!reply) return null;
-    const { number, form, before } = reply;
-    const text = form.elements.reply.value;
-    const isInline = !replyDialog.contains(form);
-    reply = null;
-    if (text.trim() !== before.trim()) drafts.set(number, text);
-    form.remove();
-    get(`review-${number}`)?.classList.remove('is-replying');
-    if (replyDialog.open) replyDialog.close();
-    return isInline ? number : null;
-  }
-
-  function leaveReply(number) {
-    putReplyAway();
-    drafts.delete(number);
-    get(`reply-${number}`)?.focus({ preventScroll: true });
-  }
-
-  results?.addEventListener('click', ({ target }) => {
-    const button = target.closest('[data-reply]');
-    if (!button) return;
-    putReplyAway();
-    const number = button.dataset.reply;
-    const review = get(`review-${number}`);
-    const before = review.querySelector('.reply-text')?.textContent ?? '';
-    const form = get('replyEditor').content.firstElementChild.cloneNode(true);
-    form.elements.reply.value = drafts.get(number) ?? before;
-    reply = { number, form, before };
-
-    if (onPhone.matches) {
-      const who = review.querySelector('h3').textContent;
-      get('replyTitle').textContent =
-        `${before ? 'Edit reply' : 'Reply'} to ${who}`;
-      replyDialog.querySelector('.sheet-body').replaceChildren(form);
-      openDialog(replyDialog);
-    } else {
-      button.after(form);
-      review.classList.add('is-replying');
-    }
-    form.elements.reply.focus();
-  });
-  replyDialog?.addEventListener('close', putReplyAway);
-
-  document.addEventListener('click', ({ target }) => {
-    if (reply && target.closest('.reply-form [data-cancel]')) {
-      leaveReply(reply.number);
-    }
-  });
-
-  document.addEventListener('input', ({ target }) => {
-    if (target === reply?.form.elements.reply) tellReply('');
-  });
-
-  function tellReply(problem) {
-    const text = reply.form.elements.reply;
-    text.closest('.form-field').classList.toggle('is-wrong', problem !== '');
-    get('reply_error').textContent = problem;
-    if (!problem) {
-      text.removeAttribute('aria-invalid');
-      return;
-    }
-    text.setAttribute('aria-invalid', 'true');
-    text.focus();
-  }
-
-  document.addEventListener('submit', async (event) => {
-    if (event.target !== reply?.form) return;
-    event.preventDefault();
-    const { number, form } = reply;
-    const button = form.querySelector('[type="submit"]');
-    const message = form.querySelector('.message-error');
-    if (button.classList.contains('is-busy')) return;
-    message.hidden = true;
-    if (!form.elements.reply.value.trim()) {
-      tellReply('Write a reply');
-      return;
-    }
-    const answer = await whileBusy(button, 'Saving…', () =>
-      ask(
-        form.action,
-        { review_id: number, reply: form.elements.reply.value },
-        true
-      )
-    );
-    if (answer.success) {
-      leaveReply(number);
-      say('Reply saved');
-      showReviews(window.location.href);
-    } else if (reply?.form !== form) {
-      say(answer.error, false);
-    } else if (answer.errors) {
-      tellReply(answer.errors.reply);
-    } else {
-      message.textContent = answer.error;
-      message.hidden = false;
-    }
-  });
-
-  // ----------------------------------------------------------------------
-  // 7. CHOOSE A SERVICE
+  // 6. CHOOSE A SERVICE
   // ----------------------------------------------------------------------
   const serviceDialog = get('serviceDialog');
 

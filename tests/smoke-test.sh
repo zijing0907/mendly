@@ -95,7 +95,7 @@ for page in index.php pages/browse-services.php "pages/browse-services.php?categ
             admin/login.php; do
   expect "$G" "$page" 200
 done
-for page in pages/my-requests.php pages/wishlist.php pages/review.php pages/dashboard.php pages/my-services.php pages/my-requests-expert.php \
+for page in pages/my-requests.php pages/wishlist.php pages/review.php pages/dashboard.php pages/my-services.php pages/my-requests-expert.php pages/my-reviews.php \
             "pages/messages.php?request=1" pages/add-service.php pages/profile.php "pages/submit-request.php?service=1"; do
   expect "$G" "$page" 302 login.php
 done
@@ -300,7 +300,7 @@ login "$E" alex@mendly.com
 for page in index.php pages/dashboard.php pages/my-services.php pages/my-requests-expert.php pages/add-service.php \
             pages/messages.php "pages/messages.php?request=12&quote=1" \
             "pages/add-service.php?id=1" pages/profile.php "pages/profile.php?tab=security" "pages/expert-profile.php?id=1" \
-            "pages/expert-review.php?expert_id=1"; do
+            "pages/expert-review.php?expert_id=1" pages/my-reviews.php "pages/my-reviews.php?show=unanswered&sort=lowest&page=9&review=x"; do
   expect "$E" "$page" 200
 done
 expect "$E" "pages/add-service.php?id=2" 302 my-services.php   # another expert's service
@@ -823,11 +823,27 @@ answer() { change "$1" "$2" reply-review review_id="$number" "reply=$3"; }
 reply="$(answer "$C" "$CT" Mine) $(answer "$F" "$FT" Mine) $(answer "$E" "$ET" ' ') $(answer "$E" "$ET" 'Thank <you>')"
 [[ "$reply" == *'HTTP 401 '*'HTTP 403 '*'HTTP 422 '*'"success":true'* && "$(public 'pages/expert-review.php?expert_id=1')" == *'Reply from Alex'*'Thank &lt;you&gt;'* \
    && "$(fetch "$C" "action=messages&request=$purse")" == *'"type":"replied"'* ]] || fail "somebody else can reply to a review, or its expert can't: $reply"
+# An older page doesn't write over that reply. Taken back, it is gone for everybody, and the review waits for one again.
+checks=$((checks + 1))
+mine() { curl -s -b "$E" "$BASE/pages/my-reviews.php${1:-}" | tr -s '[:space:]' ' '; }
+take_back() { change "$1" "$2" delete-reply review_id="$number"; }
+page=$(mine '?show=unanswered')
+reply="$(answer "$E" "$ET" Another) $(take_back "$C" "$CT") $(take_back "$F" "$FT") $(take_back "$E" "$ET") $(take_back "$E" "$ET")"
+[[ "$page" == *'No reply yet 1<'* && "$page" != *"review-$number"* && "$reply" == *'HTTP 409 '*'HTTP 401 '*'HTTP 403 '*'"success":true'*'No reply yet 2'*'"success":true'* \
+   && "$(mine '?show=unanswered')" == *"review-$number"* && "$(public 'pages/expert-review.php?expert_id=1')" != *'Reply from Alex'* \
+   && "$(fetch "$C" "action=messages&request=$purse")" != *'"type":"replied"'* ]] && rated 4.5 '2 reviews' || fail "a reply can't be taken back, or somebody else can: $reply"
+checks=$((checks + 1))
+[[ "$(answer "$E" "$ET" 'Thank <you>')" == *'"success":true'* && "$(mine)" == *'Your reply'*'Thank &lt;you&gt;'* && "$(fetch "$C" "action=messages&request=$purse")" == *'"type":"replied"'* ]] \
+  || fail "there can't be another reply after the first one was deleted"
 # Others can report it, once, and that alone changes nothing
 checks=$((checks + 1))
 report() { change "$1" "$2" report-review review_id="$number" "reason=$3"; }
 reply="$(report "$C" "$CT" fake) $(report "$M" "$MT" nonsense) $(report "$M" "$MT" fake) $(report "$M" "$MT" other)"
 [[ "$reply" == *'HTTP 403 '*'HTTP 422 '*'"success":true'*'HTTP 409' ]] && rated 4.5 '2 reviews' || fail "a review can't be reported, or more than once: $reply"
+# Its expert has a reason more, and sees that Mendly is checking it
+checks=$((checks + 1))
+reply="$(report "$M" "$MT" repair) $(report "$E" "$ET" repair) $(report "$E" "$ET" other)"
+[[ "$reply" == *'HTTP 422 '*'"success":true'*'HTTP 409' && "$(mine)" == *'You reported this review'* ]] && rated 4.5 '2 reviews' || fail "an expert can't report a review of their own: $reply"
 # An admin hides it: it is gone with its stars and its reply. Shown again, everything is as before.
 checks=$((checks + 1))
 decide() { curl -s -b "$1" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_token=$2" -d "review_id=$number&decision=$3" "$BASE/admin/reviews.php"; }
@@ -1351,7 +1367,7 @@ collect_links() {
     pages/login.php pages/contact.php pages/about.php pages/register-expert.php pages/register-customer.php pages/terms.php
   collect_links "$C" index.php pages/my-requests.php pages/wishlist.php pages/profile.php pages/messages.php \
     "pages/service-details.php?id=1"
-  collect_links "$E" pages/my-services.php pages/my-requests-expert.php pages/add-service.php pages/messages.php \
+  collect_links "$E" pages/my-services.php pages/my-reviews.php pages/my-requests-expert.php pages/add-service.php pages/messages.php \
     pages/profile.php "pages/profile.php?tab=security"
 } | sed 's#^/##' | sort -u > "$WORK/links"
 

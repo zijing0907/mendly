@@ -4,7 +4,8 @@
 //
 // A request has one review at most. Only its customer writes it, changes it and deletes it
 // (api/submit-review.php and api/delete-review.php), and only its expert replies to it
-// (api/reply-review.php). An admin can hide it from everybody else (includes/moderation.php).
+// (api/reply-review.php and api/delete-reply.php). An admin can hide it from everybody else
+// (includes/moderation.php).
 require_once __DIR__ . '/lifecycle.php';   // lockRequest(), saveEvent(), the photos of a request
 require_once __DIR__ . '/uploads.php';     // deleteUploads()
 
@@ -41,7 +42,8 @@ const PUBLIC_REVIEWS = 'r.hidden_at IS NULL';
 //   media    its own photos, and videos from before: [["id", "file", "video"], ...]
 //   before   the photo of the request that the customer agreed to show with them, or null
 //   stamp    a print of all this. A page sends it back, so an older one can't undo a change.
-//   reply    what the expert answered: ["text", "time", "edited"], or null
+//   reply    what the expert answered, with a print of its own: ["text", "time", "edited",
+//            "stamp"], or null
 function reviewsWith(mysqli $conn, string $where, array $values): array
 {
     // The photo of the request has to be one of that request
@@ -81,7 +83,7 @@ function reviewsWith(mysqli $conn, string $where, array $values): array
         return $review + $row + [
             'stamp' => md5((string) json_encode($review, JSON_INVALID_UTF8_SUBSTITUTE)),
             'reply' => $row['reply_text'] === null ? null
-                : ['text' => $row['reply_text'], 'time' => (int) $row['reply_time'], 'edited' => (bool) $row['reply_edited']],
+                : ['text' => $row['reply_text'], 'time' => (int) $row['reply_time'], 'edited' => (bool) $row['reply_edited'], 'stamp' => md5($row['reply_text'])],
         ];
     }, $reviews);
 }
@@ -284,20 +286,26 @@ function deleteReview(mysqli $conn, int $customerId, int $requestId, int $review
             WHERE r.review_id = ? AND r.request_id = ?', [$reviewId, $requestId]);
         $stmt  = runSql($conn, 'DELETE FROM reviews WHERE review_id = ? AND request_id = ?', [$reviewId, $requestId]);
         if (mysqli_stmt_affected_rows($stmt) === 1) {
-            runSql($conn, "DELETE FROM messages WHERE request_id = ? AND message_type IN ('reviewed', 'replied')", [$requestId]);
-            runSql($conn, 'UPDATE conversations c
-                SET c.last_message_at = COALESCE((SELECT MAX(m.sent_at) FROM messages m WHERE m.conversation_id = c.conversation_id), c.last_message_at)
-                WHERE c.request_id = ?', [$requestId]);
+            forgetEvents($conn, $requestId, ['reviewed', 'replied']);
         }
         return array_column($files, 'media_path');
     });
     deleteUploads($conn, array_fill_keys($files, "reviews/review_$reviewId"));
 }
 
+// Takes what told of something that is gone out of the conversation about a request
+function forgetEvents(mysqli $conn, int $requestId, array $types): void
+{
+    runSql($conn, 'DELETE FROM messages WHERE request_id = ? AND message_type IN (' . marksFor($types) . ')', [$requestId, ...$types]);
+    runSql($conn, 'UPDATE conversations c
+        SET c.last_message_at = COALESCE((SELECT MAX(m.sent_at) FROM messages m WHERE m.conversation_id = c.conversation_id), c.last_message_at)
+        WHERE c.request_id = ?', [$requestId]);
+}
+
 // ---------------------------------------------------------------------
 // The reply
 // ---------------------------------------------------------------------
-// What is wrong with a reply, or null. The page says the same (assets/js/expert-reviews.js).
+// What is wrong with a reply, or null. The page says the same (assets/js/my-reviews.js).
 function replyMistake(string $text): ?string
 {
     return match (true) {
@@ -307,11 +315,12 @@ function replyMistake(string $text): ?string
     };
 }
 
-// The expert of a repair replies to its review, or changes that reply. The customer hears of it
-// once, in the conversation about the repair.
-function saveReply(mysqli $conn, int $expertId, int $reviewId, string $text): void
+// The expert of a repair replies to its review, or changes that reply. $basedOn is the stamp of
+// the reply that the page knows, '' for none, so an older page can't write over a newer one by
+// accident. The customer hears of it once, in the conversation about the repair.
+function saveReply(mysqli $conn, int $expertId, int $reviewId, string $text, string $basedOn): void
 {
-    inTransaction($conn, function () use ($conn, $expertId, $reviewId, $text): void {
+    inTransaction($conn, function () use ($conn, $expertId, $reviewId, $text, $basedOn): void {
         $itsRequest = fn(): ?array => allRows($conn, 'SELECT r.request_id, r.hidden_at, a.reply_text
             FROM reviews r LEFT JOIN review_replies a ON a.review_id = r.review_id WHERE r.review_id = ?', [$reviewId])[0] ?? null;
 
@@ -326,8 +335,27 @@ function saveReply(mysqli $conn, int $expertId, int $reviewId, string $text): vo
         if ($review['reply_text'] === null) {
             runSql($conn, 'INSERT INTO review_replies (review_id, expert_id, reply_text) VALUES (?, ?, ?)', [$reviewId, $expertId, $text]);
             saveEvent($conn, $request, 'replied', 'expert');
-        } elseif ($review['reply_text'] !== $text) {
+        } elseif ($review['reply_text'] !== $text) {   // the same sent twice is one reply
+            $stamp = md5($review['reply_text']);
+            if ($stamp !== $basedOn) {
+                throw new Refusal($basedOn === '' ? 'You’ve already replied to this review. Try again to replace that reply.'
+                    : 'Your reply was changed in the meantime. Try again to replace it with this one.', 409, ['stamp' => $stamp]);
+            }
             runSql($conn, 'UPDATE review_replies SET reply_text = ?, updated_at = CURRENT_TIMESTAMP WHERE review_id = ?', [$text, $reviewId]);
+        }
+    });
+}
+
+// The expert takes their reply back, and what told the customer of it goes too. The review
+// stays, and there can be another reply. One that is gone already is fine.
+function deleteReply(mysqli $conn, int $expertId, int $reviewId): void
+{
+    inTransaction($conn, function () use ($conn, $expertId, $reviewId): void {
+        $requestId = allRows($conn, 'SELECT request_id FROM reviews WHERE review_id = ?', [$reviewId])[0]['request_id'] ?? 0;
+        lockRequest($conn, $requestId, 'expert', $expertId);
+        $stmt = runSql($conn, 'DELETE FROM review_replies WHERE review_id = ?', [$reviewId]);
+        if (mysqli_stmt_affected_rows($stmt) === 1) {
+            forgetEvents($conn, $requestId, ['replied']);
         }
     });
 }
