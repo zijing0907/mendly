@@ -189,19 +189,10 @@ $preview = '<div class="preview" data-preview' . ($photos ? '' : ' data-photo="'
     </dialog>
 
     <!-- 2. Before something that was typed gets lost -->
-    <dialog class="sheet work-sheet" id="leaveSheet" aria-labelledby="leaveTitle" aria-describedby="leaveText">
-        <div class="sheet-head">
-            <h2 id="leaveTitle">Leave without saving?</h2>
-            <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
-        </div>
-        <div class="sheet-body">
-            <p id="leaveText"><?php echo $isNew ? 'This service won’t be added.' : ($isShown ? 'Customers will still see the old version.' : 'Your changes will be lost.'); ?></p>
-            <div class="sheet-actions">
-                <button type="button" class="btn btn-main" data-close>Keep editing</button>
-                <button type="button" class="btn btn-quiet" id="leaveNow">Leave without saving</button>
-            </div>
-        </div>
-    </dialog>
+    <?php
+    $leaveWords = $isNew ? 'This service won’t be added.' : ($isShown ? 'Customers will still see the old version.' : 'Your changes will be lost.');
+    include __DIR__ . '/../includes/leave-sheet.php';
+    ?>
 </main>
 
 <?php echo iconTemplate(['close', 'image-off']); ?>
@@ -213,6 +204,7 @@ $preview = '<div class="preview" data-preview' . ($photos ? '' : ' data-photo="'
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/leave-guard.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/service-photos.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/add-service.js'); ?>"></script>
 

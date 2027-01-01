@@ -18,7 +18,7 @@ $expertId   = $role === 'expert' ? (int) $_SESSION['user_id'] : 0;
 $service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.description, s.starting_price, s.estimated_duration,
         s.status = 'inactive' AS is_hidden, u.approval_status,
         u.full_name, u.avatar, u.avatar_mime, u.city, u.state, u.verified, u.accepting_requests,
-        u.experience, u.years_experience, u.completed_repairs, u.response_rate,
+        u.repairing_since, u.experience, u.years_experience, u.completed_repairs, u.response_rate,
         c.category_name, c.image_path AS category_photo, rated.average_rating, rated.total_reviews,
         EXISTS (SELECT 1 FROM favorites WHERE service_id = s.service_id AND customer_id = ?) AS is_favorite,
         EXISTS (SELECT 1 FROM reviews r
@@ -83,11 +83,8 @@ $others = array_slice([...$others, ...$alike], 0, 2);
 $name       = $service['full_name'];
 $firstName  = strtok($name, ' ') ?: $name;
 $expertPage = e(profileUrl((int) $service['expert_id'], $serviceId));
-$years      = (int) $service['years_experience'];
 $figures    = array_filter([
-    'Experience'        => $years > 0
-        ? $years . ($years === 1 ? ' year' : ' years')
-        : str_replace(' – ', '–', EXPERIENCE_LABELS[$service['experience'] ?? ''] ?? ''),
+    'Experience'        => yearsOfWork($service),
     'Repairs completed' => $service['completed_repairs'] > 0 ? number_format($service['completed_repairs']) : '',
     'Response rate'     => $service['response_rate'] > 0 ? (float) $service['response_rate'] . '%' : '',
 ]);

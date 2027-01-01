@@ -3,6 +3,9 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
 // Must be logged in to change a password
 if (!isset($_SESSION['user_id'])) {
+    if (wantsJson()) {
+        answerJson(fn() => throw new Refusal('Please log in first.', 401));
+    }
     header('Location: ' . url('pages/login.php'));
     exit;
 }
@@ -19,6 +22,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $userId = (int) $_SESSION['user_id'];
 $role   = $_SESSION['role'] ?? 'customer';
 
+// Experts have a page of their own, with fewer fields
+if ($role === 'expert') {
+    require_once __DIR__ . '/../includes/expert-account.php';
+    answerForm('password', fn(): array => changePassword($conn, sentBy('expert')));
+}
+
 $currentPassword    = $_POST['currentPassword'] ?? '';
 $newPassword        = $_POST['newPassword'] ?? '';
 $confirmNewPassword = $_POST['confirmNewPassword'] ?? '';
@@ -29,13 +38,8 @@ if ($currentPassword === '' || $newPassword === '' || $confirmNewPassword === ''
 }
 
 // Look up this account: the stored password hash, and the name and email that
-// a new password must not consist of. Customers and experts have a table each.
-if ($role === 'expert') {
-    $stmt = mysqli_prepare($conn, "SELECT full_name, business_name, email, password FROM experts WHERE expert_id = ?");
-} else {
-    $stmt = mysqli_prepare($conn, "SELECT full_name, email, password FROM customers WHERE customer_id = ?");
-}
-
+// a new password must not consist of
+$stmt = mysqli_prepare($conn, "SELECT full_name, email, password FROM customers WHERE customer_id = ?");
 mysqli_stmt_bind_param($stmt, 'i', $userId);
 mysqli_stmt_execute($stmt);
 $account = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -47,9 +51,7 @@ if (!$account || !password_verify($currentPassword, $account['password'])) {
     exit;
 }
 
-if ($passwordError = newPasswordError($newPassword, [
-    $account['full_name'], $account['business_name'] ?? '', $account['email'],
-])) {
+if ($passwordError = newPasswordError($newPassword, [$account['full_name'], $account['email']])) {
     header('Location: ' . url('pages/profile.php?password_error=' . $passwordError));
     exit;
 }
@@ -62,12 +64,7 @@ if ($newPassword !== $confirmNewPassword) {
 // Never store plain-text passwords — hash it first
 $hashedPassword = hashPassword($newPassword);
 
-if ($role === 'expert') {
-    $updateStmt = mysqli_prepare($conn, "UPDATE experts SET password = ? WHERE expert_id = ?");
-} else {
-    $updateStmt = mysqli_prepare($conn, "UPDATE customers SET password = ? WHERE customer_id = ?");
-}
-
+$updateStmt = mysqli_prepare($conn, "UPDATE customers SET password = ? WHERE customer_id = ?");
 mysqli_stmt_bind_param($updateStmt, 'si', $hashedPassword, $userId);
 
 if (mysqli_stmt_execute($updateStmt)) {

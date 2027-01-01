@@ -1,7 +1,7 @@
 /* ==========================================================================
    ADDING A SERVICE, AND CHANGING ONE (add-service.js), for experts (pages/add-service.php)
    1. What the form needs   2. What customers see   3. Leaving without saving   4. Saving
-   After forms.js, tools.js, sheet.js and service-photos.js.
+   After forms.js, tools.js, sheet.js, leave-guard.js and service-photos.js.
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const get = (id) => document.getElementById(id);
@@ -79,7 +79,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // ----------------------------------------------------------------------
   // 3. LEAVING WITHOUT SAVING
   // ----------------------------------------------------------------------
-  const leaveSheet = get('leaveSheet');
   const typed = () =>
     JSON.stringify([
       ...[title, categoryId, description, startingPrice, estimatedDuration].map(
@@ -88,71 +87,11 @@ document.addEventListener('DOMContentLoaded', () => {
       photos.order(),
     ]);
   const atFirst = typed();
-  const isChanged = () => typed() !== atFirst;
-  let isLeaving = false;
-  let leave; // what happens then
-
-  function askFirst(way) {
-    leave = way;
-    openDialog(leaveSheet);
-  }
-
-  get('leaveNow').addEventListener('click', () => {
-    isLeaving = true;
-    leave();
-  });
-
-  // A link of this page, also in the menu. In a new tab it takes nothing away.
-  window.addEventListener('click', (event) => {
-    const link = event.target.closest?.('a[href]');
-    if (!link || link.target || event.defaultPrevented) return;
-    const isHere =
-      link.href.split('#')[0] === window.location.href.split('#')[0];
-    if (isHere || !isPlainClick(event) || !isChanged()) return;
-    event.preventDefault();
-    if (link.closest('.mobile-drawer')) get('closeDrawerBtn').click();
-    askFirst(() => window.location.assign(link.href));
-  });
-
-  // The Back button of the browser. After the first change it has one step more, which leads
-  // here, so there is time to ask.
-  const addStep = () => window.history.pushState({ isStep: true }, '');
-  let hasStep = window.history.state?.isStep === true; // after loading the page again
-
-  ['input', 'change'].forEach((type) => {
-    form.addEventListener(type, () => {
-      if (hasStep || !isChanged()) return;
-      hasStep = true;
-      addStep();
-    });
-  });
-
-  function goBack(steps) {
-    isLeaving = true;
-    window.history.go(-steps);
-    // There is nothing before this page in a new tab
-    setTimeout(() => window.location.replace('pages/my-services.php'), 600);
-  }
-
-  window.addEventListener('popstate', () => {
-    if (isLeaving || !hasStep) return;
-    if (!isChanged()) {
-      goBack(1);
-      return;
-    }
-    addStep();
-    if (!leaveSheet.open) askFirst(() => goBack(2));
-  });
-
-  // Closing the tab, or loading it again: the browser asks in its own words
-  window.addEventListener('beforeunload', (event) => {
-    if (!isLeaving && isChanged()) event.preventDefault();
-  });
-
-  // Back from another page: as it is saved now, not as it was left
-  window.addEventListener('pageshow', ({ persisted }) => {
-    if (persisted) window.location.reload();
-  });
+  const goTo = guardLeaving(
+    form,
+    () => typed() !== atFirst,
+    'pages/my-services.php'
+  );
 
   // ----------------------------------------------------------------------
   // 4. SAVING
@@ -177,19 +116,6 @@ document.addEventListener('DOMContentLoaded', () => {
     problem.focus({ preventScroll: true });
   }
 
-  // The list takes the place of the form, so Back leads to where somebody was before
-  function goTo(address) {
-    isLeaving = true;
-    const replace = () => window.location.replace(address);
-    if (!hasStep) {
-      replace();
-      return;
-    }
-    window.addEventListener('popstate', replace, { once: true });
-    window.history.back();
-    setTimeout(replace, 600);
-  }
-
   // On window, so it comes last: by now forms.js has said if this may go out, and the button
   // is busy
   window.addEventListener('submit', async (event) => {
@@ -210,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const answer = await askWriting(form.action, fields);
     if (answer.success) {
-      goTo(answer.next);
+      goTo(answer.next); // the list
       return;
     }
     form.dispatchEvent(new Event('answered'));

@@ -8,28 +8,23 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 require_once __DIR__ . '/../includes/db.php';
+
+// Experts have a page of their own. The rest of this one is for customers.
+if (currentRole() === 'expert') {
+    include __DIR__ . '/../includes/my-account-expert.php';
+    exit;
+}
+
 require_once __DIR__ . '/../includes/passwords.php';
 require_once __DIR__ . '/../includes/locations.php';
 
 $userId = (int) $_SESSION['user_id'];
-$role   = $_SESSION['role'] ?? 'customer';
 
-// Fetch the account details from the correct table for this role
-if ($role === 'expert') {
-    $stmt = mysqli_prepare(
-        $conn,
-        "SELECT full_name, email, phone, state, city, created_at, avatar, avatar_mime,
-                business_name, experience, description, photo_path, photo_path_mime
-         FROM experts WHERE expert_id = ?"
-    );
-} else {
-    $stmt = mysqli_prepare(
-        $conn,
-        "SELECT full_name, email, phone, state, city, created_at, avatar, avatar_mime
-         FROM customers WHERE customer_id = ?"
-    );
-}
-
+$stmt = mysqli_prepare(
+    $conn,
+    "SELECT full_name, email, phone, state, city, created_at, avatar, avatar_mime
+     FROM customers WHERE customer_id = ?"
+);
 mysqli_stmt_bind_param($stmt, 'i', $userId);
 mysqli_stmt_execute($stmt);
 $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -43,34 +38,20 @@ if (!$user) {
     exit;
 }
 
-$user['role'] = $role;
-
-// The avatar/business photo are stored as raw binary data in the
-// database, not file paths — build them into data URIs (a text string
-// with the whole image encoded inline) so they can be used directly as
-// <img src="..."> without a separate image-serving script.
+// The avatar is stored as raw binary data in the database, not as a file path —
+// build it into a data URI (a text string with the whole image encoded inline)
+// so it can be used directly as <img src="..."> without a separate
+// image-serving script.
 if (!empty($user['avatar']) && !empty($user['avatar_mime'])) {
     $user['avatar'] = 'data:' . $user['avatar_mime'] . ';base64,' . base64_encode($user['avatar']);
 } else {
     $user['avatar'] = null;
 }
 
-if ($role === 'expert' && !empty($user['photo_path']) && !empty($user['photo_path_mime'])) {
-    $user['photo_path'] = 'data:' . $user['photo_path_mime'] . ';base64,' . base64_encode($user['photo_path']);
-} else {
-    $user['photo_path'] = null;
-}
-
-// Business details already came back on the same row for experts
-$expert = $role === 'expert' ? $user : null;
-
 // Feedback banners after a redirect from actions/update-profile.php / actions/update-password.php
 $profileErrorMessages = [
     'missing_fields'      => 'Please fill in all required fields.',
     'invalid_name'        => INVALID_NAME_MESSAGE,
-    'invalid_business'    => INVALID_BUSINESS_NAME_MESSAGE,
-    'invalid_experience'  => INVALID_EXPERIENCE_MESSAGE,
-    'invalid_description' => INVALID_DESCRIPTION_MESSAGE,
     'invalid_email'       => 'Please enter a valid email address.',
     'invalid_phone'       => INVALID_PHONE_MESSAGE,
     'invalid_location'    => INVALID_LOCATION_MESSAGE,
@@ -166,7 +147,7 @@ $passwordError   = isset($_GET['password_error'])
 
             <div class="person-words">
                 <h2><?php echo htmlspecialchars($user['full_name']); ?></h2>
-                <p><?php echo $user['role'] === 'expert' ? 'Repair Expert' : 'Customer'; ?></p>
+                <p>Customer</p>
                 <p>Member since <?php echo date('d M Y', strtotime($user['created_at'])); ?></p>
             </div>
 
@@ -197,39 +178,10 @@ $passwordError   = isset($_GET['password_error'])
                         <dd><?php echo htmlspecialchars($user['phone']); ?></dd>
                     </div>
                     <div>
-                        <dt><?php echo $expert ? 'Business Location' : 'Location'; ?></dt>
+                        <dt>Location</dt>
                         <dd><?php echo htmlspecialchars(placeName($user)); ?></dd>
                     </div>
                 </dl>
-
-                <?php if ($expert): ?>
-                    <h2>Business Details</h2>
-
-                    <dl class="details">
-                        <div>
-                            <dt>Business / Workshop Name</dt>
-                            <dd><?php echo htmlspecialchars($expert['business_name']); ?></dd>
-                        </div>
-                        <div>
-                            <dt>Years of Experience</dt>
-                            <dd><?php echo htmlspecialchars(EXPERIENCE_LABELS[$expert['experience']] ?? $expert['experience']); ?></dd>
-                        </div>
-                        <div>
-                            <dt>Business Photo</dt>
-                            <dd class="business-photo">
-                                <?php if (!empty($expert['photo_path'])): ?>
-                                    <img src="<?php echo htmlspecialchars($expert['photo_path']); ?>" alt="Current business photo">
-                                <?php else: ?>
-                                    <?php echo icon('image'); ?>
-                                <?php endif; ?>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Professional Description</dt>
-                            <dd><?php echo nl2br(htmlspecialchars($expert['description'] ?? '')); ?></dd>
-                        </div>
-                    </dl>
-                <?php endif; ?>
 
                 <div class="form-actions">
                     <button type="button" id="editDetailsBtn" class="btn btn-main">Edit Details</button>
@@ -271,82 +223,25 @@ $passwordError   = isset($_GET['password_error'])
 
                     <?php locationFields($user['state'], $user['city']); ?>
 
-                    <?php if ($expert): ?>
+                    <div class="form-field">
+                        <span class="field-label" id="avatarTitle">Profile Photo</span>
 
-                        <h2>Business Details</h2>
+                        <div class="photo-field">
+                            <label for="avatar" class="photo-preview photo-round" id="avatarPreview">
+                                <?php if (!empty($user['avatar'])): ?>
+                                    <img src="<?php echo htmlspecialchars($user['avatar']); ?>" alt="Current profile photo">
+                                <?php else: ?>
+                                    <?php echo icon('user'); ?>
+                                <?php endif; ?>
+                            </label>
 
-                        <div class="form-row">
-                            <div class="form-field">
-                                <label class="field-label" for="businessName">Business / Workshop Name</label>
-                                <input type="text" id="businessName" name="businessName" class="field" autocomplete="organization" maxlength="150" required aria-describedby="businessNameError" value="<?php echo htmlspecialchars($expert['business_name']); ?>">
-                                <span class="field-error" id="businessNameError"></span>
-                            </div>
-
-                            <div class="form-field">
-                                <label class="field-label" for="experience">Years of Experience</label>
-                                <span class="select-wrap">
-                                    <select id="experience" name="experience" class="field">
-                                        <?php foreach (EXPERIENCE_LABELS as $value => $label): ?>
-                                            <option value="<?php echo htmlspecialchars($value); ?>"
-                                                <?php echo $expert['experience'] === $value ? 'selected' : ''; ?>>
-                                                <?php echo htmlspecialchars($label); ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </span>
-                                <span class="field-error"></span>
+                            <div>
+                                <input type="file" id="avatar" name="avatar" class="file-input" accept="image/png, image/jpeg" aria-labelledby="avatarTitle avatarButton" aria-describedby="avatarNote">
+                                <label for="avatar" class="btn btn-quiet" id="avatarButton">Replace Photo</label>
+                                <span class="field-note" id="avatarNote">JPG, PNG up to 5MB. Leave empty to keep your current photo.</span>
                             </div>
                         </div>
-
-                        <div class="form-field">
-                            <span class="field-label" id="businessPhotoTitle">Business Photo</span>
-
-                            <div class="photo-field">
-                                <label for="businessPhoto" class="photo-preview" id="businessPhotoPreview">
-                                    <?php if (!empty($expert['photo_path'])): ?>
-                                        <img src="<?php echo htmlspecialchars($expert['photo_path']); ?>" alt="Current business photo">
-                                    <?php else: ?>
-                                        <?php echo icon('image'); ?>
-                                    <?php endif; ?>
-                                </label>
-
-                                <div>
-                                    <input type="file" id="businessPhoto" name="businessPhoto" class="file-input" accept="image/png, image/jpeg" aria-labelledby="businessPhotoTitle businessPhotoButton" aria-describedby="businessPhotoNote">
-                                    <label for="businessPhoto" class="btn btn-quiet" id="businessPhotoButton">Replace Photo</label>
-                                    <span class="field-note" id="businessPhotoNote">JPG, PNG up to 5MB. Leave empty to keep your current photo.</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="form-field">
-                            <label class="field-label" for="description">Professional Description</label>
-                            <textarea id="description" name="description" class="field" rows="4" required aria-describedby="descriptionError"><?php echo htmlspecialchars($expert['description'] ?? ''); ?></textarea>
-                            <span class="field-error" id="descriptionError"></span>
-                        </div>
-
-                    <?php else: ?>
-
-                        <div class="form-field">
-                            <span class="field-label" id="avatarTitle">Profile Photo</span>
-
-                            <div class="photo-field">
-                                <label for="avatar" class="photo-preview photo-round" id="avatarPreview">
-                                    <?php if (!empty($user['avatar'])): ?>
-                                        <img src="<?php echo htmlspecialchars($user['avatar']); ?>" alt="Current profile photo">
-                                    <?php else: ?>
-                                        <?php echo icon('user'); ?>
-                                    <?php endif; ?>
-                                </label>
-
-                                <div>
-                                    <input type="file" id="avatar" name="avatar" class="file-input" accept="image/png, image/jpeg" aria-labelledby="avatarTitle avatarButton" aria-describedby="avatarNote">
-                                    <label for="avatar" class="btn btn-quiet" id="avatarButton">Replace Photo</label>
-                                    <span class="field-note" id="avatarNote">JPG, PNG up to 5MB. Leave empty to keep your current photo.</span>
-                                </div>
-                            </div>
-                        </div>
-
-                    <?php endif; ?>
+                    </div>
 
                 </div>
 
@@ -381,9 +276,7 @@ $passwordError   = isset($_GET['password_error'])
                         <span class="field-error" id="currentPasswordError"></span>
                     </div>
 
-                    <?php newPasswordFields('newPassword', 'New Password', [
-                        $user['full_name'], $user['business_name'] ?? '', $user['email'],
-                    ]); ?>
+                    <?php newPasswordFields('newPassword', 'New Password', [$user['full_name'], $user['email']]); ?>
                 </div>
 
                 <div class="form-actions">
@@ -400,8 +293,7 @@ $passwordError   = isset($_GET['password_error'])
 
                     <p>
                         Deleting your account is permanent and cannot be undone.
-                        All your saved details<?php echo $role === 'customer' ? ' and wishlist' : ' and services'; ?>
-                        will be removed.
+                        All your saved details and wishlist will be removed.
                     </p>
 
                     <div class="form-actions">

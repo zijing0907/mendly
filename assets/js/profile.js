@@ -15,7 +15,6 @@ document.addEventListener("DOMContentLoaded", () => {
        ========================================================== */
 
     const photoInputs = [
-        { inputId: "businessPhoto", previewId: "businessPhotoPreview" },
         { inputId: "avatar", previewId: "avatarPreview" },
     ];
 
@@ -112,21 +111,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const accountDetailsForm = document.getElementById("accountDetailsForm");
 
     if (accountDetailsForm) {
-        const rules = {
+        checkForm(accountDetailsForm, {
             fullName: nameMistake,
             email: emailMistake,
             phone: phoneMistake,
             state: needed("Please select your state."),
             city: cityMistake,
-        };
-
-        // Only experts have a business
-        if (accountDetailsForm.elements.businessName) {
-            rules.businessName = businessNameMistake;
-            rules.description = descriptionMistake;
-        }
-
-        checkForm(accountDetailsForm, rules);
+        });
     }
 
     /* ==========================================================

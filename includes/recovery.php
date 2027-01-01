@@ -3,6 +3,7 @@
 // its pages share: a bear, a heading, a few words, and room for what there is to do.
 // pages/forgot-password.php has steps 1 and 2, and the link in the email leads to
 // steps 3 and 4 in pages/reset-password.php. The look is in assets/css/recovery.css.
+// The link that confirms a new email leads to such a page too (pages/confirm-email.php).
 
 // What the bear holds in each picture. All four are drawn at the same size.
 function bearPicture(string $bear): string
@@ -13,8 +14,14 @@ function bearPicture(string $bear): string
 // From the top of the page to the words below the heading. $nextBear is the one on the
 // page that comes next: the browser fetches it early, so it's there at once. Nothing
 // comes in with a movement if $isStill, because only a detail of the page is new.
-function recoveryStart(string $bear, string $nextBear, string $heading, string $words = '', bool $isStill = false): void
-{
+function recoveryStart(
+    string $bear,
+    string $nextBear,
+    string $heading,
+    string $words = '',
+    bool $isStill = false,
+    string $about = 'Forgot your Mendly password? Enter your email and we’ll help you get back in.'
+): void {
     $headerLink = 'home-short';
     ?>
 <!DOCTYPE html>
@@ -28,7 +35,7 @@ function recoveryStart(string $bear, string $nextBear, string $heading, string $
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title><?php echo $heading; ?> | Mendly</title>
-    <meta name="description" content="Forgot your Mendly password? Enter your email and we’ll help you get back in.">
+    <meta name="description" content="<?php echo $about; ?>">
 
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">

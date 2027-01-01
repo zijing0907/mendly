@@ -237,9 +237,17 @@ function resetLinkAccount(mysqli $conn, string $token): ?array
 }
 
 // Once an account has a new password, none of its reset links work any more:
-// not only the one that was used, also those still waiting in an inbox.
+// not only the one that was used, also those still waiting in an inbox. Neither
+// does the link for a new email of an expert: whoever knew the old password could
+// have asked for it.
 function cancelResetLinks(mysqli $conn, string $role, string $email): void
 {
+    if ($role === 'expert') {
+        $stmt = mysqli_prepare($conn, "DELETE c FROM email_changes c INNER JOIN experts u ON u.expert_id = c.expert_id WHERE u.email = ?");
+        mysqli_stmt_bind_param($stmt, 's', $email);
+        mysqli_stmt_execute($stmt);
+    }
+
     $stmt = mysqli_prepare($conn, "UPDATE password_resets SET used = TRUE WHERE role = ? AND email = ?");
     mysqli_stmt_bind_param($stmt, 'ss', $role, $email);
     mysqli_stmt_execute($stmt);

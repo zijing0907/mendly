@@ -186,7 +186,8 @@ function isVideo(?string $path): bool
 function aboutConversation(mysqli $conn, string $role, array $conversation): array
 {
     $other  = otherRole($role);
-    $person = allRows($conn, "SELECT full_name, LENGTH(avatar) AS photo_size, " . ($other === 'expert' ? 'verified' : '0') . " AS is_verified
+    $person = allRows($conn, "SELECT full_name, LENGTH(avatar) AS photo_size, " . ($other === 'expert' ? 'verified' : '0') . " AS is_verified,
+            " . ($other === 'expert' ? 'deleted_at IS NOT NULL' : '0') . " AS is_gone
         FROM {$other}s WHERE {$other}_id = ?", [$conversation[$other . '_id']])[0];
     $key    = conversationKey($conversation, $role);
     $about  = [
@@ -198,6 +199,7 @@ function aboutConversation(mysqli $conn, string $role, array $conversation): arr
             'first'    => firstName($person['full_name']),
             'initials' => nameInitials($person['full_name']),
             'verified' => (bool) $person['is_verified'],
+            'gone'     => (bool) $person['is_gone'],   // what was written stays, but nothing new can come
             // The size changes with the photo, so a new one isn't taken from the cache
             'photo'    => $person['photo_size'] ? 'api/chat-file.php?' . http_build_query(array_combine(['of', 'number'], explode('-', $key)) + ['v' => $person['photo_size']]) : null,
         ],
@@ -530,6 +532,9 @@ function writeMessage(mysqli $conn, array $conversation, string $role, string $t
     ])[0] ?? null;
 
     if (!$row) {
+        if ($role === 'customer' && allRows($conn, 'SELECT 1 FROM experts WHERE expert_id = ? AND deleted_at IS NOT NULL', [$conversation['expert_id']])) {
+            throw new Refusal('This expert isn’t on Mendly any more.', 409);
+        }
         $file = $file ? $file() : null;
         if ($text === '' && !$file) {
             throw new Refusal('Please write a message or add a photo.', 422);

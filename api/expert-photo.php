@@ -20,9 +20,17 @@ if (!$expert || !$expert['photo'] || !in_array($expert['type'], ['image/jpeg', '
     exit;
 }
 
-header('Content-Type: ' . $expert['type']);
-header('Content-Length: ' . strlen($expert['photo']));
-header('Cache-Control: private, max-age=3600');
+// A browser keeps it, and asks each time whether it is still the same one. So a new photo is there
+// at once, and the old one doesn't travel again.
+$print = '"' . md5($expert['photo']) . '"';
+header('Cache-Control: private, no-cache');
+header("ETag: $print");
 header_remove('Pragma');
 header_remove('Expires');
+if (in_array($print, array_map(fn(string $one): string => preg_replace('~^W/~', '', trim($one)), explode(',', $_SERVER['HTTP_IF_NONE_MATCH'] ?? '')), true)) {
+    http_response_code(304);
+    exit;
+}
+header('Content-Type: ' . $expert['type']);
+header('Content-Length: ' . strlen($expert['photo']));
 echo $expert['photo'];

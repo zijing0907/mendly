@@ -50,6 +50,7 @@ document.querySelectorAll('.password-wrap').forEach((wrap) => {
     if (event.target === input.form && !event.defaultPrevented) show(false);
   });
 
+  input.form?.addEventListener('reset', () => show(false));
   button.hidden = false;
 });
 
@@ -67,8 +68,10 @@ document.querySelectorAll('.form-field .field-error').forEach((error) => {
     const wrong = error.textContent.trim() !== '';
 
     box.classList.toggle('is-wrong', wrong);
-    if (wrong) field.setAttribute('aria-invalid', 'true');
-    else field.removeAttribute('aria-invalid');
+    if (wrong) {
+      box.classList.remove('is-right');
+      field.setAttribute('aria-invalid', 'true');
+    } else field.removeAttribute('aria-invalid');
   };
 
   new MutationObserver(mark).observe(error, { childList: true });
@@ -169,6 +172,7 @@ function checkForm(form, rules) {
       mistake: () => (isSecretlyFilled(control) ? '' : findMistake(control)),
       waitsFor: form.elements[findMistake.waitsFor], // see sameAs
       isSeen: false, // has somebody been here and gone on?
+      message: '', // the last one from here
     };
   });
 
@@ -195,13 +199,17 @@ function checkForm(form, rules) {
   // Green, red, or neither while it's too early to complain
   function show(field, isTooEarly) {
     const mistake = field.mistake();
-    const message = isTooEarly || mistake === NOT_YET ? '' : mistake;
+    const now = field.error.textContent;
+    // The server knows more, for example that an email is taken. What it has
+    // said stays until the field is changed (section 2) or sent again.
+    if (!mistake && now && now !== field.message) return;
 
+    field.message = isTooEarly || mistake === NOT_YET ? '' : mistake;
     field.box.classList.toggle(
       'is-right',
       !mistake && !ONLY_THE_SERVER_KNOWS.includes(field.control.autocomplete),
     );
-    if (field.error.textContent !== message) field.error.textContent = message;
+    if (now !== field.message) field.error.textContent = field.message;
   }
 
   // Look at everything again. While somebody types, no new message appears
@@ -237,12 +245,17 @@ function checkForm(form, rules) {
   form.addEventListener('input', onChange);
   form.addEventListener('change', onChange);
 
-  // Another state: nobody has chosen one of its cities yet, so no mark there
+  // Another state: nobody has chosen one of its cities yet, so no mark there. On
+  // the form itself it means all fields: the page has filled them in again.
   form.addEventListener('restart', ({ target }) => {
-    const field = findField(target);
-    clearTimeout(field.leaving);
-    field.isSeen = false;
-    show(field, true);
+    const restarted = target === form ? fields : [findField(target)];
+    restarted.forEach((field) => {
+      clearTimeout(field.leaving);
+      field.isSeen = false;
+      field.error.textContent = '';
+      show(field, true);
+    });
+    refresh();
   });
 
   form.addEventListener('focusout', ({ target }) => {
@@ -262,7 +275,10 @@ function checkForm(form, rules) {
   // nothing. They show what is wrong, and section 2 goes to the first mistake.
   form.addEventListener('submit', (event) => {
     const button = buttons.find(({ element }) => !element.closest('[hidden]'));
-    if (!hasMistakes(button)) return;
+    if (!hasMistakes(button)) {
+      fields.forEach(({ error }) => (error.textContent = ''));
+      return;
+    }
 
     event.preventDefault();
     button.needs.forEach((field) => {
@@ -628,6 +644,7 @@ function easyParts(password, { maxBytes, words, rows, signs }, about) {
 document.querySelectorAll('[data-rules]').forEach((input) => {
   const box = input.closest('.form-field');
   const meter = box.querySelector('.strength');
+  if (!meter) return; // My account of an expert has less (account-security.js)
   const word = meter.lastElementChild;
   const list = box.querySelectorAll('[data-rule]');
   const note = box.querySelector('.field-note');

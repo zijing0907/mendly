@@ -110,29 +110,6 @@
   margin-top: var(--space-lg);
 }
 
-.business-photo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 160px;
-  height: 120px;
-  margin-top: var(--space-2xs);
-  background-color: var(--color-paper-3);
-  font-size: 2rem;
-}
-
-.business-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Below the last field, a message only takes room when there is one */
-#description ~ .field-error:empty {
-  min-height: 0;
-  margin-top: 0;
-}
-
 /* The current password on its own line, the new one twice beside it */
 .password-fields {
   display: grid;

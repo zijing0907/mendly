@@ -9,6 +9,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/mailer.php';
+require_once __DIR__ . '/../includes/experts.php';   // yearsOfWork()
 
 if (!isset($_SESSION['admin_id'])) {
     header('Location: login.php');
@@ -73,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // --- Lists ---------------------------------------------------------------------
 $pending = mysqli_fetch_all(mysqli_query(
     $conn,
-    "SELECT expert_id, full_name, email, phone, state, city, business_name, experience, description,
+    "SELECT expert_id, full_name, email, phone, state, city, business_name, repairing_since, experience, years_experience, description,
             photo_path, photo_path_mime, created_at
      FROM experts WHERE approval_status = 'pending' ORDER BY created_at"
 ), MYSQLI_ASSOC);
@@ -100,8 +101,6 @@ $recent = mysqli_fetch_all(mysqli_query(
     "SELECT full_name, business_name, approval_status, rejection_reason, reviewed_at
      FROM experts WHERE reviewed_at IS NOT NULL ORDER BY reviewed_at DESC LIMIT 10"
 ), MYSQLI_ASSOC);
-
-$experienceLabels = ['0-1' => 'Less than 1 year', '1-3' => '1-3 years', '3-5' => '3-5 years', '5-10' => '5-10 years', '10+' => '10+ years'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -154,14 +153,14 @@ $experienceLabels = ['0-1' => 'Less than 1 year', '1-3' => '1-3 years', '3-5' =>
                     <?php endif; ?>
 
                     <div class="applicant-words">
-                        <h2><?php echo e($expert['business_name']); ?></h2>
+                        <h2><?php echo e($expert['business_name'] ?: $expert['full_name']); ?></h2>
 
                         <ul class="applicant-facts">
                             <li class="with-icon"><?php echo icon('user'); ?> <?php echo e($expert['full_name']); ?></li>
                             <li class="with-icon"><?php echo icon('mail'); ?> <?php echo e($expert['email']); ?></li>
                             <li class="with-icon"><?php echo icon('map-pin'); ?> <?php echo e(placeName($expert)); ?></li>
                             <li class="with-icon"><?php echo icon('phone'); ?> <?php echo e($expert['phone']); ?></li>
-                            <li class="with-icon"><?php echo icon('award'); ?> <?php echo e($experienceLabels[$expert['experience']] ?? $expert['experience']); ?> experience</li>
+                            <li class="with-icon"><?php echo icon('award'); ?> <?php echo e(yearsOfWork($expert)); ?> experience</li>
                             <li class="with-icon"><?php echo icon('clock'); ?> Signed up <?php echo date('d M Y', strtotime($expert['created_at'])); ?></li>
                         </ul>
 
@@ -215,8 +214,10 @@ $experienceLabels = ['0-1' => 'Less than 1 year', '1-3' => '1-3 years', '3-5' =>
                             <?php foreach ($recent as $row): ?>
                                 <tr>
                                     <td class="decision-expert">
-                                        <strong><?php echo e($row['business_name']); ?></strong>
-                                        <span><?php echo e($row['full_name']); ?></span>
+                                        <strong><?php echo e($row['business_name'] ?: $row['full_name']); ?></strong>
+                                        <?php if ($row['business_name'] !== ''): ?>
+                                            <span><?php echo e($row['full_name']); ?></span>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="decision-made"><span class="status-badge status-<?php echo e($row['approval_status']); ?>"><?php echo e(ucfirst($row['approval_status'])); ?></span></td>
                                     <td class="decision-reason" data-label="Reason"><?php echo e($row['rejection_reason'] ?: '-'); ?></td>

@@ -46,6 +46,9 @@ licence, their size and the site's Content-Security-Policy have been checked.
   with the time the repair takes; its draft saves itself. Send a new one if the customer declines it
 - Move an accepted request on, step by step; the customer gets an automatic chat message each time
 - Public reviews page; a new review also shows up in the conversation about the repair
+- **My account:** the public profile, with a live preview of what customers see, and apart from it the private email,
+  phone number and password. A new email counts once the link sent to it is opened. An expert can delete the account
+  as soon as nothing is open; customers keep their requests, quotes, chats and reviews, without the expert's name
 
 **Everyone / admin**
 - Mendly takes no money: customers and experts arrange payment and courier fees with each other in the chat
@@ -100,7 +103,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 | --- | --- |
 | Front end | HTML5, CSS3 (custom properties, Grid/Flexbox, media queries), JavaScript (`fetch`, DOM APIs), Lucide icons |
 | Back end | PHP 8 (procedural, `mysqli` prepared statements, sessions) |
-| Database | MySQL 8 / MariaDB, 23 tables with foreign keys and cascades |
+| Database | MySQL 8 / MariaDB, 28 tables with foreign keys and cascades |
 | AI | Google Gemini API over plain REST (cURL): system instructions, image input, JSON-schema output |
 | Tooling | GitHub Actions CI: PHP lint on 8.1–8.3 plus an end-to-end smoke test against a real MySQL |
 
@@ -173,6 +176,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 > - `mendly-update-quotations.sql`, if there is no table `quotations` yet
 > - `mendly-update-messages.sql`, after that one, if there is no table `quotation_drafts` yet
 > - `mendly-update-reviews.sql`, after that one, if the table `reviews` has no column `before_photo` yet
+> - `mendly-update-expert-account.sql`, if the table `experts` has no column `repairing_since` yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -193,9 +197,9 @@ Then open <http://localhost:8000>. Requires PHP 8.1+ with the `mysqli` and `mbst
 
 ### Optional: send real password-reset emails
 
-By default the site runs in **demo mode**: the reset link is shown on screen. That's fine on your own
-computer, but don't put the site online like that. To send real emails, fill in the `MAIL_*` settings in
-`.env`. With Gmail:
+By default the site runs in **demo mode**: the reset link, and the link that confirms an expert's new email, are
+shown on screen. That's fine on your own computer, but don't put the site online like that. To send real emails,
+fill in the `MAIL_*` settings in `.env`. With Gmail:
 
 1. Turn on 2-Step Verification for the Google account.
 2. Create an **App Password** at <https://myaccount.google.com/apppasswords>.
@@ -238,7 +242,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, broken quotation or review step, or broken link (402 checks). Run it against a freshly seeded
+location rule, broken quotation or review step, or broken link (459 checks). Run it against a freshly seeded
 database. CI runs the same script on every push.
 
 ## Project structure
@@ -264,10 +268,11 @@ database. CI runs the same script on every push.
 │   ├── chat.php         conversations, and messages that are saved only once
 │   ├── messages.php     what the pages show of them: the list, a conversation, its quotes and arrangements
 │   ├── reviews.php      reviews: who may write, change and delete them, their photos, and the ratings they give
+│   ├── expert-account.php  My account of experts: profile, contact details, password, and deleting it
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
 │   ├── conversation.php, quote-editor.php, request-card.php, request-dialogs.php, calendar.php, lightbox.php,
-│   │   review-dialogs.php, review-body.php, rating-bars.php
+│   │   review-dialogs.php, review-body.php, rating-bars.php, my-account-expert.php, leave-sheet.php
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, assistant-widget.php
 ├── admin/           admin login, inquiry inbox, experts-to-review queue
 ├── assets/          css/, js/, images/, fonts/
@@ -305,7 +310,7 @@ erDiagram
     conversations ||--o{ messages : contains
 ```
 
-Also: `password_resets` (one-time reset tokens), `remember_tokens` (Remember me), `ai_usage` (daily AI limits), `login_attempts` (login protection), `inquiries` (contact form) and `admins`.
+Also: `password_resets` (one-time reset tokens), `email_changes` (an expert's new email that waits for its link), `remember_tokens` (Remember me), `ai_usage` (daily AI limits), `login_attempts` (login protection), `inquiries` (contact form) and `admins`.
 
 ## Post-submission improvements
 
