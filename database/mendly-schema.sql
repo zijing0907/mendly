@@ -404,7 +404,8 @@ CREATE TABLE review_replies (
 
 -- One row per message sent through the Contact page. user_type is worked
 -- out from the email address at submit time (registered customer, expert,
--- or guest). Admins move status along from admin/inquiries.php.
+-- or guest). Admins deal with them in admin/inquiries.php: 'Pending' and
+-- 'In Progress' wait, and 'Resolved' is done.
 CREATE TABLE inquiries (
     inquiry_id   INT AUTO_INCREMENT PRIMARY KEY,
     full_name    VARCHAR(100) NOT NULL,
@@ -413,7 +414,8 @@ CREATE TABLE inquiries (
     subject_type ENUM('Suggestion', 'Complaint', 'Question') NOT NULL,
     message      TEXT NOT NULL,
     status       ENUM('Pending', 'In Progress', 'Resolved') NOT NULL DEFAULT 'Pending',
-    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved_at  TIMESTAMP NULL DEFAULT NULL
 );
 
 -- Staff accounts for the admin area. Kept separate from customers/experts
@@ -423,6 +425,38 @@ CREATE TABLE admins (
     username   VARCHAR(50) NOT NULL UNIQUE,
     password   VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- What admins reply to an inquiry, and whether it was sent. Each reply has its own send_key, so
+-- that the same one never goes out twice. 'sent' means that Mendly's email server has taken it.
+-- 'confirmed' is a reply from somebody's own email app, which Mendly can't see: an admin says so.
+CREATE TABLE inquiry_replies (
+    reply_id   INT AUTO_INCREMENT PRIMARY KEY,
+    inquiry_id INT NOT NULL,
+    admin_id   INT DEFAULT NULL,
+    reply_text TEXT NOT NULL,
+    outcome    ENUM('sending', 'sent', 'failed', 'confirmed') NOT NULL,
+    send_key   CHAR(32) NOT NULL UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,   -- the last time that somebody tried
+
+    FOREIGN KEY (inquiry_id) REFERENCES inquiries(inquiry_id) ON DELETE CASCADE,
+    FOREIGN KEY (admin_id)   REFERENCES admins(admin_id)      ON DELETE SET NULL
+);
+
+-- What admins have decided about inquiries, who it was and when
+CREATE TABLE inquiry_actions (
+    action_id     INT AUTO_INCREMENT PRIMARY KEY,
+    inquiry_id    INT NOT NULL,
+    admin_id      INT DEFAULT NULL,
+    action        ENUM('resolved', 'undone', 'reopened') NOT NULL,
+    status_before ENUM('Pending', 'In Progress', 'Resolved') NOT NULL,   -- where undoing it leads
+    reply_id      INT DEFAULT NULL,   -- the reply it was resolved with, if there was one
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_inquiry_actions (inquiry_id, action_id),
+    FOREIGN KEY (inquiry_id) REFERENCES inquiries(inquiry_id)     ON DELETE CASCADE,
+    FOREIGN KEY (admin_id)   REFERENCES admins(admin_id)          ON DELETE SET NULL,
+    FOREIGN KEY (reply_id)   REFERENCES inquiry_replies(reply_id) ON DELETE SET NULL
 );
 
 -- A review that somebody finds wrong. An admin decides about it (admin/reviews.php), and until

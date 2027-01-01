@@ -9,7 +9,7 @@
 // shapes. Only "google" is Google's own drawing: it always keeps its four colours.
 // "arrow-up-down", "badge-check", "calendar", "camera", "check", "check-check", "circle-pause",
 // "circle-plus", "circle-x", "expand", "file-plus", "file-text", "image-off", "image-plus",
-// "info", "package", "pencil", "refresh-cw", "search", "shopping-bag", "sparkles", "store",
+// "info", "menu", "package", "pencil", "refresh-cw", "search", "shopping-bag", "sparkles", "store",
 // "truck", "verified" and "wrench" are from Lucide 1.96 (https://lucide.dev, ISC licence), where
 // Feather lives on: the same grid and the same line. New icons come from there too. The licence
 // is in docs/lucide-LICENSE.txt.
@@ -51,6 +51,7 @@ function icon(string $name, string $extraClass = ''): string
         'image-off'    => '<line x1="2" x2="22" y1="2" y2="22"/><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><line x1="13.5" x2="6" y1="13.5" y2="21"/><line x1="18" x2="21" y1="12" y2="15"/><path d="M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/>',
         'image-plus'   => '<path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/>',
         'info'         => '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+        'menu'         => '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>',
         'package'      => '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
         'pencil'       => '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
         'sliders'      => '<path d="M3 5h4M11 5h10M3 12h11M18 12h3M3 19h4M11 19h10"/><circle cx="9" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="19" r="2"/>',

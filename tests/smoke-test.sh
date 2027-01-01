@@ -343,6 +343,44 @@ curl -s -c "$A" -b "$A" -o /dev/null -d username=admin --data-urlencode "passwor
 expect "$A" admin/inquiries.php 200
 expect "$A" "admin/inquiries.php?type=Question" 200
 
+# An inquiry waits until an admin resolves it. Who it was is kept, and it can be taken back.
+AT=$(token "$A" admin/inquiries.php)
+decide() { # <jar> <token> <field=value>...
+  local jar="$1" token="$2" fields=() field
+  shift 2
+  for field in "$@"; do fields+=(--data-urlencode "$field"); done
+  curl -s -w ' HTTP %{http_code}' -b "$jar" -H 'Accept: application/json' -H "X-CSRF-Token: $token" "${fields[@]}" "$BASE/admin/inquiries.php"
+}
+inquiries() { curl -s -b "$A" "$BASE/admin/inquiries.php?$1" | tr -s '[:space:]' ' '; }
+number() { grep -oE '"decision":[0-9]+' <<< "$1" | grep -oE '[0-9]+'; }
+key=$(printf 'a%.0s' {1..32})
+
+checks=$((checks + 1))
+reply=$(decide "$G" "$(token "$G" index.php)" action=resolve id=1; decide "$C" "$CT" action=resolve id=1; decide "$A" "${AT/?????/00000}" action=resolve id=1
+  decide "$A" "$AT" action=confirm id=1 "reply= " send_key="$key"; decide "$A" "$AT" action=reply id=1 reply=Hello send_key="$key"; decide "$A" "$AT" action=resolve id=999999)
+[[ "$reply" == *'HTTP 401{'*'HTTP 401{'*'HTTP 403{'*'Write a reply first.'*'HTTP 422{'*'HTTP 409{'*'HTTP 404' ]] || fail "an inquiry can be decided by anybody, or without a reply: $reply"
+
+checks=$((checks + 1))
+reply=$(decide "$A" "$AT" action=confirm id=1 "reply=Hello <b>Emily</b>" send_key="$key")
+again=$(decide "$A" "$AT" action=confirm id=1 "reply=Hello <b>Emily</b>" send_key="$key")
+page=$(inquiries id=1)
+[[ "$reply" == *'"said":"Emily\u2019s inquiry resolved"'*'HTTP 200' && "$again" == "$reply" && "$reply" != *@* \
+   && "$page" == *'Replied from an email app, inquiry resolved</strong> <span>admin, '*'Hello &lt;b&gt;Emily&lt;/b&gt;</p>'*'Reopen inquiry'* ]] \
+  || fail "an inquiry isn't resolved with its reply, or twice: $reply $again"
+
+checks=$((checks + 1))
+reply=$(decide "$A" "$AT" action=undo id=1 decision="$(number "$reply")")
+again=$(decide "$A" "$AT" action=resolve id=1)
+late=$(decide "$A" "$AT" action=undo id=1 decision=1)
+[[ "$reply" == *'is waiting again"'*'HTTP 200' && "$late" == *'"isLate":true'*'HTTP 409' && "$(inquiries 'id=1')" == *'Resolving undone</strong>'* ]] \
+  || fail "a decision can't be taken back, or somebody else's can: $reply $late"
+decide "$A" "$AT" action=reopen id=1 decision="$(number "$again")" > /dev/null
+
+# All the words of a search count, and a search that finds nothing says so
+checks=$((checks + 1))
+[[ "$(inquiries 'search=pickup+emily%40')" == *'1 found'*'<strong>Emily Tan</strong>'* && "$(inquiries 'search=zebra%25')" == *'No inquiries about “zebra%”'*'Clear search'* \
+   && "$(inquiries '')" =~ Inquiries\ \<span\>([0-9]+)\<.*Waiting\ ([0-9]+)\</a\> && "${BASH_REMATCH[1]}" == "${BASH_REMATCH[2]}" ]] || fail "the queue of inquiries or its number is wrong"
+
 echo "== CSRF"
 # Requests without this session's token must be refused, even when logged in
 checks=$((checks + 1))
