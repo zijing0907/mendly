@@ -19,7 +19,7 @@ require __DIR__ . '/nav-links.php';
 
 <!-- 2. "Ask Mendly" button, on every screen size. It opens the help panel in
      includes/assistant-widget.php; assets/js/assistant.js connects the two. -->
-<button id="assistantLauncher" class="assistant-launcher" type="button" aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('message'); ?> Ask Mendly</button>
+<button id="assistantLauncher" class="assistant-launcher" type="button" aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> Ask Mendly</button>
 
 <!-- 3. Desktop account area (top right) -->
 <div class="header-right">

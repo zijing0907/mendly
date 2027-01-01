@@ -13,7 +13,7 @@
             $place = $expert['city'] ?: $expert['state'];   // beside the name on a wide screen, beside the years on a phone
             ?>
             <li class="expert" data-expert="<?php echo $id; ?>" data-name="<?php echo e($name); ?>">
-                <h2><a href="pages/browse-services.php?expert=<?php echo $id; ?>"><?php echo e($expert['service']); ?><span class="visually-hidden"> by <?php echo e($name); ?></span></a></h2>
+                <h2><a href="<?php echo profileUrl($id); ?>"><?php echo e($expert['service']); ?><span class="visually-hidden"> by <?php echo e($name); ?></span></a></h2>
                 <img class="expert-photo" src="<?php echo e($expert['photo']); ?>" alt="" width="720" height="480"<?php echo $number < 3 ? '' : ' loading="lazy"'; ?>>
                 <p class="expert-who"><?php echo e($name); ?><?php if ($place): ?><span class="on-wide">, <?php echo e($place); ?></span><?php endif; ?><?php if ($expert['verified']): ?> <span class="expert-verified"><?php echo icon('verified'); ?><span class="visually-hidden">Verified expert</span></span><?php endif; ?></p>
                 <p class="expert-years"><?php if ($place): ?><span class="on-phone"><?php echo e($place); ?><?php echo $years ? ', ' : ''; ?></span><?php endif; ?><?php if ($years): ?><?php echo e($years); ?><span class="on-wide"> of experience</span><?php endif; ?></p>

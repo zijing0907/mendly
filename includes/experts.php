@@ -70,6 +70,23 @@ function choicesAt(string $address): array
     return expertChoices($query);
 }
 
+// The address of the profile of an expert (pages/expert-profile.php). $from is the service that
+// somebody comes from, where its way back leads then.
+function profileUrl(int $expertId, int $from = 0): string
+{
+    return 'pages/expert-profile.php?' . http_build_query(array_filter(['id' => $expertId, 'from' => $from]));
+}
+
+// The same the other way round: the number of the expert and that of the service, or twice 0
+// for any other address
+function profileAt(string $address): array
+{
+    $parts = parse_url($address) ?: [];
+    parse_str(str_ends_with($parts['path'] ?? '', 'pages/expert-profile.php') ? $parts['query'] ?? '' : '', $query);
+    $number = fn(string $name): int => is_numeric($query[$name] ?? null) ? max(0, (int) $query[$name]) : 0;
+    return [$number('id'), $number('from')];
+}
+
 // Where a logged-in visitor lives, or '' for everybody else. An old account can have a place
 // that isn't in our list.
 function homePlace(mysqli $conn): string
@@ -306,8 +323,8 @@ function saveExpert(mysqli $conn, int $customerId, int $expertId, bool $isSaved 
     runSql($conn, 'INSERT IGNORE INTO expert_favorites (customer_id, expert_id) VALUES (?, ?)', [$customerId, $expertId]);
 }
 
-// The same on the way back to the list: after a login, or without scripts. The list says once
-// that somebody is saved, or what went wrong. Experts can't save anybody.
+// The same on the way back to the list or the profile: after a login, or without scripts. That
+// page says once that somebody is saved, or what went wrong. Experts can't save anybody.
 function saveAndReturn(mysqli $conn, int $expertId, bool $isSaved = true): void
 {
     if (currentRole() !== 'customer') {

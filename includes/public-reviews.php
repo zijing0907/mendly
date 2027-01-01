@@ -25,7 +25,7 @@ function reviewScope(mysqli $conn, array $query): ?array
     $number   = fn(string $name): int => is_numeric($query[$name] ?? null) ? (int) $query[$name] : 0;
     $service  = allRows($conn, "SELECT service_id, title, expert_id FROM services WHERE service_id = ? AND status = 'active'", [$number('service')])[0] ?? null;
     $expertId = $number('service') ? $service['expert_id'] ?? 0 : $number('expert_id');
-    $expert   = allRows($conn, "SELECT expert_id, full_name FROM experts WHERE expert_id = ? AND (approval_status = 'approved' OR expert_id = ?)",
+    $expert   = allRows($conn, "SELECT expert_id, full_name, accepting_requests FROM experts WHERE expert_id = ? AND (approval_status = 'approved' OR expert_id = ?)",
         [$expertId, currentRole() === 'expert' ? $_SESSION['user_id'] : 0])[0] ?? null;
     if (!$expert) {
         return null;
@@ -35,6 +35,7 @@ function reviewScope(mysqli $conn, array $query): ?array
         INNER JOIN categories c ON c.category_id = s.category_id WHERE s.expert_id = ? AND s.status = 'active' ORDER BY s.service_id", [$expertId]);
     $from   = $service['service_id'] ?? (in_array($number('from'), array_column($services, 'service_id'), true) ? $number('from') : 0);
     $crafts = array_unique(array_column($services, 'category_name'));
+    $came   = $_SERVER['HTTP_REFERER'] ?? '';
     return [
         'expert'   => $expert,
         'first'    => firstName($expert['full_name']),
@@ -44,7 +45,8 @@ function reviewScope(mysqli $conn, array $query): ?array
         'back'     => match (true) {
             $from > 0                                                                    => ['Back to service', "pages/service-details.php?id=$from"],
             currentRole() === 'expert' && $expert['expert_id'] === $_SESSION['user_id'] => ['Back to my services', 'pages/my-services.php'],
-            default                                                                      => ['Back to experts', expertsUrl(choicesAt($_SERVER['HTTP_REFERER'] ?? ''))],
+            str_ends_with((string) parse_url($came, PHP_URL_PATH), 'pages/experts.php')  => ['Back to experts', expertsUrl(choicesAt($came))],
+            default                                                                      => ['Back to ' . firstName($expert['full_name']), profileUrl($expertId, profileAt($came)[1])],
         },
         'address'  => $service ? ['service' => $from] : array_filter(['expert_id' => $expertId, 'from' => $from]),
         'where'    => ($service ? 'rq.service_id' : 's.expert_id') . ' = ? AND ' . PUBLIC_REVIEWS,

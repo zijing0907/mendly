@@ -209,6 +209,38 @@
   color: var(--color-accent);
 }
 
+/* The price, and "Change" on the right if the expert has other services */
+.card-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+/* 44px high without taking more room than its line, and above the arrow of a small screen,
+   which covers the whole card */
+.card-change {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -12px;
+  color: var(--color-accent);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.card-change:hover {
+  text-decoration-thickness: 2px;
+}
+
 .card-more {
   display: none;
 }
@@ -252,9 +284,12 @@
     display: none;
   }
 
-  .card-price {
+  .card-line {
     grid-area: 3 / 2 / 4 / 4;
     align-self: start;
+  }
+
+  .card-price {
     font-size: 1.0625rem;
     line-height: 1.6;
   }
@@ -488,14 +523,17 @@
     margin-top: 14px;
   }
 
+  .card-line {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-paper-3);
+  }
+
   .card-price {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 10px;
-    margin-top: 14px;
-    padding-top: 10px;
-    border-top: 1px solid var(--color-paper-3);
     font-size: 1.25rem;
     line-height: 1.2;
   }

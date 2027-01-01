@@ -775,6 +775,7 @@
 
   .details-actions .btn-main {
     min-width: 240px;
+    text-align: center; /* "Find similar experts" takes two lines on a phone */
   }
 
   .details-actions .btn-main .icon {

@@ -523,8 +523,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // 5. BACK, FORWARD, AND THE PLACE ON THE PAGE
   // ----------------------------------------------------------------------
   // The browser would scroll before the experts are there, so this page does it itself. Every
-  // step in the history keeps its place. For the way back from the login and from the reviews,
-  // which is a link, the last list is kept too.
+  // step in the history keeps its place. For the way back from the login, a profile and the
+  // reviews, which is a link, the last list is kept too.
   const LAST = 'mendly-experts';
   let scrolling;
   window.history.scrollRestoration = 'manual';
@@ -542,7 +542,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function keptScroll() {
     if (window.history.state) return window.history.state.scroll;
-    if (!/\/(login|expert-review)\.php/.test(document.referrer)) return 0;
+    if (!/\/(login|expert-(profile|review))\.php/.test(document.referrer)) {
+      return 0;
+    }
     try {
       const [last, scroll] = JSON.parse(window.sessionStorage.getItem(LAST));
       return last === state.back ? scroll : 0;

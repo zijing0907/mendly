@@ -62,6 +62,10 @@ CREATE TABLE experts (
     average_response_time     VARCHAR(50),
     verified                  BOOLEAN DEFAULT FALSE,
 
+    -- FALSE while an expert takes a break (My Services): customers still see the profile and
+    -- can write about a repair, but nobody can send a new request
+    accepting_requests        BOOLEAN NOT NULL DEFAULT TRUE,
+
     -- New experts start as 'pending' and stay hidden from customers until
     -- an admin approves them (admin/experts.php). Defaults to 'approved' so
     -- experts inserted directly via seed data are live straight away.

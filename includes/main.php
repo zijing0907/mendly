@@ -67,7 +67,7 @@
 
     <section class="ask sewn">
         <h2>Not sure what needs fixing?</h2>
-        <button type="button" class="btn" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('message'); ?> Ask Mendly</button>
+        <button type="button" class="btn" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> Ask Mendly</button>
     </section>
 
     <!-- Four services, the best rated first (includes/search.php). On a phone it is a row

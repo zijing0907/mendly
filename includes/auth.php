@@ -45,12 +45,16 @@ function loginUser(mysqli $conn, string $role, int $userId): bool
     return true;
 }
 
-// What a visitor can want on Service Details, and the page that has it. All of it needs a
-// customer account, so those buttons lead to pages/login.php?service=<number>&then=<word>.
+// What a visitor can want on Service Details or on the profile of an expert, and the page that
+// has it. All of it needs a customer account, so those buttons lead to
+// pages/login.php?service=<number>&then=<word>. "book" is a request from a profile. "message" is
+// about an expert, not a service: pages/login.php?expert=<number>&then=message.
 const AFTER_LOGIN = [
     'request' => 'pages/submit-request.php?service=%d',
     'chat'    => 'pages/service-details.php?id=%d#chat',
     'save'    => 'pages/service-details.php?id=%d',
+    'book'    => 'pages/submit-request.php?service=%d&from=expert',
+    'message' => 'pages/expert-profile.php?id=%d',
 ];
 
 // The login page keeps that wish in the session until somebody has logged in: also after a
@@ -59,20 +63,20 @@ const AFTER_LOGIN = [
 // heart of an expert is a wish too (actions/favorite-expert.php). Its list comes from us.
 function keepWish(): void
 {
-    $service = filter_var($_GET['service'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $then    = $_GET['then'] ?? null;
-    $from    = basename((string) parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_PATH));
+    $then   = $_GET['then'] ?? null;
+    $number = filter_var($_GET[$then === 'message' ? 'expert' : 'service'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $from   = basename((string) parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_PATH));
 
-    if ($service && is_string($then) && isset(AFTER_LOGIN[$then])) {
-        $_SESSION['wish'] = [$service, $then];
+    if ($number && is_string($then) && isset(AFTER_LOGIN[$then])) {
+        $_SESSION['wish'] = [$number, $then];
     } elseif ($then !== 'save-expert' && !isset($_GET['error']) && !isset($_GET['registered'])
         && !preg_match('/^(login|create-account|register-\w+|forgot-password|reset-password)\.php$/', $from)) {
         unset($_SESSION['wish']);
     }
 }
 
-// The page to go on to, once. An expert can't do any of this and comes back to the
-// service, which says so. Without a wish it's the home page.
+// The page to go on to, once. An expert can't do any of this and comes back to the service or
+// the profile, which says so. Without a wish it's the home page.
 function pageAfterLogin(): string
 {
     [$number, $then] = $_SESSION['wish'] ?? [0, ''];
@@ -81,14 +85,18 @@ function pageAfterLogin(): string
     if (!$number) {
         return 'index.php';
     }
-    if ($then === 'save-expert') {
+    $isCustomer = $_SESSION['role'] === 'customer';
+    if ($then === 'save-expert' || $then === 'message' && $isCustomer) {
         global $conn;   // the login has opened it already, its page hasn't
         require_once __DIR__ . '/db.php';
-        require_once __DIR__ . '/experts.php';
+        require_once __DIR__ . '/expert-profile.php';
+        if ($then === 'message') {
+            return messageAfterLogin($conn, $number);
+        }
         saveAndReturn($conn, $number);
         return $list;
     }
-    return sprintf(AFTER_LOGIN[$_SESSION['role'] === 'customer' ? $then : 'save'], $number);
+    return sprintf(AFTER_LOGIN[$isCustomer || $then === 'message' ? $then : 'save'], $number);
 }
 
 // Which password a session belongs to: a fingerprint of the stored hash, not
