@@ -38,6 +38,9 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                 <?php if ($role === 'customer'): ?>
                     <li><a href="pages/messages.php"<?php echo $navActive('messages'); ?>>Messages<?php echo $unreadCount; ?></a></li>
                 <?php endif; ?>
+                <?php if ($role !== 'expert'): // theirs is full, and the footer has it ?>
+                    <li><a href="pages/about.php"<?php echo $navActive('about'); ?>>About us</a></li>
+                <?php endif; ?>
             </ul>
         </nav>
 
