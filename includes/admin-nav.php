@@ -1,35 +1,36 @@
 <?php
-// Bar at the top of every admin page. Set $adminPage before including.
-$pendingStmt = mysqli_query($GLOBALS['conn'], "SELECT COUNT(*) AS total FROM experts WHERE approval_status = 'pending'");
-$pendingExperts = $pendingStmt ? (int) mysqli_fetch_assoc($pendingStmt)['total'] : 0;
-require_once __DIR__ . '/moderation.php';
-$pendingReports = waitingReports($GLOBALS['conn']);
-$adminPage = $adminPage ?? '';
-$current = 'class="active" aria-current="page"';
+// The bar at the top of every admin page. Set $adminPage before including. On small windows its
+// links are in a menu below it (assets/js/admin.js). The numbers say how much waits.
+require_once __DIR__ . '/admin.php';
+
+$adminCounts = adminCounts($GLOBALS['conn']);
+$adminLinks  = ['inquiries' => 'Inquiries', 'experts' => 'Expert applications', 'reviews' => 'Review reports'];
 ?>
 <header class="admin-bar">
-    <div class="wrap">
-        <strong class="admin-name">Mendly Admin</strong>
+    <strong class="admin-name">Mendly Admin</strong>
 
-        <nav class="tabs tabs-light" aria-label="Admin menu">
-            <a href="inquiries.php" <?php echo $adminPage === 'inquiries' ? $current : ''; ?>>Inquiries</a>
-            <a href="experts.php" <?php echo $adminPage === 'experts' ? $current : ''; ?>>
-                Experts to review
-                <?php if ($pendingExperts > 0): ?>
-                    <span class="admin-count"><?php echo $pendingExperts; ?></span>
-                <?php endif; ?>
-            </a>
-            <a href="reviews.php" <?php echo $adminPage === 'reviews' ? $current : ''; ?>>
-                Review reports
-                <?php if ($pendingReports > 0): ?>
-                    <span class="admin-count"><?php echo $pendingReports; ?></span>
-                <?php endif; ?>
-            </a>
+    <button type="button" id="adminMenuButton" aria-label="Menu" aria-expanded="false" aria-controls="adminMenu">
+        <?php echo icon('menu'), icon('close'); ?>
+    </button>
+
+    <div class="admin-menu" id="adminMenu">
+        <nav aria-label="Admin">
+            <ul>
+                <?php foreach ($adminLinks as $adminLink => $adminWords): ?>
+                    <li>
+                        <a href="<?php echo e(url("admin/$adminLink.php")); ?>"<?php echo ($adminPage ?? '') === $adminLink ? ' aria-current="page"' : ''; ?>>
+                            <?php echo $adminWords; ?>
+                            <span><?php echo number_format($adminCounts[$adminLink]); ?><span class="visually-hidden"> waiting</span></span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
         </nav>
 
         <p class="admin-user">
-            <span>Signed in as <strong><?php echo e($_SESSION['admin_username'] ?? 'admin'); ?></strong></span>
-            <a class="text-link text-link-light" href="logout.php">Log out</a>
+            <span><span class="visually-hidden">Signed in as </span><?php echo e($_SESSION['admin_username'] ?? 'admin'); ?></span>
+            <a href="<?php echo e(url('admin/logout.php')); ?>">Log out</a>
         </p>
     </div>
 </header>
+<script src="<?php echo url(asset('assets/js/admin.js')); ?>" defer></script>

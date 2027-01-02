@@ -31,7 +31,9 @@ function appUrl(string $path = ''): string
 }
 
 // Send a plain-text email. Returns false (and logs why) if anything fails.
-function sendMail(string $to, string $subject, string $body): bool
+// An email that may be sent again needs its own $key: the second one has the
+// same ID then, and most email programs show the two as one.
+function sendMail(string $to, string $subject, string $body, string $key = ''): bool
 {
     if (!mailConfigured() || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
         return false;
@@ -109,7 +111,7 @@ function sendMail(string $to, string $subject, string $body): bool
             'From: ' . mb_encode_mimeheader($fromName, 'UTF-8') . " <$from>",
             "To: <$to>",
             'Subject: ' . mb_encode_mimeheader($subject, 'UTF-8'),
-            'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . substr(strrchr($from, '@'), 1) . '>',
+            'Message-ID: <' . ($key ?: bin2hex(random_bytes(16))) . '@' . substr(strrchr($from, '@'), 1) . '>',
             'MIME-Version: 1.0',
             'Content-Type: text/plain; charset=UTF-8',
             'Content-Transfer-Encoding: 8bit',

@@ -33,8 +33,8 @@ Space is a 4px scale (`--space-2xs` to `--space-3xl`). Type is `--text-xs` to `-
 
 ## Page parts
 
-- `base.css`: page head, breadcrumb, tabs, stars, status, the progress thread, tables, messages, empty state. `forms.css`: every field, and a choice joined to its button. `service-card.css`: the service card.
-- Things to compare (an expert's services, inquiries, decisions) are a `.table`. Below 1024px each row becomes a block, and every value shows its column's name.
+- `base.css`: page head, breadcrumb, tabs, stars, status, the progress thread, tables, messages, empty state. `forms.css`: every field. `service-card.css`: the service card.
+- Things to compare (an expert's services, decisions) are a `.table`. Below 1024px each row becomes a block, and every value shows its column's name.
 - Every page opens on cloth or a photo, because the logo hangs over the header's edge like a garment tag and needs something under it. A sign-up page in steps has the small header instead (`auth-header.php`): the logo's mark and name side by side on the left, "Log in" on the right. No menu, no footer, nothing that leads away from the form.
 - A form in steps (`stepper()`, `takeSteps()` in `stepper.js`, `stepper.css`) shows one group of fields at a time, below a row of circles. The step that is open is the main button's rose, a finished one the thread's rose with a tick, a later one only an outline. The circle of a step that was open before can be pressed. The stitches between them are marked first and sewn when the step is done. Any number of steps works.
 - Photos are the owner's own, shown big. A person without a photo gets their initials.
@@ -65,7 +65,7 @@ A new page takes the parts above and a shape of its own.
 - Login and Forgot Password: one label across photo and cloth. Reset Password: one card, sewn on in the middle of oat cloth. Account type: two photo doors. Customer and expert registration (`register.css`): a photo as high as the window, with a label of woven cloth sewn on near its lower corner, beside a form in two or three steps; only the form's side changes, and a phone shows just the form. The expert's business photo is one card: preview, what is allowed, and the button. Terms and Privacy: two headings, each beside its own list.
 - Wishlist: the count and filter in the band, cards below. My Account: settings in one column, the person's label beside them. An expert's (`my-account.css`) has two tabs over a stitched line: the public profile, a form beside the card that customers see (on a phone in a sheet), and one card with a row for each private setting, whose forms open in a dialog or a sheet.
 - My Services: a table. Add a Service: words on the left, photos on the right. Repair Requests: job tickets, with all photos of the item in one patch. A photo opens large on brown cloth, its label sewn on below it.
-- Admin: a dark bar over plain tables.
+- Admin: a dark bar with a number beside each link for what waits. Inquiries are a workbench (`workbench.css`, `workbench.js`, `workbench-queue.php`) that other admin pages can use too: the queue on warm cloth, the open one on a white panel with stitches, its decisions always below it. On a phone the queue and the open one are a page each.
 
 ## Words
 

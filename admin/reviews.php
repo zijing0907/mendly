@@ -7,12 +7,9 @@
 // kept (review_moderation, see includes/moderation.php).
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/moderation.php';
+require_once __DIR__ . '/../includes/admin.php';   // requireAdmin(), and with it moderate()
 
-if (!isset($_SESSION['admin_id'])) {
-    header('Location: login.php');
-    exit;
-}
+$adminId = requireAdmin();
 
 const REPORT_STATUSES = ['pending' => 'Pending', 'dismissed' => 'Dismissed', 'resolved' => 'Resolved'];
 const DECISIONS = [
@@ -27,7 +24,7 @@ $status = is_string($given) && isset(REPORT_STATUSES[$given]) ? $given : 'pendin
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action   = is_string($_POST['decision'] ?? null) ? $_POST['decision'] : '';
     $reportId = (int) ($_POST['report_id'] ?? 0) ?: null;
-    $isDone   = isset(DECISIONS[$action]) && moderate($conn, (int) $_SESSION['admin_id'], $action, (int) ($_POST['review_id'] ?? 0), $reportId);
+    $isDone   = isset(DECISIONS[$action]) && moderate($conn, $adminId, $action, (int) ($_POST['review_id'] ?? 0), $reportId);
     header("Location: reviews.php?status=$status&done=" . ($isDone ? $action : 'no'));
     exit;
 }

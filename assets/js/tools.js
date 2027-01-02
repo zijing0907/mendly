@@ -145,7 +145,10 @@ async function askWriting(address, fields, send = ask) {
       error: 'You’ve been logged out. Nothing is lost:',
       way: make(
         'a',
-        { href: 'pages/login.php', target: '_blank' },
+        {
+          href: document.body.dataset.login ?? 'pages/login.php', // or that of the admins
+          target: '_blank',
+        },
         'log in in a new tab, then try again here'
       ),
     };
@@ -187,7 +190,8 @@ async function whileBusy(button, words, task) {
 let sayTimer;
 
 // next is what somebody can do about it: { words: 'Undo', act }, or { words: 'View', href }.
-// There is more time then, and it stays as long as the keyboard is on it.
+// There is more time then, and it stays as long as the keyboard is on it. Where the place for
+// it has data-stays, the page takes it away by itself (workbench.js).
 function say(text, isDone = true, next = null) {
   const button =
     next &&
@@ -215,6 +219,7 @@ function say(text, isDone = true, next = null) {
     else box.remove();
   };
   clearTimeout(sayTimer);
+  if (box.closest('[data-stays]')) return;
   sayTimer = setTimeout(leave, next ? 10000 : 6000);
 }
 

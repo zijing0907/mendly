@@ -8,62 +8,265 @@
 
 /* ==========================================================================
    ADMIN AREA (admin/*.php)
-   1. The bar and the page head   2. Inquiries   3. Experts to review
-   4. Login                       5. Small screens
+   1. Colours and sizes   2. The bar and its menu   3. The page head
+   4. Experts to review   5. Login                  6. Small screens
+   The queue of Inquiries is in workbench.css.
    ========================================================================== */
 
 /* ==========================================================================
-   1. THE BAR AND THE PAGE HEAD
+   1. COLOURS AND SIZES: the brand's exact ones, as in home-shared.css
    ========================================================================== */
-.admin-bar {
-  --color-focus: var(--color-on-dark);
-  background-color: var(--color-ink-deep);
-  color: var(--color-on-dark);
+:root {
+  --color-light: #f9f6f1; /* cream */
+  --color-dark: #463533; /* dark brown */
+  --color-accent: #763c48; /* burgundy */
+  --color-paper-2: #eee7db; /* sand */
+  --color-paper-3: #dabfbe; /* soft pink */
+  --color-ink-deep: #3b2321; /* the bar */
+  --color-white: #fff;
+  --color-rule: #e4d7d4; /* a fine line */
+  --color-hint: #75605e;
+  --color-blush: #fce8ea;
+  --radius-soft: 12px;
+  --shadow-menu:
+    0 2px 6px rgb(70 53 51 / 0.08), 0 16px 40px rgb(70 53 51 / 0.14);
+  --dur: 200ms;
+
+  /* What a phone keeps free around its edges */
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --bar-height: 72px;
 }
 
-.admin-bar .wrap {
-  display: grid;
-  grid-template: "name menu user" 72px / auto minmax(0, 1fr) auto;
-  gap: 0 var(--space-xl);
+@media (max-width: 1024px) {
+  :root {
+    --bar-height: 56px;
+  }
+}
+
+/* ==========================================================================
+   2. THE BAR AND ITS MENU
+   ========================================================================== */
+.admin-bar {
+  --color-focus: var(--color-white);
+  --gap: clamp(20px, 2.8vw, 40px);
+  position: relative;
+  z-index: var(--z-sticky-nav);
+  display: flex;
   align-items: center;
+  gap: var(--gap);
+  height: var(--bar-height);
+  padding-inline: calc(32px + var(--safe-left)) calc(32px + var(--safe-right));
+  background-color: var(--color-ink-deep);
+  color: var(--color-white);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
 .admin-name {
-  grid-area: name;
   font-family: var(--font-display);
-  font-size: var(--text-title);
+  font-size: 1.4375rem;
+  letter-spacing: var(--tracking-display);
 }
 
-.admin-bar .tabs {
-  grid-area: menu;
-}
-
-.admin-count {
-  display: inline-block;
-  min-width: 24px;
-  margin-left: var(--space-2xs);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-round);
-  background-color: var(--color-thread-light);
-  color: var(--color-ink-deep);
-  font-size: var(--text-sm);
-  line-height: 24px;
-  text-align: center;
-}
-
+.admin-menu,
+.admin-menu ul,
 .admin-user {
   display: flex;
   align-items: center;
-  grid-area: user;
-  gap: var(--space-lg);
+  gap: var(--gap);
+}
+
+.admin-menu {
+  flex: 1;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+/* The number says how much waits */
+.admin-menu nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--bar-height);
   color: var(--color-on-dark-2);
 }
 
-.admin-user strong {
-  color: var(--color-on-dark);
-  font-weight: 600;
+.admin-menu nav a:hover {
+  color: var(--color-white);
 }
 
+.admin-menu nav [aria-current] {
+  box-shadow: inset 0 -5px currentColor;
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+.admin-menu a:focus-visible {
+  outline-offset: -4px;
+}
+
+.admin-user {
+  min-width: 0;
+  color: var(--color-on-dark-2);
+}
+
+.admin-user > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-user a {
+  padding: 9px 6px;
+  margin-right: -6px;
+  color: var(--color-white);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.admin-user a:hover {
+  text-decoration-thickness: 2px;
+}
+
+#adminMenuButton {
+  display: none;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+#adminMenuButton .icon {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.75;
+}
+
+#adminMenuButton[aria-expanded="false"] .icon-close,
+#adminMenuButton[aria-expanded="true"] .icon-menu {
+  display: none;
+}
+
+/* A menu below the bar. Its shadow is the shade over the rest of the page. */
+@media (max-width: 1024px) {
+  .admin-bar {
+    justify-content: space-between;
+    padding-inline: calc(18px + var(--safe-left)) calc(11px + var(--safe-right));
+  }
+
+  .admin-name {
+    font-size: 1.25rem;
+  }
+
+  #adminMenuButton {
+    display: grid;
+  }
+
+  .admin-menu {
+    --color-focus: var(--color-accent);
+    position: absolute;
+    inset: 100% 0 auto;
+    display: none;
+    max-height: calc(100dvh - var(--bar-height));
+    padding: 8px calc(18px + var(--safe-right)) 8px calc(18px + var(--safe-left));
+    background-color: var(--color-white);
+    box-shadow: 0 0 0 100vmax var(--color-shade);
+    clip-path: inset(0 -100vmax -100vmax);
+    color: var(--color-ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow-y: auto;
+  }
+
+  .is-open .admin-menu {
+    display: block;
+  }
+
+  .admin-menu ul {
+    display: block;
+  }
+
+  .admin-menu li {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .admin-menu :is(nav a, .admin-user a) {
+    display: flex;
+    align-items: center;
+    height: 54px;
+    color: inherit;
+  }
+
+  .admin-menu nav a {
+    justify-content: space-between;
+  }
+
+  .admin-menu nav :is(a > span, [aria-current]) {
+    font-weight: 700;
+  }
+
+  .admin-menu :is(nav a, .admin-user a):hover,
+  .admin-menu nav [aria-current] {
+    box-shadow: none;
+    color: var(--color-accent);
+  }
+
+  .admin-user {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    color: var(--color-hint);
+  }
+
+  .admin-user a {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .admin-user > span {
+    font-weight: 400;
+  }
+}
+
+/* Without scripts nothing can open it, so it is always there */
+@media (max-width: 1024px) and (scripting: none) {
+  .admin-bar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--bar-height);
+    padding: 0;
+  }
+
+  .admin-name {
+    padding: 12px 18px;
+  }
+
+  #adminMenuButton {
+    display: none;
+  }
+
+  .admin-menu {
+    position: static;
+    display: block;
+    flex-basis: 100%;
+    box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   3. THE PAGE HEAD
+   ========================================================================== */
 .admin-head {
   padding-top: var(--space-xl);
 }
@@ -82,42 +285,7 @@
 }
 
 /* ==========================================================================
-   2. INQUIRIES (the table itself is .table in base.css)
-   ========================================================================== */
-.inquiry-id {
-  color: var(--color-muted);
-}
-
-:is(.inquiry-user, .decision-expert) :is(strong, span) {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-:is(.inquiry-user, .decision-expert) strong {
-  font-weight: 600;
-}
-
-:is(.inquiry-user, .decision-expert) span {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-
-.inquiry-message {
-  overflow-wrap: anywhere;
-}
-
-.inquiry-action .field {
-  height: 44px;
-  padding-inline: var(--space-sm);
-  font-size: var(--text-md);
-}
-
-.inquiry-action .btn {
-  min-height: 44px;
-}
-
-/* ==========================================================================
-   3. EXPERTS TO REVIEW
+   4. EXPERTS TO REVIEW
    ========================================================================== */
 .applicant {
   --avatar-size: 96px;
@@ -190,6 +358,20 @@
   line-height: 1.2;
 }
 
+.decision-expert :is(strong, span) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.decision-expert strong {
+  font-weight: 600;
+}
+
+.decision-expert span {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
 /* --- Reviews that were reported: the same without a photo of somebody --- */
 .reported {
   grid-template-columns: minmax(0, 1fr) 336px;
@@ -222,7 +404,7 @@
 }
 
 /* ==========================================================================
-   4. LOGIN: one label, sewn on brown cloth
+   5. LOGIN: one label, sewn on brown cloth
    ========================================================================== */
 .admin-login {
   display: grid;
@@ -262,41 +444,9 @@
 }
 
 /* ==========================================================================
-   5. SMALL SCREENS
+   6. SMALL SCREENS
    ========================================================================== */
-@media (min-width: 1025px) {
-  .inquiry-table th {
-    white-space: nowrap;
-  }
-
-  .inquiry-user {
-    width: 19%;
-  }
-
-  /* Less room above the field, so its words stand level with the rest */
-  .inquiry-table .inquiry-action {
-    width: 216px;
-    padding-block: var(--space-md);
-  }
-}
-
 @media (max-width: 1024px) {
-  .inquiry-table tr {
-    grid-template:
-      "id id status" auto
-      "user user action" auto
-      "identity subject action" auto
-      "message message message" auto / minmax(0, 1fr) minmax(0, 1fr) 216px;
-  }
-
-  .inquiry-id { grid-area: id; }
-  .inquiry-user { grid-area: user; }
-  .inquiry-identity { grid-area: identity; }
-  .inquiry-subject { grid-area: subject; }
-  .inquiry-message { grid-area: message; }
-  .inquiry-status { grid-area: status; }
-  .inquiry-action { grid-area: action; }
-
   .decision-table tr {
     grid-template:
       "expert decision" auto
@@ -329,36 +479,7 @@
   }
 }
 
-@media (max-width: 800px) {
-  .admin-bar .wrap {
-    grid-template:
-      "name user" auto
-      "menu menu" auto / minmax(0, 1fr) auto;
-    padding-top: var(--space-sm);
-  }
-}
-
 @media (max-width: 640px) {
-  .admin-user {
-    display: grid;
-    gap: 0;
-    justify-items: end;
-    font-size: var(--text-sm);
-  }
-
-  .inquiry-table tr {
-    grid-template:
-      "id status" auto
-      "user user" auto
-      "identity subject" auto
-      "message message" auto
-      "action action" auto / minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .inquiry-status {
-    justify-self: end;
-  }
-
   .applicant {
     --avatar-size: 56px;
     column-gap: var(--space-md);

@@ -55,8 +55,9 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - Registration and login for two account types, with **Remember me** (stays signed in for 30 days)
 - Profile editing with photo upload, password change, account deletion
 - Password reset by email over SMTP, or an on-screen link in demo mode when no mail server is configured
-- Contact form, with an admin inbox (`/admin`) for triaging inquiries
-- Admin area: inquiry inbox plus an **Experts to review** queue (approve, or reject with a reason, and the
+- Contact form, with a workbench for its inquiries (`/admin`): the longest waiting one comes first, and admins
+  search, reply by email, resolve, undo and reopen. Without an email server they reply from their own email app
+- Admin area: besides inquiries an **Experts to review** queue (approve, or reject with a reason, and the
   expert is emailed the decision when email is configured)
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
 - **Sign-up in steps:** two for customers, three for repair experts, who also introduce their business and can add
@@ -177,6 +178,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 > - `mendly-update-messages.sql`, after that one, if there is no table `quotation_drafts` yet
 > - `mendly-update-reviews.sql`, after that one, if the table `reviews` has no column `before_photo` yet
 > - `mendly-update-expert-account.sql`, if the table `experts` has no column `repairing_since` yet
+> - `mendly-update-inquiries.sql`, if there is no table `inquiry_replies` yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -269,12 +271,15 @@ database. CI runs the same script on every push.
 │   ├── messages.php     what the pages show of them: the list, a conversation, its quotes and arrangements
 │   ├── reviews.php      reviews: who may write, change and delete them, their photos, and the ratings they give
 │   ├── expert-account.php  My account of experts: profile, contact details, password, and deleting it
+│   ├── inquiries.php    inquiries: finding them, replying to them, resolving them and taking that back
+│   ├── admin.php        what every admin page needs: who may see it, and how much waits
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
 │   ├── conversation.php, quote-editor.php, request-card.php, request-dialogs.php, calendar.php, lightbox.php,
-│   │   review-dialogs.php, review-body.php, rating-bars.php, my-account-expert.php, leave-sheet.php
+│   │   review-dialogs.php, review-body.php, rating-bars.php, my-account-expert.php, leave-sheet.php,
+│   │   admin-nav.php, workbench-queue.php, ask-sheet.php
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, assistant-widget.php
-├── admin/           admin login, inquiry inbox, experts-to-review queue
+├── admin/           admin login, inquiries, experts to review, review reports
 ├── assets/          css/, js/, images/, fonts/
 ├── database/        schema, seed data and updates for older databases (blocked by .htaccess)
 ├── tests/           end-to-end smoke test
@@ -310,7 +315,7 @@ erDiagram
     conversations ||--o{ messages : contains
 ```
 
-Also: `password_resets` (one-time reset tokens), `email_changes` (an expert's new email that waits for its link), `remember_tokens` (Remember me), `ai_usage` (daily AI limits), `login_attempts` (login protection), `inquiries` (contact form) and `admins`.
+Also: `password_resets` (one-time reset tokens), `email_changes` (an expert's new email that waits for its link), `remember_tokens` (Remember me), `ai_usage` (daily AI limits), `login_attempts` (login protection), `inquiries` (contact form), `inquiry_replies` and `inquiry_actions` (what admins answer and decide) and `admins`.
 
 ## Post-submission improvements
 

@@ -8,13 +8,11 @@
 // My Services page. If email is configured, the expert is emailed either way.
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/admin.php';     // requireAdmin()
 require_once __DIR__ . '/../includes/mailer.php';
 require_once __DIR__ . '/../includes/experts.php';   // yearsOfWork()
 
-if (!isset($_SESSION['admin_id'])) {
-    header('Location: login.php');
-    exit;
-}
+requireAdmin();
 
 // --- Approve / reject --------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

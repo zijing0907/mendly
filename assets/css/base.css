@@ -282,15 +282,6 @@ textarea {
   }
 }
 
-/* The same on dark cloth */
-.tabs-light a::after {
-  background-color: var(--color-thread-light);
-}
-
-.tabs-light a:active {
-  color: var(--color-on-dark-2);
-}
-
 /* Where you are: Home / Browse Services / this page */
 .breadcrumb ol {
   display: flex;
