@@ -339,12 +339,14 @@ mendly/
 
 ## Future improvements
 
-- Put a live demo online
-- Finish the login with Google and Apple
-- Send an email when a quote or a message arrives
-- Offer Mendly in Malay and Chinese
-- Check videos for safety too, not only photos
-- Show new messages at once, with WebSockets or server-sent events
+- Integrate online payments through FPX, e-wallets and cards.
+- Support Google and Apple sign-in.
+- Enable real-time messaging through WebSockets or Server-Sent Events.
+- Send email and push notifications for quotations, messages and repair updates.
+- Support Bahasa Melayu and Chinese alongside English.
+- Integrate courier booking and parcel tracking.
+- Recommend nearby repair experts based on customer location.
+- Extend AI-powered content moderation to uploaded videos.
 
 ## License and credits
 
