@@ -124,5 +124,6 @@ require_once __DIR__ . '/search.php';   // CRAFTS
 </header>
 <script src="<?php echo asset('assets/js/header.js'); ?>"></script>
 <?php if ($isLoggedIn): ?>
+    <?php include __DIR__ . '/logout-dialog.php'; ?>
     <script src="<?php echo asset('assets/js/unread.js'); ?>"></script>
 <?php endif; ?>

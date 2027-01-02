@@ -159,4 +159,47 @@ document.addEventListener("DOMContentLoaded", () => {
       craftsButton.focus();
     });
   }
+
+  // ----------------------------------------------------------------------
+  // 5. LOGGING OUT (includes/logout-dialog.php)
+  // ----------------------------------------------------------------------
+  // Every "Log out" of the page asks first
+  const logoutDialog = document.getElementById("logoutDialog");
+
+  if (logoutDialog?.showModal) {
+    document.addEventListener("click", (e) => {
+      const link = e.target.closest('a[href="actions/logout.php"]');
+      if (!link) return;
+      // Yes. On a page with something unsaved, its own question comes next (leave-guard.js).
+      if (logoutDialog.contains(link)) {
+        logoutDialog.close();
+        return;
+      }
+      e.preventDefault();
+      // The menu closes. After "Cancel" the keyboard is back at its button, or at the link.
+      if (drawerIsOpen()) {
+        setDrawer(false);
+      } else if (dropdownIsOpen()) {
+        setDropdown(false);
+        avatarBtn.focus();
+      } else {
+        link.focus();
+      }
+      logoutDialog.showModal();
+      document.documentElement.classList.add("drawer-open"); // the page behind it stays put
+    });
+
+    // "Cancel", the X, and a press beside it. Escape is up to the browser.
+    let isBeside = false;
+    logoutDialog.addEventListener("pointerdown", (e) => {
+      isBeside = e.target === logoutDialog;
+    });
+    logoutDialog.addEventListener("click", (e) => {
+      if (e.target.closest("[data-close]") || (isBeside && e.target === logoutDialog)) logoutDialog.close();
+    });
+    logoutDialog.addEventListener("close", () => {
+      const isLast = !document.querySelector("dialog:modal");
+      if (isLast) document.documentElement.classList.remove("drawer-open");
+    });
+  }
 });
