@@ -35,7 +35,12 @@ checkForm(expertForm, {
   terms: ticked('Please agree to the terms and the privacy policy.'),
 });
 
-const openStep = takeSteps(expertForm);
+// An email that is taken is said after the first step
+const newEmail = expertForm.elements.email;
+const openStep = takeSteps(
+  expertForm,
+  (step) => !step.contains(newEmail) || isEmailFree(newEmail),
+);
 
 // ----------------------------------------------------------------------
 // 2. THE PHOTO OF THE BUSINESS

@@ -107,26 +107,8 @@ if (empty($_POST['terms'])) {
     refuse('missing_terms');
 }
 
-// Check whether this email is already registered (as a customer or an expert)
-$checkStmt = mysqli_prepare($conn, "SELECT expert_id FROM experts WHERE email = ?");
-mysqli_stmt_bind_param($checkStmt, 's', $email);
-mysqli_stmt_execute($checkStmt);
-mysqli_stmt_store_result($checkStmt);
-
-$emailTaken = mysqli_stmt_num_rows($checkStmt) > 0;
-mysqli_stmt_close($checkStmt);
-
-if (!$emailTaken) {
-    $checkCustomerStmt = mysqli_prepare($conn, "SELECT customer_id FROM customers WHERE email = ?");
-    mysqli_stmt_bind_param($checkCustomerStmt, 's', $email);
-    mysqli_stmt_execute($checkCustomerStmt);
-    mysqli_stmt_store_result($checkCustomerStmt);
-
-    $emailTaken = mysqli_stmt_num_rows($checkCustomerStmt) > 0;
-    mysqli_stmt_close($checkCustomerStmt);
-}
-
-if ($emailTaken) {
+// The page has asked already, after the first step (api/check-email.php)
+if (isEmailTaken($conn, $email)) {
     refuse('duplicate_email');
 }
 

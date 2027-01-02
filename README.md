@@ -68,8 +68,9 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
 - **Sign-up in steps:** two for customers, three for repair experts, who also introduce their business and can add
   a photo. Stitched circles show how far you are, a step opens when the one before it is right, and going back
-  loses nothing, not even with the browser's own buttons. If the server refuses something, the form opens at that
-  step again. It is one form, sent once at the end, so it also works without JavaScript.
+  loses nothing, not even with the browser's own buttons. An email that already has an account is said right after
+  the first step. If the server refuses something later, the form opens at that step again. It is one form, sent
+  once at the end, so it also works without JavaScript.
 - **Forms that check themselves:** the button stays grey until every needed field is right, and each field shows
   a green tick or what is wrong with it once you leave it. The server still checks what it receives.
 - **Names and phone numbers:** "Muthu A/L Raman" is a name and "123" isn't. A Malaysian number can be typed in any
@@ -134,7 +135,8 @@ licence, their size and the site's Content-Security-Policy have been checked.
   passwords for one email (or 25 from one IP) in 15 minutes pause that email (or IP) for 15 minutes, using
   a sliding window. It's checked *before* the password, and a successful login clears the user's earlier
   mistakes. An email without an account gets the same answer and takes just as long, so the login page doesn't
-  reveal who is registered. (The sign-up page does have to say when an email is already taken.)
+  reveal who is registered. (The sign-up page does have to say when an email is already taken. One IP can only ask
+  that 30 times in 15 minutes.)
 - **Fake experts:** expert accounts start as pending. Every customer-facing query (browse, details, the
   experts page, requests, the AI helper) only includes approved experts.
 - **XSS:** server output goes through `htmlspecialchars()`. JavaScript puts messages into the page as text, never

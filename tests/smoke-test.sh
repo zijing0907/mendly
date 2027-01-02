@@ -1148,6 +1148,19 @@ reply="$reply $(ACCEPT=application/json PHOTO="$WORK/x.png" sign_up expert photo
 [[ "$reply" == '{"code":"duplicate_email"'*'"field":"email"} {"error":"Your session has expired'*'"} {"next":'*'login.php?registered=expert"}' ]] \
   || fail "the expert page's script gets a wrong answer: $reply"
 
+# After the first step the page asks if an email is taken, by a customer or an expert, in capitals too. One address can
+# only ask 30 times in 15 minutes, and that is no wrong password for anybody.
+taken() { # <email> [CSRF token]
+  curl -s -w ' %{http_code};' -b "$G" --data-urlencode "email=$1" -d "csrf_token=${2-$GT}" "$BASE/api/check-email.php"
+}
+checks=$((checks + 1))
+reply="$(taken emily@gmail.com)$(taken Sarah@Mendly.com)$(taken nobody-yet@example.com)$(taken 'emily@gmail')$(taken emily@gmail.com wrong)"
+[[ "$reply" == '{"isTaken":true} 200;{"isTaken":true} 200;{"isTaken":false} 200;{"error":'*' 422;{"error":'*' 403;' ]] \
+  || fail "the sign-up page gets a wrong answer about an email: $reply"
+checks=$((checks + 1))
+reply=$(for _ in {1..28}; do taken emily@gmail.com; done | grep -o ' [0-9]*;' | sort | uniq -c | tr -s ' \n' ' ')
+[[ "$reply" == ' 27 200; 1 429; ' ]] || fail "somebody can ask about any number of emails: $reply"
+
 # The new expert has their photo, waits for approval, and only the admin knows about them
 checks=$((checks + 1))
 P="$WORK/photo-expert"

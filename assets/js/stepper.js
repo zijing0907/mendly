@@ -11,10 +11,14 @@
    and so does the circle of an earlier step.
    All steps stay on the page, so nothing that was filled in gets lost.
 
+   takeSteps(form, isRight) asks isRight(step) before it goes on from a step, for what only the
+   server knows. It can take a moment. If the answer is no, checkForm has to know by then what is
+   wrong: the form is sent once more, and shows it.
+
    openStep(field) shows the step with that field: the server may still find a
    mistake that the page didn't.
    ========================================================================== */
-function takeSteps(form) {
+function takeSteps(form, isRight = () => true) {
   const steps = [...form.querySelectorAll('.step')];
   const circles = [...document.querySelectorAll('.stepper li')];
   const last = steps.length - 1;
@@ -79,6 +83,27 @@ function takeSteps(form) {
     goTo(index);
   }
 
+  // On to a later step. Another click in the meantime does nothing. The button only shows that
+  // it is busy if the answer takes longer than usual.
+  let isAsking = false;
+
+  async function goOn(index) {
+    if (isAsking) return;
+    isAsking = true;
+    const from = now;
+    const button = steps[from].querySelector('[type="submit"]');
+    const slow = setTimeout(() => button.classList.add('is-busy'), 300);
+
+    const isFine = await isRight(steps[from]);
+
+    clearTimeout(slow);
+    button.classList.remove('is-busy');
+    isAsking = false;
+    if (now !== from) return; // somebody has gone back
+    if (isFine) open(index);
+    else form.requestSubmit();
+  }
+
   form.addEventListener('submit', (event) => {
     if (event.defaultPrevented) {
       // checkForm found a mistake. It can be in an earlier step.
@@ -89,7 +114,7 @@ function takeSteps(form) {
 
     if (now === last) return; // this one goes to the server
     event.preventDefault();
-    open(now + 1);
+    goOn(now + 1);
   });
 
   form.querySelectorAll('.step-back').forEach((button) => {
@@ -100,7 +125,8 @@ function takeSteps(form) {
   // "Continue": something may be wrong here by now.
   circles.forEach((circle, i) => {
     circle.querySelector('button').addEventListener('click', () => {
-      if (i <= furthest()) open(i);
+      if (i < now) open(i);
+      else if (i <= furthest()) goOn(i);
       else form.requestSubmit();
     });
   });

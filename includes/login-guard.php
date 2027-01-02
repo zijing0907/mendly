@@ -9,6 +9,7 @@
 //   admin login                5 per username, 15 per IP, in 15 minutes
 //   password reset requests    3 per email, 10 per IP, in 15 minutes (every request counts),
 //                              and one minute between two for the same email
+//   "is this email taken?"     30 per IP, in 15 minutes (mayCheckEmail)
 //
 // Attempts are counted even for emails that don't exist, so the limits
 // behave the same either way and can't be used to find real accounts. The
@@ -116,6 +117,28 @@ function allowResetLink(string $email): bool
     mysqli_query($conn, "SELECT RELEASE_LOCK('mendly_reset')");
 
     return $isAllowed;
+}
+
+// May this IP address ask whether an email is taken (api/check-email.php)? Without a limit,
+// somebody could try long lists of emails. It counts as a login that went well, under a name that
+// is no email, so it is no wrong password for anybody.
+const EMAIL_CHECKS      = 30;
+const EMAIL_CHECKS_NAME = '(sign-up)';
+
+function mayCheckEmail(): bool
+{
+    $minutes = LOGIN_GUARD_RULES['login']['minutes'];
+    [$row]   = allRows(
+        $GLOBALS['conn'],
+        "SELECT COUNT(*) AS checks FROM login_attempts
+         WHERE scope = 'login' AND identifier = ? AND ip_address = ? AND attempted_at > NOW() - INTERVAL $minutes MINUTE",
+        [EMAIL_CHECKS_NAME, guardClientIp()]
+    );
+    if ($row['checks'] >= EMAIL_CHECKS) {
+        return false;
+    }
+    recordLoginAttempt('login', EMAIL_CHECKS_NAME, true);
+    return true;
 }
 
 // Check a password. $hash is null when the account doesn't exist: the same

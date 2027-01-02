@@ -14,6 +14,11 @@ checkForm(customerRegistrationForm, {
     terms: ticked("Please agree to the terms and the privacy policy."),
 });
 
-/* Personal details first, then the password */
+/* Personal details first, then the password. An email that is taken is said after the first step. */
 
-takeSteps(customerRegistrationForm);
+const newEmail = customerRegistrationForm.elements.email;
+
+takeSteps(
+    customerRegistrationForm,
+    (step) => !step.contains(newEmail) || isEmailFree(newEmail),
+);
