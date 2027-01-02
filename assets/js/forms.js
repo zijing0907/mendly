@@ -400,7 +400,35 @@ function newEmailMistake(field) {
   const email = field.value.trim().toLowerCase();
   const isTaken = email !== '' && email === field.dataset.taken.toLowerCase();
 
-  return isTaken ? 'This email is already registered.' : emailMistake(field);
+  return isTaken
+    ? 'This email is already registered. Please log in instead.'
+    : emailMistake(field);
+}
+
+// Asks the server if nobody has an account with this address, before the next step of a sign-up
+// (takeSteps in stepper.js). Without an answer somebody can go on: the server looks again when it
+// saves the account.
+async function isEmailFree(field) {
+  const email = field.value.trim();
+  if (email === field.dataset.free) return true; // it has said so before
+
+  try {
+    const response = await fetch('api/check-email.php', {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new URLSearchParams({
+        email,
+        csrf_token: field.form.elements.csrf_token.value,
+      }),
+      signal: AbortSignal.timeout?.(8000),
+    });
+    if (!response.ok) return true;
+    const { isTaken } = await response.json();
+    field.dataset[isTaken ? 'taken' : 'free'] = email;
+  } catch {
+    return true;
+  }
+  return field.dataset.free === field.value.trim();
 }
 
 // The least a name needs: not "A", "@" or "123"

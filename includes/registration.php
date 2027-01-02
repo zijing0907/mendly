@@ -58,6 +58,12 @@ function signUpErrorField(string $error, array $details): ?string
     return SIGN_UP_ERROR_FIELDS[$error] ?? (isset(PASSWORD_ERROR_MESSAGES[$error]) ? 'password' : null);
 }
 
+// Is there an account with this email, of a customer or an expert?
+function isEmailTaken(mysqli $conn, string $email): bool
+{
+    return allRows($conn, 'SELECT 1 FROM customers WHERE email = ? UNION ALL SELECT 1 FROM experts WHERE email = ?', [$email, $email]) !== [];
+}
+
 // Step 1: who somebody is and how to reach them. $typed is what they typed before
 // an error. $takenEmail is the address that the server has just refused.
 function personalFields(array $typed, string $takenEmail = ''): void
@@ -110,10 +116,9 @@ function personalFields(array $typed, string $takenEmail = ''): void
                 autocomplete="tel-national"
                 placeholder="12 345 6789"
                 required
-                aria-describedby="phoneCode phoneNote phoneError"
+                aria-describedby="phoneCode phoneError"
             >
         </div>
-        <span id="phoneNote" class="field-note">9 or 10 digits after +60, or 8 for a landline</span>
         <span id="phoneError" class="field-error"></span>
     </div>
     <?php

@@ -1,8 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/passwords.php';
-require_once __DIR__ . '/../includes/locations.php';
+require_once __DIR__ . '/../includes/registration.php';
 
 // Only accept form submissions, not direct visits
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -72,26 +71,8 @@ if (empty($_POST['terms'])) {
     exit;
 }
 
-// Check whether this email is already registered (as a customer or an expert)
-$checkStmt = mysqli_prepare($conn, "SELECT customer_id FROM customers WHERE email = ?");
-mysqli_stmt_bind_param($checkStmt, 's', $email);
-mysqli_stmt_execute($checkStmt);
-mysqli_stmt_store_result($checkStmt);
-
-$emailTaken = mysqli_stmt_num_rows($checkStmt) > 0;
-mysqli_stmt_close($checkStmt);
-
-if (!$emailTaken) {
-    $checkExpertStmt = mysqli_prepare($conn, "SELECT expert_id FROM experts WHERE email = ?");
-    mysqli_stmt_bind_param($checkExpertStmt, 's', $email);
-    mysqli_stmt_execute($checkExpertStmt);
-    mysqli_stmt_store_result($checkExpertStmt);
-
-    $emailTaken = mysqli_stmt_num_rows($checkExpertStmt) > 0;
-    mysqli_stmt_close($checkExpertStmt);
-}
-
-if ($emailTaken) {
+// The page has asked already, after the first step (api/check-email.php)
+if (isEmailTaken($conn, $email)) {
     header('Location: ' . url('pages/register-customer.php?error=duplicate_email'));
     exit;
 }
