@@ -8,6 +8,7 @@
 // (includes/moderation.php).
 require_once __DIR__ . '/lifecycle.php';   // lockRequest(), saveEvent(), the photos of a request
 require_once __DIR__ . '/uploads.php';     // deleteUploads()
+require_once __DIR__ . '/photos.php';      // which photos an admin has hidden, and where the others are
 
 // The number of stars, in a word
 const RATING_WORDS = [1 => 'Poor', 'Fair', 'Average', 'Good', 'Excellent'];
@@ -32,6 +33,11 @@ const REVIEWS_FROM = 'FROM reviews r
 // customer's, so My requests has it.
 const PUBLIC_REVIEWS = 'r.hidden_at IS NULL';
 
+// A step "m" of an admin (review_moderation) that still counts, and the same if it was about the
+// whole review: hiding it, or showing it again
+const IS_STANDING     = "m.action <> 'undone' AND NOT EXISTS (SELECT 1 FROM review_moderation u WHERE u.undoes = m.action_id)";
+const ON_WHOLE_REVIEW = "m.action IN ('hidden', 'restored') AND " . IS_STANDING;
+
 // ---------------------------------------------------------------------
 // Reading
 // ---------------------------------------------------------------------
@@ -40,20 +46,21 @@ const PUBLIC_REVIEWS = 'r.hidden_at IS NULL';
 // changed, whether an admin has hidden it, and
 //   tags     what was picked out: ["Craftsmanship", ...]
 //   media    its own photos, and videos from before: [["id", "file", "video"], ...]
-//   before   the photo of the request that the customer agreed to show with them, or null
+//   before   the photo of the request that the customer agreed to show with them, or null.
+//            Each "file" is an address (includes/photos.php).
 //   stamp    a print of all this. A page sends it back, so an older one can't undo a change.
+//   hidden   the addresses of those that an admin has hidden. Only its customer and admins may
+//            see them, so for everybody else there is withoutHidden().
 //   reply    what the expert answered, with a print of its own: ["text", "time", "edited",
 //            "stamp"], or null
 function reviewsWith(mysqli $conn, string $where, array $values): array
 {
-    // The photo of the request has to be one of that request
+    // The photo of the request has to be one of that request (BEFORE_PHOTO)
     $reviews = allRows($conn, "SELECT r.review_id, r.request_id, r.rating, r.comment, r.hidden_at IS NOT NULL AS is_hidden,
             UNIX_TIMESTAMP(r.review_date) AS reviewed_time, UNIX_TIMESTAMP(r.updated_at) AS edited_time,
             cu.customer_id, cu.full_name AS customer_name, u.expert_id, u.full_name AS expert_name, s.service_id, s.title,
             COALESCE(NULLIF(TRIM(rq.item_name), ''), s.title) AS item,
-            CASE WHEN r.before_photo = rq.reference_image
-                OR EXISTS (SELECT 1 FROM request_images i WHERE i.request_id = r.request_id AND i.image_path = r.before_photo)
-                THEN r.before_photo END AS before_photo,
+            r.before_photo, " . BEFORE_PHOTO . " AS before_name,
             a.reply_text, UNIX_TIMESTAMP(a.created_at) AS reply_time, a.updated_at IS NOT NULL AS reply_edited
         " . REVIEWS_FROM . "
         LEFT JOIN review_replies a ON a.review_id = r.review_id
@@ -67,20 +74,27 @@ function reviewsWith(mysqli $conn, string $where, array $values): array
     foreach ($reviews ? allRows($conn, 'SELECT m.review_id, m.media_id, m.media_path, m.media_type ' . REVIEWS_FROM . "
         INNER JOIN review_media m ON m.review_id = r.review_id WHERE $where ORDER BY m.display_order, m.media_id", $values) : [] as $one) {
         if (isReviewFile($one['media_path'])) {
-            $media[$one['review_id']][] = ['id' => (int) $one['media_id'], 'file' => $one['media_path'], 'video' => $one['media_type'] === 'video'];
+            $media[$one['review_id']][] = ['id' => (int) $one['media_id'], 'file' => photoAddress("review-{$one['media_id']}"), 'video' => $one['media_type'] === 'video'];
         }
     }
+    $hidden = [];
+    foreach ($reviews ? allRows($conn, 'SELECT r.review_id, h.photo ' . REVIEWS_FROM . "
+        INNER JOIN hidden_photos h ON h.request_id = r.request_id WHERE $where", $values) : [] as $one) {
+        $hidden[$one['review_id']][] = photoAddress($one['photo']);
+    }
 
-    return array_map(function (array $row) use ($tags, $media): array {
+    return array_map(function (array $row) use ($tags, $media, $hidden): array {
         $own    = $media[$row['review_id']] ?? [];
         $review = [
             'rating'  => (int) $row['rating'],
             'comment' => trimmed(str_replace("\r\n", "\n", (string) $row['comment'])),
             'tags'    => array_values(array_unique($tags[$row['review_id']] ?? [])),
             'media'   => $own,
-            'before'  => $own && isReviewFile($row['before_photo']) ? $row['before_photo'] : null,
+            'before'  => $own && $row['before_name'] !== null && isReviewFile($row['before_photo']) ? photoAddress($row['before_name']) : null,
         ];
+        unset($row['before_photo'], $row['before_name']);   // no page needs to know where a file is
         return $review + $row + [
+            'hidden' => array_values(array_intersect([$review['before'], ...array_column($own, 'file')], $hidden[$row['review_id']] ?? [])),
             'stamp' => md5((string) json_encode($review, JSON_INVALID_UTF8_SUBSTITUTE)),
             'reply' => $row['reply_text'] === null ? null
                 : ['text' => $row['reply_text'], 'time' => (int) $row['reply_time'], 'edited' => (bool) $row['reply_edited'], 'stamp' => md5($row['reply_text'])],
@@ -88,15 +102,28 @@ function reviewsWith(mysqli $conn, string $where, array $values): array
     }, $reviews);
 }
 
-// A file that is gone is left out
-function isReviewFile(?string $file): bool
+// A review as everybody sees it: without the photos that an admin has hidden
+function withoutHidden(array $review): array
 {
-    return $file !== null && is_file(dirname(__DIR__) . '/' . $file);
+    $isShown = fn(?string $file): bool => !in_array($file, $review['hidden'], true);
+    return array_merge($review, [
+        'media'  => array_values(array_filter($review['media'], fn(array $one): bool => $isShown($one['file']))),
+        'before' => $isShown($review['before']) ? $review['before'] : null,
+        'hidden' => [],
+    ]);
 }
 
 function reviewOf(mysqli $conn, int $requestId): ?array
 {
     return reviewsWith($conn, 'r.request_id = ?', [$requestId])[0] ?? null;
+}
+
+// The request that a review belongs to, 0 if there is none. This is for before a transaction: the
+// first look inside one decides how new everything is that comes after it, so that has to be the
+// one that waits for the lock.
+function requestOfReview(mysqli $conn, int $reviewId): int
+{
+    return allRows($conn, 'SELECT request_id FROM reviews WHERE review_id = ?', [$reviewId])[0]['request_id'] ?? 0;
 }
 
 // What everybody sees of a customer is "Emily T." for Emily Tan. Names like Nurul Aisyah binti
@@ -178,17 +205,24 @@ function requestToReview(mysqli $conn, int $customerId, int $requestId): array
     return $request;
 }
 
-// The customer's own photos of a request. One of them can be the "Before" of a review.
+// The customer's own photos of a request: address => path. One of them can be the "Before" of a
+// review.
 function photosOfRequest(mysqli $conn, int $requestId): array
 {
-    $files = allRows($conn, 'SELECT image_path FROM request_images WHERE request_id = ? ORDER BY display_order, image_id', [$requestId]);
+    $files = allRows($conn, 'SELECT image_id, image_path FROM request_images WHERE request_id = ? ORDER BY display_order, image_id', [$requestId]);
     $older = allRows($conn, 'SELECT reference_image FROM repair_requests WHERE request_id = ?', [$requestId])[0]['reference_image'] ?? null;
-    return customerPhotos(array_column($files, 'image_path'), $older);
+    return customerPhotos($requestId, array_column($files, 'image_path', 'image_id'), $older);
+}
+
+// The files of the photos and videos of a review: media_id => path
+function filesOfReview(mysqli $conn, int $reviewId): array
+{
+    return array_column(allRows($conn, 'SELECT media_id, media_path FROM review_media WHERE review_id = ? ORDER BY display_order, media_id', [$reviewId]), 'media_path', 'media_id');
 }
 
 // Is all of this there already? Then it has arrived before, and only the answer got lost.
-// $photos are the new ones, with the print of each as its key.
-function isSavedReview(array $review, array $sent, array $photos): bool
+// $photos are the new ones, with the print of each as its key, and $files those of the review.
+function isSavedReview(array $review, array $files, array $sent, array $photos): bool
 {
     $kept  = array_filter($review['media'], fn(array $one): bool => in_array($one['id'], $sent['keep'], true));
     $added = array_diff_key($review['media'], $kept);
@@ -199,7 +233,7 @@ function isSavedReview(array $review, array $sent, array $photos): bool
         && $review['tags'] === $sent['tags']
         && (string) $review['before'] === $sent['before']
         && count($kept) === count($sent['keep'])
-        && array_map(fn(array $one): string => hash_file('sha256', dirname(__DIR__) . '/' . $one['file']), array_values($added)) === array_keys($photos);
+        && array_map(fn(array $one): string => photoPrint($files[$one['id']]), array_values($added)) === array_keys($photos);
 }
 
 // Saves the review of a request, or changes the one it has. $basedOn is the stamp of the one
@@ -217,7 +251,8 @@ function saveReview(mysqli $conn, int $customerId, int $requestId, string $based
         $unused  = [];
         $request = requestToReview($conn, $customerId, $requestId);
         $old     = reviewOf($conn, $requestId);
-        if ($old && isSavedReview($old, $sent, $photos)) {
+        $files   = $old ? filesOfReview($conn, $old['review_id']) : [];
+        if ($old && isSavedReview($old, $files, $sent, $photos)) {
             return $old['review_id'];
         }
         if (($old['stamp'] ?? '') !== $basedOn) {
@@ -235,8 +270,8 @@ function saveReview(mysqli $conn, int $customerId, int $requestId, string $based
             $problem = 'You can add up to ' . MAX_REVIEW_PHOTOS . ' photos.';
             throw new Refusal($problem, 422, ['errors' => ['media' => $problem]]);
         }
-        $before = $sent['before'] === '' ? null : $sent['before'];
-        if ($before !== null && !in_array($before, photosOfRequest($conn, $requestId), true)) {
+        $before = $sent['before'] === '' ? null : photosOfRequest($conn, $requestId)[$sent['before']] ?? null;
+        if ($before === null && $sent['before'] !== '') {
             throw new Refusal('Please choose one of the photos of this request.', 422);
         }
         if (array_diff($sent['tags'], REVIEW_TAGS, $old['tags'] ?? [])) {
@@ -250,12 +285,12 @@ function saveReview(mysqli $conn, int $customerId, int $requestId, string $based
             runSql($conn, 'DELETE FROM review_tags WHERE review_id = ?', [$reviewId]);
             foreach ($gone as $one) {
                 runSql($conn, 'DELETE FROM review_media WHERE media_id = ?', [$one['id']]);
-                $unused[$one['file']] = "reviews/review_$reviewId";
+                $unused[$files[$one['id']]] = "reviews/review_$reviewId";
             }
         } else {
             // If an admin has hidden the one before it, this one waits for an admin too. So
             // nobody gets around that by deleting a review and writing it again.
-            $last = allRows($conn, 'SELECT action FROM review_moderation WHERE request_id = ? ORDER BY action_id DESC LIMIT 1', [$requestId])[0]['action'] ?? '';
+            $last = allRows($conn, 'SELECT m.action FROM review_moderation m WHERE m.request_id = ? AND ' . ON_WHOLE_REVIEW . ' ORDER BY m.action_id DESC LIMIT 1', [$requestId])[0]['action'] ?? '';
             runSql($conn, 'INSERT INTO reviews (request_id, rating, comment, before_photo, hidden_at)
                 VALUES (?, ?, ?, ?, ' . ($last === 'hidden' ? 'CURRENT_TIMESTAMP' : 'NULL') . ')', [$requestId, ...$values]);
             $reviewId = (int) mysqli_insert_id($conn);
@@ -266,9 +301,10 @@ function saveReview(mysqli $conn, int $customerId, int $requestId, string $based
             runSql($conn, 'INSERT INTO review_tags (review_id, tag_name) VALUES (?, ?)', [$reviewId, $tag]);
         }
         $last = (int) allRows($conn, 'SELECT MAX(display_order) AS last FROM review_media WHERE review_id = ?', [$reviewId])[0]['last'];
-        foreach ($photos as $photo) {
+        foreach ($photos as $print => $photo) {
             $path = $paths[] = keepFile("reviews/review_$reviewId", $photo);
             runSql($conn, "INSERT INTO review_media (review_id, media_path, media_type, display_order) VALUES (?, ?, 'image', ?)", [$reviewId, $path, ++$last]);
+            keepHidden($conn, $requestId, 'review-' . mysqli_insert_id($conn), $print);
         }
         return $reviewId;
     });
@@ -320,14 +356,12 @@ function replyMistake(string $text): ?string
 // accident. The customer hears of it once, in the conversation about the repair.
 function saveReply(mysqli $conn, int $expertId, int $reviewId, string $text, string $basedOn): void
 {
-    inTransaction($conn, function () use ($conn, $expertId, $reviewId, $text, $basedOn): void {
-        $itsRequest = fn(): ?array => allRows($conn, 'SELECT r.request_id, r.hidden_at, a.reply_text
-            FROM reviews r LEFT JOIN review_replies a ON a.review_id = r.review_id WHERE r.review_id = ?', [$reviewId])[0] ?? null;
-
+    $requestId = requestOfReview($conn, $reviewId);
+    inTransaction($conn, function () use ($conn, $expertId, $requestId, $reviewId, $text, $basedOn): void {
         // As it is once nobody else can change it any more
-        $found   = $itsRequest();
-        $request = $found ? lockRequest($conn, $found['request_id'], 'expert', $expertId) : null;
-        $review  = $request ? $itsRequest() : null;
+        $request = $requestId ? lockRequest($conn, $requestId, 'expert', $expertId) : null;
+        $review  = allRows($conn, 'SELECT r.hidden_at, a.reply_text FROM reviews r
+            LEFT JOIN review_replies a ON a.review_id = r.review_id WHERE r.review_id = ?', [$reviewId])[0] ?? null;
         if (!$review || $review['hidden_at'] !== null) {
             throw new Refusal('This review isn’t there any more, so it can’t have a reply.', 409);
         }

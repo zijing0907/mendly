@@ -3,6 +3,9 @@
 // waits in each of them, and since when something has been waiting.
 require_once __DIR__ . '/moderation.php';   // waitingReports(), and with it malaysianTime()
 
+// How long an admin can take back what they have decided
+const UNDO_MINUTES = 10;
+
 // Only lets admins in, and returns which one it is. Everybody else gets to the login, and a
 // script hears about it.
 function requireAdmin(): int

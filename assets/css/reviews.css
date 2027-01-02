@@ -81,6 +81,14 @@
   line-height: 1.4;
 }
 
+/* Its customer hears that an admin has hidden it */
+.review-photos .review-hidden {
+  margin-top: 3px;
+  color: var(--color-hint);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
 /* Two beside each other, and the one that is left over has a row of its own */
 @media (max-width: 640px) {
   .review-photos {

@@ -453,6 +453,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!card) return;
     about = card.dataset.review;
     reportForm.reset();
+    offerPhotos(reportForm, [...card.querySelectorAll('.own-photos a')]); // report-photos.js
     get('reason_error').textContent = '';
     openDialog(reportDialog);
   });
@@ -466,14 +467,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const button = reportForm.querySelector('[type="submit"]');
     if (button.classList.contains('is-busy')) return;
     failIn(reportDialog, '');
-    const reason = reportForm.elements.reason.value;
+    const { reason, photo } = Object.fromEntries(new FormData(reportForm));
     if (!reason) {
       get('reason_error').textContent = 'Choose a reason';
       reportForm.elements.reason[0].focus();
       return;
     }
     const answer = await whileBusy(button, 'Sending…', () =>
-      askWriting(reportForm.action, { review_id: about, reason })
+      askWriting(reportForm.action, { review_id: about, reason, photo })
     );
     if (answer.success) {
       reportDialog.close();

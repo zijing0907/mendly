@@ -8,8 +8,11 @@ Options -Indexes
 
 # The photos and videos of conversations are private. api/chat-file.php sends them to the two
 # people they are for, and api/application-photo.php what an expert has sent to our admins.
+# api/photo.php has the photos of repairs and reviews: it knows which of them an admin has hidden.
+# Those of the oldest requests are in this folder itself.
 # (?i) because on Windows uploads/CHAT is the same folder.
-RedirectMatch 403 (?i)/uploads/+(chat|applications)
+RedirectMatch 403 (?i)/uploads/+(chat|applications|reviews|request-images)
+RedirectMatch 403 (?i)/uploads/+[^/]+\.\w+$
 
 # And no browser may treat one as anything but the type it is sent with
 <IfModule mod_headers.c>

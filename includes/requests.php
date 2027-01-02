@@ -4,6 +4,7 @@
 // pages/my-requests-expert.php).
 require_once __DIR__ . '/search.php';   // fittingPhoto()
 require_once __DIR__ . '/chat.php';     // a request starts its conversation
+require_once __DIR__ . '/photos.php';   // where its photos are
 
 // What fits into the fields of the form (and into the database)
 const REQUEST_LENGTHS    = ['item_name' => 150, 'brand' => 100, 'repair_description' => 1000];
@@ -189,17 +190,22 @@ function servicePhoto(?string $photo, ?string $categoryPhoto, string $title): st
     return 'assets/images/logo.png';
 }
 
-// The customer's own photos of a request, as far as they are still there. $files came with it
-// (request_images). $older is the one of an earlier request (reference_image): that may also
-// lead to a photo of the service, which isn't the customer's, or to a file that is no photo.
-function customerPhotos(array $files, ?string $older): array
+// The customer's own photos of a request, as far as they are still there: the address of each
+// (includes/photos.php) => its file. $files came with it (image_id => path in request_images).
+// $older is the one of an earlier request (reference_image): that may also lead to a photo of
+// the service, which isn't the customer's, or to a file that is no photo.
+function customerPhotos(int $requestId, array $files, ?string $older): array
 {
+    $photos = [];
+    foreach ($files as $imageId => $file) {
+        $photos[photoAddress("request-$imageId")] = $file;
+    }
     $root = __DIR__ . '/../';
     if ($older !== null && preg_match('~^uploads/(?!services/)[^?#%\\\\]+$~D', $older) && !str_contains($older, '..')
         && is_file($root . $older) && safeImageExtension($root . $older) !== null) {
-        $files[] = $older;
+        $photos[photoAddress("older-$requestId")] = $older;
     }
-    return array_values(array_filter(array_unique($files), fn(string $file): bool => is_file($root . $file)));
+    return array_filter(array_unique($photos), fn(string $file): bool => is_file($root . $file));
 }
 
 // The project has pictures of a few things that people bring: words in the name of an item =>

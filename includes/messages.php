@@ -97,6 +97,7 @@ function conversationList(mysqli $conn, string $role, int $userId, string $searc
             m.message_type, m.sender_type, m.message_text, m.attachment_path, UNIX_TIMESTAMP(m.sent_at) AS sent_at, q.total,
             rq.item_name, rq.reference_image, rq.status, " . WAS_AGREED . " AS was_agreed, s.title, ca.image_path AS category_photo,
             (SELECT status FROM quotations WHERE request_id = c.request_id ORDER BY version DESC LIMIT 1) AS quotation_status,
+            (SELECT image_id FROM request_images WHERE request_id = c.request_id ORDER BY display_order, image_id LIMIT 1) AS own_photo_id,
             (SELECT image_path FROM request_images WHERE request_id = c.request_id ORDER BY display_order, image_id LIMIT 1) AS own_photo,
             (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
             (SELECT COUNT(*) FROM messages u WHERE u.conversation_id = c.conversation_id AND u.is_read = FALSE AND u.sender_type = ?) AS unread,
@@ -128,9 +129,11 @@ function conversationList(mysqli $conn, string $role, int $userId, string $searc
 // The picture of a request, or of a service that somebody asks about
 function conversationPhoto(array $row): string
 {
-    return $row['item_name'] === null
-        ? servicePhoto($row['service_photo'], $row['category_photo'], $row['title'])
-        : itemPhoto(customerPhotos(array_filter([$row['own_photo']]), $row['reference_image'])[0] ?? null, $row);
+    if ($row['item_name'] === null) {
+        return servicePhoto($row['service_photo'], $row['category_photo'], $row['title']);
+    }
+    $first = array_filter([$row['own_photo_id'] => $row['own_photo']]);
+    return itemPhoto(array_key_first(customerPhotos($row['request_id'], $first, $row['reference_image'])), $row);
 }
 
 // The latest message in a few words: how the repair stands, or what somebody wrote. How it

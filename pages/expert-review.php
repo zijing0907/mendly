@@ -137,6 +137,7 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
             </div>
             <form class="sheet-body soft-fields" id="reportForm" action="api/report-review.php" method="post" novalidate>
                 <p>Mendly will check it. <span data-given></span> won’t know who reported it.</p>
+                <?php include __DIR__ . '/../includes/report-photos.php'; ?>
                 <fieldset role="radiogroup" aria-labelledby="reportTitle" aria-describedby="reason_error" aria-required="true">
                     <?php foreach (REPORT_REASONS as $value => $name): ?>
                         <label><span><?php echo $name; ?></span> <input type="radio" name="reason" value="<?php echo $value; ?>"></label>
@@ -162,7 +163,7 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
-<?php foreach (['tools', ...($role === 'guest' ? [] : ['forms']), 'sheet', 'lightbox', ...($canWrite ? ['photo-picker', 'request-dialogs', 'review-dialogs'] : []), 'expert-reviews'] as $script): ?>
+<?php foreach (['tools', ...($role === 'guest' ? [] : ['forms']), 'sheet', 'lightbox', ...($canWrite ? ['photo-picker', 'request-dialogs', 'review-dialogs'] : []), 'report-photos', 'expert-reviews'] as $script): ?>
     <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
 <?php endforeach; ?>
 

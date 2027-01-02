@@ -502,6 +502,8 @@ CREATE TABLE review_reports (
     created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     handled_at    TIMESTAMP NULL DEFAULT NULL,
     handled_by    INT DEFAULT NULL,
+    photo         VARCHAR(30) DEFAULT NULL,  -- the photo it is about ("review-12", see includes/photos.php). NULL: the whole review
+    closed_by     INT DEFAULT NULL,          -- what an admin decided (review_moderation)
 
     UNIQUE KEY unique_open_report (review_id, reporter_type, reporter_id, is_open),
     INDEX idx_review_reports_status (status, created_at),
@@ -511,19 +513,35 @@ CREATE TABLE review_reports (
 
 -- What admins have decided about reviews, and who it was. It belongs to the repair, so it
 -- stays when the customer deletes the review: if the last one was hidden, the next one is too,
--- until an admin has seen it.
+-- until an admin has seen it. What was undone stays in it, too.
 CREATE TABLE review_moderation (
-    action_id  INT AUTO_INCREMENT PRIMARY KEY,
-    request_id INT NOT NULL,
-    review_id  INT NOT NULL,       -- it may be gone by now
-    report_id  INT DEFAULT NULL,   -- the report that led to it, if it was one
-    admin_id   INT DEFAULT NULL,
-    action     ENUM('dismissed', 'hidden', 'restored') NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    action_id    INT AUTO_INCREMENT PRIMARY KEY,
+    request_id   INT NOT NULL,
+    review_id    INT NOT NULL,                 -- it may be gone by now
+    report_id    INT DEFAULT NULL,             -- the report that led to it, if it was one
+    admin_id     INT DEFAULT NULL,
+    action       ENUM('dismissed', 'hidden', 'restored', 'photo_hidden', 'photo_restored', 'undone') NOT NULL,
+    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    photo        VARCHAR(30) DEFAULT NULL,     -- the photo it is about. NULL: the whole review
+    state_before ENUM('shown', 'hidden') DEFAULT NULL,
+    reason       ENUM('fake', 'offensive', 'personal', 'other') DEFAULT NULL,   -- of the report, which goes with its review
+    undoes       INT DEFAULT NULL,             -- what was undone: another action_id
 
     INDEX idx_review_moderation (request_id, action_id),
     FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE,
     FOREIGN KEY (admin_id)   REFERENCES admins(admin_id)            ON DELETE SET NULL
+);
+
+-- The photos that admins have hidden from the public. They belong to the repair, with a print of
+-- the file: if the customer adds the same photo again, or writes a new review, it stays hidden.
+CREATE TABLE hidden_photos (
+    photo      VARCHAR(30) PRIMARY KEY,
+    request_id INT NOT NULL,
+    file_print CHAR(64) NOT NULL,   -- SHA-256
+    hidden_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_hidden_photos (request_id, file_print),
+    FOREIGN KEY (request_id) REFERENCES repair_requests(request_id) ON DELETE CASCADE
 );
 
 -- ============================================================
