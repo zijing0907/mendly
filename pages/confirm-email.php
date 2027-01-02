@@ -1,9 +1,9 @@
 <?php
-// Where the link in the email for a new address leads (My account of an expert). Opening it changes
-// nothing yet, because some mail programs open every link by themselves. The button does.
+// Where the link in the email for a new address leads (My account). Opening it changes nothing yet,
+// because some mail programs open every link by themselves. The button does.
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e()
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/expert-account.php';
+require_once __DIR__ . '/../includes/account.php';
 require_once __DIR__ . '/../includes/recovery.php';
 /** @var mysqli $conn */
 

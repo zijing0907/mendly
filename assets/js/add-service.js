@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
       photos.order(),
     ]);
   const atFirst = typed();
-  const goTo = guardLeaving(
+  const { goTo } = guardLeaving(
     form,
     () => typed() !== atFirst,
     'pages/my-services.php'

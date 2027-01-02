@@ -173,9 +173,10 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
             <div>
                 <h3>Changing or deleting it</h3>
                 <p>
-                    You can change your details in My Account at any time. You can
-                    delete your account there too, as long as there are no repair
-                    requests in it. Your reviews can be changed and deleted on My
+                    You can change your details in My account at any time. You can
+                    delete your account there too, as soon as no repair is open.
+                    Experts keep their repair records, chats and reviews, without
+                    your name. Your reviews can be changed and deleted on My
                     requests.
                 </p>
             </div>

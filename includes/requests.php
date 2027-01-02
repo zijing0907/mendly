@@ -311,7 +311,11 @@ function saveRequest(mysqli $conn, int $customerId, int $expertId, int $serviceI
         return inTransaction($conn, function () use ($conn, $customerId, $expertId, $serviceId, $values, $photos, $root, $forget, &$paths): int {
             $forget();   // the photos of a try that the database has stopped
 
-            // The expert can have stopped since the form was opened, and can't until this is saved
+            // The customer can have deleted the account in another tab, and can't until this is saved
+            if (!allRows($conn, 'SELECT 1 FROM customers WHERE customer_id = ? AND deleted_at IS NULL LOCK IN SHARE MODE', [$customerId])) {
+                throw new Refusal('Please log in first.', 401);
+            }
+            // The same goes for an expert who has stopped since the form was opened
             $why = whyNoRequest(allRows($conn, 'SELECT s.status, u.full_name, u.approval_status, u.accepting_requests
                 FROM services s INNER JOIN experts u ON u.expert_id = s.expert_id
                 WHERE s.service_id = ? AND s.expert_id = ? LOCK IN SHARE MODE', [$serviceId, $expertId])[0] ?? null);

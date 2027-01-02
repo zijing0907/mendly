@@ -9,6 +9,7 @@ $stage  = REQUEST_STATES[$state]['stage'];
 $kind   = workKind($request);
 $about  = aboutWork($request);
 $chat   = "pages/messages.php?request=$number";
+$talk   = $request['customer_is_gone'] ? 'View messages' : "Message $first";
 $price  = $request['quoted_price'];
 [$badge, $badgeLook]  = WORK_KINDS[$kind];
 [$when, $look, $more] = rowFacts($request);
@@ -22,7 +23,7 @@ $price  = $request['quoted_price'];
     'sent'      => ['details', 'View quote'],
     'cancelled',
     'refused'   => ['details', 'View details'],
-    'completed' => ['talk', "Message $first"],
+    'completed' => ['talk', $talk],
     default     => ['step', $about['request']['step']['button']],
 };
 $hasTalkButton = in_array($act, ['details', 'talk'], true);
@@ -81,7 +82,7 @@ $notes       = trim((string) $request['additional_notes']);
             <button type="button" class="btn <?php echo $act === 'details' ? 'btn-quiet' : 'btn-main'; ?> row-cta" data-act="<?php echo $act; ?>"<?php echo $act === 'details' ? " aria-expanded=\"false\" aria-controls=\"details-$number\"" : ' aria-haspopup="dialog"'; ?>><?php echo $words; ?><span class="visually-hidden">: <?php echo e($item); ?></span></button>
         <?php endif; ?>
         <?php if ($hasTalkButton): ?>
-            <a class="btn btn-quiet row-cta" href="<?php echo $chat; ?>"><span>Message <?php echo e($first); ?></span><span class="visually-hidden"> about <?php echo e($item); ?></span></a>
+            <a class="btn btn-quiet row-cta" href="<?php echo $chat; ?>"><span><?php echo e($talk); ?></span><span class="visually-hidden"> about <?php echo e($item); ?></span></a>
         <?php endif; ?>
         <button type="button" class="row-toggle" aria-expanded="<?php echo $number === $openId ? 'true' : 'false'; ?>" aria-controls="details-<?php echo $number; ?>"><span><?php echo $number === $openId ? 'Hide details' : 'Details'; ?></span><span class="visually-hidden"> of <?php echo e($item); ?></span> <?php echo icon('chevron-down'); ?></button>
     </div>
@@ -166,7 +167,7 @@ $notes       = trim((string) $request['additional_notes']);
 
                 <div class="row-links">
                     <?php if (!$hasTalkButton): ?>
-                        <a class="details-link row-talk" href="<?php echo $chat; ?>"><?php echo icon('message'); ?><span>Message <?php echo e($first); ?></span></a>
+                        <a class="details-link row-talk" href="<?php echo $chat; ?>"><?php echo icon('message'); ?><span><?php echo e($talk); ?></span></a>
                     <?php endif; ?>
                     <div class="row-ways">
                         <?php if ($kind === 'sent'): ?>

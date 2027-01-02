@@ -36,6 +36,8 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - **Messages:** ask about a service right beside it. Each question and each repair request has its own
   conversation with photos and videos, and the quotes and the collection are in it too. The list has a search and an
   unread count, drafts are kept, and what couldn't be sent can be sent again
+- **My account:** the details, photo, email and password on one card. A new email counts once the link sent to it is
+  opened. The account can be deleted as soon as no repair is open; experts keep their records, without the name
 
 **Repair experts**
 - Self-registration with a business profile; first login goes straight to creating a listing
@@ -189,6 +191,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 > - `mendly-update-inquiries.sql`, if there is no table `inquiry_replies` yet
 > - `mendly-update-applications.sql`, if there is no table `application_actions` yet
 > - `mendly-update-moderation.sql`, if there is no table `hidden_photos` yet
+> - `mendly-update-customer-account.sql`, if there is no table `customer_email_changes` yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -254,7 +257,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, broken quotation or review step, or broken link (474 checks). Run it against a freshly seeded
+location rule, broken quotation or review step, or broken link (477 checks). Run it against a freshly seeded
 database. CI runs the same script on every push.
 
 ## Project structure
@@ -280,7 +283,8 @@ database. CI runs the same script on every push.
 │   ├── chat.php         conversations, and messages that are saved only once
 │   ├── messages.php     what the pages show of them: the list, a conversation, its quotes and arrangements
 │   ├── reviews.php      reviews: who may write, change and delete them, their photos, and the ratings they give
-│   ├── expert-account.php  My account of experts: profile, contact details, password, and deleting it
+│   ├── account.php      My account, what customers and experts share: photo, password, and a new email
+│   ├── customer-account.php, expert-account.php  the rest of it: their details, and deleting the account
 │   ├── inquiries.php    inquiries: finding them, replying to them, resolving them and taking that back
 │   ├── applications.php  expert applications: finding them, deciding, asking for details and undoing
 │   ├── moderation.php   reporting a review, or one photo of it
@@ -292,8 +296,8 @@ database. CI runs the same script on every push.
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
 │   ├── conversation.php, quote-editor.php, request-card.php, request-dialogs.php, calendar.php, lightbox.php,
-│   │   review-dialogs.php, review-body.php, rating-bars.php, my-account-expert.php, leave-sheet.php,
-│   │   report-photos.php, admin-nav.php, workbench-queue.php, ask-sheet.php
+│   │   review-dialogs.php, review-body.php, rating-bars.php, my-account-expert.php, my-account-customer.php,
+│   │   leave-sheet.php, report-photos.php, admin-nav.php, workbench-queue.php, ask-sheet.php
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, assistant-widget.php
 ├── admin/           admin login, inquiries, expert applications, review reports
 ├── assets/          css/, js/, images/, fonts/
@@ -331,7 +335,7 @@ erDiagram
     conversations ||--o{ messages : contains
 ```
 
-Also: `password_resets` (one-time reset tokens), `email_changes` (an expert's new email that waits for its link), `remember_tokens` (Remember me), `ai_usage` (daily AI limits), `login_attempts` (login protection), `inquiries` (contact form), `inquiry_replies` and `inquiry_actions` (what admins answer and decide) and `admins`.
+Also: `password_resets` (one-time reset tokens), `email_changes` and `customer_email_changes` (a new email that waits for its link), `remember_tokens` (Remember me), `ai_usage` (daily AI limits), `login_attempts` (login protection), `inquiries` (contact form), `inquiry_replies` and `inquiry_actions` (what admins answer and decide) and `admins`.
 
 ## Post-submission improvements
 

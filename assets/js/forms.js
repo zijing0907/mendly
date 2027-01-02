@@ -480,6 +480,7 @@ function phoneMistake(field) {
   const missing = digits - number.length;
   if (missing === 0) return '';
   if (!hasCode) {
+    if (missing > 0 && field.dataset.short) return field.dataset.short;
     return `${start} numbers have ${digits} digits. Yours has ${number.length}.`;
   }
 
@@ -492,8 +493,13 @@ function phoneMistake(field) {
 // The password somebody already has. It may be nothing but spaces.
 const passwordNeeded = (message) => (field) => (field.value ? '' : message);
 
-const newPasswordNeeded = (message) => (field) =>
-  field.value ? checkPassword(field).mistake : message;
+// data-short is what the field says while the password is too short, in place of how much is
+// missing. A phone number can have that too.
+const newPasswordNeeded = (message) => (field) => {
+  if (!field.value) return message;
+  const { mistake, met } = checkPassword(field);
+  return (!met.length && field.dataset.short) || mistake;
+};
 
 // The new password once more: sameAs('password', 'Please confirm it.'). It can't
 // be right before the first one is, and it doesn't turn red while somebody is
@@ -644,7 +650,7 @@ function easyParts(password, { maxBytes, words, rows, signs }, about) {
 document.querySelectorAll('[data-rules]').forEach((input) => {
   const box = input.closest('.form-field');
   const meter = box.querySelector('.strength');
-  if (!meter) return; // My account of an expert has less (account-security.js)
+  if (!meter) return; // My account has less (account-security.js)
   const word = meter.lastElementChild;
   const list = box.querySelectorAll('[data-rule]');
   const note = box.querySelector('.field-note');

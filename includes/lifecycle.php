@@ -88,13 +88,15 @@ function requestState(?string $status, ?string $quotation): string
     };
 }
 
-// Who somebody was that has deleted their account (deleteExpert in expert-account.php)
-const FORMER_EXPERT = 'Former expert';
+// Who somebody was that has deleted their account (deleteExpert in expert-account.php, and
+// deleteCustomer in customer-account.php)
+const FORMER_EXPERT   = 'Former expert';
+const FORMER_CUSTOMER = 'Former customer';
 
 // "Grace" for Grace Ng
 function firstName(string $name): string
 {
-    return $name === FORMER_EXPERT ? $name : (strtok(trim($name), ' ') ?: $name);
+    return in_array($name, [FORMER_EXPERT, FORMER_CUSTOMER], true) ? $name : (strtok(trim($name), ' ') ?: $name);
 }
 
 // The quotations of some requests: request_id => [the last one, the one before, ...], each
@@ -144,6 +146,7 @@ function requestsWith(mysqli $conn, string $where, array $values): array
             s.title, s.starting_price,
             s.status = 'active' AND u.approval_status = 'approved' AS is_offered,
             u.approval_status = 'approved' AS has_profile, u.deleted_at IS NOT NULL AS is_gone,
+            cu.deleted_at IS NOT NULL AS customer_is_gone,
             u.expert_id, u.full_name AS expert_name, cu.full_name AS customer_name,
             (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS service_photo,
             c.image_path AS category_photo

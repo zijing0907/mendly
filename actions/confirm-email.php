@@ -1,9 +1,9 @@
 <?php
-// The button on pages/confirm-email.php: from now on the new email of an expert counts. It works
+// The button on pages/confirm-email.php: from now on the new email counts. It works
 // without a login, because the link can be opened on another device.
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, checks the CSRF token
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/expert-account.php';
+require_once __DIR__ . '/../includes/account.php';
 /** @var mysqli $conn */
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

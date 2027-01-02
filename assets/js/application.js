@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const photos = photoPicker(get('detailPhotos'), icon('close'));
   lettersLeft(answer, get('answerLeft')); // forms.js
-  const goTo = guardLeaving(
+  const { goTo } = guardLeaving(
     form,
     () => answer.value.trim() !== '' || photos.count() > 0,
     'pages/dashboard.php'
