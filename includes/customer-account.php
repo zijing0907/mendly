@@ -12,7 +12,7 @@ function customerAccount(mysqli $conn, int $customerId): ?array
 {
     $account = allRows($conn, 'SELECT full_name, email, phone, state, city, avatar, avatar_mime, UNIX_TIMESTAMP(created_at) AS joined_time
         FROM customers WHERE customer_id = ? AND deleted_at IS NULL', [$customerId])[0] ?? null;
-    return $account ? $account + ['photo' => imageDataUri($account['avatar'], $account['avatar_mime'])] : null;
+    return $account ? $account + ['photo' => ownPhoto($account['avatar'], $account['avatar_mime'])] : null;
 }
 
 // ---------------------------------------------------------------------
@@ -67,7 +67,7 @@ function saveDetails(mysqli $conn, int $customerId): array
     // The header shows both on every page
     $_SESSION['full_name'] = $words['fullName'];
     if ($photo || $isRemoved) {
-        $_SESSION['avatar'] = $photo ? imageDataUri(...$photo) : null;
+        $_SESSION['avatar'] = $photo ? ownPhoto(...$photo) : null;
     }
     return ['done' => 'Details saved', 'hasAvatar' => !empty($_SESSION['avatar'])];
 }

@@ -335,9 +335,9 @@ $withName = fn(string $words): string => str_replace('%s', '<span data-first>' .
              the one that was pressed is open. -->
         <?php foreach ($sheets as $action => $sheet): ?>
             <?php $isOpen = $case && !$case['is_done'] && $wrong['action'] === $action; ?>
-            <dialog class="sheet work-sheet note-sheet" data-note="<?php echo $action; ?>" aria-labelledby="<?php echo $action; ?>Title" aria-describedby="<?php echo $action; ?>Text"<?php echo $isOpen ? ' open' : ''; ?>>
+            <dialog class="sheet work-sheet note-sheet" data-note="<?php echo $action; ?>" aria-labelledby="<?php echo $action; ?>NoteTitle" aria-describedby="<?php echo $action; ?>NoteText"<?php echo $isOpen ? ' open' : ''; ?>>
                 <div class="sheet-head">
-                    <h2 id="<?php echo $action; ?>Title"><?php echo $withName($sheet['title']); ?></h2>
+                    <h2 id="<?php echo $action; ?>NoteTitle"><?php echo $withName($sheet['title']); ?></h2>
                     <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
                 </div>
                 <form class="sheet-body" method="post" action="<?php echo e($link()); ?>" novalidate>
@@ -345,7 +345,7 @@ $withName = fn(string $words): string => str_replace('%s', '<span data-first>' .
                     <input type="hidden" name="id" value="<?php echo $case ? $id : 0; ?>">
                     <input type="hidden" name="seen" value="<?php echo $case ? $case['step'] : 0; ?>">
                     <input type="hidden" name="action" value="<?php echo $action; ?>">
-                    <p id="<?php echo $action; ?>Text"><?php echo $withName($sheet['text']); ?></p>
+                    <p id="<?php echo $action; ?>NoteText"><?php echo $withName($sheet['text']); ?></p>
                     <div class="case-field<?php echo $isOpen && $wrong['mistake'] ? ' is-wrong' : ''; ?>">
                         <label for="<?php echo $action; ?>Note"><?php echo $sheet['label']; ?></label>
                         <textarea class="field" id="<?php echo $action; ?>Note" name="note" rows="2" maxlength="<?php echo $sheet['most']; ?>" required autofocus autocomplete="off" aria-describedby="<?php echo $action; ?>Error <?php echo $action; ?>Left"><?php echo $isOpen ? e($wrong['note']) : ''; ?></textarea>

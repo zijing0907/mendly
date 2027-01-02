@@ -1,4 +1,6 @@
--- Mendly database schema. Import this first, then mendly-data.sql.
+-- Mendly database schema, for your own computer. Import this first, then mendly-data.sql.
+-- It DELETES the database mendly_db and makes a new one. Never import it on a site that is
+-- online: that has mendly-init.sql. Whoever changes a table here changes it there too.
 -- Works on MySQL 8+ and on the MariaDB bundled with XAMPP.
 SET NAMES utf8mb4;
 DROP DATABASE IF EXISTS mendly_db;

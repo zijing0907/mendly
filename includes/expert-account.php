@@ -85,7 +85,7 @@ function saveProfile(mysqli $conn, int $expertId): array
     $_SESSION['full_name'] = $words['fullName'];
     if ($photo || $isRemoved) {
         ['avatar' => $data, 'avatar_mime' => $type] = allRows($conn, 'SELECT avatar, avatar_mime FROM experts WHERE expert_id = ?', [$expertId])[0];
-        $_SESSION['avatar'] = imageDataUri($data, $type);
+        $_SESSION['avatar'] = ownPhoto($data, $type);
     }
     return ['done' => 'Profile saved', 'hasAvatar' => !empty($_SESSION['avatar'])];
 }

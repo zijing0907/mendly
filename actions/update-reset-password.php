@@ -41,28 +41,32 @@ if ($newPassword !== $confirmNewPassword) {
     backWithError($token, 'password_mismatch');
 }
 
+// A link works once, also when it is used twice at the same moment. This link and every older one
+// are used up together with the change.
 $hashedPassword = hashPassword($newPassword);
-
-if ($account['role'] === 'expert') {
-    $updateStmt = mysqli_prepare($conn, "UPDATE experts SET password = ? WHERE expert_id = ?");
-} else {
-    $updateStmt = mysqli_prepare($conn, "UPDATE customers SET password = ? WHERE customer_id = ?");
-}
-
-mysqli_stmt_bind_param($updateStmt, 'si', $hashedPassword, $account['id']);
-
-if (!mysqli_stmt_execute($updateStmt)) {
+try {
+    $isDone = inTransaction($conn, function () use ($conn, $token, $hashedPassword): bool {
+        $account = resetLinkAccount($conn, $token, true);
+        if (!$account) {
+            return false;
+        }
+        [$table, $idCol] = $account['role'] === 'expert' ? ['experts', 'expert_id'] : ['customers', 'customer_id'];
+        runSql($conn, "UPDATE $table SET password = ? WHERE $idCol = ?", [$hashedPassword, $account['id']]);
+        cancelResetLinks($conn, $account['role'], $account['email']);
+        return true;
+    });
+} catch (RuntimeException $problem) {
+    error_log('Mendly: ' . $problem->getMessage());
     backWithError($token, 'server_error');
 }
-mysqli_stmt_close($updateStmt);
+if (!$isDone) {
+    backWithError($token, 'invalid_token');
+}
 
 // Password was reset (maybe because the account was compromised):
 // log out every "Remember me" device. Sessions that are still open end
 // by themselves, because their password isn't the current one any more.
 forgetAllLogins($conn, $account['role'], (int) $account['id']);
-
-// This link and every older one are used up
-cancelResetLinks($conn, $account['role'], $account['email']);
 
 mysqli_close($conn);
 

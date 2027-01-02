@@ -17,7 +17,8 @@ $expertId   = $role === 'expert' ? (int) $_SESSION['user_id'] : 0;
 
 $service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.description, s.starting_price, s.estimated_duration,
         s.status = 'inactive' AS is_hidden, u.approval_status,
-        u.full_name, u.avatar, u.avatar_mime, u.city, u.state, u.verified, u.accepting_requests,
+        u.full_name, u.city, u.state, u.verified, u.accepting_requests,
+        LENGTH(u.avatar) > 0 AND u.avatar_mime IN ('image/jpeg', 'image/png', 'image/webp') AS has_portrait,
         u.repairing_since, u.experience, u.years_experience, u.completed_repairs, u.response_rate,
         c.category_name, c.image_path AS category_photo, rated.average_rating, rated.total_reviews,
         EXISTS (SELECT 1 FROM favorites WHERE service_id = s.service_id AND customer_id = ?) AS is_favorite,
@@ -90,9 +91,8 @@ $figures    = array_filter([
 ]);
 $verified = $service['verified'] ? '<span class="verified">' . icon('verified') . ' Verified expert</span>' : '';
 
-// Their photo comes with the page and can be 5 MB. Two places show it, so it is written
-// once, as a background in the <head>.
-$photoOfExpert = imageDataUri($service['avatar'], $service['avatar_mime']);
+// Two places show their photo, so its address is written once, as a background in the <head>.
+$photoOfExpert = $service['has_portrait'] ? "api/expert-photo.php?id={$service['expert_id']}&of=portrait" : null;
 $avatar        = '<span class="avatar ' . ($photoOfExpert ? 'expert-photo' : 'initials-avatar') . '" aria-hidden="true">'
     . ($photoOfExpert ? '' : e(nameInitials($name))) . '</span>';
 
@@ -171,7 +171,7 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
         <link rel="stylesheet" href="<?php echo asset('assets/css/service-chat.css'); ?>">
     <?php endif; ?>
     <?php if ($photoOfExpert): ?>
-        <style>.expert-photo { background: url("<?php echo e($photoOfExpert); ?>") center / cover; }</style>
+        <style>.expert-photo { background: url("<?php echo $photoOfExpert; ?>") center / cover; }</style>
     <?php endif; ?>
 </head>
 

@@ -25,7 +25,7 @@ $waitMinutes = max(1, (int) ($_GET['wait'] ?? 15));
 $errorMessages['locked'] = "Too many wrong passwords. Please wait {$waitMinutes} minute"
     . ($waitMinutes === 1 ? '' : 's') . ', or reset your password.';
 
-$formError      = $errorMessages[$_GET['error'] ?? ''] ?? null;
+$formError      = $errorMessages[askedWord('error')] ?? null;
 $justRegistered = isset($_GET['registered']);
 $justDeleted    = isset($_GET['deleted']);
 

@@ -8,8 +8,9 @@
 #
 # Usage:  tests/smoke-test.sh [base-url]
 # Needs a freshly seeded database (database/mendly-schema.sql + mendly-data.sql),
-# the app served at base-url (default http://127.0.0.1:8000), and php to reach
-# that database with the same settings (.env).
+# the app served at base-url (default http://127.0.0.1:8000) with APP_ENV=development,
+# and php to reach that database with the same settings (.env). What is different on a
+# site that is online is in tests/production-test.sh.
 
 set -uo pipefail
 
@@ -1165,11 +1166,13 @@ reply=$(for _ in {1..28}; do taken emily@gmail.com; done | grep -o ' [0-9]*;' | 
 checks=$((checks + 1))
 P="$WORK/photo-expert"
 login "$P" photo-expert@example.com 'first red kettle'
-photo=$(base64 < "$WORK/x.png" | tr -d '\n')
+own_photo=$(curl -s -b "$P" "$BASE/pages/profile.php" | grep -oE 'api/my-photo\.php\?v=[a-f0-9]{8}' | head -1)
+curl -s -b "$P" -o "$WORK/own-photo" "$BASE/$own_photo"
 page="$(curl -s -b "$P" "$BASE/pages/profile.php" "$BASE/pages/my-services.php")"
 queue=$(applications search=photo-expert%40example.com)
 public=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php")
-[[ "$page" == *"data:image/png;base64,$photo"*'being reviewed'* && "$queue" == *'1 found'*'<dd>photo-expert@example.com</dd>'* && "$public" != *'99 Shoe Repair'* && "$public" != *Muthu* ]] \
+cmp -s "$WORK/x.png" "$WORK/own-photo" || fail "a new expert doesn't see their own photo ($own_photo)"
+[[ "$page" == *'being reviewed'* && "$(curl -s -o /dev/null -w '%{http_code}' -b "$G" "$BASE/$own_photo")" == 404 && "$queue" == *'1 found'*'<dd>photo-expert@example.com</dd>'* && "$public" != *'99 Shoe Repair'* && "$public" != *Muthu* ]] \
   || fail "a new expert's photo is missing, or they don't wait for approval"
 
 # My Account of an expert takes the same answers as the sign-up form, and the year they began instead of their
@@ -1341,6 +1344,12 @@ php -r 'require $argv[1]; mysqli_query($conn, "UPDATE login_attempts SET attempt
   "$ROOT/includes/db.php"
 ask_reset new-customer@example.com > /dev/null
 second=$(link_token)
+
+# In the database is only a hash of the link. Whoever reads it there can't use it.
+checks=$((checks + 1))
+stored=$(php -r 'require $argv[1]; echo mysqli_fetch_row(mysqli_query($conn, "SELECT token FROM password_resets ORDER BY reset_id DESC LIMIT 1"))[0];' "$ROOT/includes/db.php")
+[[ ${#stored} == 64 && "$stored" != "$second" && "$(curl -s "$BASE/pages/reset-password.php?token=$stored")" == *'Request a new link'* ]] \
+  || fail "a reset link can be read in the database"
 
 # Now two links are waiting. Using one must switch off the other, and end open logins.
 # The page behind the link knows whose password it is. A wrong link gets no form.
@@ -1553,6 +1562,43 @@ actions/process-login.php email siti@gmail.com nobody1@example.com password
 actions/process-login.php email jason@mendly.com nobody2@example.com password[]
 admin/login.php username admin nobody password
 LOGINS
+
+echo "== Wrong input"
+# "email[]=x" arrives as a list where a page expects a word. That is a mistake in a form like any other.
+W="$WORK/wrong"
+while read -r page path fields; do
+  checks=$((checks + 1))
+  data=()
+  for field in $fields; do data+=(-d "$field[x]=1"); done
+  reply=$(curl -s -w ' > %{http_code} %{redirect_url}' -b "$W" -c "$W" -d "csrf_token=$(token "$W" "$page")" "${data[@]}" "$BASE/$path")
+  [[ "${reply##* > }" =~ ^(200|302) && "$reply" != *'Fatal error'* && "$reply" != *Warning* && "$reply" != *Uncaught* ]] || fail "$path can't deal with lists: $(tail -c 300 <<< "$reply")"
+done <<'FORMS'
+pages/login.php actions/process-login.php email password remember
+admin/login.php admin/login.php username password
+pages/register-customer.php actions/save-customer.php fullName email phone state city password confirmPassword terms
+pages/register-expert.php actions/save-expert.php fullName email phone state city password confirmPassword terms businessName experience description
+pages/forgot-password.php actions/send-reset-link.php email
+pages/reset-password.php actions/update-reset-password.php token newPassword confirmNewPassword
+FORMS
+for path in login register-customer register-expert forgot-password reset-password; do
+  expect "$W" "pages/$path.php?error%5Bx%5D=1&registered%5Bx%5D=1&wait%5Bx%5D=1&token%5Bx%5D=1" 200
+done
+checks=$((checks + 1))
+login "$W" emily@gmail.com
+[[ "$(curl -s -w ' %{http_code}' -b "$W" "$BASE/api/chat-file.php?of%5Bx%5D=request&number=1")" == 'This file isn’t available. 404' ]] || fail "api/chat-file.php can't deal with a list"
+
+# One email is one account, also if both forms are sent at the same moment
+checks=$((checks + 1))
+for n in 1 2 3; do
+  for kind in customer expert customer expert; do
+    (GT=$(token "$WORK/twin-$n-$kind" index.php); curl -s -o /dev/null -b "$WORK/twin-$n-$kind" --data-urlencode "csrf_token=$GT" --data-urlencode 'fullName=Aina Twin' \
+      -d "email=twin$n@example.com" -d 'phone=12 345 6789' -d state=Selangor --data-urlencode 'city=Petaling Jaya' -d 'password=first red kettle' -d 'confirmPassword=first red kettle' \
+      -d terms=on -d 'businessName=Twin Repairs' -d experience=1-3 -d 'description=I repair everything that is torn.' "$BASE/actions/save-$kind.php") &
+  done
+  wait
+done
+twins=$(php -r 'require $argv[1]; echo mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM (SELECT email FROM customers UNION ALL SELECT email FROM experts) a WHERE email LIKE \"twin_@example.com\""))[0];' "$ROOT/includes/db.php")
+[[ "$twins" == 3 ]] || fail "three emails have $twins accounts when forms are sent at the same moment"
 
 echo "== Browser protection"
 # The login cookie is out of reach for scripts and other sites, and a session ID

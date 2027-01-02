@@ -18,6 +18,11 @@ if (!isEmailAddress($email)) {
     redirect('pages/forgot-password.php?error=invalid_email');
 }
 
+// Nobody gets a link that can't be sent, and every email gets the same answer
+if (!mailConfigured() && !mayShowLink()) {
+    redirect('pages/forgot-password.php?error=no_email');
+}
+
 // The last request from this browser, and whether this is the same email again
 $request = $_SESSION['reset_request'] ?? ['email' => ''];
 $isAgain = strcasecmp($request['email'], $email) === 0;
@@ -77,7 +82,9 @@ if ($account) {
         "INSERT INTO password_resets (email, role, token, expires_at)
          VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))"
     );
-    mysqli_stmt_bind_param($insertStmt, 'sss', $email, $role, $token);
+    // Only a hash of the link is kept, so nobody can read it in the database
+    $tokenHash = hash('sha256', $token);
+    mysqli_stmt_bind_param($insertStmt, 'sss', $email, $role, $tokenHash);
     mysqli_stmt_execute($insertStmt);
     mysqli_stmt_close($insertStmt);
 
@@ -99,11 +106,10 @@ if ($account) {
 
 mysqli_close($conn);
 
-// Demo mode (no MAIL_HOST in .env): show the link on the next page instead.
-// Fine on your own computer, but anyone could reset anyone's password this way,
-// so configure email before putting the site online. An email without an account
-// gets a link too, only that it doesn't work: the page looks the same for everyone.
-if (!mailConfigured()) {
+// Demo mode, only on your own computer (mayShowLink() in includes/mailer.php): the next page
+// shows the link instead. An email without an account gets a link too, only that it doesn't
+// work: the page looks the same for everyone.
+if (mayShowLink()) {
     $_SESSION['reset_request']['link'] = $resetLink;
     redirect('pages/forgot-password.php?sent=1');
 }

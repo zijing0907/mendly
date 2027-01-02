@@ -64,6 +64,23 @@ function isEmailTaken(mysqli $conn, string $email): bool
     return allRows($conn, 'SELECT 1 FROM customers WHERE email = ? UNION ALL SELECT 1 FROM experts WHERE email = ?', [$email, $email]) !== [];
 }
 
+// Saves a new account. Returns what is wrong, as in SIGN_UP_ERRORS, or '' if all is well. The
+// email is looked up once more: the same form can have been sent twice at the same moment.
+function createAccount(mysqli $conn, string $table, array $columns): string
+{
+    try {
+        reserveEmail($conn, $columns['email']);
+        if (isEmailTaken($conn, $columns['email'])) {
+            return 'duplicate_email';
+        }
+        runSql($conn, "INSERT INTO $table (" . implode(', ', array_keys($columns)) . ') VALUES (' . marksFor($columns) . ')', array_values($columns));
+        return '';
+    } catch (RuntimeException $problem) {
+        error_log('Mendly: ' . $problem->getMessage());
+        return $problem->getCode() === 1062 ? 'duplicate_email' : 'server_error';
+    }
+}
+
 // Step 1: who somebody is and how to reach them. $typed is what they typed before
 // an error. $takenEmail is the address that the server has just refused.
 function personalFields(array $typed, string $takenEmail = ''): void

@@ -10,13 +10,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Collect and trim the submitted fields
-$fullName = trim($_POST['fullName'] ?? '');
-$email    = trim($_POST['email'] ?? '');
-$phone    = trim($_POST['phone'] ?? '');
-$state    = trim($_POST['state'] ?? '');
-$city     = trim($_POST['city'] ?? '');
-$password = $_POST['password'] ?? '';
-$confirm  = $_POST['confirmPassword'] ?? '';
+$fullName = sentText('fullName');
+$email    = sentText('email');
+$phone    = sentText('phone');
+$state    = sentText('state');
+$city     = sentText('city');
+$password = sentPassword('password');
+$confirm  = sentPassword('confirmPassword');
 
 // If something is wrong, the page shows the details again instead of an empty
 // form. Not the passwords: those never leave this script.
@@ -77,38 +77,19 @@ if (isEmailTaken($conn, $email)) {
     exit;
 }
 
-// Never store plain-text passwords — hash it first
-$hashedPassword = hashPassword($password);
-
-// Insert the new customer account. A profile photo can be added in My Account.
-$insertStmt = mysqli_prepare(
-    $conn,
-    "INSERT INTO customers (full_name, email, phone, state, city, password)
-     VALUES (?, ?, ?, ?, ?, ?)"
-);
-
-mysqli_stmt_bind_param(
-    $insertStmt,
-    'ssssss',
-    $fullName,
-    $email,
-    $phone,
-    $state,
-    $city,
-    $hashedPassword
-);
-
-if (mysqli_stmt_execute($insertStmt)) {
-    mysqli_stmt_close($insertStmt);
-    mysqli_close($conn);
-
-    unset($_SESSION['sign_up']);
-    header('Location: ' . url('pages/login.php?registered=1'));
-    exit;
-} else {
-    mysqli_stmt_close($insertStmt);
-    mysqli_close($conn);
-
-    header('Location: ' . url('pages/register-customer.php?error=server_error'));
-    exit;
+// Insert the new customer account, never with a plain-text password. A profile photo can be
+// added in My Account.
+$problem = createAccount($conn, 'customers', [
+    'full_name' => $fullName,
+    'email'     => $email,
+    'phone'     => $phone,
+    'state'     => $state,
+    'city'      => $city,
+    'password'  => hashPassword($password),
+]);
+if ($problem !== '') {
+    redirect('pages/register-customer.php?error=' . $problem);
 }
+
+unset($_SESSION['sign_up']);
+redirect('pages/login.php?registered=1');

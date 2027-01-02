@@ -1,6 +1,5 @@
 <?php
-require_once __DIR__ . '/helpers.php';
-require_once __DIR__ . '/env.php';   // the settings in .env
+require_once __DIR__ . '/helpers.php';   // with it the settings in .env
 
 // ---------------------------------------------------------------------
 // Database configuration
@@ -22,12 +21,11 @@ mysqli_report(MYSQLI_REPORT_OFF);
 $conn = mysqli_connect($dbHost, $dbUsername, $dbPassword, $dbName, $dbPort);
 
 if (!$conn) {
-    http_response_code(500);
-    die(
-        'Could not connect to the database: ' . e(mysqli_connect_error()) . '. '
-        . 'Check the DB_* settings in your .env file (see .env.example) and '
-        . 'that database/mendly-schema.sql has been imported.'
-    );
+    error_log('Mendly: no database: ' . mysqli_connect_error());
+    stopWith(503, 'Mendly is taking a short break', isDevelopment()
+        ? 'Could not connect to the database: ' . mysqli_connect_error() . '. Check the DB_* settings in your .env file '
+            . '(see .env.example) and that database/mendly-schema.sql has been imported.'
+        : 'Mendly is taking a short break. Please try again in a few minutes.');
 }
 
 // utf8mb4 so emoji in chat messages and reviews survive the round trip
@@ -38,16 +36,14 @@ mysqli_set_charset($conn, 'utf8mb4');
 $GLOBALS['conn'] = $conn;
 
 // mysqli_prepare() returns false (not a mysqli_stmt) if the SQL fails to
-// prepare, e.g. a typo in a column/table name. Routing every prepare
-// through this helper means that failure surfaces as a clean JSON error
-// instead of a fatal "call to a member function on false".
+// prepare, e.g. a typo in a column/table name. Here that is an exception which says
+// what is wrong, instead of a fatal "call to a member function on false". Visitors only
+// hear that something went wrong (stopWith in helpers.php).
 function prepareOrFail(mysqli $conn, string $sql): mysqli_stmt
 {
     $stmt = mysqli_prepare($conn, $sql);
     if ($stmt === false) {
-        http_response_code(500);
-        echo json_encode(['error' => 'Database query failed to prepare: ' . mysqli_error($conn)]);
-        exit;
+        throw new RuntimeException(mysqli_error($conn), mysqli_errno($conn));
     }
     return $stmt;
 }
@@ -97,6 +93,16 @@ function inTransaction(mysqli $conn, callable $work): mixed
                 throw $problem;
             }
         }
+    }
+}
+
+// Customers and experts are in two tables, so the database itself would let both have the same
+// email. Whoever is about to take one waits here for everybody else who wants it, looks whether it
+// is free, and keeps the others out until their page has ended.
+function reserveEmail(mysqli $conn, string $email): void
+{
+    if (!allRows($conn, "SELECT GET_LOCK(CONCAT('mendly_', MD5(LOWER(?))), 5) AS is_mine", [$email])[0]['is_mine']) {
+        throw new RuntimeException('somebody else is taking this email');
     }
 }
 

@@ -56,7 +56,7 @@ if ($isProfile) {
         . icon('arrow-up-right') . '<span class="visually-hidden">(opens in a new tab)</span></a>';
 } else {
     $waiting  = waitingEmail($conn, 'expert', $expertId);
-    $demoLink = mailConfigured() ? null : ($_SESSION['email_link'] ?? null);
+    $demoLink = mayShowLink() ? ($_SESSION['email_link'] ?? null) : null;
     $phone    = phoneInWords($account['phone']);
 }
 ?>

@@ -42,7 +42,7 @@ $face   = fn(string $more = ''): string => '<div class="account-face"' . $more .
     . '<span aria-hidden="true">' . e($letter) . '</span></div>';
 
 $waiting  = waitingEmail($conn, 'customer', $customerId);
-$isDemo   = !mailConfigured();
+$isDemo   = mayShowLink();
 $demoLink = $isDemo ? ($_SESSION['email_link'] ?? null) : null;
 ?>
 <!DOCTYPE html>

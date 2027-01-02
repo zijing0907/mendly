@@ -15,8 +15,9 @@ if (isset($_SESSION['admin_id'])) {
 $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $username = sentText('username');
+    $password = sentPassword('password');
+    $isDemo   = $password === DEMO_PASSWORD && !isDevelopment();
 
     // Same brute-force protection as the customer login (includes/login-guard.php)
     $waitMinutes = loginLockedMinutes('admin', $username);
@@ -29,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $admin = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
     }
 
-    $passwordOk = $waitMinutes === 0 && passwordMatches($password, $admin['password'] ?? null);
+    $passwordOk = $waitMinutes === 0 && passwordMatches($password, $admin['password'] ?? null) && !$isDemo;
     if ($waitMinutes === 0) {
         recordLoginAttempt('admin', $username, $passwordOk);
     }
@@ -45,9 +46,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $error = $waitMinutes > 0
+    // Anybody can read the demo password on GitHub, so this is no secret, whoever tries it
+    $error = $isDemo && $waitMinutes === 0
+        ? 'The demo password only works on your own computer, with APP_ENV=development in the .env file.'
+        : ($waitMinutes > 0
         ? "Too many failed attempts. Please wait {$waitMinutes} minute" . ($waitMinutes === 1 ? '' : 's') . '.'
-        : 'Incorrect username or password.';
+        : 'Incorrect username or password.');
 }
 ?>
 <!DOCTYPE html>

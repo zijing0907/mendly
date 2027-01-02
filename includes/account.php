@@ -227,6 +227,9 @@ function keepOldEmail(mysqli $conn, string $role, int $id): array
 // password. Only a hash of the link is kept, so nobody can read it in the database.
 function sendEmailLink(mysqli $conn, string $role, int $id, string $email): void
 {
+    if (!mailConfigured() && !mayShowLink()) {
+        throw new Refusal(NO_EMAIL . ' Your email stays the same.', 503);
+    }
     if (!allowResetLink($email)) {
         $wait = resetWait($email);
         throw new Refusal('Please wait ' . ($wait > 60 ? ceil($wait / 60) . ' minutes' : 'a minute') . ', then ask for another link.', 429);
@@ -249,7 +252,7 @@ function sendEmailLink(mysqli $conn, string $role, int $id, string $email): void
         $id, $email, hash('sha256', $token),
     ]);
     // Demo mode, as for a new password (actions/send-reset-link.php): the page shows the link
-    $_SESSION['email_link'] = mailConfigured() ? null : $link;
+    $_SESSION['email_link'] = mayShowLink() ? $link : null;
 }
 
 // What a link is for, or null if it doesn't work (any more): the role and the number of the
@@ -272,6 +275,7 @@ function confirmEmail(mysqli $conn, string $token): array
 {
     $old = '';
     try {
+        reserveEmail($conn, emailChangeOf($conn, $token)['new_email'] ?? '');
         $result = inTransaction($conn, function () use ($conn, $token, &$old): string {
             $change = emailChangeOf($conn, $token, true);
             if (!$change) {
