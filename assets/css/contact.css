@@ -1,217 +1,720 @@
-/* Hallmark · page: Contact Us · shape: the address on brown cloth sewn to the map that fills the other half, the letter form below · redesign: full · system: design.md */
-/* Hallmark · dropped facebook-colored.png, instagram-colored.png, redNote-colored.png, x.png · the same four logos are drawn as SVG, in the page's own colour */
-/* Hallmark · dropped John Doe, johndoe@example.com · 19 names the stock names; the labels already say what to fill in */
-/* Hallmark · reworded "Address:", "Phone & WhatsApp:", "Email:", "Operating Hours:" to "Address", "Phone & WhatsApp", "Email", "Operating Hours" · each now stands on its own line above its value */
-/* Hallmark · reworded "Please describe your enquiry or concern in detail..." to "Please describe your enquiry or concern in detail" · now under the field, so it stays visible while typing */
-
 /* ==========================================================================
-   CONTACT US
-   1. The place   2. The inquiry form   3. Small screens
+   CONTACT US (pages/contact.php, after home-shared.css, forms.css and request-fields.css)
+   1. The page   2. How can we help?   3. The bear   4. Email, call, WhatsApp   5. The expert
+   6. The form   7. Sent, or not   8. The studio   9. Tablet and phone
    ========================================================================== */
-
-/* ==========================================================================
-   1. THE PLACE: the details, and the map sewn to them
-   ========================================================================== */
-.place {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.place-details {
-  --color-focus: var(--color-on-dark);
-  padding: calc(var(--space-2xl) + var(--space-xs)) var(--space-xl) var(--space-2xl) var(--edge);
-  background-color: var(--color-ink);
-  color: var(--color-on-dark);
-}
-
-.place h1 {
-  font-size: var(--text-statement);
-}
-
-.place h2 {
-  margin-top: var(--space-xl);
-  font-size: var(--text-title);
-  line-height: 1.2;
-}
-
-.details {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
-  gap: var(--space-lg) var(--space-xl);
-  margin-top: var(--space-lg);
-}
-
-.details dt {
-  font-weight: 600;
-}
-
-.details dt .icon {
-  color: var(--color-thread-light);
-}
-
-.details dd {
-  margin-top: var(--space-2xs);
-  color: var(--color-on-dark-2);
-  text-wrap: pretty;
-}
-
-.details dd a {
-  display: block;
-  width: fit-content;
-  color: var(--color-on-dark);
-  line-height: 44px; /* room for a finger */
-  text-decoration: underline;
-  text-decoration-color: var(--color-thread-light);
-  text-underline-offset: 0.25em;
-}
-
-/* The extra room above the first link is taken back, so it sits as close to
-   its label as plain text does */
-.details dd a:first-child {
-  margin-top: calc(var(--space-sm) * -1);
-}
-
-.details dd a:hover {
-  text-decoration-color: currentColor;
-  text-decoration-thickness: 2px;
-}
-
-.place-map {
-  min-height: 100%;
-  background-color: var(--color-paper-2);
-}
-
-.place-map iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-/* Only the edge that meets the brown cloth is sewn */
-.place-map::before {
-  right: 0;
-  z-index: var(--z-raised);
-  clip-path: inset(0 calc(100% - 16px) 0 0);
-}
-
-.place-map::after {
-  content: none;
+:root {
+  --color-blush: #fce8ea; /* the ring of the field in use */
+  --color-rose: #f9dde0; /* the banner, where it is warmest */
+  --color-peach: #fbeae4; /* and where it ends */
+  --color-veil: rgb(255 255 255 / 0.34); /* the box about the expert */
+  --color-veil-edge: rgb(255 255 255 / 0.9);
+  --color-shade-bear: rgb(118 60 72 / 0.34);
+  --color-shade-bear-end: rgb(118 60 72 / 0);
+  --shadow-round: 0 2px 10px rgb(118 60 72 / 0.1);
 }
 
 /* ==========================================================================
-   2. THE INQUIRY FORM: the form on the right, the accounts under the heading
+   1. THE PAGE
    ========================================================================== */
-.inquiry {
+.contact-hero {
+  background:
+    radial-gradient(
+      48% 70% at 34% 24%,
+      var(--color-rose),
+      rgb(249 221 224 / 0) 100%
+    ),
+    linear-gradient(100deg, var(--color-blush), var(--color-peach));
+}
+
+.contact-row {
   display: grid;
+  width: min(100% - 2 * var(--gutter), var(--container) - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.contact-hero .contact-row {
   grid-template:
-    "head form" auto
-    "social form" 1fr / minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--space-xl) var(--space-2xl);
-  padding-top: calc(var(--space-3xl) + var(--space-lg));
+    "intro intro card" auto
+    "ways bear card" 1fr
+    "expert expert card" auto / auto minmax(0, 1fr) minmax(0, 47%);
+  column-gap: clamp(16px, 2vw, 28px);
+  padding-block: 36px 40px;
 }
 
-.inquiry-head {
-  grid-area: head;
+.contact .btn {
+  min-height: 50px;
+  border-width: 1.5px;
+  border-radius: var(--radius-soft);
+  font-size: 1.0625rem;
+  transition-duration: var(--dur);
 }
 
-.inquiry-form {
-  grid-area: form;
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.inquiry-form .form-actions {
-  margin-top: var(--space-xs);
-}
-
-.inquiry-form .message {
-  margin-bottom: var(--space-md);
-}
-
-.social {
-  grid-area: social;
-}
-
-/* Two by two, or one below the other where two don't fit */
-.social ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(max(180px, 40%), 1fr));
-  margin-top: var(--space-xs);
-}
-
-.social a {
-  display: grid;
-  grid-template-columns: 40px auto;
-  gap: var(--space-xs);
-  align-items: center;
-  width: fit-content;
-  min-height: 48px;
-}
-
-.social .icon {
-  width: 24px;
-  height: 24px;
-}
-
-/* Red Note's logo is its name written out, so it needs more room to be read */
-.social .icon-xiaohongshu {
-  width: 40px;
-  height: 40px;
-}
-
-.social a:hover span {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-.social a:active {
+.contact .btn-quiet {
+  border-color: var(--color-accent);
   color: var(--color-accent);
 }
 
+.home-footer {
+  margin-top: 0;
+}
+
 /* ==========================================================================
-   3. SMALL SCREENS
+   2. HOW CAN WE HELP?
    ========================================================================== */
+.contact-intro {
+  grid-area: intro;
+  padding-top: 12px;
+}
+
+.eyebrow {
+  color: var(--color-accent);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.contact h1 {
+  margin-top: 12px;
+  font-size: clamp(2.5rem, 4.15vw, 3.75rem);
+}
+
+.contact h1 ~ p {
+  margin-top: 14px;
+  font-size: clamp(1.1875rem, 1.6vw, 1.4375rem);
+  line-height: 1.5;
+}
+
+.contact-intro span {
+  display: block;
+}
+
+/* ==========================================================================
+   3. THE BEAR, and the thread behind it
+   ========================================================================== */
+.contact-bear {
+  grid-area: bear;
+  position: relative;
+  align-self: end;
+  justify-self: end;
+  width: min(100%, 325px);
+  margin-top: -84px; /* its ears are beside the words above */
+  pointer-events: none;
+}
+
+.contact-bear img {
+  position: relative;
+  width: 100%;
+  height: auto;
+}
+
+/* Its shadow on the floor */
+.contact-bear::before {
+  content: "";
+  position: absolute;
+  inset: auto 2% -5% -6%;
+  height: 20%;
+  background: radial-gradient(
+    closest-side,
+    var(--color-shade-bear),
+    var(--color-shade-bear-end)
+  );
+}
+
+.contact-bear svg {
+  position: absolute;
+  bottom: 78%;
+  left: 66%;
+  width: 38%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 27 19;
+}
+
+/* ==========================================================================
+   4. EMAIL, CALL, WHATSAPP
+   ========================================================================== */
+.contact-ways {
+  grid-area: ways;
+  display: grid;
+  gap: 18px;
+  align-content: center;
+  padding-block: 20px;
+}
+
+.contact-ways a {
+  display: grid;
+  grid-template: auto auto / 60px auto;
+  column-gap: 18px;
+  width: fit-content;
+  border-radius: 30px var(--radius-soft) var(--radius-soft) 30px;
+}
+
+.contact-ways a > span {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  height: 60px;
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-round);
+  color: var(--color-accent);
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.contact-ways .icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.75;
+}
+
+.contact-ways a:hover > span {
+  background-color: var(--color-accent);
+  color: var(--color-white);
+}
+
+.contact-ways small {
+  align-self: end;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.contact-ways strong {
+  grid-column: 2;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   5. THE EXPERT: where questions about a repair go
+   ========================================================================== */
+.contact-expert {
+  grid-area: expert;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(100%, 470px);
+  padding: 16px 26px;
+  border: 1.5px solid var(--color-veil-edge);
+  border-radius: 18px;
+  background-color: var(--color-veil);
+  color: var(--color-accent);
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.contact-expert:hover {
+  background-color: var(--color-veil-edge);
+}
+
+.contact-expert > .icon {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  stroke-width: 1.5;
+}
+
+.contact-expert p {
+  margin-left: 24px;
+  padding-left: 24px;
+  border-left: 1px solid var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: 1.125rem;
+}
+
+.contact-expert a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+/* The whole box is the link */
+.contact-expert a::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+}
+
+.contact-expert a:focus-visible {
+  outline: none;
+}
+
+.contact-expert:has(a:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.contact-expert a .icon {
+  transition: translate var(--dur) var(--ease-out);
+}
+
+.contact-expert:hover a .icon {
+  translate: 4px;
+}
+
+/* ==========================================================================
+   6. THE FORM
+   ========================================================================== */
+.contact-card {
+  grid-area: card;
+  display: grid;
+  padding: 32px 36px 36px;
+  border-radius: 24px;
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-soft);
+}
+
+.contact-card > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.contact-card form {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.contact-card h2,
+.studio h2 {
+  font-size: clamp(1.625rem, 2.5vw, 2.125rem);
+  line-height: 1.2;
+}
+
+.contact-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 22px;
+}
+
+.contact-card .field-label {
+  margin-bottom: 6px;
+}
+
+.contact-card .field {
+  height: 48px;
+}
+
+.contact-card .form-field.is-wrong:has(.field)::after {
+  margin-top: 14px;
+}
+
+/* The number of characters has a line of its own below the words, inside the same edge */
+.letter {
+  grid-area: 2 / 1;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-field);
+  background-color: var(--color-white);
+  transition:
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+.contact-card .form-field .letter textarea.field {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  max-height: 300px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  resize: none;
+}
+
+.letter:has(.field:focus-visible) {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    0 0 0 4px var(--color-blush);
+}
+
+.is-wrong .letter {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 1px var(--color-error);
+}
+
+.letter-count {
+  display: block;
+  padding: 2px 14px 8px;
+  color: var(--color-hint);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.letter-count.is-over {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.contact-reply {
+  margin-block: -2px;
+}
+
+.contact-card form .btn {
+  width: 100%;
+  min-height: 54px;
+  gap: 12px;
+  font-size: 1.1875rem;
+}
+
+.contact-card form .btn .icon {
+  width: 1.4em;
+  height: 1.4em;
+  stroke-width: 1.75;
+}
+
+/* ==========================================================================
+   7. SENT, OR NOT
+   ========================================================================== */
+.contact-failed {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-blush);
+  line-height: 1.45;
+}
+
+.contact-failed .icon {
+  width: 22px;
+  height: 22px;
+  color: var(--color-error);
+}
+
+.contact-failed strong {
+  display: block;
+  color: var(--color-error);
+}
+
+.contact-failed button {
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.contact-failed button:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* The card stays as large as the form was, so the page doesn't move */
+.is-sent form {
+  visibility: hidden;
+}
+
+.contact-sent {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.contact-sent svg {
+  width: 96px;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.contact-sent circle {
+  fill: var(--color-blush);
+  stroke: none;
+}
+
+.contact-sent .seam {
+  fill: none;
+  stroke: var(--color-thread);
+  stroke-width: 2;
+  stroke-dasharray: 7 5.56;
+}
+
+.contact-sent h2 {
+  margin-top: 20px;
+  outline: none; /* only the script goes there */
+}
+
+.contact-sent h2 + p {
+  margin-top: 10px;
+}
+
+.contact-sent strong {
+  overflow-wrap: anywhere;
+}
+
+.contact-sent div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.contact-sent .btn {
+  padding-inline: 22px;
+}
+
+/* ==========================================================================
+   8. THE STUDIO
+   ========================================================================== */
+.studio {
+  grid-template-columns: minmax(0, 62.2%) minmax(0, 1fr);
+  column-gap: clamp(28px, 4.5vw, 64px);
+  align-items: center;
+  padding-block: 40px 44px;
+}
+
+.studio img {
+  width: 100%;
+  height: 264px;
+  border-radius: 24px;
+  object-fit: cover;
+  object-position: 45% 50%; /* the pin */
+}
+
+.studio p {
+  display: flex;
+  gap: 16px;
+  margin-top: 14px;
+  font-size: 1.125rem;
+  line-height: 1.45;
+  text-wrap: wrap; /* Safari would give "Malaysia" a line of its own */
+}
+
+.studio p .icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  color: var(--color-accent);
+  stroke-width: 1.75;
+}
+
+.studio small {
+  display: block;
+  color: var(--color-hint);
+  font-size: 1rem;
+}
+
+.studio .btn {
+  gap: 8px;
+  margin-top: 20px;
+  padding-inline: 32px;
+}
+
+/* ==========================================================================
+   9. TABLET AND PHONE
+   ========================================================================== */
+@media (max-width: 1200px) {
+  .contact-ways strong {
+    font-size: 1.0625rem;
+  }
+
+  .contact-ways a {
+    grid-template-columns: 52px auto;
+    column-gap: 13px;
+  }
+
+  .contact-ways a > span {
+    height: 52px;
+  }
+
+  .contact-bear {
+    margin-top: -20px;
+  }
+
+  .contact-card {
+    padding-inline: 28px;
+  }
+}
+
 @media (max-width: 1024px) {
-  .place {
+  .contact-hero .contact-row {
+    grid-template:
+      "intro bear" auto
+      "expert expert" auto
+      "card card" auto
+      "ways ways" auto / minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding-block: 24px 32px;
+  }
+
+  .contact-intro {
+    align-self: center;
+    padding-top: 0;
+  }
+
+  .contact-bear {
+    width: clamp(99px, 31vw, 230px);
+    margin: 14px 2% 0 0;
+  }
+
+  .contact-bear svg {
+    stroke-width: 11;
+  }
+
+  .contact-expert {
+    width: 100%;
+    margin-top: 20px;
+  }
+
+  .contact-card {
+    margin-top: 16px;
+  }
+
+  .contact-ways {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    padding-block: 28px 0;
+  }
+
+  /* No column beside the card that needs its height */
+  .is-sent form {
+    display: none;
+  }
+
+  .contact-sent {
+    padding-block: 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .contact-ways {
+    grid-template-columns: auto;
+    justify-content: start;
+    gap: 14px;
+  }
+
+  .contact-ways strong {
+    font-size: 1.125rem;
+  }
+
+  .studio {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 24px;
+    padding-block: 28px 36px;
   }
 
-  .place-details {
-    padding: var(--space-xl) var(--gutter);
-  }
-
-  .place-map {
-    min-height: clamp(280px, 48vw, 420px);
-  }
-
-  .place-map::before {
-    content: none;
-  }
-
-  .place-map::after {
-    content: "";
-    z-index: var(--z-raised);
-    clip-path: inset(0 0 calc(100% - 16px) 0);
-  }
-
-  .inquiry {
-    grid-template: "head" "form" "social" / minmax(0, 1fr);
-    padding-top: var(--space-3xl);
+  .studio img {
+    height: clamp(170px, 50vw, 264px);
+    border-radius: 18px;
   }
 }
 
 @media (max-width: 640px) {
-  .details {
+  .eyebrow {
+    font-size: clamp(0.8125rem, 3.7vw, 0.9375rem);
+  }
+
+  .contact h1 {
+    margin-top: 8px;
+    font-size: clamp(1.625rem, 8.2vw, 2.5rem);
+    line-height: 1.12;
+    text-wrap: wrap;
+  }
+
+  .contact h1 ~ p {
+    margin-top: 8px;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .contact-intro span {
+    display: inline;
+  }
+
+  .contact-expert {
+    padding: 12px 18px;
+  }
+
+  .contact-expert > .icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .contact-expert p {
+    margin-left: 18px;
+    padding-left: 18px;
+    font-size: 1.0625rem;
+  }
+
+  .contact-card {
+    margin-inline: -6px;
+    padding: 22px 18px 20px;
+    border-radius: 20px;
+  }
+
+  .contact-card form {
+    gap: 14px;
+  }
+
+  .contact-pair {
     grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
   }
 
-  .inquiry {
-    padding-top: var(--space-2xl);
+  .contact-card .form-field .letter textarea.field {
+    min-height: 112px;
   }
 
-  .inquiry-form .btn {
+  .contact-failed {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .contact-failed button {
+    grid-column: 2;
+    justify-self: start;
+    padding-inline: 0;
+  }
+
+  .contact-sent div {
+    display: grid;
     width: 100%;
+  }
+}
+
+/* Small phones: both lines about the expert stay whole */
+@media (max-width: 359px) {
+  .contact-expert {
+    padding-inline: 14px;
+  }
+
+  .contact-expert p {
+    margin-left: 12px;
+    padding-left: 12px;
+    font-size: 1rem;
+  }
+}
+
+/* The button of the form does the same */
+@media (scripting: none) {
+  .contact-failed button {
+    display: none;
   }
 }

@@ -1,26 +1,14 @@
 /* ==========================================================================
-   MY ACCOUNT OF AN EXPERT (includes/my-account-expert.php), after expert-shared.css and
-   add-service.css, where the form on white cloth and "What customers see" come from. A customer
-   has the rows and the dialogs too (customer-account.css).
-   1. The heading and the tabs   2. The public profile   3. The photo of the workshop
-   4. What customers see   5. Account and security   6. An email that waits   7. The dialogs
-   8. Tablet and phone   9. Without scripts
+   MY ACCOUNT, after expert-shared.css and add-service.css, where the form on white cloth and the
+   card beside it come from. An expert has all of this (includes/my-account-expert.php), a
+   customer the cards and the dialogs (customer-account.css).
+   1. The tabs   2. The public profile   3. The photo of the workshop   4. What customers see
+   5. The cards of the account   6. Who they are   7. The rows   8. An email that waits
+   9. The dialogs   10. Tablet and phone   11. Without scripts
    ========================================================================== */
 /* ==========================================================================
-   1. THE HEADING AND THE TABS
+   1. THE TABS
    ========================================================================== */
-.account-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.account-top .details-link {
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
 .account-tabs {
   display: flex;
   gap: 11px;
@@ -39,6 +27,13 @@
   font-weight: 500;
   white-space: nowrap;
   transition: color var(--dur) var(--ease-out);
+}
+
+.account-tabs .icon {
+  width: 21px;
+  height: 21px;
+  margin-right: 9px;
+  stroke-width: 1.75;
 }
 
 /* The stitches of the chosen one lie on the line */
@@ -75,9 +70,37 @@
    2. THE PUBLIC PROFILE
    ========================================================================== */
 @media (min-width: 641px) {
-  .profile-form {
-    padding-top: 24px;
+  #account .account-tabs ~ :is(.service-columns, .account-cards) {
+    margin-top: 24px;
   }
+
+  .profile-form {
+    padding: 24px 29px 27px;
+    border: 1px solid var(--color-line);
+  }
+
+  .profile-form.service-form .form-field .field {
+    height: 53px;
+  }
+
+  .profile-form.service-form .form-field textarea.field {
+    height: auto;
+    padding-block: 13px;
+  }
+}
+
+/* Both cards are as high */
+@media (min-width: 1025px) {
+  #account .service-columns {
+    grid-template-columns: minmax(0, 59fr) minmax(0, 40fr);
+    align-items: stretch;
+    column-gap: 24px;
+  }
+}
+
+.profile-form h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
 }
 
 .profile-form .form-row {
@@ -103,7 +126,7 @@
 /* Without one: a dashed box as wide as the form, and why it is worth it */
 .workshop .photo-add {
   position: relative;
-  min-height: 150px;
+  min-height: 130px;
   border: 1.5px dashed var(--color-accent);
   border-radius: var(--radius-soft);
 }
@@ -132,31 +155,22 @@
   line-height: 1.45;
 }
 
-/* With one: the photo, and what can be done with it. The stitches are below both. */
+/* With one: the photo, and what can be done with it. A line is below both. */
 .workshop.has-photo {
-  position: relative;
   display: grid;
   grid-template-columns: 225px auto minmax(0, 1fr);
   grid-template-rows: 1fr auto auto 1fr;
   justify-items: start;
-  column-gap: 27px;
-  margin-bottom: 6px;
-  padding-bottom: 24px;
-}
-
-.workshop.has-photo::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background-color: var(--color-thread);
-  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+  column-gap: 24px;
+  margin-bottom: 4px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-line);
 }
 
 .workshop.has-photo img {
   grid-area: 1 / 1 / -1;
   width: 100%;
-  aspect-ratio: 225 / 151;
+  aspect-ratio: 225 / 126;
   border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
@@ -164,37 +178,39 @@
 
 .workshop.has-photo .field-label {
   grid-area: 2 / 2 / auto / -1;
-  margin-bottom: 5px;
+  margin-bottom: 8px;
 }
 
 .workshop.has-photo :is(.photo-add, .text-button) {
   grid-row: 3;
-  min-height: 44px;
-  font-size: 1.125rem;
+  min-height: 46px;
+  font-size: 1.0625rem;
   font-weight: 700;
 }
 
 .workshop.has-photo .photo-add {
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
+  flex-direction: row;
+  gap: 9px;
+  padding: 0 20px;
+  border-style: solid;
+}
+
+.workshop.has-photo .photo-add .icon {
+  width: 22px;
+  height: 22px;
+  margin: 0;
 }
 
 .workshop.has-photo .photo-add strong {
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-
-.workshop.has-photo .photo-add:hover strong {
-  text-decoration-thickness: 2px;
+  font-size: inherit;
 }
 
 .workshop .text-button {
   color: inherit;
 }
 
-.workshop.has-photo :is(.photo-add .icon, .workshop-why) {
+.workshop.has-photo :is(.icon-image-plus, .workshop-why),
+.workshop:not(.has-photo) .icon-camera {
   display: none;
 }
 
@@ -205,166 +221,351 @@
 /* ==========================================================================
    4. WHAT CUSTOMERS SEE
    ========================================================================== */
-.preview-side .profile-preview {
-  padding-bottom: 19px;
+.account-card.preview-side {
+  position: static;
+  padding: 24px 28px;
 }
 
-/* Without any photo the initials stand there, as on the public page */
+.preview-side.account-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.preview-side h2 .icon {
+  width: 27px;
+  height: 27px;
+  stroke-width: 1.75;
+}
+
+.preview-side .profile-preview {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  margin-top: 16px;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* Without any photo the initials stand there, as on the public page. The photo is as high as the
+   form beside it leaves room. */
 .profile-preview .preview-photo {
+  flex: 1 0 auto;
+  aspect-ratio: 464 / 262;
   color: var(--color-accent);
   font-family: var(--font-display);
   font-size: 4rem;
   font-weight: 700;
 }
 
-.profile-preview [data-part="place"] {
-  margin-top: 3px;
+.profile-preview :is(h3, p) {
+  margin-left: 0;
 }
 
-.profile-preview h3 + [data-part="place"],
-.profile-preview [data-part="business"][hidden] + [data-part="place"] {
-  margin-top: 6px;
+.preview.profile-preview p {
+  color: inherit;
 }
 
-.profile-preview .preview-terms {
-  margin-top: 10px;
-}
-
-.profile-preview .preview-words {
-  margin-top: 8px;
-  line-height: 1.6;
-  white-space: pre-line;
-  overflow-wrap: break-word;
-}
-
-/* ==========================================================================
-   5. ACCOUNT AND SECURITY
-   ========================================================================== */
-.private-note {
-  display: flex;
-  gap: 12px;
-  margin-top: 19px;
-  color: var(--color-hint);
-  font-size: 1.125rem;
-  line-height: 26px;
-}
-
-.private-note .icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
-  stroke-width: 1.75;
-}
-
-.security {
-  margin-top: 17px;
-  padding: 33px 33px 8px;
-  border-radius: var(--radius-large);
-  background-color: var(--color-white);
-}
-
-.security-who {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding-bottom: 24px;
-}
-
-.security-who .avatar {
-  flex-shrink: 0;
-  width: 85px;
-  height: 85px;
-  font-size: 2rem;
-}
-
-.security-who h2 {
-  font-size: 1.875rem;
+.profile-preview h3 {
+  font-size: 1.75rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.security-who p {
-  margin-top: 4px;
+.preview.profile-preview [data-part="business"] {
+  margin-top: 2px;
   color: var(--color-hint);
   font-size: 1.125rem;
-  line-height: 1.4;
 }
 
-/* What it is, how it is now, and the way to change it */
-.security-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 284px minmax(0, 1fr) auto;
-  align-items: center;
-  min-height: 88px;
-  padding-block: 12px;
-  border-top: 1px solid var(--color-paper-3);
-  font-size: 1.125rem;
-  line-height: 1.4;
+.preview-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 7px;
 }
 
-.security-row h3 {
-  font-family: var(--font-body);
-  font-size: inherit;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: inherit;
+.preview-line:has([hidden]) {
+  display: none;
 }
 
-.security-row > p {
-  padding-right: 20px;
-  overflow-wrap: anywhere;
+.preview-line .icon {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--color-accent);
+  stroke-width: 1.75;
 }
 
-.security-row .is-soft {
-  color: var(--color-hint);
+.preview-line p {
+  margin-top: 0;
 }
 
-.security-row .text-button,
-.account-sheet a.text-button {
-  position: relative; /* its focus ring lies over the box below */
-  display: inline-flex;
-  align-items: center;
-  border-radius: 6px;
-  color: inherit;
-  font-size: 1.125rem;
+.profile-preview .preview-words {
+  margin-top: 10px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.details .public-link {
+  width: 100%;
+  min-height: 52px;
+  color: var(--color-accent);
   font-weight: 700;
 }
 
-.security-row:not(.is-out) > .text-button,
-.email-waiting [value="again"] {
-  color: var(--color-accent);
+.preview-side .public-link {
+  margin-top: 20px;
 }
 
-.security-row .text-button:hover,
-.account-sheet a.text-button:hover {
-  color: var(--color-accent);
+/* What nobody else sees, below a line */
+.account-card .private-note {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
 }
 
-/* The way out is behind a row of stitches */
-#logoutRow {
-  border-top-color: transparent;
-}
-
-#logoutRow::before {
-  content: "";
-  position: absolute;
-  inset: -2px 0 auto;
-  height: 2px;
-  background-color: var(--color-thread);
-  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+.private-note .icon {
+  flex-shrink: 0;
+  width: 21px;
+  height: 21px;
+  margin-top: 2px;
+  stroke-width: 1.75;
 }
 
 /* ==========================================================================
-   6. AN EMAIL THAT WAITS UNTIL IT IS CONFIRMED
+   5. THE CARDS OF THE ACCOUNT: who they are beside the login and the way out, both sides as high
    ========================================================================== */
+.account-cards {
+  display: grid;
+  grid-template-columns: minmax(280px, 34fr) minmax(0, 64fr);
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.account-settings {
+  display: grid;
+  gap: 24px;
+}
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 26px 34px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+}
+
+.account-card h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.account-card p {
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* An icon on a patch of cream */
+.profile-card li > .icon,
+.setting > .icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: 10px;
+  background-color: var(--color-light);
+  color: var(--color-accent);
+  stroke-width: 1.75;
+}
+
+/* ==========================================================================
+   6. WHO THEY ARE: their photo, or the first letter of the name, half over the embroidery
+   ========================================================================== */
+.account-face {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 99px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-display);
+  font-size: 2.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.account-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.profile-card {
+  overflow: hidden;
+  padding: 0 30px 28px;
+}
+
+/* An email that waits makes the other side much higher */
+.account-cards:has(.email-waiting) .profile-card {
+  align-self: start;
+}
+
+/* Higher where the other side is */
+.profile-cover {
+  flex: 1 0 auto;
+  width: calc(100% + 60px);
+  max-width: none;
+  height: 232px;
+  margin-inline: -30px;
+  object-fit: cover;
+  object-position: bottom; /* so that no flower is behind the face */
+}
+
+.profile-card .account-face {
+  box-sizing: content-box;
+  width: 112px;
+  margin: -62px 0 12px -2px;
+  border: 5px solid var(--color-white);
+  background-clip: padding-box;
+  font-size: 3rem;
+}
+
+.profile-card h2 {
+  font-size: 1.875rem;
+  line-height: 1.25;
+}
+
+/* ==========================================================================
+   7. THE ROWS: what it is, how it is now, and the way to change it
+   ========================================================================== */
+.setting {
+  position: relative;
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 20px;
+  min-height: 77px;
+  padding-block: 12px;
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--color-line);
+}
+
+.setting > .icon {
+  grid-row: span 2;
+  width: 52px;
+  height: 52px;
+  padding: 14px;
+  border-radius: var(--radius-soft);
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.setting h3 {
+  grid-area: 1 / 2;
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.setting > p {
+  grid-area: 2 / 2;
+}
+
+/* With nothing below it */
+.setting h3:has(+ .setting-open) {
+  grid-row: span 2;
+}
+
+.setting .password-dots {
+  font-size: 1.75rem;
+  letter-spacing: 0.06em;
+  line-height: 1.5rem;
+}
+
+.setting-open {
+  display: flex;
+  grid-area: 1 / 3 / span 2;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The whole row can be pressed */
+.setting-open::after {
+  content: "";
+  position: absolute;
+  inset: 4px -12px;
+  border-radius: var(--radius-soft);
+}
+
+.setting-open .icon {
+  width: 20px;
+  height: 20px;
+  transition: translate var(--dur) var(--ease-out);
+}
+
+.setting-open:focus-visible {
+  outline: 0;
+}
+
+.setting-open:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+}
+
+@media (hover: hover) {
+  .setting:has(.setting-open:hover) > .icon {
+    background-color: var(--color-paper-2);
+  }
+
+  .setting-open:hover .icon {
+    translate: 4px;
+  }
+}
+
+#deleteRow h3 {
+  color: var(--color-error);
+}
+
+/* ==========================================================================
+   8. AN EMAIL THAT WAITS UNTIL IT IS CONFIRMED
+   ========================================================================== */
+/* It lies over the row, so its own buttons can be pressed */
 .email-waiting {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 2px 26px;
   grid-column: 2 / -1;
-  margin-block: 2px 12px;
+  margin-block: 12px 4px;
   padding: 16px 20px 8px;
   border-radius: var(--radius-soft);
   background-color: var(--color-note);
@@ -372,9 +573,11 @@
   line-height: 1.5;
 }
 
-.email-waiting p {
+.account-card .email-waiting p {
   flex: 1 0 100%;
-  overflow-wrap: anywhere;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .email-waiting strong {
@@ -388,8 +591,23 @@
   text-underline-offset: 0.25em;
 }
 
-.email-waiting .text-button {
+.email-waiting .text-button,
+.account-sheet a.text-button {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  color: inherit;
   font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.account-sheet a.text-button {
+  position: relative; /* its focus ring lies over the box below */
+}
+
+.email-waiting [value="again"],
+:is(.email-waiting, .account-sheet) .text-button:hover {
+  color: var(--color-accent);
 }
 
 /* The server would say no yet, and the button counts until then */
@@ -401,7 +619,7 @@
 }
 
 /* ==========================================================================
-   7. THE DIALOGS
+   9. THE DIALOGS
    ========================================================================== */
 .account-sheet .field-label {
   display: block;
@@ -522,20 +740,25 @@
 }
 
 /* ==========================================================================
-   8. TABLET AND PHONE
+   10. TABLET AND PHONE
    ========================================================================== */
 @media (max-width: 1024px) {
-  .security-row {
-    grid-template-columns: 200px minmax(0, 1fr) auto;
+  .account-card.preview-side {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .account-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-cover {
+    height: 300px;
   }
 }
 
 @media (max-width: 640px) {
-  /* "Check how it looks" shows it here */
-  .account-top .details-link {
-    display: none;
-  }
-
   .account-tabs {
     gap: 0;
     margin-top: 2px;
@@ -545,6 +768,12 @@
     height: 46px;
     padding-inline: clamp(8px, 2.6vw, 10px);
     font-size: clamp(0.875rem, 4.1vw, 1rem);
+  }
+
+  .account-tabs .icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
   }
 
   .account-tabs a::before {
@@ -563,8 +792,12 @@
     margin-block: 13px 0;
   }
 
-  .account-tabs ~ .service-columns {
+  .account-tabs ~ :is(.service-columns, .account-cards) {
     margin-top: 13px;
+  }
+
+  .profile-form h2 {
+    font-size: 1.25rem;
   }
 
   .profile-form .form-row {
@@ -619,17 +852,18 @@
   .workshop.has-photo .photo-add {
     grid-area: 2 / 2;
     min-height: 44px;
-    font-size: 1.0625rem;
+    margin-top: 4px;
+    padding-inline: 13px;
+    font-size: 1rem;
   }
 
   .workshop.has-photo .text-button {
     grid-area: 3 / 2;
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
 
-  .profile-preview .preview-terms {
-    margin-top: 6px;
-    font-size: 1.0625rem;
+  .profile-preview h3 {
+    font-size: 1.5rem;
   }
 
   .profile-preview .preview-words {
@@ -637,84 +871,86 @@
     line-height: 1.45;
   }
 
-  .private-note {
-    gap: 11px;
-    margin-top: 11px;
-    font-size: clamp(0.9375rem, 4.1vw, 1rem);
-    line-height: 24px;
+  .account-cards,
+  .account-settings {
+    gap: 14px;
   }
 
-  .private-note .icon {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
+  .account-cards {
+    margin-top: 12px;
   }
 
-  .security {
-    margin-top: 10px;
-    padding: 15px 15px 4px;
+  .account-card {
+    padding: 18px 16px 6px;
     border-radius: 12px;
   }
 
-  .security-who {
-    gap: 14px;
-    padding-bottom: 15px;
+  .account-card h2 {
+    font-size: 1.25rem;
   }
 
-  .security-who .avatar {
-    width: 58px;
-    height: 58px;
+  .account-card p,
+  .setting-open {
+    font-size: 1rem;
+  }
+
+  .profile-card {
+    padding: 0 16px 16px;
+  }
+
+  .profile-cover {
+    width: calc(100% + 32px);
+    height: 172px;
+    margin-inline: -16px;
+  }
+
+  .profile-card h2 {
     font-size: 1.5rem;
   }
 
-  .security-who h2 {
-    font-size: 1.375rem;
-  }
-
-  .security-who p {
-    margin-top: 1px;
-    font-size: clamp(0.875rem, 3.85vw, 1rem);
-  }
-
-  /* How it is now is below what it is, and the way to change it beside both */
-  .security-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .setting {
     column-gap: 14px;
-    min-height: 68px;
-    padding-block: 8px;
-    font-size: 1rem;
+    min-height: 76px;
   }
 
-  .security-row h3 {
-    align-self: end;
+  .setting > .icon {
+    width: 44px;
+    height: 44px;
+    padding: 11px;
   }
 
-  .security-row > p {
-    grid-area: 2 / 1;
-    align-self: start;
-    padding-right: 0;
+  .setting h3 {
+    font-size: 1.0625rem;
   }
 
-  .security-row > .text-button {
-    grid-area: 1 / 2 / span 2;
+  .setting .password-dots {
+    font-size: 1.625rem;
   }
 
-  .security-row .text-button,
-  .account-sheet a.text-button {
-    font-size: 1rem;
+  .account-face {
+    width: 68px;
+    font-size: 1.75rem;
+  }
+
+  .profile-card .account-face {
+    width: 84px;
+    margin: -48px 0 8px -4px;
+    border-width: 4px;
+    font-size: 2.25rem;
   }
 
   .email-waiting {
     grid-column: 1 / -1;
     gap: 0 22px;
-    margin-block: 8px;
+    margin-block: 10px 4px;
     padding: 12px 15px 4px;
     border-radius: 10px;
     font-size: 1rem;
     line-height: 1.4;
   }
 
-  .email-waiting .text-button {
+  .email-waiting .text-button,
+  .account-sheet a.text-button {
     font-size: 1rem;
   }
 
@@ -763,12 +999,25 @@
   }
 }
 
+/* No room for the icons beside the words */
+@media (max-width: 359px) {
+  .account-tabs .icon,
+  .workshop.has-photo .icon-camera {
+    display: none;
+  }
+
+  .workshop.has-photo {
+    grid-template-columns: 116px minmax(0, 1fr);
+  }
+}
+
 /* ==========================================================================
-   9. WITHOUT SCRIPTS: nothing opens, so all forms lie open below the page
+   11. WITHOUT SCRIPTS: nothing opens, so all forms lie open below the page
    ========================================================================== */
 @media (scripting: none) {
+  .account-card.preview-side,
   #removePhoto,
-  .security-row > button.text-button,
+  .setting > button,
   .sheet-head button,
   .sheet [data-close] {
     display: none;

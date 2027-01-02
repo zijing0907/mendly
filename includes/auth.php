@@ -48,13 +48,15 @@ function loginUser(mysqli $conn, string $role, int $userId): bool
 // What a visitor can want on Service Details or on the profile of an expert, and the page that
 // has it. All of it needs a customer account, so those buttons lead to
 // pages/login.php?service=<number>&then=<word>. "book" is a request from a profile. "message" is
-// about an expert, not a service: pages/login.php?expert=<number>&then=message.
+// about an expert, not a service: pages/login.php?expert=<number>&then=message. "messages" are all
+// of them, without a number (pages/contact.php).
 const AFTER_LOGIN = [
     'request' => 'pages/submit-request.php?service=%d',
     'chat'    => 'pages/service-details.php?id=%d#chat',
     'save'    => 'pages/service-details.php?id=%d',
     'book'    => 'pages/submit-request.php?service=%d&from=expert',
     'message' => 'pages/expert-profile.php?id=%d',
+    'messages' => 'pages/messages.php',
 ];
 
 // The login page keeps that wish in the session until somebody has logged in: also after a
@@ -67,8 +69,8 @@ function keepWish(): void
     $number = filter_var($_GET[$then === 'message' ? 'expert' : 'service'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $from   = basename((string) parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_PATH));
 
-    if ($number && is_string($then) && isset(AFTER_LOGIN[$then])) {
-        $_SESSION['wish'] = [$number, $then];
+    if (is_string($then) && isset(AFTER_LOGIN[$then]) && ($number || $then === 'messages')) {
+        $_SESSION['wish'] = [(int) $number, $then];
     } elseif ($then !== 'save-expert' && !isset($_GET['error']) && !isset($_GET['registered'])
         && !preg_match('/^(login|create-account|register-\w+|forgot-password|reset-password)\.php$/', $from)) {
         unset($_SESSION['wish']);
@@ -82,6 +84,9 @@ function pageAfterLogin(string $home = 'index.php'): string
     [$number, $then] = $_SESSION['wish'] ?? [0, ''];
     $list = $_SESSION['wish'][2] ?? '';
     unset($_SESSION['wish']);
+    if ($then === 'messages') {
+        return AFTER_LOGIN[$then];
+    }
     if (!$number) {
         return $home;
     }

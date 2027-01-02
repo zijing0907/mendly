@@ -117,6 +117,14 @@ function savingPhoto(string $field, ?array $photo, callable $work): void
     }
 }
 
+// The photo at the top of the card that says whose account it is, on both pages
+function embroidery(): string
+{
+    return '<img class="profile-cover" src="assets/images/account/embroidery.webp"
+        srcset="assets/images/account/embroidery-640.webp 640w, assets/images/account/embroidery.webp 1280w"
+        sizes="(max-width: 760px) 100vw, 460px" width="1280" height="720" alt="">';
+}
+
 // ---------------------------------------------------------------------
 // The phone number and the password
 // ---------------------------------------------------------------------

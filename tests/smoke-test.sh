@@ -1209,14 +1209,23 @@ done
 expect "$P" pages/profile.php 200
 expect "$P2" pages/profile.php 302 login.php
 
-# The contact form takes the same names and emails
-contact() {
-  curl -s -o /dev/null -w '%{redirect_url}' -b "$G" -d "csrf_token=$GT" -d subject_type=Question -d message=Hello \
-    --data-urlencode "full_name=$1" --data-urlencode "email=$2" "$BASE/actions/process-inquiry.php"
+# The contact form takes the same names and emails, and a message of up to 1000 characters. What is
+# sent twice is saved once. Somebody who is logged in is what their login says, not their email.
+contact() { # <jar> <token> <name> <email> <topic> <message>
+  curl -s -w ' %{http_code} ' -b "$1" -H 'Accept: application/json' -d "csrf_token=$2" --data-urlencode "full_name=$3" \
+    --data-urlencode "email=$4" -d "subject_type=$5" --data-urlencode "message=$6" "$BASE/actions/process-inquiry.php"
 }
 checks=$((checks + 1))
-where="$(contact 123 emily@gmail.com) $(contact 'Emily Tan' emily@gmail.c) $(contact 'Emily Tan' emily@gmail.com)"
-[[ "$where" == *status=invalid_name*status=invalid_email*status=success* ]] || fail "the contact form went wrong (went to $where)"
+long=$(printf 'é%.0s' $(seq 1000))
+reply="$(contact "$G" "$GT" 123 emily@gmail.c Praise '  ')$(contact "$G" "$GT" 'Emily Tan' emily@gmail.com Question "${long}é")"
+[[ "$reply" == *'"full_name":'*'"email":'*'"subject_type":'*'"message":'*' 422 '*'"errors":{"message":"Keep your message within 1,000 characters."}} 422 ' ]] \
+  || fail "the contact form takes what it shouldn't: $reply"
+checks=$((checks + 1))
+reply="$(contact "$G" "$GT" 'Kettle Guest' kettle@example.com Question "$long")$(contact "$G" "$GT" 'Kettle Guest' kettle@example.com Question "$long")"
+reply="$reply$(contact "$E" "$(token "$E" pages/contact.php)" 'Kettle Expert' emily@gmail.com Suggestion Hello)"
+found=$(curl -s -b "$A" "$BASE/admin/inquiries.php?search=kettle" | tr -s '[:space:]' ' ')
+[[ "$reply" == '{"success":true,"email":"kettle@example.com"} 200 {"success":true,"email":"kettle@example.com"} 200 {"success":true,'*' 200 ' \
+   && "$found" == *'2 found'* && "$found" == *'Guest, question'* && "$found" == *'Expert, suggestion'* ]] || fail "the contact form went wrong: $reply"
 
 # One account, open in two browsers. Changing the password in the first must
 # throw out the second, "Remember me" included.
@@ -1234,14 +1243,14 @@ save_details() {
 }
 checks=$((checks + 1))
 page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
-[[ "$page" == *'<p>012-345 6789</p>'*'<p>Ipoh, Perak</p>'*'<p>new-customer@example.com</p>'*'value="Muthu A/L Raman"'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
+[[ "$page" == *'> 012-345 6789</span>'*'> Ipoh, Perak</span>'*'<p>new-customer@example.com</p>'*'value="Muthu A/L Raman"'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
   || fail "My account doesn't show what the sign-up form was filled in with"
 checks=$((checks + 1))
 reply="$(save_details 123 0123456789 Johor Muar)$(save_details 'Lim Mei @ May' 012-345 Johor Muar)"
 reply="$reply$(save_details 'Lim Mei @ May' 0123456789 Johor Ipoh)$(save_details 'Lim Mei @ May' '03-2123 4567' Johor Muar)"
 page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
 [[ "$reply" == *'"fullName":'*' 422 '*'"phone":"This number is too short."'*' 422 '*'"city":'*' 422 {"success":true,'*' 200 ' \
-  && "$page" == *'<h2>Lim Mei @ May</h2>'*'<p>03-2123 4567</p>'*'<p>Muar, Johor</p>'*'<p>new-customer@example.com</p>'* ]] \
+  && "$page" == *'>Lim Mei @ May</h2>'*'> 03-2123 4567</span>'*'> Muar, Johor</span>'*'<p>new-customer@example.com</p>'* ]] \
   || fail "changing the details in My account went wrong: $reply"
 
 # A new email of a customer counts once its link is opened, and that works once. Nobody else's can be taken.

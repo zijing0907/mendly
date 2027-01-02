@@ -36,7 +36,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - **Messages:** ask about a service right beside it. Each question and each repair request has its own
   conversation with photos and videos, and the quotes and the collection are in it too. The list has a search and an
   unread count, drafts are kept, and what couldn't be sent can be sent again
-- **My account:** the details, photo, email and password on one card. A new email counts once the link sent to it is
+- **My account:** the details and photo on one card, the login beside it. A new email counts once the link sent to it is
   opened. The account can be deleted as soon as no repair is open; experts keep their records, without the name
 
 **Repair experts**

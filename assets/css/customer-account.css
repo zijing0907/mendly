@@ -1,110 +1,39 @@
 /* ==========================================================================
    MY ACCOUNT OF A CUSTOMER (includes/my-account-customer.php), after my-account.css, which has the
-   rows and the dialogs of both
-   1. The card   2. The photo   3. Editing the details   4. The other dialogs
-   5. Tablet and phone   6. Without scripts
+   cards and the dialogs of both
+   1. Who they are   2. Editing the details   3. The other dialogs   4. Tablet and phone
+   5. Without scripts
    ========================================================================== */
-.customer-account {
-  --color-face: #f3d3d8; /* the pink behind the first letter */
-}
-
 /* ==========================================================================
-   1. THE CARD
+   1. WHO THEY ARE: the phone number, the area, and the way to change them
    ========================================================================== */
-.customer-account .security-who {
-  display: flex;
-  min-height: 0;
-  padding-block: 0 24px;
-  border-top: 0;
-}
-
-.security-who .text-button {
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-.customer-account :is(#phoneRow, #areaRow) {
-  min-height: 69px;
-}
-
-.security-title {
-  padding-block: 22px 11px;
-  font-size: 1.4375rem;
-  line-height: 30px;
-}
-
-/* The heading stands above this one, so there is no line */
-.customer-account #emailRow {
-  min-height: 78px;
-  padding-top: 0;
-  border-top: 0;
-}
-
-/* The stitches are above the login and above the end, not before the way out */
-.customer-account #logoutRow {
-  border-top-color: var(--color-paper-3);
-}
-
-.customer-account #logoutRow::before {
-  content: none;
-}
-
-.security-title,
-.customer-account #deleteRow {
-  position: relative;
-  border-top: 1px solid transparent;
-}
-
-.security-title::before,
-#deleteRow::before {
-  content: "";
-  position: absolute;
-  inset: -2px 0 auto;
-  height: 2px;
-  background-color: var(--color-thread);
-  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
-}
-
-/* ==========================================================================
-   2. THE PHOTO, or the first letter of the name in a ring of stitches
-   ========================================================================== */
-.account-face {
-  position: relative;
+.profile-card ul {
   display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 99px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background-color: var(--color-face);
-  color: var(--color-accent);
-  font-family: var(--font-display);
-  font-size: 2.625rem;
-  font-style: italic;
-  font-weight: 700;
-  line-height: 1;
+  gap: 10px;
+  margin-block: 20px 24px;
 }
 
-.account-face::before {
-  content: "";
-  position: absolute;
-  inset: 7%;
-  border: 1.25px dashed currentColor;
-  border-radius: 50%;
+.profile-card li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 1.0625rem;
+  line-height: 1.4;
 }
 
-.account-face img {
-  position: absolute;
-  inset: 0;
+.profile-card li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-card .btn {
   width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background-color: var(--color-paper-2);
-  object-fit: cover;
+  min-height: 54px;
+  margin-top: auto;
 }
 
 /* ==========================================================================
-   3. EDITING THE DETAILS
+   2. EDITING THE DETAILS
    ========================================================================== */
 .account-sheet .save-problem {
   margin-block: 0 15px;
@@ -247,7 +176,7 @@
 }
 
 /* ==========================================================================
-   4. THE OTHER DIALOGS
+   3. THE OTHER DIALOGS
    ========================================================================== */
 /* What is wrong with the new password takes the place of its rule, on one line */
 #passwordForm .is-wrong .password-rules {
@@ -279,7 +208,7 @@
 }
 
 /* ==========================================================================
-   5. TABLET AND PHONE
+   4. TABLET AND PHONE
    ========================================================================== */
 @media (max-width: 640px) {
   .customer-account,
@@ -287,35 +216,14 @@
     --gutter: 16px;
   }
 
-  .customer-account .security {
-    padding-top: 17px;
+  .profile-card ul {
+    gap: 8px;
+    margin-block: 14px 18px;
   }
 
-  .customer-account .security-who {
-    padding-bottom: 15px;
-  }
-
-  .customer-account .security-who h2 {
-    font-size: 1.3125rem;
-  }
-
-  .customer-account :is(#phoneRow, #areaRow, #emailRow) {
-    min-height: 68px;
-  }
-
-  .customer-account #emailRow {
-    padding-top: 1px;
-  }
-
-  .security-title {
-    padding-block: 14px 1px;
-    font-size: 1.125rem;
-    line-height: 24px;
-  }
-
-  .account-face {
-    width: 68px;
-    font-size: 1.75rem;
+  .profile-card li {
+    gap: 13px;
+    font-size: 1rem;
   }
 
   .account-sheet .save-problem {
@@ -399,10 +307,10 @@
 }
 
 /* ==========================================================================
-   6. WITHOUT SCRIPTS: the details are open below the page too (section 9 of my-account.css)
+   5. WITHOUT SCRIPTS: the details are open below the page too (section 11 of my-account.css)
    ========================================================================== */
 @media (scripting: none) {
-  .security-who > button.text-button,
+  #editDetails,
   .photo-ways .text-button {
     display: none;
   }
