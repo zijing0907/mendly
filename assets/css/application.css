@@ -1,0 +1,77 @@
+/* ==========================================================================
+   YOUR APPLICATION (pages/application.php): what an admin asks an expert before approving them.
+   The form is that of a service (add-service.css), after expert-shared.css.
+   ========================================================================== */
+.application-page > * {
+  max-width: 820px;
+}
+
+.application-page .service-form {
+  margin-top: 19px;
+}
+
+.application-page h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.service-form .asked-for {
+  margin-top: 10px;
+  background-color: var(--color-paper-2);
+}
+
+.application-page .photo-hint a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* --- What was asked and sent before --- */
+.application-talk {
+  margin-top: 30px;
+}
+
+.application-talk ol > li {
+  padding-block: 14px;
+}
+
+.application-talk ol > li + li {
+  border-top: 1px solid var(--color-paper-3);
+}
+
+.application-talk h3 {
+  color: var(--color-hint);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.application-talk p {
+  margin-top: 3px;
+  font-size: 1.125rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.application-talk ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 130px));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.application-talk a {
+  display: block;
+  border-radius: 10px;
+}
+
+.application-talk img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: inherit;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}

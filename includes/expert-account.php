@@ -403,7 +403,7 @@ function deleteExpert(mysqli $conn, int $expertId): array
 
         $isOver = 'c.expert_id = ? AND NOT EXISTS (SELECT 1 FROM repair_requests rq INNER JOIN services s ON s.service_id = rq.service_id
             WHERE s.expert_id = c.expert_id AND rq.customer_id = c.customer_id)';
-        $files  = serviceUploads($conn, $expertId) + array_column(allRows($conn, "SELECT m.attachment_path AS path, 'chat/chat_[0-9]+' AS owner
+        $files  = serviceUploads($conn, $expertId) + applicationUploads($conn, $expertId) + array_column(allRows($conn, "SELECT m.attachment_path AS path, 'chat/chat_[0-9]+' AS owner
             FROM messages m INNER JOIN conversations c ON c.conversation_id = m.conversation_id
             WHERE m.attachment_path IS NOT NULL AND $isOver", [$expertId]), 'owner', 'path');
 
@@ -420,6 +420,7 @@ function deleteExpert(mysqli $conn, int $expertId): array
         runSql($conn, 'DELETE i FROM service_images i INNER JOIN services s ON s.service_id = i.service_id WHERE s.expert_id = ?', [$expertId]);
         runSql($conn, 'DELETE FROM expert_favorites WHERE expert_id = ?', [$expertId]);
         runSql($conn, 'DELETE FROM email_changes WHERE expert_id = ?', [$expertId]);
+        runSql($conn, 'DELETE FROM application_actions WHERE expert_id = ?', [$expertId]);
         runSql($conn, "UPDATE services SET status = 'inactive', description = NULL WHERE expert_id = ?", [$expertId]);
         runSql($conn, "UPDATE experts SET full_name = ?, email = ?, password = ?, phone = '', state = '', city = '', business_name = '',
                 experience = '', repairing_since = NULL, years_experience = 0, description = NULL, bio = NULL,

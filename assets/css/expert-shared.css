@@ -118,11 +118,28 @@ body {
   font-size: 1.0625rem;
 }
 
-.work-status a {
+.work-status a:not(.btn) {
   color: var(--color-accent);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.25em;
+}
+
+/* What an admin needs to know, in their words (waitingNotice in includes/availability.php) */
+.asked-for {
+  margin-block: 12px 14px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background-color: var(--color-white);
+  font-size: 1.125rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.work-status .btn {
+  min-height: 50px;
+  padding-inline: 28px;
+  font-weight: 600;
 }
 
 /* ==========================================================================

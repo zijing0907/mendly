@@ -3,24 +3,7 @@
    1. The reply   2. Resolving   3. Taking it back   4. From somebody's own email app
    After workbench.js. The rules are on the server (includes/inquiries.php).
    ========================================================================== */
-// Ways to go on once somebody else was faster, or Mendly isn't sure
-const goToNext = (id) => ({
-  words: 'Open the next one',
-  act: () =>
-    show(addressWith({ next: id, id: '', page: '' }), {
-      step: 'replace',
-      focus: ['#caseTitle', '#queueTitle'],
-    }),
-});
-
-const goTo = (id, name) => ({
-  words: `See ${name}’s inquiry`,
-  act: () =>
-    show(addressWith({ id, page: '' }), {
-      step: 'replace',
-      focus: ['#caseTitle'],
-    }),
-});
+const goToInquiry = (id, name) => goTo(id, `See ${name}’s inquiry`);
 
 // ----------------------------------------------------------------------
 // 1. THE REPLY
@@ -59,7 +42,7 @@ async function resolve(fields, { id, name, button, words, unsaved, draft }) {
       title: 'That wasn’t saved',
       text: `${name}’s inquiry isn’t resolved yet. Check your connection, then try again.`,
     },
-    late: [goToNext(id), goTo(id, name)],
+    late: () => [goToNext(id), goToInquiry(id, name)],
     done: async ({ said, decision }) => {
       keepDraft(id, '');
       const undo = () =>
@@ -130,7 +113,6 @@ async function markAsResolved(form, { id, name, button }) {
 // ----------------------------------------------------------------------
 // 3. TAKING IT BACK: right after resolving it, or later
 // ----------------------------------------------------------------------
-// It opens again, because somebody wants to do something about it
 function putBack(fields, { name, button, draft = '' }) {
   const { id } = fields;
   return decide(fields, {
@@ -140,15 +122,10 @@ function putBack(fields, { name, button, draft = '' }) {
       title: 'That wasn’t saved',
       text: `${name}’s inquiry is still resolved. Check your connection, then try again.`,
     },
-    late: [goTo(id, name), { words: 'Go back' }],
+    late: () => [goToInquiry(id, name), { words: 'Go back' }],
     done: async ({ said }) => {
       if (draft) keepDraft(id, draft);
-      const isCase = workbench.classList.contains('is-case');
-      await show(addressWith({ id, show: '', page: '' }), {
-        step: isCase ? 'replace' : 'push',
-        focus: ['#caseTitle'],
-      });
-      say(said);
+      await openAgain(id, said);
     },
   });
 }

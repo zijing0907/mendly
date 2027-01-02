@@ -40,7 +40,8 @@ licence, their size and the site's Content-Security-Policy have been checked.
 **Repair experts**
 - Self-registration with a business profile; first login goes straight to creating a listing
 - **Admin approval:** new experts can set up services straight away, but customers only see them once an
-  admin approves the account. Until then they see a "being reviewed" banner, or the reason if rejected.
+  admin approves the account. Until then they see a "being reviewed" banner, what the admin still needs (they
+  answer with words and photos), or the reason if rejected.
 - **My Services** dashboard: create, edit, deactivate and delete listings, with up to 6 photos each
 - Manage incoming requests and open every photo the customer sent. Write a quote in parts beside the conversation,
   with the time the repair takes; its draft saves itself. Send a new one if the customer declines it
@@ -57,8 +58,9 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - Password reset by email over SMTP, or an on-screen link in demo mode when no mail server is configured
 - Contact form, with a workbench for its inquiries (`/admin`): the longest waiting one comes first, and admins
   search, reply by email, resolve, undo and reopen. Without an email server they reply from their own email app
-- Admin area: besides inquiries an **Experts to review** queue (approve, or reject with a reason, and the
-  expert is emailed the decision when email is configured)
+- Admin area: besides inquiries a workbench for **expert applications** with their photos, services and prices.
+  Admins approve, ask for details, or reject with a reason, and can undo a decision for 10 minutes. Who did what is
+  kept, and the expert is emailed when email is configured
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
 - **Sign-up in steps:** two for customers, three for repair experts, who also introduce their business and can add
   a photo. Stitched circles show how far you are, a step opens when the one before it is right, and going back
@@ -179,6 +181,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 > - `mendly-update-reviews.sql`, after that one, if the table `reviews` has no column `before_photo` yet
 > - `mendly-update-expert-account.sql`, if the table `experts` has no column `repairing_since` yet
 > - `mendly-update-inquiries.sql`, if there is no table `inquiry_replies` yet
+> - `mendly-update-applications.sql`, if there is no table `application_actions` yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -244,7 +247,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, broken quotation or review step, or broken link (459 checks). Run it against a freshly seeded
+location rule, broken quotation or review step, or broken link (477 checks). Run it against a freshly seeded
 database. CI runs the same script on every push.
 
 ## Project structure
@@ -272,6 +275,8 @@ database. CI runs the same script on every push.
 │   ├── reviews.php      reviews: who may write, change and delete them, their photos, and the ratings they give
 │   ├── expert-account.php  My account of experts: profile, contact details, password, and deleting it
 │   ├── inquiries.php    inquiries: finding them, replying to them, resolving them and taking that back
+│   ├── applications.php  expert applications: finding them, deciding, asking for details and undoing
+│   ├── own-application.php  what an expert sees of their own, and the details they send
 │   ├── admin.php        what every admin page needs: who may see it, and how much waits
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
@@ -279,7 +284,7 @@ database. CI runs the same script on every push.
 │   │   review-dialogs.php, review-body.php, rating-bars.php, my-account-expert.php, leave-sheet.php,
 │   │   admin-nav.php, workbench-queue.php, ask-sheet.php
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, assistant-widget.php
-├── admin/           admin login, inquiries, experts to review, review reports
+├── admin/           admin login, inquiries, expert applications, review reports
 ├── assets/          css/, js/, images/, fonts/
 ├── database/        schema, seed data and updates for older databases (blocked by .htaccess)
 ├── tests/           end-to-end smoke test
