@@ -1,6 +1,6 @@
 <?php
-// "Ask Mendly" help panel, included on every page by footer.php. The button
-// that opens it is in the header (includes/nav.php), so it never sits on top
+// "Ask Mendly" help panel, included by home-footer.php. The button
+// that opens it is in the header (home-header.php), so it never sits on top
 // of the page. Behaviour is in assets/js/assistant.js, answers come from
 // api/assistant.php.
 ?>

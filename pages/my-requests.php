@@ -3,8 +3,9 @@ require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(
 
 // Customers only. Without the role check an expert would see the requests
 // of whichever customer happens to share their numeric user_id.
-$role       = 'customer';
-$customerId = requireRole($role);
+$role        = 'customer';
+$customerId  = requireRole($role);
+$currentPage = 'requests';
 
 require_once __DIR__ . '/../includes/messages.php';   // where a request stands, and what its dialogs show
 require_once __DIR__ . '/../includes/reviews.php';    // the reviews of the finished ones
@@ -135,7 +136,7 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
                 <button type="button" id="clearSearch" aria-label="Clear search"<?php echo $search === '' ? ' hidden' : ''; ?>><?php echo icon('close'); ?></button>
             </form>
 
-            <nav class="request-tabs" aria-label="Which requests">
+            <nav class="tabs request-tabs" aria-label="Which requests">
                 <?php foreach (REQUEST_TABS as $name => [$title]): ?>
                     <a href="<?php echo e($link(['tab' => $name])); ?>" data-tab="<?php echo $name; ?>"<?php echo $name === $tab ? ' aria-current="true"' : ''; ?>><?php echo $title; ?></a>
                 <?php endforeach; ?>
@@ -222,7 +223,7 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
                 <p class="message message-error" role="alert" hidden></p>
                 <div class="ask-buttons">
                     <button type="button" class="btn btn-quiet" data-close autofocus>Keep request</button>
-                    <button type="submit" class="btn btn-main">Cancel request</button>
+                    <button type="submit" class="btn btn-danger">Cancel request</button>
                 </div>
             </form>
         </dialog>

@@ -5,10 +5,6 @@
    5. The services   6. Pages   7. Nothing found   8. Need help choosing?
    9. The sheet of filters   10. Small screens   11. Phone
    ========================================================================== */
-:root {
-  --color-blush: #f3e5e2; /* a light tint of the soft pink: the filters in use, and the help */
-  --color-field-line: rgb(70 53 51 / 0.3);
-}
 
 /* ==========================================================================
    1. HEADING AND SEARCH
@@ -22,19 +18,19 @@
 }
 
 .browse-head h1 {
-  font-size: clamp(2.0625rem, 3.06vw, 2.75rem);
+  font-size: clamp(1.75rem, 3.2vw, 3rem); /* the search is beside it */
   line-height: 1.15;
 }
 
 /* The search bar of the home page, a little lower */
 @media (min-width: 641px) {
   .browse .hero-search {
-    padding: 5px;
+    padding: 4px;
   }
 
   .browse .search-field,
   .browse .hero-search .btn {
-    height: 46px;
+    height: var(--control);
   }
 }
 
@@ -45,7 +41,7 @@
 
 .browse .search-options li:not([data-kind="service"]) + [data-kind="service"],
 .browse .search-options [data-kind="service"] + li:not([data-kind="service"]) {
-  margin-top: 13px;
+  margin-top: 12px;
 }
 
 /* A line between the two kinds */
@@ -70,7 +66,7 @@
   flex-shrink: 0;
   width: 96px;
   height: 72px;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
 }
@@ -86,8 +82,8 @@
 .search-options strong + span {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-top: 5px;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 .search-options .icon-map-pin,
@@ -102,8 +98,8 @@
   width: 100%;
   min-width: 0;
   height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--color-field-line);
+  padding: 0 16px;
+  border: 1px solid var(--color-edge);
   border-radius: var(--radius-soft);
   background-color: var(--color-white);
   color: var(--color-ink);
@@ -132,7 +128,7 @@
 }
 
 .browse-select :is(select, .pick-field) {
-  padding-right: 38px;
+  padding-right: 40px;
   appearance: none;
   cursor: pointer;
 }
@@ -180,7 +176,7 @@
 .browse-layout {
   display: grid;
   grid-template-columns: 21% minmax(0, 1fr);
-  column-gap: 22px;
+  column-gap: 24px;
   isolation: isolate; /* the suggestions lie over everything here */
 }
 
@@ -207,8 +203,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-bottom: 18px;
-  font-size: 1.4375rem;
+  padding-bottom: 16px;
+  font-size: 1.375rem;
   line-height: 1.2;
 }
 
@@ -220,7 +216,7 @@
 
 .filter-group {
   position: relative;
-  padding-block: 4px 18px;
+  padding-block: 4px 16px;
   border-top: 1px solid var(--color-line);
 }
 
@@ -237,7 +233,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   min-height: 44px;
   font-size: clamp(1rem, 1.25vw, 1.125rem);
   font-weight: 700;
@@ -255,7 +251,7 @@
 }
 
 .filter-group summary:focus-visible {
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   outline: 3px solid var(--color-focus);
 }
 
@@ -269,10 +265,14 @@
   transform: rotate(180deg);
 }
 
+.filter-group[open] > :not(summary) {
+  animation: appear var(--dur) var(--ease-out);
+}
+
 .filter-check {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 30px;
   line-height: 1.3;
   cursor: pointer;
@@ -293,7 +293,7 @@
   height: 20px;
   margin-bottom: 2px; /* level with the letters */
   border: 1.5px solid var(--color-ink);
-  border-radius: 5px;
+  border-radius: var(--radius-card);
   background-color: var(--color-white);
   appearance: none;
   cursor: pointer;
@@ -334,7 +334,7 @@
 .price-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(8px, 1vw, 14px);
+  gap: clamp(8px, 1vw, 16px);
 }
 
 .price-fields label {
@@ -375,7 +375,7 @@
   --way: calc(100% - var(--grip));
   position: relative;
   height: var(--grip);
-  margin: 6px calc((var(--circle) - var(--grip)) / 2) 0;
+  margin: 8px calc((var(--circle) - var(--grip)) / 2) 0;
 }
 
 .price-slider::before,
@@ -487,13 +487,13 @@
   bottom: 5px;
   left: 0;
   color: var(--color-error);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 18px;
   white-space: nowrap;
 }
 
 .price-fields:has(+ .filter-hint) {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 /* --- The rating: one row for each number of stars --- */
@@ -504,7 +504,7 @@
   min-height: 36px;
   padding-inline: 8px;
   margin-inline: -8px;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   line-height: 1.3;
   white-space: nowrap;
   cursor: pointer;
@@ -584,7 +584,7 @@
 
 .filter-submit {
   width: 100%;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 /* ==========================================================================
@@ -630,7 +630,7 @@
   display: flex;
   align-items: center;
   align-self: start; /* it stays there when the filters in use need two lines */
-  gap: 14px;
+  gap: 16px;
   white-space: nowrap;
 }
 
@@ -644,7 +644,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 10px;
+  column-gap: 8px;
 }
 
 /* Without a number of services they begin at the edge */
@@ -666,8 +666,8 @@
   gap: 8px;
   min-width: 0;
   height: 34px;
-  padding-inline: 14px 10px;
-  border-radius: 17px;
+  padding-inline: 16px 8px;
+  border-radius: var(--radius-large);
   background-color: var(--color-blush);
   font-size: 0.9375rem;
   white-space: nowrap;
@@ -707,8 +707,8 @@
   grid-area: list;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: clamp(14px, 1.25vw, 18px);
-  margin-top: 18px;
+  column-gap: clamp(16px, 1.25vw, 16px);
+  margin-top: 16px;
   transition: opacity var(--dur) var(--ease-out);
 }
 
@@ -800,9 +800,9 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  column-gap: 10px;
+  column-gap: 8px;
   min-height: 26px;
-  margin-top: 7px;
+  margin-top: 8px;
 }
 
 .result-expert > span:first-child {
@@ -846,7 +846,7 @@
   gap: 2px 8px;
   align-self: start; /* level with the prices beside it, however long a duration is */
   margin-block: 12px 16px;
-  padding-top: 11px;
+  padding-top: 12px;
   border-top: 1px solid var(--color-line);
 }
 
@@ -866,7 +866,7 @@
 .result-price > span {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .result-price .icon {
@@ -897,8 +897,10 @@
   transition-duration: var(--dur);
 }
 
-.result .wishlist-heart:hover {
-  background-color: var(--color-paper-2);
+@media (hover: hover) {
+  .result .wishlist-heart:hover {
+    background-color: var(--color-paper-2);
+  }
 }
 
 /* The ring is inside the circle, where a dark photo can't hide it */
@@ -937,7 +939,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 16px;
 }
 
@@ -983,27 +985,24 @@
 
 .nothing h2 {
   max-width: 100%;
-  margin-top: 22px;
-  font-size: clamp(1.625rem, 2.2vw, 2rem);
+  margin-top: 24px;
+  font-size: var(--text-dialog);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .nothing p {
-  max-width: 24em;
-  margin-top: 10px;
-  font-size: 1.125rem;
-  line-height: 1.45;
+  max-width: 26em;
+  margin-top: 8px;
+  font-size: var(--text-control);
+  line-height: 1.5;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
 .nothing .btn {
-  gap: 10px;
   min-width: min(100%, 300px);
-  min-height: 48px;
-  margin-block: 20px 6px;
-  font-size: 1.125rem;
+  margin-block: 20px 8px;
 }
 
 /* ==========================================================================
@@ -1014,8 +1013,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  margin: 14px 5px 5px;
-  padding: 14px 12px 12px;
+  margin: 16px 4px 4px;
+  padding: 16px 12px 12px;
   border-radius: var(--radius-large);
   background-color: var(--color-blush);
 }
@@ -1066,7 +1065,7 @@
 .filter-column .browse-help .browse-link {
   grid-area: 2 / 2;
   justify-self: start;
-  margin-bottom: 26px;
+  margin-bottom: 24px;
 }
 
 /* ==========================================================================
@@ -1079,7 +1078,7 @@
   max-height: calc(min(88svh, 780px) - var(--keyboard, 0px));
   margin-inline: auto;
   border: 0;
-  border-radius: 22px 22px 0 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background-color: var(--color-paper);
   color: var(--color-ink);
   translate: 0 100%;
@@ -1129,7 +1128,7 @@
   align-items: center;
   justify-content: space-between;
   margin-inline: var(--gutter);
-  padding-block: 28px 10px;
+  padding-block: 24px 8px;
   border-bottom: 1px solid var(--color-line);
   touch-action: none;
 }
@@ -1137,19 +1136,19 @@
 .sheet-head::before {
   content: "";
   position: absolute;
-  top: 11px;
-  left: calc(50% - 27px);
-  width: 54px;
-  height: 6px;
-  border-radius: 3px;
-  background-color: rgb(70 53 51 / 0.28);
+  top: 10px;
+  left: calc(50% - 24px);
+  width: 48px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--color-paper-3);
 }
 
 .sheet-head h2 {
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 1.6875rem;
+  gap: 12px;
+  font-size: var(--text-dialog);
   line-height: 1.2;
 }
 
@@ -1171,7 +1170,7 @@
   height: 44px;
   margin-right: -10px;
   border: 0;
-  border-radius: var(--radius-soft);
+  border-radius: var(--radius-small);
   background: none;
   color: inherit;
   font-size: 1.5rem;
@@ -1216,13 +1215,13 @@
 
 .sheet-body .filter-check,
 .sheet-body .filter-rating {
-  gap: 18px;
+  gap: 16px;
   min-height: 44px;
   font-size: 1.0625rem;
 }
 
 .sheet-body .price-fields {
-  gap: 14px;
+  gap: 16px;
 }
 
 .sheet-body .browse-field {
@@ -1249,7 +1248,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 20px;
-  padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-line);
 }
 
@@ -1269,15 +1268,6 @@
 .sheet-actions .btn {
   flex: 1;
   min-width: 0;
-  min-height: 48px;
-  border: 0;
-  border-radius: var(--radius-soft);
-  font-size: 1.125rem;
-  transition: opacity var(--dur) var(--ease-out);
-}
-
-.sheet-actions .btn[aria-busy="true"] {
-  opacity: 0.75;
 }
 
 /* ==========================================================================
@@ -1331,8 +1321,8 @@
 @media (max-width: 960px) {
   .browse-head {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding-block: 18px 20px;
+    gap: 16px;
+    padding-block: 16px 20px;
   }
 
   .browse-layout {
@@ -1354,17 +1344,17 @@
   .chips,
   .chips:has(+ .nothing) {
     grid-column: 1 / -1;
-    margin-top: 6px;
+    margin-top: 8px;
   }
 
   .filter-open {
     grid-area: filters;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     height: 44px;
-    padding: 0 18px 0 14px;
-    border: 1px solid var(--color-field-line);
+    padding: 0 16px;
+    border: 1px solid var(--color-edge);
     border-radius: var(--radius-soft);
     background-color: var(--color-white);
     color: var(--color-ink);
@@ -1401,7 +1391,7 @@
 
   .browse > .browse-help h2 {
     align-self: end;
-    padding-top: 6px;
+    padding-top: 8px;
   }
 
   .browse > .browse-help br {
@@ -1452,7 +1442,7 @@
 @media (max-width: 640px) {
   .browse-head {
     gap: 12px;
-    padding-block: 14px 0;
+    padding-block: 16px 0;
     border-bottom: 0;
   }
 
@@ -1462,7 +1452,7 @@
   }
 
   .browse .search-options [data-kind="service"] {
-    padding-inline: 14px;
+    padding-inline: 16px;
   }
 
   .browse-results {
@@ -1503,12 +1493,12 @@
   }
 
   .chips {
-    column-gap: 6px;
+    column-gap: 8px;
   }
 
   .chip {
-    gap: 6px;
-    padding-inline: 11px 8px;
+    gap: 8px;
+    padding-inline: 12px 8px;
     font-size: 0.875rem;
   }
 
@@ -1532,13 +1522,13 @@
   /* In a search a line parts the services from it */
   .result-count.searched,
   .nothing {
-    margin-top: 14px;
-    padding-top: 14px;
+    margin-top: 16px;
+    padding-top: 16px;
     border-top: 1px solid var(--color-line);
   }
 
   .chips + :is(.searched, .nothing) {
-    margin-top: 6px;
+    margin-top: 8px;
   }
 
   /* --- The cards: the photo on the left, the rest beside it --- */
@@ -1551,8 +1541,8 @@
     display: grid;
     grid-template: auto auto auto 1fr / 37% minmax(0, 1fr);
     column-gap: 12px;
-    margin-bottom: 14px;
-    padding-right: 11px;
+    margin-bottom: 16px;
+    padding-right: 12px;
   }
 
   .result-photo {
@@ -1574,7 +1564,7 @@
   }
 
   .result h3 {
-    margin-top: 9px;
+    margin-top: 8px;
     font-size: 1.0625rem;
     line-height: 1.2;
   }
@@ -1595,7 +1585,7 @@
   }
 
   .result-place {
-    gap: 5px;
+    gap: 4px;
     margin-top: 1px;
   }
 
@@ -1607,8 +1597,8 @@
 
   .result-price {
     align-self: end; /* at the bottom, also when the photo is taller than the words */
-    margin-block: 7px 9px;
-    padding-top: 6px;
+    margin-block: 8px;
+    padding-top: 8px;
     column-gap: 4px;
   }
 
@@ -1621,7 +1611,7 @@
   }
 
   .result-price > span {
-    gap: 5px;
+    gap: 4px;
     font-size: 0.875rem;
   }
 
@@ -1651,7 +1641,7 @@
   }
 
   .browse > .browse-help {
-    margin: 22px 5px 0;
+    margin: 24px 4px 0;
   }
 
   .browse > .browse-help h2 {
@@ -1663,7 +1653,7 @@
 @media (max-width: 374px) {
   .result {
     grid-template-columns: 35% minmax(0, 1fr);
-    column-gap: 10px;
+    column-gap: 8px;
   }
 
   .result h3 {
@@ -1679,11 +1669,11 @@
   }
 
   .result-price > span {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   .filter-open {
-    gap: 7px;
-    padding: 0 12px 0 10px;
+    gap: 8px;
+    padding: 0 12px 0 8px;
   }
 }

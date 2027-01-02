@@ -12,8 +12,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 296px);
   align-items: start;
-  gap: 24px 33px;
-  margin-top: 23px;
+  gap: 24px 32px;
+  margin-top: 24px;
 }
 
 .case-photo img {
@@ -21,7 +21,7 @@
 }
 
 .case-photos figcaption {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--color-hint);
   font-size: 1.0625rem;
   line-height: 26px;
@@ -31,7 +31,7 @@
   display: grid;
   place-content: center;
   aspect-ratio: 554 / 200;
-  border-radius: 12px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   color: var(--color-hint);
 }
@@ -40,7 +40,7 @@
    2. WHAT IS KNOWN
    ========================================================================== */
 .case-points > div {
-  padding-block: 12px 23px;
+  padding-block: 12px 24px;
 }
 
 .case-points > :first-child {
@@ -89,7 +89,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 24px;
-  padding-block: 11px;
+  padding-block: 12px;
 }
 
 .case-services li + li {
@@ -126,7 +126,7 @@
 .case-contact summary {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: fit-content;
   min-height: 52px;
   color: var(--color-accent);
@@ -164,17 +164,12 @@
    5. WORDS FOR THE EXPERT, in a dialog
    ========================================================================== */
 .note-sheet .case-field {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .note-sheet .case-field .field {
   min-height: 88px;
   max-height: 40vh;
-  font-size: 1.125rem;
-}
-
-.note-sheet .field-note {
-  color: var(--color-hint);
 }
 
 /* ==========================================================================
@@ -184,7 +179,7 @@
 @media (max-width: 1100px) {
   .case-columns {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 16px;
   }
 
   .case-photo img {
@@ -196,7 +191,7 @@
     display: flex;
     justify-content: space-between;
     gap: 20px;
-    padding-block: 10px;
+    padding-block: 8px;
   }
 
   .case-points .is-long {
@@ -210,19 +205,19 @@
 
 @media (max-width: 800px), (max-height: 520px) {
   .case-columns {
-    gap: 9px;
-    margin-top: 11px;
+    gap: 8px;
+    margin-top: 12px;
   }
 
   .case-photos figcaption {
-    margin-top: 5px;
+    margin-top: 4px;
     font-size: 1rem;
     line-height: 24px;
   }
 
   .case-points > div,
   .case-points > :first-child {
-    padding-block: 9px;
+    padding-block: 8px;
   }
 
   .case-points :is(dt, dd) {
@@ -232,7 +227,7 @@
 
   .case-services,
   .case-contact {
-    margin-top: 14px;
+    margin-top: 16px;
   }
 
   .case-services h3,
@@ -245,20 +240,11 @@
   }
 
   /* The name in it keeps the title on one line, as in a question */
-  .note-sheet .sheet-head {
-    gap: 8px;
-  }
-
-  .note-sheet h2 {
-    font-size: clamp(1.25rem, 6vw, 1.625rem);
-  }
-
   .note-sheet .case-field {
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .note-sheet .case-field .field {
     min-height: 72px;
-    font-size: 1.0625rem;
   }
 }

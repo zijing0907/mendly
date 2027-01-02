@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const isSheet = () => getComputedStyle(calendar).position === 'fixed';
 
   function placeCalendar() {
-    page.classList.toggle('drawer-open', isHeld || isSheet());
+    holdPage(isHeld || isSheet()); // header.js
     calendar.style.inset = '';
     if (isSheet()) return;
 
@@ -247,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   calendar.addEventListener('close', () => {
-    page.classList.toggle('drawer-open', isHeld);
+    holdPage(isHeld);
     button.setAttribute('aria-expanded', 'false');
     button.focus({ preventScroll: true });
   });

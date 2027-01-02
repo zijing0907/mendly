@@ -30,8 +30,8 @@ body {
 }
 
 .experts-top h1 {
-  font-size: 3rem;
-  line-height: 1.2;
+  font-size: var(--text-page);
+  line-height: 1.15;
 }
 
 /* ==========================================================================
@@ -55,9 +55,9 @@ body {
 
 :is(.expert-search, .place-field) input {
   width: 100%;
-  height: 58px;
-  padding-inline: 54px;
-  border: 1.5px solid var(--color-edge);
+  height: var(--control-large);
+  padding-inline: 52px;
+  border: 1px solid var(--color-edge);
   border-radius: var(--radius-soft);
   background-color: var(--color-white);
   color: var(--color-ink);
@@ -74,8 +74,8 @@ body {
 
 :is(.expert-search, .place-field) input:focus-visible {
   border-color: var(--color-accent);
-  outline: 3px solid rgb(118 60 72 / 0.22);
-  outline-offset: 0;
+  outline: 2px solid transparent;
+  box-shadow: var(--focus-ring);
 }
 
 /* The page has an X of its own */
@@ -92,7 +92,7 @@ body {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: none;
   color: inherit;
   font-size: 1.25rem;
@@ -129,7 +129,7 @@ body {
 
 .expert-chips ul {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   width: max-content;
 }
 
@@ -138,9 +138,9 @@ body {
   align-items: center;
   gap: 0.3em;
   min-height: 48px;
-  padding-inline: 21px;
-  border: 1.5px solid var(--color-edge);
-  border-radius: 99px;
+  padding-inline: 20px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-pill);
   font-size: 1.0625rem;
   font-weight: 600;
   white-space: nowrap;
@@ -164,7 +164,7 @@ body {
 .expert-order {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 48px;
   margin-left: auto;
   border: 0;
@@ -203,7 +203,7 @@ body {
 .experts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px 30px;
+  gap: 36px 32px;
   margin-top: 24px;
 }
 
@@ -223,14 +223,14 @@ body {
   width: 100%;
   height: auto;
   aspect-ratio: 304 / 198;
-  border-radius: var(--radius-photo);
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
 }
 
 .expert h2 {
   grid-area: 2 / 1 / 3 / -1;
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: 1.5rem;
   line-height: 1.3;
 }
@@ -240,7 +240,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-photo);
+  border-radius: var(--radius-soft);
 }
 
 .expert h2 a:focus-visible {
@@ -325,7 +325,7 @@ body {
   width: 52px;
   height: 52px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background-color: var(--color-white);
   color: var(--color-accent);
   cursor: pointer;
@@ -377,7 +377,7 @@ body {
 }
 
 .experts-note h2 {
-  font-size: 1.875rem;
+  font-size: 1.75rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -397,15 +397,7 @@ body {
 
 .experts-page .experts-note .btn {
   width: min(420px, 100%);
-  min-height: 50px;
-  font-size: 1.0625rem;
 }
-
-.experts-note .btn-quiet {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
 /* ==========================================================================
    6. WAITING: the same cards, without anything in them
    ========================================================================== */
@@ -417,7 +409,7 @@ body {
   width: 62%;
   height: 0.9em;
   margin-top: 0.7em;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background-color: var(--color-paper-2);
 }
 
@@ -459,7 +451,7 @@ body {
   }
 
   .order-sheet .sheet-body {
-    padding: 10px 22px 22px;
+    padding: 8px 24px 24px;
   }
 }
 
@@ -485,24 +477,9 @@ body {
   font-weight: 700;
 }
 
-.order-sheet [type="radio"] {
-  flex-shrink: 0;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid var(--color-hint);
-  border-radius: 50%;
-  background-color: var(--color-white);
-  cursor: pointer;
-}
-
-.order-sheet [type="radio"]:checked {
-  border: 8px solid var(--color-accent);
-}
-
 .place-label {
   display: block;
-  margin-block: 14px 6px;
+  margin-block: 16px 8px;
   font-weight: 600;
 }
 
@@ -516,8 +493,8 @@ body {
 }
 
 .place-field input {
-  height: 50px;
-  padding-inline: 47px 14px;
+  height: var(--control);
+  padding-inline: 48px 16px;
 }
 
 .place-field input[aria-invalid="true"] {
@@ -526,7 +503,7 @@ body {
 
 #placeList {
   max-height: 234px; /* half of the last one shows that there are more */
-  margin-top: 6px;
+  margin-top: 8px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-soft);
   overflow-y: auto;
@@ -540,7 +517,7 @@ body {
   align-content: center;
   gap: 0 8px;
   min-height: 46px;
-  padding: 6px 15px;
+  padding: 8px 16px;
   line-height: 1.3;
   cursor: pointer;
 }
@@ -559,7 +536,7 @@ body {
 }
 
 .place-hint {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--color-error);
   font-size: 0.9375rem;
   line-height: 1.4;
@@ -570,7 +547,7 @@ body {
 }
 
 .order-sheet .text-button {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--color-ink);
   font-size: 1rem;
   font-weight: 500;
@@ -587,32 +564,12 @@ body {
 }
 
 /* As on the page behind them */
-:is(.order-sheet, .login-sheet) .sheet-actions .btn {
-  border-radius: var(--radius-soft);
-}
-
-.login-sheet .btn-quiet {
-  border: 1.5px solid var(--color-accent);
-}
-
 /* ==========================================================================
    8. LOG IN TO SAVE, and what is saved
    ========================================================================== */
 @media (min-width: 641px) {
   .login-sheet {
-    width: min(480px, 100% - 48px);
-  }
-
-  .login-sheet .sheet-head {
-    padding: 26px 20px 12px 32px;
-  }
-
-  .login-sheet .sheet-head h2 {
-    font-size: 1.75rem;
-  }
-
-  .login-sheet .sheet-body {
-    padding: 4px 32px 32px;
+    --width: 480px;
   }
 }
 
@@ -629,7 +586,7 @@ body {
   display: block;
   width: 84px;
   height: 84px;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
 }
@@ -645,10 +602,6 @@ body {
    9. TABLET
    ========================================================================== */
 @media (max-width: 1024px) {
-  .experts-top h1 {
-    font-size: 2.5rem;
-  }
-
   .expert-search {
     flex-basis: 400px;
   }
@@ -659,7 +612,7 @@ body {
 
   .experts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 30px 24px;
+    gap: 32px 24px;
     margin-top: 16px;
   }
 }
@@ -677,18 +630,14 @@ body {
     padding-top: 16px;
   }
 
-  .experts-top h1 {
-    font-size: 2rem;
-  }
-
   .expert-search {
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .expert-search input {
-    height: 50px;
-    padding-inline: 49px 50px;
-    font-size: 1rem;
+    height: var(--control);
+    padding-inline: 48px;
+    font-size: var(--text-md);
   }
 
   .expert-search > .icon {
@@ -718,14 +667,14 @@ body {
 
   .expert-chips a {
     min-height: 44px;
-    padding-inline: 17px;
+    padding-inline: 16px;
     font-size: 1rem;
   }
 
   .expert-order {
     gap: 8px;
     min-height: 44px;
-    margin-top: 5px;
+    margin-top: 4px;
     font-size: 1rem;
   }
 
@@ -741,7 +690,7 @@ body {
 
   .expert {
     grid-template: repeat(3, auto) 1fr / 112px minmax(0, 1fr) 40px;
-    column-gap: 14px;
+    column-gap: 16px;
     min-height: 144px;
     padding-block: 16px;
   }
@@ -758,20 +707,20 @@ body {
   .expert-photo {
     grid-area: 1 / 1 / -1 / 2;
     aspect-ratio: 1;
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .expert h2 {
     grid-area: 1 / 2;
     margin-top: -2px;
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
     line-height: 1.25;
     text-wrap: wrap;
   }
 
   .expert h2 a::after {
     inset: 8px -6px;
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .expert h2 a:focus-visible::after {
@@ -827,15 +776,11 @@ body {
   }
 
   .experts-note h2 {
-    font-size: 1.4rem;
+    font-size: 1.375rem;
   }
 
   .is-waiting .expert-rating {
     width: 30%;
-  }
-
-  .slim-sheet.order-sheet .sheet-actions {
-    margin-top: 6px;
   }
 
   #placeList {

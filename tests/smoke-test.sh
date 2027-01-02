@@ -133,7 +133,7 @@ featured=$(grep -oE 'pages/service-details\.php\?id=[0-9]+' <<< "$home" | sort -
 [[ $(grep -c 'class="featured-card"' <<< "$home") == 4 && $(wc -l <<< "$featured") == 4 && "$home" != *Songket* ]] \
   || fail "the home page doesn't show four different services of approved experts"
 while read -r link; do expect "$G" "$link" 200; done <<< "$featured"
-[[ "$home" == *'<li><a href="index.php" class="active" aria-current="page">Home</a></li>'*'id="craftsButton"'*'id="how-it-works"'*'class="join"'*'href="index.php#how-it-works"'* ]] \
+[[ "$home" == *'<li><a href="index.php" aria-current="page">Home</a></li>'*'id="craftsButton"'*'id="how-it-works"'*'class="join"'*'href="index.php#how-it-works"'* ]] \
   || fail "the home page lacks 'Home', 'How it works' or the invitation for experts"
 
 # Suggestions: what people look for comes first, and none of them leads to an empty page

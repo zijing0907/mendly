@@ -55,7 +55,7 @@
 }
 
 .hero-lead {
-  margin-top: 18px;
+  margin-top: 16px;
   font-size: clamp(1.125rem, 1.4vw, 1.25rem);
   line-height: 1.5;
 }
@@ -65,7 +65,7 @@
   display: flex;
   flex-wrap: wrap;
   column-gap: 12px;
-  margin-top: 22px;
+  margin-top: 24px;
   font-size: 1.0625rem;
   font-weight: 500;
 }
@@ -132,7 +132,7 @@
 
 .hero-search {
   grid-area: search;
-  margin-top: 34px;
+  margin-top: 32px;
 }
 
 /* ==========================================================================
@@ -151,7 +151,7 @@
 }
 
 .home h2 {
-  font-size: clamp(2rem, 2.8vw, 2.5rem);
+  font-size: var(--text-section);
   line-height: 1.15;
 }
 
@@ -162,7 +162,7 @@
 .craft-list {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 24px clamp(10px, 1vw, 14px);
+  gap: 24px clamp(8px, 1vw, 16px);
   margin-top: 24px;
 }
 
@@ -225,23 +225,13 @@
 }
 
 .ask .btn {
-  gap: 10px;
-  min-height: 58px;
+  min-height: var(--control-large);
   padding-inline: clamp(28px, 3vw, 44px);
-  border-color: var(--color-accent);
   background-color: rgb(249 246 241 / 0.5);
-  color: var(--color-accent);
-  font-size: 1.25rem;
 }
 
 .ask .btn:hover {
   background-color: var(--color-light);
-}
-
-.ask .btn .icon {
-  width: 1.375em;
-  height: 1.375em;
-  stroke-width: 1.75;
 }
 
 /* ==========================================================================
@@ -258,7 +248,7 @@
 .featured-list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(14px, 1.4vw, 20px);
+  gap: clamp(16px, 1.4vw, 20px);
   margin-top: 24px;
 }
 
@@ -275,7 +265,7 @@
 
 .featured-photo {
   flex-shrink: 0;
-  margin: -1px -1px 14px; /* over the card's border */
+  margin: -1px -1px 16px; /* over the card's border */
   aspect-ratio: 3 / 2;
   border-radius: var(--radius-large);
   background-color: var(--color-paper-2);
@@ -296,8 +286,10 @@
   transition-duration: var(--dur);
 }
 
-.featured-card .wishlist-heart:hover {
-  background-color: var(--color-paper-2);
+@media (hover: hover) {
+  .featured-card .wishlist-heart:hover {
+    background-color: var(--color-paper-2);
+  }
 }
 
 /* The ring is inside the circle, where a dark photo can't hide it */
@@ -347,7 +339,7 @@
   align-items: center;
   justify-content: space-between;
   margin: auto var(--inside) 0;
-  padding-block: 6px;
+  padding-block: 8px;
   border-top: 1px solid var(--color-line);
   color: var(--color-accent);
   font-family: var(--font-display);
@@ -472,7 +464,7 @@
 }
 
 .how-steps h3 {
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: clamp(1.25rem, 1.7vw, 1.5rem);
   line-height: 1.3;
 }
@@ -508,27 +500,17 @@
 }
 
 .join p {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 1.0625rem;
 }
 
 .home .join h2 {
-  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+  font-size: var(--text-part);
 }
 
 .join .btn {
-  gap: 8px;
-  min-height: 56px;
-  padding-inline: clamp(18px, 2vw, 28px);
-  font-size: 1.0625rem;
-}
-
-.join .btn .icon {
-  transition: translate var(--dur) var(--ease-out);
-}
-
-.join .btn:hover .icon {
-  translate: 4px;
+  min-height: var(--control-large);
+  padding-inline: clamp(16px, 2vw, 28px);
 }
 
 /* ==========================================================================
@@ -693,7 +675,7 @@
   }
 
   .hero-search {
-    margin-top: 18px;
+    margin-top: 16px;
   }
 
   .hero-photo {
@@ -716,7 +698,7 @@
 
   .craft-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 14px;
+    gap: 16px;
     margin-top: 16px;
   }
 
@@ -734,7 +716,7 @@
   .ask {
     flex-direction: column;
     justify-content: center;
-    gap: 14px;
+    gap: 16px;
     min-height: 0;
     margin-top: 24px;
     padding: 24px 16px;
@@ -746,9 +728,8 @@
   }
 
   .ask .btn {
-    min-height: 48px;
+    min-height: var(--control);
     padding-inline: 28px;
-    font-size: 1.0625rem;
   }
 
   .featured,
@@ -772,7 +753,7 @@
   }
 
   .featured-photo {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   /* The white circle is smaller than the button */
@@ -819,12 +800,12 @@
     grid-row: 2;
     width: 26px;
     height: auto;
-    margin: 3px auto 3px 27px;
+    margin: 3px auto 3px 28px;
   }
 
   .how-steps h3 {
     margin-top: 0;
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
   }
 
   .how-steps p {
@@ -834,7 +815,7 @@
 
   .join {
     grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
-    gap: 10px 14px;
+    gap: 8px 16px;
     min-height: 0;
     margin-top: 40px;
     padding: 12px;
@@ -856,9 +837,9 @@
   }
 
   .join .btn {
-    min-height: 46px;
+    min-height: var(--control-compact);
     padding-inline: 8px;
-    font-size: 1rem;
+    font-size: var(--text-md);
   }
 }
 

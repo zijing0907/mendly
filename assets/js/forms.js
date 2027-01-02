@@ -818,6 +818,7 @@ document.querySelectorAll('[data-busy]').forEach((button) => {
       event.preventDefault();
       return;
     }
+    button.style.minWidth = `${button.offsetWidth}px`; // what is beside it stays where it is
     button.classList.add('is-busy');
     button.textContent = button.dataset.busy;
     spoken.textContent = button.dataset.busy;
@@ -825,6 +826,7 @@ document.querySelectorAll('[data-busy]').forEach((button) => {
 
   function rest() {
     button.classList.remove('is-busy');
+    button.style.minWidth = '';
     button.innerHTML = label;
   }
 

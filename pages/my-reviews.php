@@ -95,7 +95,7 @@ $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
             <section aria-labelledby="reviewsHead">
                 <h2 class="visually-hidden" id="reviewsHead">Reviews</h2>
                 <div class="reviews-tools">
-                    <nav class="review-tabs" aria-label="Which reviews">
+                    <nav class="tabs review-tabs" aria-label="Which reviews">
                         <a href="<?php echo $link(['show' => 'all']); ?>" id="allReviews" data-filter<?php echo $current($isAll); ?>>All <?php echo number_format($rating['count']); ?></a>
                         <a href="<?php echo $link(['show' => 'unanswered']); ?>" id="waitingReviews" data-filter<?php echo $current(!$isAll); ?>><?php echo $waiting; ?></a>
                     </nav>
@@ -189,7 +189,7 @@ $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
                 <p id="deleteText"></p>
                 <p class="message message-error" role="alert" hidden></p>
                 <div class="sheet-actions">
-                    <button type="button" class="btn btn-main" id="deleteNow">Delete reply</button>
+                    <button type="button" class="btn btn-danger" id="deleteNow">Delete reply</button>
                     <button type="button" class="btn btn-quiet" data-close>Keep reply</button>
                 </div>
             </div>
@@ -207,7 +207,7 @@ $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
                     <?php include __DIR__ . '/../includes/report-photos.php'; ?>
                     <fieldset role="radiogroup" aria-labelledby="reportTitle" aria-describedby="reportNote reason_error" aria-required="true">
                         <?php foreach (OWN_REPORT_REASONS as $value => $name): ?>
-                            <label><span><?php echo $name; ?></span> <input type="radio" name="reason" value="<?php echo $value; ?>"></label>
+                            <label><span><?php echo $name; ?></span> <input type="radio" class="radio" name="reason" value="<?php echo $value; ?>"></label>
                         <?php endforeach; ?>
                     </fieldset>
                     <p class="field-error" id="reason_error" aria-live="polite"></p>

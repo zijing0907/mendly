@@ -165,7 +165,7 @@ $seeNew = $news === 'added' && $isLive && $about && !$about['is_hidden'] ? $seeI
                 <p id="deleteText"></p>
                 <p class="message message-error" role="alert" hidden></p>
                 <div class="sheet-actions">
-                    <button type="submit" class="btn btn-main">Delete service</button>
+                    <button type="submit" class="btn btn-danger">Delete service</button>
                     <button type="button" class="btn btn-quiet" data-close>Keep service</button>
                 </div>
             </form>

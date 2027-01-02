@@ -4,10 +4,6 @@
    1. The box   2. Its head   3. What it is about   4. The messages   5. Cards
    6. When there is nothing yet   7. The field   8. Over the whole page   9. Phone
    ========================================================================== */
-:root {
-  --color-soft-line: #eedcdb; /* the thin lines in a conversation */
-}
-
 /* ==========================================================================
    1. THE BOX
    ========================================================================== */
@@ -24,19 +20,6 @@
 .conversation[hidden] {
   display: none;
 }
-
-.conversation .btn {
-  font-weight: 600;
-}
-
-.conversation .btn-quiet {
-  color: var(--color-accent);
-}
-
-.conversation .btn-quiet:hover {
-  background-color: var(--color-blush);
-}
-
 /* ==========================================================================
    2. ITS HEAD
    ========================================================================== */
@@ -44,7 +27,7 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 56px;
   margin-bottom: 12px;
 }
@@ -59,7 +42,7 @@
 }
 
 .conversation-face .initials-avatar {
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
 }
 
 .conversation-person {
@@ -68,13 +51,13 @@
 }
 
 .conversation h2 {
-  font-size: 1.4375rem;
+  font-size: 1.375rem;
   line-height: 1.15;
   outline: 0; /* it only gets the focus when the page moves it there */
 }
 
 .conversation .verified {
-  gap: 6px;
+  gap: 8px;
   margin-top: 2px;
   font-size: 0.9375rem;
 }
@@ -92,7 +75,7 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background: none;
   color: inherit;
   font-size: 1.375rem;
@@ -117,9 +100,9 @@
   flex-shrink: 0;
   grid-template-columns: 78px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 15px;
-  padding: 10px 16px 10px 10px;
-  border-radius: 13px;
+  gap: 0 16px;
+  padding: 8px 16px 8px 8px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-note);
 }
 
@@ -127,7 +110,7 @@
 .about-blank {
   width: 78px;
   height: 68px;
-  border-radius: 11px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
 }
@@ -137,7 +120,7 @@
   place-content: center;
   background-color: var(--color-blush);
   color: var(--color-accent);
-  font-size: 1.625rem;
+  font-size: 1.5rem;
 }
 
 .about-card h3 {
@@ -146,15 +129,15 @@
 }
 
 .about-words > p:not(.badge) {
-  margin-top: 5px;
-  font-size: 0.96875rem;
+  margin-top: 4px;
+  font-size: 0.9375rem;
 }
 
 /* The link covers the card */
 .about-link {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -163,7 +146,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 13px;
+  border-radius: var(--radius-soft);
 }
 
 .about-link:focus-visible {
@@ -211,9 +194,9 @@
 
 /* --- Where the repair stands (request-dialogs.css): smaller, and green once it is agreed --- */
 .conversation .badge {
-  gap: 7px;
+  gap: 8px;
   min-height: 0;
-  margin-top: 5px;
+  margin-top: 4px;
   padding: 4px 12px;
   font-size: 0.875rem;
   font-weight: 700;
@@ -264,7 +247,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: 16px;
-  margin-block: 14px;
+  margin-block: 16px;
   color: var(--color-hint);
   font-size: 0.9375rem;
   line-height: 1.4;
@@ -277,7 +260,7 @@
   flex: 1;
   min-width: 14px;
   height: 1px;
-  background-color: var(--color-soft-line);
+  background-color: var(--color-rule);
 }
 
 .row {
@@ -285,7 +268,7 @@
   flex-shrink: 0;
   flex-direction: column;
   align-items: flex-start;
-  margin-bottom: 13px;
+  margin-bottom: 12px;
 }
 
 /* Another one of the same person right after it */
@@ -299,10 +282,10 @@
 
 .bubble {
   max-width: min(420px, 86%);
-  padding: 12px 17px;
-  border-radius: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-large);
   background-color: var(--color-paper-2);
-  font-size: 1.03125rem;
+  font-size: 1rem;
   line-height: 1.4;
 }
 
@@ -319,8 +302,8 @@
 .row-foot {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 5px 6px 0;
+  gap: 8px;
+  margin: 4px 8px 0;
   color: var(--color-hint);
   font-size: 0.875rem;
   line-height: 1.4;
@@ -341,12 +324,12 @@
   display: grid;
   gap: 4px;
   margin: -4px -9px 0;
-  border-radius: 11px;
+  border-radius: var(--radius-soft);
   overflow: hidden;
 }
 
 .bubble-photos + p {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .bubble-photos:last-child {
@@ -396,7 +379,7 @@
 }
 
 .photo-gone {
-  padding: 26px 16px;
+  padding: 24px 16px;
   background-color: rgb(70 53 51 / 0.1);
   font-size: 0.9375rem;
   text-align: center;
@@ -417,9 +400,9 @@
 .not-sent > * {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 9px;
+  padding: 0 8px;
 }
 
 .not-sent p {
@@ -429,7 +412,7 @@
 
 .not-sent button {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background: none;
   color: var(--color-accent);
   font-weight: inherit;
@@ -455,9 +438,9 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 16px;
   border: 1px solid var(--color-paper-3);
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background-color: var(--color-white);
   box-shadow: var(--shadow-menu);
   color: var(--color-accent);
@@ -492,9 +475,9 @@
    ========================================================================== */
 .talk-card {
   width: min(390px, 100%);
-  padding: 15px 18px 17px;
+  padding: 16px;
   border: 1px solid var(--color-paper-3);
-  border-radius: 16px;
+  border-radius: var(--radius-large);
   background-color: var(--color-white);
 }
 
@@ -506,9 +489,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding-bottom: 12px;
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
   line-height: 1.2;
 }
 
@@ -530,7 +513,7 @@
 }
 
 .talk-card > p:not([class]) {
-  margin-block: 11px 13px;
+  margin-block: 12px;
   line-height: 1.4;
 }
 
@@ -544,7 +527,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 2px 16px;
-  margin-block: 9px 11px;
+  margin-block: 8px 12px;
   font-weight: 500;
 }
 
@@ -559,7 +542,7 @@
 .card-amount span {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .card-amount .icon {
@@ -574,7 +557,7 @@
 }
 
 .card-day {
-  margin-top: 11px;
+  margin-top: 12px;
   font-weight: 600;
 }
 
@@ -585,7 +568,7 @@
 }
 
 .talk-card .rows {
-  margin-block: 4px 6px;
+  margin-block: 4px 8px;
 }
 
 .talk-card .btn {
@@ -605,7 +588,7 @@
 }
 
 :is(.card-text, .card-day) + .card-foot {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .card-link {
@@ -639,7 +622,7 @@
 /* A review */
 .talk-card .stars {
   display: block;
-  margin-block: 14px 13px;
+  margin-block: 16px 12px;
   font-size: 1.375rem;
 }
 
@@ -657,11 +640,11 @@
 .conversation-next:not(:empty) {
   display: grid;
   flex-shrink: 0;
-  padding-block: 4px 14px;
+  padding-block: 4px 16px;
 }
 
 .conversation-next .btn {
-  min-height: 54px;
+  min-height: var(--control-large);
 }
 
 /* ==========================================================================
@@ -705,26 +688,26 @@
 }
 
 .nothing-yet h3 {
-  margin-block: 14px 7px;
-  font-size: 1.875rem;
-  line-height: 1.15;
+  margin-block: 16px 8px;
+  font-size: var(--text-dialog);
+  line-height: 1.2;
 }
 
 .nothing-yet h3 + p {
-  margin-bottom: 13px;
+  margin-bottom: 12px;
 }
 
 .question {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
   min-height: 56px;
-  margin-top: 11px;
-  padding: 8px 18px;
+  margin-top: 12px;
+  padding: 8px 16px;
   border: 1.3px solid var(--color-accent);
-  border-radius: 13px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-white);
   color: inherit;
   font-weight: 600;
@@ -746,7 +729,7 @@
 
 .question-note {
   align-self: flex-start;
-  margin: 10px 4px 0;
+  margin: 8px 4px 0;
   color: var(--color-hint);
   font-size: 0.9375rem;
 }
@@ -797,9 +780,9 @@
    ========================================================================== */
 .connection-note {
   flex-shrink: 0;
-  margin-bottom: 10px;
-  padding: 9px 14px;
-  border-radius: 10px;
+  margin-bottom: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-amber);
   color: var(--color-amber-ink);
   font-size: 0.9375rem;
@@ -812,8 +795,8 @@
 
 .conversation-over {
   flex-shrink: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-soft-line);
+  padding-top: 16px;
+  border-top: 1px solid var(--color-rule);
   color: var(--color-hint);
   line-height: 1.45;
 }
@@ -825,8 +808,8 @@
   grid-template-columns: var(--size) minmax(0, 1fr) var(--size);
   align-items: end;
   gap: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-soft-line);
+  padding-top: 16px;
+  border-top: 1px solid var(--color-rule);
 }
 
 .composer > button {
@@ -841,10 +824,10 @@
 
 .composer-attach {
   border: 1.3px solid var(--color-thread);
-  border-radius: 12px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-white);
   color: var(--color-accent);
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
 }
 
 .composer-attach:hover {
@@ -872,9 +855,9 @@
   width: 100%;
   min-height: var(--size);
   max-height: 154px;
-  padding: 11px 16px;
+  padding: 12px 16px;
   border: 1.3px solid var(--color-edge);
-  border-radius: 12px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-white);
   color: var(--color-ink);
   font-size: 1rem;
@@ -903,10 +886,10 @@
 /* --- With a photo: everything together in one box --- */
 .composer.has-photo {
   --size: 46px;
-  gap: 12px 9px;
+  gap: 12px 8px;
   padding: 12px;
   border: 1px solid var(--color-thread);
-  border-radius: 18px;
+  border-radius: var(--radius-large);
   background-color: var(--color-white);
 }
 
@@ -923,7 +906,7 @@
   display: block;
   width: 100%;
   height: 196px;
-  border-radius: 12px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
 }
@@ -967,7 +950,7 @@ html.talk-open .conversation {
   position: fixed;
   inset: var(--view-top, 0px) 0 var(--keyboard, 0px);
   z-index: calc(var(--z-drawer) + 1);
-  padding: 18px calc(var(--gutter) + var(--safe-right))
+  padding: 16px calc(var(--gutter) + var(--safe-right))
     calc(16px + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
   border: 0;
   border-radius: 0;
@@ -997,7 +980,7 @@ html.talk-open .toasts {
 @media (max-width: 640px) {
   html.talk-open .conversation {
     padding-inline: calc(16px + var(--safe-left)) calc(16px + var(--safe-right));
-    padding-top: 14px;
+    padding-top: 16px;
   }
 
   .conversation-head {
@@ -1009,19 +992,19 @@ html.talk-open .toasts {
   }
 
   .conversation-face .initials-avatar {
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
   }
 
   .conversation h2 {
-    font-size: 1.3125rem;
+    font-size: 1.25rem;
   }
 
   .about-card {
-    padding-right: 10px;
+    padding-right: 8px;
   }
 
   .is-service h3 {
-    font-size: 1.15625rem;
+    font-size: 1.125rem;
   }
 
   /* Only the arrow. The words are still there for a screen reader. */
@@ -1060,10 +1043,6 @@ html.talk-open .toasts {
 
 /* A low window */
 @media (max-height: 760px) {
-  .nothing-yet h3 {
-    font-size: 1.5rem;
-  }
-
   .composer-photo :is(img, video) {
     height: 150px;
   }

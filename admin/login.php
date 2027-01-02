@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-main" aria-disabled="true">Sign in</button>
+            <button type="submit" class="btn btn-main" data-busy="Signing in…" aria-disabled="true">Sign in</button>
             <a class="text-link" href="../index.php">Back to Mendly</a>
         </form>
     </main>

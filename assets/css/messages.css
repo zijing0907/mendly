@@ -12,10 +12,10 @@
   width: min(100% - 2 * var(--gutter), 1348px);
   height: calc(100dvh - var(--main-header-height) - 48px);
   min-height: 500px;
-  margin-block: 22px 26px;
+  margin-block: 24px;
   padding: 0;
   border: 1px solid var(--color-paper-3);
-  border-radius: 20px;
+  border-radius: var(--radius-sheet);
   background-color: var(--color-white);
   overflow: hidden;
 }
@@ -25,11 +25,11 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 20px 18px 0;
+  padding: 20px 16px 0;
 }
 
 .messages .conversation {
-  padding: 18px 24px;
+  padding: 16px 24px;
   border-left: 1px solid var(--color-paper-3);
 }
 
@@ -45,12 +45,12 @@
 .inbox-title {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .inbox h1 {
   flex-shrink: 0;
-  font-size: 2.375rem;
+  font-size: 2.25rem;
   line-height: 1.15;
   outline: 0;
 }
@@ -93,10 +93,10 @@
   flex-shrink: 0;
   align-items: center;
   height: 48px;
-  margin-top: 14px;
-  padding-left: 15px;
+  margin-top: 16px;
+  padding-left: 16px;
   border: 1.3px solid var(--color-edge);
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-white);
 }
 
@@ -110,7 +110,7 @@
   flex: 1;
   align-self: stretch;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   background: none;
   color: inherit;
@@ -155,41 +155,17 @@
 }
 
 .inbox-tabs {
-  display: flex;
   flex-shrink: 0;
-  gap: 12px;
   margin-block: 8px;
   border-bottom: 1px solid var(--color-paper-3);
 }
 
 .inbox-tabs a {
-  position: relative;
-  min-height: 44px;
-  padding: 9px 14px 10px;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 25px;
-}
-
-.inbox-tabs a:hover {
-  color: var(--color-accent);
-}
-
-.inbox-tabs [aria-current] {
-  color: var(--color-accent);
-  font-weight: 700;
+  min-height: var(--control-compact);
+  gap: 8px;
 }
 
 /* Stitched to the line */
-.inbox-tabs [aria-current]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -2px;
-  height: 3px;
-  background-color: currentColor;
-  mask: var(--stitch-fine) 0 0 / 11px 3px round no-repeat;
-}
-
 /* ==========================================================================
    4. A CONVERSATION IN THE LIST
    ========================================================================== */
@@ -197,10 +173,10 @@
   display: grid;
   grid-template: auto auto auto / 80px minmax(0, 1fr) auto;
   align-content: center;
-  gap: 2px 11px;
+  gap: 2px 12px;
   min-height: 98px;
-  padding: 10px 13px 10px 10px;
-  border-radius: 14px;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--radius-soft);
   transition: background-color var(--dur) var(--ease-out);
 }
 
@@ -214,7 +190,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 1px;
-  background-color: var(--color-soft-line);
+  background-color: var(--color-rule);
 }
 
 .inbox-list li:has([aria-current])::after,
@@ -241,7 +217,7 @@
   align-self: center;
   width: 80px;
   height: 78px;
-  border-radius: 11px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
 }
@@ -251,7 +227,7 @@
   place-content: center;
   background-color: var(--color-blush);
   color: var(--color-accent);
-  font-size: 1.625rem;
+  font-size: 1.5rem;
 }
 
 .inbox-row[aria-current] .row-blank {
@@ -266,7 +242,7 @@
 .row-words > * {
   grid-column: 2;
   overflow: hidden;
-  font-size: 0.96875rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -331,7 +307,7 @@
    5. NOTHING IN IT
    ========================================================================== */
 .inbox-note .empty-note {
-  padding: 34px 8px;
+  padding: 32px 8px;
   text-align: center;
 }
 
@@ -350,22 +326,22 @@
 }
 
 .no-messages h2 {
-  margin-block: 14px 7px;
-  font-size: 1.875rem;
+  margin-block: 16px 8px;
+  font-size: var(--text-dialog);
+  line-height: 1.2;
 }
 
 .no-messages p {
-  max-width: 17em;
+  max-width: 18em;
   margin-bottom: 24px;
-  font-size: 1.0625rem;
+  font-size: var(--text-control);
   line-height: 1.5;
   text-wrap: balance;
 }
 
 .no-messages .btn {
   width: 100%;
-  min-height: 54px;
-  font-weight: 600;
+  min-height: var(--control-large);
 }
 
 /* Then there is nothing to search either, and the box is only for the teddy */
@@ -402,7 +378,7 @@
 
   .inbox {
     min-height: inherit;
-    padding: 14px 0 24px;
+    padding: 16px 0 24px;
   }
 
   .inbox-tabs {
@@ -425,7 +401,7 @@
     position: absolute;
     inset: auto 0 0;
     height: 1px;
-    background-color: var(--color-soft-line);
+    background-color: var(--color-rule);
     opacity: 1;
   }
 

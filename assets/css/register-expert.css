@@ -20,7 +20,6 @@
 
   .join-form .is-dense {
     --row: 4px;
-    --field-height: 48px;
   }
 
   .join-form .is-dense textarea.field {
@@ -45,7 +44,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-md);
-  padding: 11px var(--space-md);
+  padding: 12px var(--space-md);
   border: 1.5px solid var(--color-edge);
   border-radius: var(--radius-field);
   background-color: var(--color-field);
@@ -136,17 +135,13 @@
 /* The button that people see. The input above it takes the click. */
 .photo-card .btn {
   width: auto;
-  min-height: 44px;
+  min-height: var(--control-compact);
   margin: 0;
-  padding-inline: 20px;
-  border: 1.5px solid var(--color-ink);
-  background-color: transparent;
-  color: var(--color-ink);
   font-size: var(--text-md);
 }
 
 .photo-card:has(input:hover) .btn {
-  background-color: var(--color-paper-2);
+  background-color: var(--color-blush);
 }
 
 .photo-card:has(input:active) .btn {

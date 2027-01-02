@@ -63,7 +63,7 @@ $more    = $isExperts ? ['Find experts', 'pages/experts.php'] : ['Browse service
             <h1 tabindex="-1">Saved</h1>
             <a class="details-link saved-more" href="<?php echo $more[1]; ?>"<?php echo $isEmpty ? ' hidden' : ''; ?>><span><?php echo $more[0]; ?></span></a>
 
-            <nav class="account-tabs" aria-label="What you’ve saved">
+            <nav class="tabs account-tabs" aria-label="What you’ve saved">
                 <?php foreach (['services' => 'Services', 'experts' => 'Experts'] as $name => $label): ?>
                     <a href="<?php echo savedUrl($name); ?>"<?php echo $name === $tab ? ' aria-current="page"' : ''; ?>><?php echo $label; ?> <span data-count="<?php echo $name; ?>"><?php echo $name === $tab ? count($rows) : $counts[$name]; ?></span></a>
                 <?php endforeach; ?>

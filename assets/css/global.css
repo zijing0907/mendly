@@ -19,8 +19,8 @@
 
 /* ==========================================================================
    GLOBAL STYLES (loaded by every page)
-   1. Fonts and tokens   2. Reset   3. Stitches and buttons   4. Header and menu
-   5. Mobile drawer      6. Footer  7. Icons and avatars      8. Focus and forms
+   1. Fonts and tokens    2. Reset   3. Stitches and buttons
+   4. Icons and avatars   5. Focus, and the list of a field
    ========================================================================== */
 
 /* ==========================================================================
@@ -46,58 +46,67 @@
 
 :root {
   /* Brand palette */
-  --color-light: rgba(249, 246, 240, 1); /* Light Oat White (backgrounds) */
-  --color-medium: rgba(169, 136, 133, 1); /* Lotus Rose (brand) */
-  --color-dark: rgba(74, 55, 53, 1); /* Caramel Dark Brown (text, main buttons) */
-  --color-subtle-dark: rgba(122, 98, 96, 1); /* Muted Cocoa (secondary text) */
+  --color-light: #f9f6f1; /* cream: the page */
+  --color-dark: #463533; /* dark brown: text */
+  --color-accent: #763c48; /* burgundy: the main button, links, the current choice */
+  --color-paper-2: #eee7db; /* sand: labels and bands */
+  --color-paper-3: #dabfbe; /* soft pink */
+  --color-blush: #fce8ea; /* pale pink: what is chosen, and the ring of a field in use */
+  --color-white: #fff; /* cards, fields, menus and dialogs */
 
   /* The same palette by job */
   --color-paper: var(--color-light);
-  --color-paper-2: oklch(93% 0.02 75); /* oat cloth: the labels */
-  --color-paper-3: oklch(83% 0.038 20); /* dusty rose cloth: a tint of Lotus Rose */
-  --color-field: oklch(99% 0.004 85); /* inside a text field */
-  --color-white: #fff; /* fields, menus and dialogs */
-  --color-edge: oklch(60% 0.03 30); /* the thin edge of a field on a sign-up page */
+  --color-field: var(--color-white);
   --color-ink: var(--color-dark);
-  --color-ink-deep: oklch(30% 0.03 25); /* footer */
+  --color-ink-deep: #3b2321;
   --color-on-dark: var(--color-light);
   --color-on-dark-2: oklch(84% 0.02 40); /* quieter text on brown */
-  --color-muted: var(--color-subtle-dark);
-  --color-rule: oklch(85% 0.025 40);
-  --color-seam: oklch(40% 0.03 25 / 0.2); /* a fine line on any cloth */
-  --color-seam-dark: oklch(97% 0.01 85 / 0.22); /* the same on brown */
-  --color-accent: oklch(44% 0.1 8); /* the logo's rose, deepened until it reads as text */
+  --color-muted: #75605e;
+  --color-hint: var(--color-muted);
+  --color-edge: oklch(60% 0.03 30); /* the edge of a field */
+  --color-rule: #e4d7d4; /* a fine line between rows */
+  --color-line: rgb(70 53 51 / 0.16); /* the same on any cloth, and around a card */
   --color-accent-ink: var(--color-light);
   --color-focus: var(--color-accent);
-  --color-thread: oklch(66% 0.086 9); /* the logo's own rose */
+  --color-thread: oklch(66% 0.086 9); /* stitches, never text: the logo's own rose */
   --color-thread-light: oklch(80% 0.06 14); /* the same thread on dark cloth */
-  --color-shade: oklch(30% 0.03 25 / 0.55); /* behind the open drawer */
+  --color-shade: oklch(30% 0.03 25 / 0.55); /* behind a dialog and the open menu */
   --color-error: rgb(143 52 47);
+  --color-error-deep: rgb(112 36 32);
   --color-error-paper: rgb(176 65 62 / 0.08);
   --color-ok: oklch(52% 0.115 150); /* a field that is right */
   --color-open: oklch(52% 0.012 40); /* a password rule that isn't met yet */
   --color-fair: oklch(63% 0.12 65); /* a password that will do, but could be stronger */
   --color-off: oklch(87% 0.007 60); /* a button that can't be pressed yet */
-  --color-off-ink: oklch(48% 0.012 40);
-  --color-star: oklch(55% 0.11 70); /* rating stars, the brass of pins and thimbles */
+  --color-off-ink: oklch(46% 0.012 40);
+  --color-star: #b06800; /* rating stars */
   --color-star-off: oklch(80% 0.025 60); /* the stars not reached */
 
-  /* Type */
+  /* Where a repair stands: soft cloth, with dark words on it */
+  --color-amber: #ffebca;
+  --color-amber-ink: #543200;
+  --color-green: #dff0dc;
+  --color-green-ink: #1d4d23;
+  --color-blue: #dde8f3;
+  --color-blue-ink: #23466a;
+  --color-grey: #ece5e2;
+
+  /* Type: 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 36, 40 and 48px */
   --font-display: "Besley", Georgia, serif;
   --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
   --tracking-display: -0.015em;
   --text-xs: 0.875rem;
   --text-sm: 0.9375rem;
   --text-md: 1rem;
+  --text-control: 1.0625rem; /* buttons and menus */
   --text-lg: 1.125rem;
-  --text-lead: clamp(1.125rem, 0.3vw + 1rem, 1.25rem);
-  --text-title: clamp(1.25rem, 0.5vw + 1.0625rem, 1.5625rem);
+  --text-title: clamp(1.25rem, 0.5vw + 1.0625rem, 1.5rem);
   --text-quote: clamp(1.5rem, 1.25vw + 1.125rem, 2.25rem);
   --text-section: clamp(2rem, 2.6vw + 0.875rem, 3.25rem);
-  --text-statement: clamp(2.25rem, 4vw + 0.75rem, 4.75rem);
-  /* Working screens (accounts, forms, admin) keep one size on every window */
-  --text-subhead: 1.375rem;
-  --text-head: 2.25rem;
+  --text-page: clamp(1.75rem, 1rem + 2.4vw, 3rem); /* the name of a page */
+  --text-section: clamp(1.75rem, 1rem + 1.7vw, 2.5rem); /* the parts of an open page, like Home and About us */
+  --text-part: clamp(1.5rem, 1rem + 1.25vw, 2rem); /* the parts of a page with cards and lists */
+  --text-dialog: clamp(1.5rem, 2.2vw, 1.75rem); /* the name of a dialog */
 
   /* Space, on a 4px scale */
   --space-2xs: 4px;
@@ -108,16 +117,39 @@
   --space-xl: 40px;
   --space-2xl: 64px;
   --space-3xl: 96px;
-  --container: 1520px;
-  --gutter: clamp(16px, 4.45vw, 64px);
-  --main-header-height: 88px;
+  --container: 1440px;
+  --gutter: clamp(20px, 3.2vw, 46px);
+  --main-header-height: 80px;
 
-  /* Shape and motion */
+  /* The page reaches the edges of a phone's screen where it has viewport-fit=cover. These keep
+     clear of the notch and the home line. */
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Buttons and fields: in a row of others, everywhere else, and the one thing to do */
+  --control-compact: 44px;
+  --control: 48px;
+  --control-large: 52px;
+
+  /* Corners, shadows and motion */
   --radius-card: 4px;
-  --radius-field: 10px; /* fields and buttons on a sign-up page */
+  --radius-small: 8px; /* something small in a card, such as the X of a dialog */
+  --radius-soft: 12px; /* buttons, fields and photos */
+  --radius-field: var(--radius-soft);
+  --radius-large: 16px; /* cards */
+  --radius-sheet: 20px; /* dialogs */
   --radius-round: 50%;
+  --radius-pill: 99px;
+  --shadow-soft:
+    0 1px 2px rgb(70 53 51 / 0.06), 0 8px 24px rgb(70 53 51 / 0.09);
+  --shadow-menu:
+    0 2px 6px rgb(70 53 51 / 0.08), 0 16px 40px rgb(70 53 51 / 0.14);
+  --focus-ring:
+    0 0 0 1px var(--color-accent), 0 0 0 4px var(--color-blush); /* around the field in use */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-short: 220ms;
+  --dur: 200ms;
+  --dur-short: var(--dur);
   --dur-long: 420ms;
   --dur-sew: 1100ms;
 
@@ -161,7 +193,13 @@
 
 @media (max-width: 1024px) {
   :root {
-    --main-header-height: 80px;
+    --main-header-height: 64px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gutter: 20px;
   }
 }
 
@@ -247,26 +285,82 @@ ul {
   }
 }
 
-/* Buttons. .btn-main is the one thing a page is for (the home page search);
-   .btn-quiet is for the others. */
+/* Buttons. .btn-main is the one thing a page is for, .btn-quiet is for the others. A button is
+   48px high. .btn-small is for a row of other things, and .btn-large for the one thing to do on
+   a page or in a dialog. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 var(--space-md);
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius-card);
+  gap: var(--space-xs);
+  min-height: var(--control);
+  padding: 0 20px;
+  border: 1.5px solid var(--color-accent);
+  border-radius: var(--radius-soft);
+  background-color: var(--color-white);
+  color: var(--color-accent);
   font-family: var(--font-body);
-  font-size: var(--text-md);
+  font-size: var(--text-control);
   font-weight: 600;
   line-height: 1.2;
+  text-align: center;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color var(--dur-short) var(--ease-out),
-    color var(--dur-short) var(--ease-out);
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    scale var(--dur) var(--ease-out);
+}
+
+/* Pressed, it gives way a little */
+.btn:active:not(:disabled, [aria-disabled="true"], .is-busy) {
+  scale: 0.98;
+}
+
+.btn .icon {
+  flex-shrink: 0;
+  width: 1.375em;
+  height: 1.375em;
+  stroke-width: 1.75;
+}
+
+/* An arrow goes ahead */
+.btn :is(.icon-arrow-right, .icon-arrow-left) {
+  transition: translate var(--dur) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .btn:hover:not([aria-disabled="true"]) .icon-arrow-right {
+    translate: 3px;
+  }
+
+  .btn:hover:not([aria-disabled="true"]) .icon-arrow-left {
+    translate: -3px;
+  }
+}
+
+.btn-small {
+  min-height: var(--control-compact);
+  padding-inline: var(--space-md);
+  font-size: var(--text-md);
+}
+
+.btn-large {
+  min-height: var(--control-large);
+  padding-inline: var(--space-lg);
+}
+
+/* After a tap, a phone would keep the colour of a mouse */
+@media (hover: hover) {
+  .btn:hover {
+    background-color: var(--color-blush);
+  }
+}
+
+.btn:active {
+  background-color: var(--color-paper-3);
 }
 
 .btn-main {
@@ -275,52 +369,31 @@ ul {
   color: var(--color-accent-ink);
 }
 
-.btn-main:hover {
-  background-color: var(--color-ink);
+@media (hover: hover) {
+  .btn-main:hover {
+    background-color: var(--color-ink);
+  }
 }
 
 .btn-main:active {
   background-color: var(--color-ink-deep);
 }
 
-.btn-quiet {
-  background-color: transparent;
-  color: var(--color-ink);
-}
-
-.btn-quiet:hover {
-  background-color: var(--color-paper-2);
-}
-
-.btn-quiet:active {
-  background-color: var(--color-paper-3);
-}
-
 /* Deleting and cancelling; the page always asks first */
 .btn-danger {
-  border-color: var(--color-error);
-  background-color: transparent;
-  color: var(--color-error);
+  border-color: transparent;
+  background-color: var(--color-error);
+  color: var(--color-accent-ink);
 }
 
-.btn-danger:hover {
-  background-color: var(--color-error-paper);
+@media (hover: hover) {
+  .btn-danger:hover {
+    background-color: var(--color-error-deep);
+  }
 }
 
 .btn-danger:active {
-  background-color: var(--color-error);
-  color: var(--color-paper);
-}
-
-/* The last step of deleting fills up once its form is right */
-.btn-danger[aria-disabled="false"] {
-  background-color: var(--color-error);
-  color: var(--color-paper);
-}
-
-.btn-danger[aria-disabled="false"]:hover {
-  border-color: var(--color-ink);
-  background-color: var(--color-ink);
+  background-color: var(--color-ink-deep);
 }
 
 /* Not yet: grey until the form it belongs to is right */
@@ -332,638 +405,29 @@ ul {
   cursor: not-allowed;
 }
 
-/* ==========================================================================
-   4. HEADER AND MENU
-   ========================================================================== */
-.main-header {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky-nav);
-  border-bottom: 1px solid var(--color-rule);
-  background-color: var(--color-paper);
-  color: var(--color-ink);
-  /* set here so the header looks the same whatever font the page uses */
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  line-height: 1.5;
+/* On its way: what it is doing, beside a turning ring */
+.btn.is-busy {
+  cursor: progress;
 }
 
-.header-container {
-  display: flex;
-  align-items: center;
-  gap: var(--space-lg);
-  width: 100%;
-  max-width: var(--container);
-  min-height: var(--main-header-height);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
-#logo-group {
-  flex-shrink: 0;
-}
-
-.logo-link {
-  display: block;
-}
-
-.logo {
-  display: block;
-  width: auto;
-  height: calc(var(--main-header-height) - var(--space-xs));
-  /* the logo file has a clear margin; this lines its ink up with the page */
-  margin-left: calc(var(--main-header-height) * -0.07);
-}
-
-/* --- Page links --- */
-#primary-nav {
-  margin-left: auto;
-}
-
-.primary-nav-list {
-  display: flex;
-  align-items: center;
-  gap: clamp(var(--space-md), 1.9vw, var(--space-xl));
-}
-
-.primary-nav-list a {
-  position: relative;
-  display: block;
-  padding-block: var(--space-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* The current page is marked with a line of stitches; hovering sews one in */
-.primary-nav-list a::after {
+.btn.is-busy::after {
   content: "";
-  position: absolute;
-  inset: auto 0 6px;
-  height: 3px;
-  background-color: var(--color-thread);
-  mask: var(--stitch-run) 0 0 / 20px 3px round no-repeat;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path var(--dur-short) var(--ease-out);
-}
-
-.primary-nav-list a:hover::after,
-.primary-nav-list a:focus-visible::after,
-.primary-nav-list a.active::after {
-  clip-path: inset(0);
-}
-
-.primary-nav-list a:active {
-  color: var(--color-accent);
-}
-
-/* --- How many conversations have something new, beside "Messages" (unread.js) --- */
-.unread-count {
-  display: inline-block;
-  min-width: 22px;
-  margin-left: 6px;
-  padding-inline: 6px;
-  border-radius: 99px;
-  background-color: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 22px;
-  text-align: center;
-}
-
-.unread-count b {
-  font-weight: inherit;
-}
-
-.unread-count[hidden] {
-  display: none;
-}
-
-/* --- "Ask Mendly" (opens the panel in assistant-widget.php) --- */
-.assistant-launcher {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 var(--space-xs);
-  border: 0;
-  border-radius: var(--radius-card);
-  background: none;
-  color: var(--color-ink);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-short) var(--ease-out);
-}
-
-.assistant-launcher:hover,
-.assistant-launcher[aria-expanded="true"] {
-  background-color: var(--color-paper-3);
-}
-
-.assistant-launcher:active {
-  background-color: var(--color-paper-2);
-}
-
-/* --- Account area: login button, or the profile picture and its menu --- */
-.header-right {
-  flex-shrink: 0;
-}
-
-.profile-dropdown-wrapper {
-  position: relative;
-}
-
-.avatar-btn {
-  display: block;
-  padding: 0;
-  border: 0;
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
   border-radius: var(--radius-round);
-  background: none;
-  cursor: pointer;
+  animation: turn 800ms linear infinite;
 }
 
-.user-avatar {
-  display: block;
-  width: 44px;
-  height: 44px;
-  border: 2px solid var(--color-thread);
-  border-radius: var(--radius-round);
-  object-fit: cover;
-  transition: border-color var(--dur-short) var(--ease-out);
-}
-
-.avatar-btn:hover .user-avatar,
-.avatar-btn[aria-expanded="true"] .user-avatar {
-  border-color: var(--color-ink);
-}
-
-/* First letter of the name, when there is no profile photo */
-.user-avatar-initial {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--color-ink);
-  color: var(--color-on-dark);
-  font-weight: 600;
-}
-
-.profile-dropdown-menu {
-  display: none; /* until header.js adds .show */
-  position: absolute;
-  top: calc(100% + var(--space-sm));
-  right: 0;
-  min-width: 220px;
-  padding: var(--space-xs) 0;
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius-card);
-  background-color: var(--color-paper);
-}
-
-.profile-dropdown-menu.show {
-  display: block;
-}
-
-.dropdown-header {
-  padding: var(--space-xs) var(--space-md);
-}
-
-.dropdown-header strong {
-  font-weight: 600;
-}
-
-.dropdown-role {
-  display: block;
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-}
-
-.profile-dropdown-menu hr,
-.drawer-divider {
-  height: 1px;
-  margin: var(--space-xs) 0;
-  border: 0;
-  background-color: var(--color-rule);
-}
-
-.profile-dropdown-menu a {
-  display: block;
-  padding: var(--space-sm) var(--space-md);
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.profile-dropdown-menu a:hover {
-  background-color: var(--color-paper-2);
-}
-
-.profile-dropdown-menu a:active {
-  background-color: var(--color-paper-3);
-}
-
-/* --- Menu button (tablet and phone) --- */
-#burger-menu {
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2xs);
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  margin-right: calc(var(--space-xs) * -1);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-card);
-  background: none;
-  color: var(--color-ink);
-  cursor: pointer;
-}
-
-/* There is something new in Messages, which is in the menu */
-#burger-menu.has-unread {
-  position: relative;
-}
-
-#burger-menu.has-unread::after {
-  content: "";
-  position: absolute;
-  top: 7px;
-  right: 5px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--color-paper);
-  border-radius: var(--radius-round);
-  background-color: var(--color-accent);
-}
-
-#burger-menu:hover {
-  background-color: var(--color-paper-2);
-}
-
-#burger-menu:active {
-  background-color: var(--color-paper-3);
-}
-
-.bar {
-  display: block;
-  width: 26px;
-  height: 3px;
-  border-radius: 2px;
-  background-color: currentColor;
-}
-
-@media (max-width: 1024px) {
-  #primary-nav,
-  .header-right {
-    display: none; /* the drawer has these instead */
-  }
-
-  .assistant-launcher {
-    margin-left: auto;
-  }
-
-  #burger-menu {
-    display: flex;
-  }
-}
-
-@media (max-width: 640px) {
-  .header-container {
-    gap: var(--space-md);
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
   }
 }
 
 /* ==========================================================================
-   5. MOBILE DRAWER
-   ========================================================================== */
-.mobile-drawer-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  background-color: var(--color-shade);
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--dur-short) var(--ease-out),
-    visibility 0s var(--dur-short);
-}
-
-.mobile-drawer-overlay.active {
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
-}
-
-/* visibility: hidden keeps the closed drawer's links out of reach of the
-   Tab key and of screen readers */
-.mobile-drawer {
-  position: fixed;
-  inset: 0 0 0 auto;
-  z-index: var(--z-drawer);
-  width: min(340px, 88%);
-  padding: var(--space-md) var(--space-lg) var(--space-xl);
-  background-color: var(--color-paper);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  transform: translateX(100%);
-  visibility: hidden;
-  transition:
-    transform var(--dur-long) var(--ease-out),
-    visibility 0s var(--dur-long);
-}
-
-.mobile-drawer.active {
-  transform: none;
-  visibility: visible;
-  transition-delay: 0s;
-}
-
-.drawer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-xs);
-}
-
-.drawer-header h3 {
-  font-family: var(--font-display);
-  font-size: var(--text-title);
-  font-weight: 700;
-  letter-spacing: var(--tracking-display);
-  line-height: 1.2;
-}
-
-.close-drawer-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-right: calc(var(--space-sm) * -1);
-  border: 0;
-  border-radius: var(--radius-card);
-  background: none;
-  color: var(--color-ink);
-  font-size: var(--text-title);
-  cursor: pointer;
-}
-
-.close-drawer-btn:hover {
-  background-color: var(--color-paper-2);
-}
-
-.close-drawer-btn:active {
-  background-color: var(--color-paper-3);
-}
-
-.drawer-links a {
-  display: block;
-  padding-block: var(--space-sm);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.drawer-links a:hover {
-  color: var(--color-accent);
-}
-
-.drawer-links a:active {
-  color: var(--color-ink);
-}
-
-.drawer-section-title {
-  display: block;
-  padding-block: var(--space-xs);
-  color: var(--color-muted);
-}
-
-.btn-drawer-login {
-  width: 100%;
-  margin-top: var(--space-md);
-}
-
-.drawer-open {
-  overflow: hidden; /* the page behind stays put while the drawer is open */
-}
-
-/* ==========================================================================
-   6. FOOTER
-   ========================================================================== */
-#main-footer {
-  --color-focus: var(--color-thread-light);
-  margin-top: calc(var(--space-3xl) + var(--space-xl));
-  background-color: var(--color-ink-deep);
-  color: var(--color-on-dark);
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  line-height: 1.6;
-}
-
-.footer-container {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-2xl) var(--space-xl);
-  width: 100%;
-  max-width: var(--container);
-  margin-inline: auto;
-  padding: 0 var(--gutter) var(--space-2xl);
-}
-
-/* The maker's label, sewn over the footer's top edge */
-.footer-label {
-  grid-column: 1 / span 3;
-  align-self: start;
-  margin-top: calc(var(--space-2xl) * -1);
-  padding: var(--space-xl) var(--space-xl) var(--space-lg);
-  background-color: var(--color-paper-2); /* darker than the page, so its edge shows */
-}
-
-.footer-logo {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.footer-tagline {
-  grid-column: 5 / -1;
-  align-self: end;
-  max-width: 18em;
-  padding-top: var(--space-2xl);
-  font-family: var(--font-display);
-  font-size: var(--text-quote);
-  font-weight: 700;
-  letter-spacing: var(--tracking-display);
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.footer-address {
-  grid-column: 1 / span 4;
-  color: var(--color-on-dark-2);
-}
-
-.footer-address strong,
-.footer-heading {
-  color: var(--color-on-dark);
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.6;
-}
-
-.footer-links {
-  grid-column: 5 / span 5;
-}
-
-.footer-links ul {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-lg);
-}
-
-.footer-links a {
-  display: block;
-  padding-block: var(--space-xs);
-  color: var(--color-on-dark-2);
-  white-space: nowrap;
-  text-decoration: underline transparent;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.3em;
-  transition: text-decoration-color var(--dur-short) var(--ease-out);
-}
-
-.footer-links a:hover {
-  text-decoration-color: var(--color-thread-light);
-}
-
-.footer-links a:active {
-  color: var(--color-on-dark);
-}
-
-.footer-social {
-  grid-column: 10 / -1;
-}
-
-.social-icons {
-  display: flex;
-  gap: var(--space-2xs);
-  margin-left: calc(var(--space-sm) * -1);
-}
-
-.social-icons a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-card);
-  color: var(--color-on-dark-2);
-  font-size: var(--text-title);
-  transition: color var(--dur-short) var(--ease-out);
-}
-
-.social-icons a:hover {
-  color: var(--color-thread-light);
-}
-
-.social-icons a:active {
-  color: var(--color-on-dark);
-}
-
-/* Red Note's logo is its name written out, so it needs more room to be read */
-.social-icons .icon-xiaohongshu {
-  width: 1.65em;
-  height: 1.65em;
-}
-
-.footer-bottom {
-  width: 100%;
-  max-width: var(--container);
-  margin-inline: auto;
-  padding: 0 var(--gutter) var(--space-xl);
-  color: var(--color-on-dark-2);
-  font-size: var(--text-sm);
-}
-
-/* On the same columns as the links above */
-.footer-bottom p {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-2xs) var(--space-xl);
-}
-
-.footer-bottom span {
-  grid-column: 1 / span 4;
-}
-
-.footer-bottom span:last-child {
-  grid-column: 5 / -1;
-}
-
-@media (max-width: 1024px) {
-  /* Two columns: the label over the address, everything else beside them */
-  .footer-container {
-    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); /* 15rem fits the address */
-    row-gap: var(--space-xl);
-  }
-
-  .footer-label,
-  .footer-address {
-    grid-column: 1;
-  }
-
-  .footer-address {
-    grid-row: span 2;
-  }
-
-  .footer-tagline,
-  .footer-links,
-  .footer-social {
-    grid-column: 2;
-  }
-
-  .footer-bottom p {
-    display: flex;
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 640px) {
-  .footer-container {
-    grid-template-columns: minmax(0, 1fr);
-    padding-bottom: var(--space-xl);
-  }
-
-  .footer-label,
-  .footer-tagline,
-  .footer-address,
-  .footer-links,
-  .footer-social {
-    grid-column: 1;
-  }
-
-  .footer-label {
-    width: 200px;
-    padding: var(--space-lg) var(--space-lg) var(--space-md);
-  }
-
-  .footer-tagline {
-    padding-top: 0;
-  }
-
-  .footer-address {
-    grid-row: auto;
-  }
-}
-
-/* ==========================================================================
-   7. ICONS AND AVATARS (inline SVG from includes/icons.php)
+   4. ICONS AND AVATARS (inline SVG from includes/icons.php)
    ========================================================================== */
 .icon {
   display: inline-block;
@@ -1006,7 +470,7 @@ ul {
 }
 
 /* ==========================================================================
-   8. FOCUS AND FORMS
+   5. FOCUS, AND THE LIST OF A FIELD
    ========================================================================== */
 /* A clear outline when moving around with the keyboard (not on mouse clicks) */
 a:focus-visible,
@@ -1035,13 +499,13 @@ textarea:focus-visible {
 
 .pick-list {
   position: absolute;
-  inset: calc(100% + 6px) 0 auto;
+  inset: calc(100% + 4px) 0 auto;
   z-index: var(--z-list);
   padding-block: 4px;
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-field);
   background-color: var(--color-field);
-  box-shadow: 0 12px 32px oklch(30% 0.03 25 / 0.18);
+  box-shadow: var(--shadow-menu);
   color: var(--color-ink);
   font-size: 1rem;
   font-weight: 400;
@@ -1051,7 +515,7 @@ textarea:focus-visible {
 }
 
 .pick-list.is-above {
-  inset-block: auto calc(100% + 6px);
+  inset-block: auto calc(100% + 4px);
 }
 
 /* Below a small one, such as the order of a list, it is as wide as its words */
@@ -1068,7 +532,7 @@ textarea:focus-visible {
 .pick-list li {
   align-content: center;
   min-height: 44px;
-  padding: 6px 16px;
+  padding: 8px 16px;
   line-height: 1.3;
   cursor: pointer;
 }
@@ -1076,7 +540,7 @@ textarea:focus-visible {
 /* The answer so far has a tick, and there is room for it beside every name */
 :not(.select-wrap) > .pick-list li,
 .pick-list .is-chosen {
-  padding-right: 42px;
+  padding-right: 40px;
 }
 
 .pick-list .is-chosen {

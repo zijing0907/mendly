@@ -105,8 +105,8 @@ $sentAlong = csrfField() . '<input type="hidden" name="list" value="' . e($state
     </div>
     <form class="sheet-body" id="orderForm" novalidate>
         <fieldset role="radiogroup" aria-labelledby="orderTitle">
-            <label><span>Nearest first</span> <input type="radio" name="sort" value="nearest" checked></label>
-            <label><span>Highest rated</span> <input type="radio" name="sort" value="rating"></label>
+            <label><span>Nearest first</span> <input type="radio" class="radio" name="sort" value="nearest" checked></label>
+            <label><span>Highest rated</span> <input type="radio" class="radio" name="sort" value="rating"></label>
         </fieldset>
         <label for="place" class="place-label">Your location</label>
         <div class="place-field">

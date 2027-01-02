@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     button.setAttribute('aria-expanded', String(open));
     bar.classList.toggle('is-open', open);
     document.querySelector('main').inert = open;
-    document.documentElement.classList.toggle('drawer-open', open);
+    holdPage(open); // header.js
   }
 
   button.addEventListener('click', () => setMenu(!isOpen()));

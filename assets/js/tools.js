@@ -4,7 +4,7 @@
    have in common:
    1. Parts of the page   2. The server   3. What has just happened   4. A photo or video that
    somebody chooses   5. Times   6. Prices   7. Asking every few seconds   8. What stays up to
-   date   9. The keyboard of a phone   10. Who is logged in
+   date   9. The keyboard of a phone   10. Who is logged in   11. How much room is left
    ========================================================================== */
 
 // ----------------------------------------------------------------------
@@ -170,6 +170,7 @@ const newSendKey = () =>
 async function whileBusy(button, words, task) {
   const content = [...button.childNodes];
   const dialog = button.closest('dialog');
+  button.style.minWidth = `${button.offsetWidth}px`; // what is beside it stays where it is
   dialog?.classList.add('is-sending');
   button.classList.add('is-busy');
   button.setAttribute('aria-disabled', 'true');
@@ -180,6 +181,7 @@ async function whileBusy(button, words, task) {
     dialog?.classList.remove('is-sending');
     button.classList.remove('is-busy');
     button.removeAttribute('aria-disabled');
+    button.style.minWidth = '';
     button.replaceChildren(...content);
   }
 }
@@ -190,8 +192,8 @@ async function whileBusy(button, words, task) {
 let sayTimer;
 
 // next is what somebody can do about it: { words: 'Undo', act }, or { words: 'View', href }.
-// There is more time then, and it stays as long as the keyboard is on it. Where the place for
-// it has data-stays, the page takes it away by itself (workbench.js).
+// There is more time then, and it stays as long as the keyboard or the mouse is on it. Where the
+// place for it has data-stays, the page takes it away by itself (workbench.js).
 function say(text, isDone = true, next = null) {
   const button =
     next &&
@@ -214,13 +216,43 @@ function say(text, isDone = true, next = null) {
   }
   document.querySelector('.toasts [role="status"]').replaceChildren(box);
 
+  const canPoint = matchMedia('(hover: hover)').matches; // after a tap, a phone keeps :hover
   const leave = () => {
-    if (box.matches(':focus-within')) sayTimer = setTimeout(leave, 1000);
-    else box.remove();
+    if (box.matches(canPoint ? ':hover, :focus-within' : ':focus-within')) {
+      sayTimer = setTimeout(leave, 1000);
+      return;
+    }
+    box.addEventListener('animationend', () => box.remove(), { once: true });
+    box.classList.add('is-leaving'); // home-shared.css
   };
   clearTimeout(sayTimer);
   if (box.closest('[data-stays]')) return;
   sayTimer = setTimeout(leave, next ? 10000 : 6000);
+}
+
+// A heart that somebody has just filled beats once (home-shared.css)
+function beat(heart) {
+  heart.addEventListener(
+    'animationend',
+    () => heart.classList.remove('beats'),
+    {
+      once: true,
+    }
+  );
+  heart.classList.add('beats');
+}
+
+// Saving somebody or something didn't work. Only where another try can help there is one.
+function tellNotSaved(name, isSaved, { error, status }, tryAgain) {
+  if (status && status < 500) {
+    say(error, false);
+    return;
+  }
+  const what = isSaved ? `save ${name}` : `remove ${name} from Saved`;
+  say(`We couldn’t ${what}`, false, {
+    words: 'Try again',
+    act: tryAgain,
+  });
 }
 
 // ----------------------------------------------------------------------
@@ -510,3 +542,23 @@ function showInHeader(name, hasPhoto, photo) {
     );
   }
 }
+
+// ----------------------------------------------------------------------
+// 11. HOW MUCH ROOM IS LEFT
+// ----------------------------------------------------------------------
+// A field for words that ends somewhere (maxlength) would just stop taking letters. Close to the
+// end, a line below it says how many are left. Fields with a line of their own have data-counted.
+document.addEventListener('input', ({ target: field }) => {
+  if (!field.matches('textarea.field[maxlength]:not([data-counted])')) return;
+  const letters = field.maxLength - field.textLength;
+  let note = field.parentElement.querySelector('.letters-left');
+  if (letters > 50) {
+    note?.remove();
+    return;
+  }
+  if (!note) {
+    note = make('p', { class: 'letters-left', role: 'status' });
+    field.after(note);
+  }
+  note.textContent = `${letters} ${letters === 1 ? 'character' : 'characters'} left`;
+});

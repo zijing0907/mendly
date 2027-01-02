@@ -4,7 +4,6 @@
    5. What you can count on   6. Are you a repairer?   7. Phone
    ========================================================================== */
 :root {
-  --color-blush: #f7e3e4; /* the banner */
   --color-wool: #ee9fae; /* the wool on the spool, and its two ends */
   --color-wood: #f5bdb3;
   --color-gingham: rgb(
@@ -49,12 +48,8 @@
 }
 
 .about .btn {
-  min-height: 56px;
-  padding-inline: 27px;
-  border-width: 1.5px;
-  border-radius: var(--radius-soft);
-  font-size: 1.1875rem;
-  transition-duration: var(--dur);
+  min-height: var(--control-large);
+  padding-inline: 28px;
 }
 
 .about-link,
@@ -119,7 +114,7 @@
 
 .about-intro p {
   max-width: 25.5em;
-  margin-top: 30px;
+  margin-top: 32px;
   font-size: 1.04em;
 }
 
@@ -127,7 +122,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 31px;
+  gap: 8px 32px;
   margin-top: 28px;
 }
 
@@ -149,7 +144,7 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 21px;
+  border-radius: var(--radius-sheet);
   background-color: var(--color-paper-2);
 }
 
@@ -195,7 +190,7 @@
 }
 
 .about-story h2 {
-  font-size: clamp(1.75rem, 3.1vw, 2.8125rem);
+  font-size: var(--text-section);
 }
 
 .story-words p {
@@ -203,14 +198,14 @@
 }
 
 .story-words h2 + p {
-  margin-top: 21px;
+  margin-top: 20px;
 }
 
 .story-figures {
   display: flex;
   flex-wrap: wrap;
   row-gap: 4px;
-  margin-top: 27px;
+  margin-top: 28px;
   padding-top: 20px;
   border-top: 1px solid var(--color-line);
 }
@@ -224,7 +219,7 @@
 .story-figures a {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   min-height: 48px;
   color: var(--color-accent);
   font-size: clamp(1rem, 1.25vw, 1.125rem);
@@ -256,7 +251,7 @@
   grid-area: 1 / 1;
   width: 86%;
   padding: 2.25% 2.25% 0;
-  border-radius: 5px;
+  border-radius: var(--radius-card);
   background-color: var(--color-white);
   box-shadow: var(--shadow-print);
   transition: transform var(--dur-long) var(--ease-out);
@@ -417,7 +412,7 @@
 }
 
 .about-promises h2 {
-  font-size: clamp(1.625rem, 2.85vw, 2.5625rem);
+  font-size: var(--text-section);
   line-height: 1.3;
 }
 
@@ -426,7 +421,7 @@
 }
 
 .about-promises li {
-  padding-block: 27px 28px;
+  padding-block: 28px;
   border-top: 1px dashed var(--color-thread);
 }
 
@@ -462,9 +457,9 @@
   column-gap: clamp(20px, 3vw, 44px);
   align-items: center;
   min-height: 179px;
-  margin-block: 70px;
-  padding: 30px clamp(28px, 3.5vw, 50px) 30px clamp(28px, 3.7vw, 54px);
-  border-radius: 20px;
+  margin-block: 72px;
+  padding: 32px clamp(28px, 3.5vw, 48px) 32px clamp(28px, 3.7vw, 56px);
+  border-radius: var(--radius-sheet);
   background-color: var(--color-blush);
 }
 
@@ -473,7 +468,7 @@
   position: absolute;
   inset: 11px;
   border: 1.25px dashed var(--color-thread);
-  border-radius: 13px;
+  border-radius: var(--radius-soft);
   pointer-events: none;
 }
 
@@ -504,14 +499,14 @@
 .repairer h2 {
   grid-area: 1 / 2 / 3;
   align-self: end;
-  font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+  font-size: var(--text-part);
   line-height: 1.25;
 }
 
 .repairer p {
   grid-area: 3 / 2 / 5;
   align-self: start;
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: clamp(1rem, 1.32vw, 1.1875rem);
 }
 
@@ -533,14 +528,14 @@
   }
 
   .about .btn {
-    min-height: 46px;
-    padding-inline: 18px;
-    font-size: 1rem;
+    min-height: var(--control-compact);
+    padding-inline: 16px;
+    font-size: var(--text-md);
   }
 
   .about-hero {
     row-gap: 28px;
-    padding-block: 28px 34px;
+    padding-block: 28px 32px;
   }
 
   .about h1 {
@@ -560,7 +555,7 @@
 
   .about-actions {
     gap: 4px 24px;
-    margin-top: 18px;
+    margin-top: 16px;
   }
 
   .about-link {
@@ -572,7 +567,7 @@
   }
 
   .about-photo img {
-    border-radius: 16px;
+    border-radius: var(--radius-large);
   }
 
   .about-photo svg {
@@ -584,7 +579,7 @@
   }
 
   .about-story {
-    row-gap: 14px;
+    row-gap: 16px;
     padding-block: 32px 28px;
   }
 
@@ -604,13 +599,13 @@
   }
 
   .story-figures {
-    margin-top: 18px;
-    padding-top: 14px;
+    margin-top: 16px;
+    padding-top: 16px;
   }
 
   .story-figures li + li {
-    margin-left: clamp(12px, 5.5vw, 22px);
-    padding-left: clamp(12px, 5.5vw, 22px);
+    margin-left: clamp(12px, 5.5vw, 24px);
+    padding-left: clamp(12px, 5.5vw, 24px);
   }
 
   .story-figures a {
@@ -656,7 +651,7 @@
   }
 
   .about-promises li {
-    padding-block: 15px 16px;
+    padding-block: 16px;
   }
 
   .repairer {
@@ -666,14 +661,14 @@
       "button button" auto / auto minmax(0, 1fr);
     gap: 0 16px;
     min-height: 0;
-    margin-block: 27px;
-    padding: 22px 22px 23px;
-    border-radius: 16px;
+    margin-block: 28px;
+    padding: 24px;
+    border-radius: var(--radius-large);
   }
 
   .repairer::before {
     inset: 7px;
-    border-radius: 11px;
+    border-radius: var(--radius-soft);
   }
 
   .repairer svg {

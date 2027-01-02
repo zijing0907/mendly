@@ -25,8 +25,7 @@
 }
 
 .review-sheet .sheet-body {
-  padding-bottom: 30px;
-  scroll-padding-block: 16px; /* with the outline of the field that has the keyboard */
+  scroll-padding-block: 16px;
 }
 
 .review-sheet .sheet-item img {
@@ -35,27 +34,9 @@
 
 .review-sheet .field-optional {
   margin-left: 4px;
-  color: var(--color-hint);
 }
 
 /* What is missing, with the same mark as a field that is wrong */
-.review-sheet .field-error {
-  display: flex;
-  gap: 7px;
-  margin-top: 6px;
-  font-size: 0.9375rem;
-}
-
-.review-sheet .field-error::before {
-  content: "";
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
-  background-color: currentColor;
-  mask: var(--mark-wrong) center / contain no-repeat;
-}
-
 /* ==========================================================================
    2. THE STARS
    ========================================================================== */
@@ -67,7 +48,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 14px;
+  gap: 0 16px;
 }
 
 /* A star of 30px in a target of 46px. The first one begins where the words do. */
@@ -82,7 +63,7 @@
   place-content: center;
   width: 46px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   cursor: pointer;
 }
 
@@ -134,13 +115,13 @@
    3. WHAT STOOD OUT
    ========================================================================== */
 .tag-field {
-  margin-top: 9px;
+  margin-top: 8px;
 }
 
 .tag-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: 8px;
   margin-top: 3px;
 }
 
@@ -148,11 +129,11 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-height: 44px;
-  padding: 6px 18px;
+  padding: 8px 16px;
   border: 1px solid var(--color-edge);
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   font-weight: 600;
   line-height: 1.25;
   cursor: pointer;
@@ -204,21 +185,15 @@
    4. THE WORDS AND PHOTOS
    ========================================================================== */
 #reviewForm .form-field {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 #reviewForm .form-field textarea.field {
   min-height: 78px;
-  margin-top: 6px;
-  padding-block: 11px;
-  border-radius: 10px;
+  margin-top: 8px;
 }
 
 /* Its mark stands in front of the words below */
-#reviewForm .form-field.is-wrong::after {
-  content: none;
-}
-
 #reviewForm .photo-count {
   top: 1px;
   font-size: 1rem;
@@ -228,8 +203,8 @@
 
 #reviewForm .photo-tiles {
   --tile: 240 / 139;
-  gap: 13px;
-  margin-top: 7px;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 #reviewForm .photo-tiles button::before {
@@ -251,7 +226,7 @@
 }
 
 #reviewForm .photo-types {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 0.9375rem;
 }
 
@@ -265,7 +240,7 @@
 .before-field > label {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   min-height: 44px;
   font-weight: 500;
   line-height: 1.35;
@@ -281,7 +256,7 @@
   height: 24px;
   margin: 0;
   border: 1px solid var(--color-edge);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background-color: var(--color-white);
   cursor: pointer;
 }
@@ -303,15 +278,15 @@
 #beforePhotos {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
-  padding: 4px 0 6px;
+  gap: 8px;
+  padding: 4px 0 8px;
 }
 
 #beforePhotos label {
   position: relative;
   width: 76px;
   height: 62px;
-  border-radius: 9px;
+  border-radius: var(--radius-small);
   cursor: pointer;
 }
 
@@ -339,7 +314,7 @@
 }
 
 #beforePhotos :checked + img {
-  border-radius: 6px;
+  border-radius: var(--radius-small);
 }
 
 #beforePhotos label:has(:focus-visible) {
@@ -355,7 +330,7 @@
 }
 
 #reviewForm .review-where {
-  margin-top: 10px;
+  margin-top: 8px;
   text-align: center;
 }
 
@@ -364,12 +339,12 @@
 }
 
 #reviewForm .sheet-actions {
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 #deleteReview {
   display: block;
-  margin: 6px auto 0;
+  margin: 8px auto 0;
   color: var(--color-error);
   font-weight: 600;
 }
@@ -381,8 +356,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 13px;
-  margin-top: 19px;
+  gap: 0 12px;
+  margin-top: 20px;
 }
 
 .review-stars {
@@ -411,11 +386,11 @@
 }
 
 #ownReview .review-tags {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 #ownReview .review-text {
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: 1.0625rem;
   line-height: 1.6;
 }
@@ -429,17 +404,16 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 20px;
+  gap: 8px 20px;
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--color-paper-3);
 }
 
 .review-foot .btn {
-  min-height: 52px;
+  min-height: var(--control-large);
   margin-left: auto;
-  padding-inline: 34px;
-  font-size: 1.0625rem;
+  padding-inline: 32px;
 }
 
 .review-foot .icon {
@@ -472,10 +446,6 @@
     max-height: calc(95dvh - var(--keyboard, 0px));
   }
 
-  .review-sheet .sheet-body {
-    padding-bottom: calc(18px + var(--safe-bottom));
-  }
-
   .review-sheet .sheet-item {
     grid-template-columns: 77px minmax(0, 1fr);
   }
@@ -485,22 +455,21 @@
   }
 
   .rating-field {
-    margin-top: 11px;
+    margin-top: 12px;
   }
 
   .tag-pills label {
-    padding-inline: 14px;
-    font-size: 0.96875rem;
+    padding-inline: 16px;
+    font-size: 0.9375rem;
   }
 
   #reviewForm .form-field textarea.field {
     min-height: 92px;
-    padding-inline: 14px;
   }
 
   #reviewForm .photo-tiles {
     --tile: 112 / 92;
-    gap: 9px;
+    gap: 8px;
   }
 
   #reviewForm .photo-add strong {
@@ -519,16 +488,16 @@
 
   #reviewForm .sheet-actions {
     position: sticky;
-    bottom: calc(-18px - var(--safe-bottom));
-    margin-top: 2px;
+    bottom: calc(-1 * var(--foot));
+    margin-top: 4px;
     padding-block: 8px;
     background-color: var(--color-white);
-    box-shadow: 0 -5px 7px var(--color-white); /* what is below it fades out */
+    box-shadow: 0 -5px 7px var(--color-white);
   }
 
   #reviewForm .sheet-actions:has(+ [hidden]) {
-    margin-bottom: calc(-18px - var(--safe-bottom));
-    padding-bottom: calc(18px + var(--safe-bottom));
+    margin-bottom: calc(-1 * var(--foot));
+    padding-bottom: var(--foot);
   }
 
   #deleteReview {
@@ -536,7 +505,7 @@
   }
 
   .review-line {
-    margin-top: 14px;
+    margin-top: 16px;
   }
 
   .review-line p {
@@ -545,11 +514,11 @@
   }
 
   #ownReview .review-tags {
-    margin-top: 11px;
+    margin-top: 12px;
   }
 
   .review-foot {
-    margin-top: 14px;
+    margin-top: 16px;
     padding-top: 12px;
   }
 
@@ -558,7 +527,7 @@
   }
 
   .review-foot .btn {
-    min-height: 50px;
+    min-height: var(--control);
   }
 }
 

@@ -23,10 +23,19 @@
 
 .wishlist-heart .icon {
   vertical-align: 0;
+  transition:
+    fill var(--dur) var(--ease-out),
+    scale var(--dur) var(--ease-out);
 }
 
-.wishlist-heart:hover {
-  background-color: var(--color-paper-3);
+.wishlist-heart:active .icon {
+  scale: 0.85;
+}
+
+@media (hover: hover) {
+  .wishlist-heart:hover {
+    background-color: var(--color-paper-3);
+  }
 }
 
 .wishlist-heart:active {
@@ -35,9 +44,4 @@
 
 .wishlist-heart.active .icon {
   fill: currentColor;
-}
-
-.wishlist-heart:disabled {
-  color: var(--color-muted);
-  cursor: wait;
 }

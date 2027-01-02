@@ -3,23 +3,35 @@
    Two headings, each beside its own list. The heading stays in sight while the
    list goes by.
    ========================================================================== */
+.terms-head {
+  padding-top: clamp(24px, 4vw, 56px);
+}
+
+.terms-head h1 {
+  font-size: var(--text-page);
+  line-height: 1.15;
+}
+
+.terms-head p {
+  max-width: 38em;
+  margin-top: 12px;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
 .terms {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
   align-items: start;
   gap: var(--space-lg) var(--space-2xl);
-  padding-top: var(--space-3xl);
-}
-
-.terms:last-of-type {
-  padding-bottom: var(--space-3xl);
+  padding-top: var(--space-2xl);
 }
 
 .terms h2 {
   position: sticky;
   top: calc(var(--main-header-height) + var(--space-xl));
-  font-size: var(--text-quote);
-  line-height: 1.12;
+  font-size: var(--text-part);
+  line-height: 1.2;
 }
 
 .terms-list > div {
@@ -32,6 +44,11 @@
   font-size: var(--text-title);
 }
 
+.terms-list > :first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .terms-list p {
   margin-top: var(--space-xs);
 }
@@ -39,7 +56,7 @@
 @media (max-width: 767px) {
   .terms {
     grid-template-columns: minmax(0, 1fr);
-    padding-top: var(--space-2xl);
+    padding-top: var(--space-xl);
   }
 
   .terms h2 {

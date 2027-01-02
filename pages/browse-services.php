@@ -172,7 +172,7 @@ $share = fn(float $price): float => round((max($lowest, min($highest, $price)) -
      (assets/js/favorites.js), and what to do without a connection -->
 <p class="visually-hidden" id="browseStatus" role="status"></p>
 <div class="toasts">
-    <div id="favoriteToast" role="status"></div>
+    <div role="status"></div>
     <div class="toast" id="browseProblem" role="alert" hidden>
         <p>The services couldn’t be loaded. Please check your connection.</p>
         <button type="button" id="retry">Try again</button>
@@ -181,6 +181,7 @@ $share = fn(float $price): float => round((max($lowest, min($highest, $price)) -
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
+<script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/pick-list.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/search.js'); ?>"></script>

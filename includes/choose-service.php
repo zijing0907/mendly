@@ -20,7 +20,7 @@ $chooseFirst = e(firstName($expert['full_name']));
                 <label>
                     <img src="<?php echo e($service['photo']); ?>" alt="" width="152" height="128" loading="lazy">
                     <span><b><?php echo e($service['title']); ?></b> <small><?php echo e($service['terms']); ?></small></span>
-                    <input type="radio" name="service" value="<?php echo $service['service_id']; ?>"<?php echo $service['service_id'] === $chosen ? ' checked autofocus' : ''; ?>>
+                    <input type="radio" class="radio" name="service" value="<?php echo $service['service_id']; ?>"<?php echo $service['service_id'] === $chosen ? ' checked autofocus' : ''; ?>>
                 </label>
             <?php endforeach; ?>
         </fieldset>

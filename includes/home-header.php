@@ -1,10 +1,13 @@
 <?php
-// The header of the home page, Browse Services, Service Details, Request a repair, My requests
-// and the Dashboard: the wide logo, the crafts in a menu, and "Log in" beside "Sign up". Experts
-// have their own links instead of the crafts. All other pages use includes/header.php.
-// Both have the same links for each role (nav-links.php) and the same account menu.
+// The header of every page with a menu: the wide logo, the links of whoever is visiting
+// (nav-links.php), "Ask Mendly" and the account. Guests and customers have the crafts in a menu,
+// experts only the links to their work. Sign-up and login have includes/auth-header.php.
 require __DIR__ . '/nav-links.php';
 require_once __DIR__ . '/search.php';   // CRAFTS
+
+// On a tablet or phone the menu has what the footer has too
+$drawerLinks = array_merge($mainLinks, $role === 'expert' ? [['pages/about.php', 'About us', 'about'], ['pages/contact.php', 'Contact us', 'contact']] : []);
+array_splice($drawerLinks, -2, 0, [['index.php#how-it-works', 'How it works', '']]);
 ?>
 
 <header class="main-header home-header<?php echo $role === 'expert' ? ' expert-header' : ''; ?>">
@@ -16,11 +19,7 @@ require_once __DIR__ . '/search.php';   // CRAFTS
         <!-- 1. The pages (wide screens) -->
         <nav class="home-nav" aria-label="Main">
             <ul>
-                <?php if ($role === 'expert'): ?>
-                    <?php foreach ($mainLinks as [$href, $label, $key]): ?>
-                        <li><a href="<?php echo $href; ?>"<?php echo $navActive($key); ?>><?php echo $linkText(ucfirst(strtolower($label)), $key); ?></a></li>
-                    <?php endforeach; ?>
-                <?php else: ?>
+                <?php if ($role !== 'expert'): ?>
                     <li><a href="index.php"<?php echo $navActive('home'); ?>>Home</a></li>
                     <li class="crafts-menu">
                         <button type="button" id="craftsButton" aria-expanded="false" aria-controls="craftsMenu"<?php echo $navActive('services'); ?>>Repair services <?php echo icon('chevron-down'); ?></button>
@@ -33,21 +32,16 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                             <a href="pages/browse-services.php" class="view-all">View all services <?php echo icon('arrow-right'); ?></a>
                         </div>
                     </li>
-                    <li><a href="pages/experts.php"<?php echo $navActive('find-experts'); ?>>Find experts</a></li>
                 <?php endif; ?>
-                <?php if ($role === 'customer'): ?>
-                    <li><a href="pages/messages.php"<?php echo $navActive('messages'); ?>>Messages<?php echo $unreadCount; ?></a></li>
-                <?php endif; ?>
-                <?php if ($role !== 'expert'): // theirs is full, and the footer has both ?>
-                    <li><a href="pages/about.php"<?php echo $navActive('about'); ?>>About us</a></li>
-                    <li><a href="pages/contact.php"<?php echo $navActive('contact'); ?>>Contact us</a></li>
-                <?php endif; ?>
+                <?php foreach ($mainLinks as [$href, $label, $key]): ?>
+                    <li><a href="<?php echo $href; ?>"<?php echo $navActive($key); ?>><?php echo $linkText($label, $key); ?></a></li>
+                <?php endforeach; ?>
             </ul>
         </nav>
 
         <!-- 2. "Ask Mendly" opens the help panel (includes/assistant-widget.php).
              A phone has it in the menu. -->
-        <button id="assistantLauncher" class="assistant-launcher" type="button" aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> Ask Mendly</button>
+        <button id="assistantLauncher" class="assistant-launcher" type="button" aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> <span>Ask Mendly</span></button>
 
         <!-- 3. The account (wide screens) -->
         <div class="header-right">
@@ -78,15 +72,10 @@ require_once __DIR__ . '/search.php';   // CRAFTS
         </div>
 
         <ul class="drawer-links">
-            <?php if ($role === 'expert'): ?>
-                <?php foreach ($mainLinks as [$href, $label, $key]): ?>
-                    <li><a href="<?php echo $href; ?>"><?php echo $linkText(ucfirst(strtolower($label)), $key); ?></a></li>
-                <?php endforeach; ?>
-                <li><a href="index.php#how-it-works">How it works</a></li>
-            <?php else: ?>
-                <li><a href="index.php">Home</a></li>
+            <?php if ($role !== 'expert'): ?>
+                <li><a href="index.php"<?php echo $menuActive('home'); ?>>Home</a></li>
                 <li>
-                    <button type="button" id="drawerCraftsButton" aria-expanded="false" aria-controls="drawerCrafts">Repair services <?php echo icon('chevron-down'); ?></button>
+                    <button type="button" id="drawerCraftsButton" aria-expanded="false" aria-controls="drawerCrafts"<?php echo $menuActive('services'); ?>>Repair services <?php echo icon('chevron-down'); ?></button>
                     <ul class="drawer-crafts" id="drawerCrafts" hidden>
                         <?php foreach (CRAFTS as $id => $craft): ?>
                             <li><a href="pages/browse-services.php?category[]=<?php echo $id; ?>"><?php echo e($craft['label']); ?></a></li>
@@ -94,13 +83,10 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                         <li><a href="pages/browse-services.php">All services</a></li>
                     </ul>
                 </li>
-                <li><a href="pages/experts.php">Find experts</a></li>
             <?php endif; ?>
-            <?php if ($role === 'customer'): ?>
-                <li><a href="pages/messages.php">Messages<?php echo $unreadCount; ?></a></li>
-            <?php endif; ?>
-            <li><a href="pages/about.php">About us</a></li>
-            <li><a href="pages/contact.php">Contact us</a></li>
+            <?php foreach ($drawerLinks as [$href, $label, $key]): ?>
+                <li><a href="<?php echo $href; ?>"<?php echo $menuActive($key); ?>><?php echo $linkText($label, $key); ?></a></li>
+            <?php endforeach; ?>
             <li><button type="button" class="drawer-ask" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> Ask Mendly</button></li>
         </ul>
 
@@ -109,10 +95,12 @@ require_once __DIR__ . '/search.php';   // CRAFTS
         <?php if ($isLoggedIn): ?>
             <span class="drawer-section-title">My account (<?php echo e($role); ?>)</span>
             <ul class="drawer-links">
-                <?php foreach ($accountLinks as [$href, $label]): ?>
-                    <li><a href="<?php echo e($href); ?>"><?php echo $label; ?></a></li>
+                <?php foreach ($accountLinks as [$href, $label, $key]): ?>
+                    <?php if (!in_array($href, array_column($drawerLinks, 0), true)): // not twice ?>
+                        <li><a href="<?php echo e($href); ?>"<?php echo $menuActive($key); ?>><?php echo $label; ?></a></li>
+                    <?php endif; ?>
                 <?php endforeach; ?>
-                <li><a href="actions/logout.php">Log Out</a></li>
+                <li><a href="actions/logout.php">Log out</a></li>
             </ul>
         <?php else: ?>
             <div class="drawer-account">

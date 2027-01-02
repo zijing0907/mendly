@@ -200,8 +200,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const answer = await askWriting('actions/delete-account.php', {
         check: 1,
       });
-      if (!answer.success) say(answer.error, false);
-      else if (answer.blocked) showBlocked(answer.blocked);
+      if (!answer.success) {
+        const canHelp = !answer.status || answer.status >= 500;
+        const act = () => button.click();
+        say(answer.error, false, canHelp && { words: 'Try again', act });
+      } else if (answer.blocked) showBlocked(answer.blocked);
       else openForm(get('deleteSheet'));
     });
   });

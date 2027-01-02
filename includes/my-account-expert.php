@@ -88,7 +88,7 @@ if ($isProfile) {
     <div id="account">
         <h1 tabindex="-1">My account</h1>
 
-        <nav class="account-tabs" aria-label="My account">
+        <nav class="tabs account-tabs" aria-label="My account">
             <a href="pages/profile.php"<?php echo $isProfile ? ' aria-current="page"' : ''; ?>><?php echo icon('user'); ?> Public profile</a>
             <a href="pages/profile.php?tab=security"<?php echo $isProfile ? '' : ' aria-current="page"'; ?>><?php echo icon('shield-check'); ?> Account &amp; security</a>
         </nav>
@@ -164,7 +164,7 @@ if ($isProfile) {
 
                     <div class="form-field">
                         <label class="field-label" for="description">About your work</label>
-                        <textarea class="field" id="description" name="description" rows="2" maxlength="300" aria-describedby="description_error descriptionLeft" required><?php echo e($values['description']); ?></textarea>
+                        <textarea class="field" data-counted id="description" name="description" rows="2" maxlength="300" aria-describedby="description_error descriptionLeft" required><?php echo e($values['description']); ?></textarea>
                         <?php echo $mistake('description'); ?>
                         <p class="field-note" id="descriptionLeft" hidden></p>
                     </div>
@@ -404,7 +404,7 @@ if ($isProfile) {
                 </div>
                 <p class="message message-error" role="alert" hidden></p>
                 <div class="sheet-actions">
-                    <button type="submit" class="btn btn-main" data-busy="Deleting…">Delete account</button>
+                    <button type="submit" class="btn btn-danger" data-busy="Deleting…">Delete account</button>
                     <button type="button" class="btn btn-quiet" data-close>Keep my account</button>
                 </div>
             </form>

@@ -12,14 +12,10 @@
   --air: 8px; /* the room between things, see section 2 */
   --row: calc(6px + var(--air) * 0.6); /* from one field to the next label */
 
-  /* A field is 48px high, or up to 52px when the window has the room */
-  --field-height: clamp(48px, 5.2vh, 52px);
-  --field-text: clamp(1rem, 1.75vh, 1.125rem);
-
   width: 100%;
   max-width: calc(728px + var(--edge) * 2);
   margin-inline: auto;
-  padding: calc(14px + var(--air) * 1.5) var(--edge) var(--space-xl);
+  padding: calc(16px + var(--air) * 1.5) var(--edge) var(--space-xl);
 }
 
 /* The page's name, above the steps */
@@ -33,7 +29,7 @@
 }
 
 .join-form .stepper {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .step {
@@ -64,41 +60,6 @@
   row-gap: var(--row);
 }
 
-/* --- Fields: a thin edge, rounder corners, and dusty rose around the one in
-       use. ":where" keeps the green and red edges of forms.css stronger. --- */
-.join-form .field-label {
-  margin-bottom: 6px;
-  font-size: var(--field-text);
-}
-
-.join-form .form-field .field {
-  height: var(--field-height);
-  border-width: 1.5px;
-  border-radius: var(--radius-field);
-  font-size: var(--field-text);
-}
-
-:where(.join-form) .field {
-  border-color: var(--color-edge);
-}
-
-:where(.join-form) .field:disabled {
-  border-color: var(--color-rule);
-}
-
-:where(.join-form) .field:where(:focus) {
-  border-color: var(--color-accent);
-}
-
-.join-form .field:focus {
-  outline: 3px solid var(--color-paper-3);
-  outline-offset: 0;
-}
-
-.join-form .form-field::after {
-  margin-top: calc((var(--field-height) - 20px) / 2);
-}
-
 /* --- The password: the meter and the ticks below it say what is right, so the
        field itself stays plain --- */
 .join-form .is-right .password-wrap .field {
@@ -120,7 +81,7 @@
 
 .join-form .strength span {
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-card);
 }
 
 .join-form :is([data-level="3"], [data-level="4"]) b {
@@ -154,24 +115,9 @@
 
 /* --- Buttons --- */
 .join-form .btn {
-  gap: 10px;
   width: 100%;
-  min-height: clamp(52px, 5.6vh, 58px);
-  margin-top: var(--space-xs);
-  border-radius: var(--radius-field);
-  font-size: calc(var(--field-text) + 1px);
-}
-
-.join-form .btn .icon {
-  transition: transform var(--dur-short) var(--ease-out);
-}
-
-.join-form .btn:hover .icon-arrow-right {
-  transform: translateX(4px);
-}
-
-.join-form .btn:hover .icon-arrow-left {
-  transform: translateX(-4px);
+  min-height: var(--control-large);
+  margin-top: 8px;
 }
 
 .join-away {
@@ -245,8 +191,7 @@
     padding: var(--space-md) var(--space-lg) var(--space-lg);
     background:
       repeating-linear-gradient(0deg, var(--weave)),
-      repeating-linear-gradient(90deg, var(--weave)),
-      var(--color-paper-2);
+      repeating-linear-gradient(90deg, var(--weave)), var(--color-paper-2);
   }
 
   .join-label h2 {

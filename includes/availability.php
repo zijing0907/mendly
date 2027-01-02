@@ -65,8 +65,8 @@ function availabilitySheet(): string
         </div>
         <form class="sheet-body" id="availabilityForm" method="dialog">
             <div class="availability-choices" role="radiogroup" aria-labelledby="availabilityTitle">
-                <label><span class="dot is-on"></span> Taking new requests <input type="radio" name="availability" value="resume" aria-describedby="resumeText"></label>
-                <label><span class="dot"></span> Not taking new requests <input type="radio" name="availability" value="pause" aria-describedby="pauseText"></label>
+                <label><span class="dot is-on"></span> Taking new requests <input type="radio" class="radio" name="availability" value="resume" aria-describedby="resumeText"></label>
+                <label><span class="dot"></span> Not taking new requests <input type="radio" class="radio" name="availability" value="pause" aria-describedby="pauseText"></label>
             </div>
             <p id="resumeText">Customers can send you new requests.</p>
             <p id="pauseText">' . BREAK_WORDS . '</p>

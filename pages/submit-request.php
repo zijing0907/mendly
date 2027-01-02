@@ -163,8 +163,8 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
     <link rel="stylesheet" href="<?php echo asset('assets/css/details-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/request-fields.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/photo-picker.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/request-dialogs.css'); ?>">
     <?php if ($canChange): ?>
-        <link rel="stylesheet" href="<?php echo asset('assets/css/request-dialogs.css'); ?>">
         <link rel="stylesheet" href="<?php echo asset('assets/css/choose-service.css'); ?>">
     <?php endif; ?>
     <link rel="stylesheet" href="<?php echo asset('assets/css/submit-request.css'); ?>">
@@ -264,7 +264,7 @@ $error = fn(string $field): string => '<p class="field-error" id="' . $field . '
 
             <div class="form-field">
                 <label for="repair_description" class="field-label">What needs fixing? <span class="field-required" aria-hidden="true">*</span></label>
-                <textarea class="field" id="repair_description" name="repair_description" rows="2" placeholder="e.g. <?php echo e($problemInWords); ?>" maxlength="<?php echo REQUEST_LENGTHS['repair_description']; ?>" required aria-describedby="description_left repair_description_error"><?php echo e($values['repair_description']); ?></textarea>
+                <textarea class="field" data-counted id="repair_description" name="repair_description" rows="2" placeholder="e.g. <?php echo e($problemInWords); ?>" maxlength="<?php echo REQUEST_LENGTHS['repair_description']; ?>" required aria-describedby="description_left repair_description_error"><?php echo e($values['repair_description']); ?></textarea>
                 <p class="field-note" id="description_left" hidden></p>
                 <?php echo $error('repair_description'); ?>
             </div>
@@ -333,11 +333,19 @@ if ($canChange) {
 }
 ?>
 
+<?php
+$leaveWords = 'Your request won’t be sent.';
+include __DIR__ . '/../includes/leave-sheet.php';
+?>
+
+<div class="toasts"><div role="status"></div></div>
+
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
 <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/leave-guard.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/date-picker.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/photo-picker.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/submit-request.js'); ?>"></script>

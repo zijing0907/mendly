@@ -1,148 +1,83 @@
-// The heart on a service card, and "Save" on Service Details. Clicks are caught on the whole
-// page, so cards that Browse Services adds later work too. These two pages also say what
-// happened, with a way back (#favoriteToast).
+/* ==========================================================================
+   THE HEART OF A SERVICE (favorites.js), on its card and on Service Details. After tools.js.
+   Clicks are caught on the whole page, so cards that Browse Services adds later work too.
+   ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
-  const toast = document.getElementById('favoriteToast');
-  const SHOWN = 6000; // ms, and longer while somebody points at it
   const HEARTS = '.wishlist-heart, .favorite-btn';
   const heartsOf = (id) =>
-    [...document.querySelectorAll(HEARTS)].filter((h) => h.dataset.serviceId === id);
-  let timer;
+    [...document.querySelectorAll(HEARTS)].filter(
+      (heart) => heart.dataset.serviceId === id
+    );
+  const isSavedNow = (heart) => heart?.getAttribute('aria-pressed') === 'true';
+  const isGuest = !document.getElementById('avatarBtn');
+  const busy = new Set(); // whose heart is on its way
 
-  document.addEventListener('click', (e) => {
-    const button = e.target.closest(HEARTS);
-
-    if (button?.dataset.serviceId) {
-      toggle(button.dataset.serviceId, button);
-    }
+  document.addEventListener('click', ({ target }) => {
+    const heart = target.closest(HEARTS);
+    if (!heart?.dataset.serviceId) return;
+    save(heart.dataset.serviceId, !isSavedNow(heart), heart.dataset.login);
   });
 
-  // It asks for what should be true afterwards, so another try does no harm
-  async function toggle(serviceId, button, isUndo = false) {
-    const hadFocus = document.activeElement === button;
-    const isWanted = button?.getAttribute('aria-pressed') !== 'true';
-
-    if (button) {
-      button.disabled = true;
+  // The heart changes at once, and back again if that didn't work. It asks for what should be
+  // true afterwards, so another try does no harm.
+  async function save(id, isSaved, login, isUndo = false) {
+    if (busy.has(id)) return;
+    busy.add(id);
+    if (!isGuest) {
+      paint(id, isSaved);
+      if (isSaved) heartsOf(id).forEach(beat); // tools.js
     }
+    const answer = await ask(
+      'api/toggle-favorite.php',
+      { service_id: id, save: Number(isSaved), ...(isUndo && { undo: 1 }) },
+      true
+    );
+    busy.delete(id);
 
-    try {
-      const response = await fetch('api/toggle-favorite.php', {
-        method: 'POST',
-        headers: csrfHeaders({
-          'Content-Type': 'application/x-www-form-urlencoded',
-        }),
-        body: new URLSearchParams({
-          service_id: serviceId,
-          save: isWanted ? 1 : 0,
-          ...(isUndo && { undo: 1 }),
-        }),
-      });
-
-      if (response.status === 401) {
-        window.location.href = button?.dataset.login ?? 'pages/login.php';
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error('Failed to update favorite.');
-      }
-
-      const isFavorited = Boolean((await response.json()).favorited);
-
-      heartsOf(serviceId).forEach((heart) => showState(heart, isFavorited));
-      say(
-        isFavorited ? 'Saved' : 'Removed from Saved',
-        isUndo ? null : serviceId
+    if (answer.status === 401) {
+      paint(id, !isSaved);
+      window.location.href = login ?? 'pages/login.php';
+    } else if (answer.error) {
+      paint(id, !isSaved);
+      tellNotSaved('this service', isSaved, answer, () =>
+        save(id, isSaved, login, isUndo)
       );
-    } catch (error) {
-      console.error('Favorite error:', error);
-      say('That didn’t work. Please try again.');
-    } finally {
-      if (button) {
-        button.disabled = false;
-      }
-
-      if (hadFocus) {
-        button.focus({ preventScroll: true }); // a disabled button loses it
-      }
+    } else {
+      paint(id, Boolean(answer.favorited));
+      const undo = () => {
+        heartsOf(id)[0]?.focus({ preventScroll: true }); // the button goes
+        save(id, !isSaved, login, true);
+      };
+      say(
+        answer.favorited ? 'Saved' : 'Removed from Saved',
+        true,
+        isUndo ? null : { words: 'Undo', act: undo }
+      );
     }
   }
 
   // The heart fills in (service-card.css, service-details.css). Service Details has two of
   // them, and the one on the page also changes its word.
-  function showState(button, isFavorited) {
-    button.classList.toggle('active', isFavorited);
-    button.setAttribute('aria-pressed', isFavorited ? 'true' : 'false');
-
-    const word = button.querySelector('.favorite-text');
-
-    if (word) {
-      word.textContent = isFavorited ? 'Saved' : 'Save';
-    } else {
-      button.setAttribute(
-        'aria-label',
-        isFavorited ? 'Remove from Saved' : 'Save'
-      );
-    }
+  function paint(id, isSaved) {
+    heartsOf(id).forEach((heart) => {
+      heart.classList.toggle('active', isSaved);
+      heart.setAttribute('aria-pressed', String(isSaved));
+      const word = heart.querySelector('.favorite-text');
+      if (word) word.textContent = isSaved ? 'Saved' : 'Save';
+      else {
+        const label = isSaved ? 'Remove from Saved' : 'Save';
+        heart.setAttribute('aria-label', label);
+      }
+    });
   }
-
-  // What happened, with "Undo" for this service
-  function say(text, serviceId = null) {
-    if (!toast) {
-      return;
-    }
-
-    const box = document.createElement('div');
-    box.className = serviceId ? 'toast toast-done' : 'toast';
-    box.append(Object.assign(document.createElement('p'), { textContent: text }));
-
-    if (serviceId) {
-      const undo = Object.assign(document.createElement('button'), {
-        type: 'button',
-        textContent: 'Undo',
-      });
-      undo.addEventListener('click', () => {
-        const heart = heartsOf(serviceId)[0];
-        heart?.focus({ preventScroll: true }); // the button goes
-        toggle(serviceId, heart, true);
-      });
-      box.append(undo);
-    }
-
-    toast.replaceChildren(box);
-    leave();
-  }
-
-  function leave() {
-    clearTimeout(timer);
-    timer = setTimeout(() => toast.replaceChildren(), SHOWN);
-  }
-
-  // It stays while it is being used
-  ['pointerenter', 'focusin'].forEach((type) =>
-    toast?.addEventListener(type, () => clearTimeout(timer))
-  );
-  ['pointerleave', 'focusout'].forEach((type) => toast?.addEventListener(type, leave));
 
   // A page that the browser has kept shows its hearts as they were. Somebody may have taken one
   // out on Saved meanwhile. (Browse Services looks after its own list.)
   window.addEventListener('pageshow', async ({ persisted }) => {
     if (!persisted || document.getElementById('browseFound')) return;
-    try {
-      const response = await fetch(window.location.href, { cache: 'no-store' });
-      const now = new DOMParser().parseFromString(
-        await response.text(),
-        'text/html'
-      );
-      now.querySelectorAll(HEARTS).forEach((heart) => {
-        const isFavorited = heart.getAttribute('aria-pressed') === 'true';
-        heartsOf(heart.dataset.serviceId).forEach((old) =>
-          showState(old, isFavorited)
-        );
-      });
-    } catch {
-      // No connection: they stay as they are
-    }
+    const now = await partAfresh('body', true);
+    now
+      ?.querySelectorAll(HEARTS)
+      .forEach((heart) => paint(heart.dataset.serviceId, isSavedNow(heart)));
   });
 });

@@ -78,7 +78,7 @@ $currentPage = 'messages';
             <button type="button" id="clearSearch" aria-label="Clear search"<?php echo $search === '' ? ' hidden' : ''; ?>><?php echo icon('close'); ?></button>
         </form>
 
-        <nav class="inbox-tabs" aria-label="Which messages">
+        <nav class="tabs inbox-tabs" aria-label="Which messages">
             <a href="pages/messages.php" data-tab="all"<?php echo $tab === 'all' ? ' aria-current="true"' : ''; ?>>All</a>
             <a href="pages/messages.php?tab=unread" data-tab="unread"<?php echo $tab === 'unread' ? ' aria-current="true"' : ''; ?>>Unread <span class="unread-count" data-unread hidden><b>0</b></span></a>
         </nav>
