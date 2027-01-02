@@ -364,7 +364,7 @@ $withName = fn(string $words): string => str_replace('%s', '<span data-first>' .
     <?php include __DIR__ . '/../includes/ask-sheet.php'; ?>
     <?php echo iconTemplate(['close', 'chevron-left', 'chevron-right']); ?>
 
-    <?php foreach (['header', 'tools', 'sheet', 'lightbox', 'workbench', 'applications'] as $script): ?>
+    <?php foreach (['header', 'tools', 'pick-list', 'sheet', 'lightbox', 'workbench', 'applications'] as $script): ?>
         <script src="<?php echo asset("assets/js/$script.js"); ?>" defer></script>
     <?php endforeach; ?>
 <?php endif; ?>

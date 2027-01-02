@@ -89,12 +89,12 @@ $shown   = count($chosen ?? []);
             <?php endforeach; ?>
         </nav>
 
-        <!-- The list lies over the words, so the browser's own way to choose opens -->
+        <!-- The list lies over the words (assets/js/pick-list.js opens it) -->
         <div class="request-order">
             <?php echo icon('arrow-up-down'); ?>
             <span aria-hidden="true"><?php echo WORK_ORDERS[$order]; ?></span>
             <?php echo icon('chevron-down'); ?>
-            <select name="sort" id="requestOrder" form="requestSearch" aria-label="Sort requests" autocomplete="off">
+            <select name="sort" id="requestOrder" form="requestSearch" aria-label="Sort requests" autocomplete="off" data-pick="all">
                 <?php foreach (WORK_ORDERS as $name => $title): ?>
                     <option value="<?php echo $name; ?>"<?php echo $name === $order ? ' selected' : ''; ?>><?php echo $title; ?></option>
                 <?php endforeach; ?>
@@ -178,7 +178,7 @@ $shown   = count($chosen ?? []);
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
-<?php foreach (['tools', 'forms', 'sheet', 'date-picker', 'lightbox', 'request-dialogs', 'quote-editor', 'my-requests-expert'] as $script): ?>
+<?php foreach (['tools', 'pick-list', 'forms', 'sheet', 'date-picker', 'lightbox', 'request-dialogs', 'quote-editor', 'my-requests-expert'] as $script): ?>
     <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
 <?php endforeach; ?>
 

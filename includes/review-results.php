@@ -19,7 +19,7 @@ $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
                 <input type="hidden" name="<?php echo $name; ?>" value="<?php echo $value; ?>">
             <?php endforeach; ?>
             <span aria-hidden="true"><?php echo REVIEW_ORDERS[$sort]; ?></span><?php echo icon('chevron-down'); ?>
-            <select name="sort" id="reviewOrder" aria-label="Order of the reviews">
+            <select name="sort" id="reviewOrder" aria-label="Order of the reviews" data-pick="all">
                 <?php foreach (REVIEW_ORDERS as $value => $name): ?>
                     <option value="<?php echo $value; ?>"<?php echo $value === $sort ? ' selected' : ''; ?>><?php echo $name; ?></option>
                 <?php endforeach; ?>

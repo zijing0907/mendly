@@ -163,7 +163,7 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
-<?php foreach (['tools', ...($role === 'guest' ? [] : ['forms']), 'sheet', 'lightbox', ...($canWrite ? ['photo-picker', 'request-dialogs', 'review-dialogs'] : []), 'report-photos', 'expert-reviews'] as $script): ?>
+<?php foreach (['tools', 'pick-list', ...($role === 'guest' ? [] : ['forms']), 'sheet', 'lightbox', ...($canWrite ? ['photo-picker', 'request-dialogs', 'review-dialogs'] : []), 'report-photos', 'expert-reviews'] as $script): ?>
     <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
 <?php endforeach; ?>
 

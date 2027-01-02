@@ -98,7 +98,7 @@ $preview = '<div class="preview" data-preview' . ($photos ? '' : ' data-photo="'
             <div class="form-field">
                 <label class="field-label" for="categoryId">Category</label>
                 <span class="select-wrap">
-                    <select class="field" id="categoryId" name="categoryId" aria-describedby="categoryId_error" required>
+                    <select class="field" id="categoryId" name="categoryId" aria-describedby="categoryId_error" required data-pick>
                         <option value="">Choose a category</option>
                         <?php foreach ($categories as $category): ?>
                             <option value="<?php echo $category['category_id']; ?>"<?php echo (string) $category['category_id'] === $values['category_id'] ? ' selected' : ''; ?>><?php echo e($category['category_name']); ?></option>
@@ -124,7 +124,7 @@ $preview = '<div class="preview" data-preview' . ($photos ? '' : ' data-photo="'
                 <div class="form-field">
                     <label class="field-label" for="estimatedDuration">Time needed</label>
                     <span class="select-wrap">
-                        <select class="field" id="estimatedDuration" name="estimatedDuration" aria-describedby="estimatedDuration_error" required>
+                        <select class="field" id="estimatedDuration" name="estimatedDuration" aria-describedby="estimatedDuration_error" required data-pick>
                             <option value="">Choose a time</option>
                             <?php foreach ($times as $time): ?>
                                 <option<?php echo $time === $duration ? ' selected' : ''; ?>><?php echo e($time); ?></option>
@@ -201,6 +201,7 @@ $preview = '<div class="preview" data-preview' . ($photos ? '' : ' data-photo="'
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
+<script src="<?php echo asset('assets/js/pick-list.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>

@@ -552,7 +552,7 @@
 
 /* There the search has room for a wider list of places */
 @media (min-width: 641px) and (max-width: 1100px) {
-  .search-place select {
+  .search-place :is(select, .pick-field) {
     width: 214px;
   }
 }

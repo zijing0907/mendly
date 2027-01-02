@@ -113,7 +113,7 @@ const COURIERS = ['Pos Laju', 'J&T Express', 'Ninja Van', 'DHL eCommerce', 'SPX 
             <div class="form-field">
                 <label class="field-label" for="courierList">Courier</label>
                 <span class="select-wrap">
-                    <select class="field" id="courierList" aria-describedby="courier_name_error">
+                    <select class="field" id="courierList" aria-describedby="courier_name_error" data-pick>
                         <option value="">Choose a courier</option>
                         <?php foreach (COURIERS as $courier): ?>
                             <option><?php echo e($courier); ?></option>

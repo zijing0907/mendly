@@ -175,6 +175,7 @@ async function show(address, options = {}) {
   ['.admin-menu nav', '#queueTools', '#queueRows', '#case'].forEach((part) =>
     document.querySelector(part).replaceWith(page.querySelector(part))
   );
+  pickLists(queue);
   workbench.className = fresh.className;
   workbench.dataset.address = now;
   showDraft();
@@ -321,7 +322,7 @@ workbench.addEventListener('change', ({ target }) => {
   if (target.id !== 'queueFilter') return;
   notice.replaceChildren();
   const changes = { [target.name]: target.value, page: '', id: '' };
-  show(addressWith(changes), { focus: ['#queueFilter'] });
+  show(addressWith(changes), { focus: ['#queueFilterField'] });
 });
 
 // ----------------------------------------------------------------------

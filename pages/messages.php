@@ -110,6 +110,7 @@ echo iconTemplate(['file-text', 'file-plus', 'clock', 'check-circle', 'wrench', 
 <?php include __DIR__ . '/../includes/assistant-widget.php'; ?>
 
 <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/pick-list.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/date-picker.js'); ?>"></script>

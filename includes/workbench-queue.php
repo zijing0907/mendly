@@ -46,7 +46,7 @@ $hidden = fn(array $fields): string => implode('', array_map(
         <?php if (isset($queue['filter'])): ?>
             <form class="queue-filter" action="<?php echo e($queue['path']); ?>">
                 <?php echo $hidden(array_diff_key($queue['keep'], [$queue['filter']['name'] => '']) + array_filter(['search' => $queue['search']])); ?>
-                <select name="<?php echo e($queue['filter']['name']); ?>" id="queueFilter" aria-label="<?php echo e($queue['filter']['label']); ?>" autocomplete="off">
+                <select name="<?php echo e($queue['filter']['name']); ?>" id="queueFilter" aria-label="<?php echo e($queue['filter']['label']); ?>" autocomplete="off" data-pick="all">
                     <?php foreach ($queue['filter']['options'] as $value => $words): ?>
                         <option value="<?php echo e($value); ?>"<?php echo $value === $queue['filter']['value'] ? ' selected' : ''; ?>><?php echo e($words); ?></option>
                     <?php endforeach; ?>

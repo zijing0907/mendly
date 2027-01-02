@@ -135,7 +135,7 @@ $share = fn(float $price): float => round((max($lowest, min($highest, $price)) -
                 <label for="sortOrder">Sort by</label>
                 <span class="browse-select">
                     <!-- The usual order has no value, so it isn't part of the address -->
-                    <select class="browse-field" name="sort" id="sortOrder" form="searchForm">
+                    <select class="browse-field" name="sort" id="sortOrder" form="searchForm" data-pick="all">
                         <?php foreach (sortOrders($choices) as $order => $label): ?>
                             <option value="<?php echo $order === usualOrder($choices) ? '' : $order; ?>"<?php echo $order === $choices['sort'] ? ' selected' : ''; ?>><?php echo $label; ?></option>
                         <?php endforeach; ?>
@@ -182,6 +182,7 @@ $share = fn(float $price): float => round((max($lowest, min($highest, $price)) -
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
 <script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/pick-list.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/search.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/browse-services.js'); ?>"></script>
 

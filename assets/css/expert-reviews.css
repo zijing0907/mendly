@@ -160,7 +160,7 @@ body:has(> .reviews-page) {
     0 0 / 12px 4px round no-repeat;
 }
 
-/* Its words, and over them the browser's own list to choose from */
+/* Its words, and over them the list to choose from */
 .review-order {
   position: relative;
   display: flex;
@@ -173,7 +173,7 @@ body:has(> .reviews-page) {
   white-space: nowrap;
 }
 
-.review-order select {
+.review-order :is(select, .pick-field) {
   position: absolute;
   inset: 0;
   width: 100%;

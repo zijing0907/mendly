@@ -271,7 +271,7 @@ if ($found && $case) {
 
     <?php include __DIR__ . '/../includes/ask-sheet.php'; ?>
 
-    <?php foreach (['header', 'tools', 'sheet', 'workbench', 'inquiries'] as $script): ?>
+    <?php foreach (['header', 'tools', 'pick-list', 'sheet', 'workbench', 'inquiries'] as $script): ?>
         <script src="<?php echo asset("assets/js/$script.js"); ?>" defer></script>
     <?php endforeach; ?>
 <?php endif; ?>

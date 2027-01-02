@@ -32,7 +32,7 @@ const QUOTE_TIMES = ['1–2 days', '2–3 days', '3–5 days', '1 week', '1–2 
             <div class="form-field">
                 <label class="field-label" for="repairTime">How long it will take</label>
                 <span class="select-wrap">
-                    <select class="field" id="repairTime" aria-describedby="repairTimeError repairTimeNote">
+                    <select class="field" id="repairTime" aria-describedby="repairTimeError repairTimeNote" data-pick>
                         <option value="">Choose a time</option>
                         <?php foreach (QUOTE_TIMES as $time): ?>
                             <option><?php echo $time; ?></option>

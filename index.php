@@ -33,6 +33,7 @@ $featured    = featuredServices($conn, currentRole() === 'customer' ? (int) $_SE
     <?php include __DIR__ . '/includes/main.php'; ?>
     <?php include __DIR__ . '/includes/home-footer.php'; ?>
     <script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/pick-list.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/search.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/main.js'); ?>"></script>
 </body>

@@ -152,7 +152,7 @@ $maxMegabytes = uploadLimitMB(5);
                     <div class="form-field">
                         <label class="field-label" for="experience">Years of Experience</label>
                         <span class="select-wrap">
-                            <select id="experience" name="experience" class="field" required aria-describedby="experienceError">
+                            <select id="experience" name="experience" class="field" required aria-describedby="experienceError" data-pick>
                                 <option value="">Select experience</option>
                                 <?php foreach (EXPERIENCE_LABELS as $value => $label): ?>
                                     <option value="<?php echo $value; ?>"<?php echo $value === $typed['experience'] ? ' selected' : ''; ?>><?php echo $label; ?></option>
@@ -233,7 +233,7 @@ $maxMegabytes = uploadLimitMB(5);
 
 </main>
 
-<script src="<?php echo asset('assets/js/place-picker.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/pick-list.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/stepper.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/register-expert.js'); ?>"></script>

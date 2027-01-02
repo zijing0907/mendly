@@ -51,6 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const used = document.activeElement;
     get('reviewSummary').innerHTML = answer.summary;
     results.innerHTML = answer.results;
+    pickLists(results);
     noteAddress(answer.url);
     get('reviewsSaid').textContent =
       results.querySelector('.reviews-chosen span, .reviews-none h3')
