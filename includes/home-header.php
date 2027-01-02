@@ -21,6 +21,7 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                         <li><a href="<?php echo $href; ?>"<?php echo $navActive($key); ?>><?php echo $linkText(ucfirst(strtolower($label)), $key); ?></a></li>
                     <?php endforeach; ?>
                 <?php else: ?>
+                    <li><a href="index.php"<?php echo $navActive('home'); ?>>Home</a></li>
                     <li class="crafts-menu">
                         <button type="button" id="craftsButton" aria-expanded="false" aria-controls="craftsMenu"<?php echo $navActive('services'); ?>>Repair services <?php echo icon('chevron-down'); ?></button>
                         <div class="crafts-panel" id="craftsMenu" hidden>
@@ -33,7 +34,6 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                         </div>
                     </li>
                     <li><a href="pages/experts.php"<?php echo $navActive('find-experts'); ?>>Find experts</a></li>
-                    <li><a href="index.php#how-it-works">How it works</a></li>
                 <?php endif; ?>
                 <?php if ($role === 'customer'): ?>
                     <li><a href="pages/messages.php"<?php echo $navActive('messages'); ?>>Messages<?php echo $unreadCount; ?></a></li>
@@ -82,7 +82,9 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                 <?php foreach ($mainLinks as [$href, $label, $key]): ?>
                     <li><a href="<?php echo $href; ?>"><?php echo $linkText(ucfirst(strtolower($label)), $key); ?></a></li>
                 <?php endforeach; ?>
+                <li><a href="index.php#how-it-works">How it works</a></li>
             <?php else: ?>
+                <li><a href="index.php">Home</a></li>
                 <li>
                     <button type="button" id="drawerCraftsButton" aria-expanded="false" aria-controls="drawerCrafts">Repair services <?php echo icon('chevron-down'); ?></button>
                     <ul class="drawer-crafts" id="drawerCrafts" hidden>
@@ -94,7 +96,6 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                 </li>
                 <li><a href="pages/experts.php">Find experts</a></li>
             <?php endif; ?>
-            <li><a href="index.php#how-it-works">How it works</a></li>
             <?php if ($role === 'customer'): ?>
                 <li><a href="pages/messages.php">Messages<?php echo $unreadCount; ?></a></li>
             <?php endif; ?>

@@ -852,7 +852,7 @@
 }
 
 /* The footer has it too */
-@media (max-width: 1099px) {
+@media (max-width: 1049px) {
   .home-nav li:has(> [href="pages/contact.php"]) {
     display: none;
   }
