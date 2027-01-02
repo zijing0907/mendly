@@ -9,8 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$email    = trim($_POST['email'] ?? '');
-$password = $_POST['password'] ?? '';
+$email    = sentText('email');
+$password = sentPassword('password');
 
 // The login page shows the email again if something is wrong. Never the password.
 $_SESSION['login_email'] = mb_substr($email, 0, 255);

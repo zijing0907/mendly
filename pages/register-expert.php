@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
 require_once __DIR__ . '/../includes/registration.php';
 
-$error     = $_GET['error'] ?? null;
+$error     = askedWord('error') ?: null;
 $formError = $error !== null
     ? (SIGN_UP_ERRORS[$error] ?? 'Something went wrong. Please try again.')
     : null;

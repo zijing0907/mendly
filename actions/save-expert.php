@@ -36,16 +36,16 @@ function refuse(string $error): never
 }
 
 // Collect and trim the submitted fields
-$fullName       = trim($_POST['fullName'] ?? '');
-$businessName   = trim($_POST['businessName'] ?? '');
-$email          = trim($_POST['email'] ?? '');
-$phone          = trim($_POST['phone'] ?? '');
-$password       = $_POST['password'] ?? '';
-$confirm        = $_POST['confirmPassword'] ?? '';
-$experience     = trim($_POST['experience'] ?? '');
-$state          = trim($_POST['state'] ?? '');
-$city           = trim($_POST['city'] ?? '');
-$description    = trim(str_replace("\r\n", "\n", $_POST['description'] ?? '')); // a line break is one character
+$fullName       = sentText('fullName');
+$businessName   = sentText('businessName');
+$email          = sentText('email');
+$phone          = sentText('phone');
+$password       = sentPassword('password');
+$confirm        = sentPassword('confirmPassword');
+$experience     = sentText('experience');
+$state          = sentText('state');
+$city           = sentText('city');
+$description    = sentText('description'); // a line break is one character
 
 // If something is wrong, the page shows the details again instead of an empty
 // form. Not the passwords: those never leave this script.
@@ -121,7 +121,7 @@ if (isEmailTaken($conn, $email)) {
 $photoData = null;
 $photoMime = null;
 
-if (isset($_FILES['businessPhoto']) && $_FILES['businessPhoto']['error'] !== UPLOAD_ERR_NO_FILE) {
+if (isset($_FILES['businessPhoto']) && is_string($_FILES['businessPhoto']['name']) && $_FILES['businessPhoto']['error'] !== UPLOAD_ERR_NO_FILE) {
 
     // Something was actually selected — if it failed to arrive at all
     // (too big for php.ini's limits, etc.), tell the user why instead of
@@ -167,60 +167,31 @@ if (isset($_FILES['businessPhoto']) && $_FILES['businessPhoto']['error'] !== UPL
     }
 }
 
-// Never store plain-text passwords — hash it first
-$hashedPassword = hashPassword($password);
-
-// Insert the expert account (base details + business details in one row).
-// first_login_done starts FALSE so their very first login redirects to
+// Insert the expert account (base details + business details in one row), never with a
+// plain-text password. first_login_done starts FALSE so their very first login redirects to
 // pages/add-service.php to set up a service listing, instead of the home page.
-$insertExpertStmt = mysqli_prepare(
-    $conn,
-    "INSERT INTO experts
-        (full_name, email, phone, state, city, password,
-         business_name, experience, description,
-         photo_path, photo_path_mime, avatar, avatar_mime, first_login_done, approval_status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, 'pending')"
-);
-
-// If the query itself is invalid (e.g. the database schema is out of
-// date and one of these columns doesn't exist yet), mysqli_prepare()
-// returns false instead of throwing — catch that here with a clear
-// message instead of letting bind_param() crash on a non-object below.
-if (!$insertExpertStmt) {
-    mysqli_close($conn);
-
-    refuse('server_error');
+$problem = createAccount($conn, 'experts', [
+    'full_name'        => $fullName,
+    'email'            => $email,
+    'phone'            => $phone,
+    'state'            => $state,
+    'city'             => $city,
+    'password'         => hashPassword($password),
+    'business_name'    => $businessName,
+    'experience'       => $experience,
+    'description'      => $description,
+    'photo_path'       => $photoData,
+    'photo_path_mime'  => $photoMime,
+    'avatar'           => $photoData,
+    'avatar_mime'      => $photoMime,
+    'first_login_done' => 0,
+    'approval_status'  => 'pending',
+]);
+if ($problem !== '') {
+    refuse($problem);
 }
 
-mysqli_stmt_bind_param(
-    $insertExpertStmt,
-    'sssssssssssss',
-    $fullName,
-    $email,
-    $phone,
-    $state,
-    $city,
-    $hashedPassword,
-    $businessName,
-    $experience,
-    $description,
-    $photoData,
-    $photoMime,
-    $photoData,
-    $photoMime
-);
-
-if (mysqli_stmt_execute($insertExpertStmt)) {
-    mysqli_stmt_close($insertExpertStmt);
-    mysqli_close($conn);
-
-    // New experts wait for an admin to approve them (admin/experts.php)
-    unset($_SESSION['sign_up']);
-    $next = 'pages/login.php?registered=expert';
-    answer(['next' => url($next)], $next);
-} else {
-    mysqli_stmt_close($insertExpertStmt);
-    mysqli_close($conn);
-
-    refuse('server_error');
-}
+// New experts wait for an admin to approve them (admin/experts.php)
+unset($_SESSION['sign_up']);
+$next = 'pages/login.php?registered=expert';
+answer(['next' => url($next)], $next);

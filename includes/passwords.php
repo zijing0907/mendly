@@ -12,6 +12,11 @@
 //     leads everybody to the same "Password1!"
 //   - the message says what is wrong and what to do about it
 
+// The password of every account in database/mendly-data.sql. It is public, so an admin can only
+// log in with it on somebody's own computer (admin/login.php). A real admin comes from
+// database/create-admin.php.
+const DEMO_PASSWORD = 'ChangeMe!2026';
+
 const PASSWORD_MIN_LENGTH = 8;
 
 // bcrypt (see hashPassword) reads no further, so the rest would not count.

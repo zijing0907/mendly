@@ -22,7 +22,8 @@ if (currentRole() !== 'customer') {
 $customerId = (int) $_SESSION['user_id'];
 
 $service = searchRows($conn, "SELECT s.expert_id, s.category_id, s.title, s.starting_price, s.estimated_duration, s.status,
-        u.full_name, u.avatar, u.avatar_mime, u.city, u.state, u.verified, u.approval_status, u.accepting_requests, c.image_path AS category_photo,
+        u.full_name, u.city, u.state, u.verified, u.approval_status, u.accepting_requests, c.image_path AS category_photo,
+        LENGTH(u.avatar) > 0 AND u.avatar_mime IN ('image/jpeg', 'image/png', 'image/webp') AS has_portrait,
         (SELECT image_path FROM service_images WHERE service_id = s.service_id ORDER BY display_order, image_id LIMIT 1) AS photo "
     . BROWSE_FROM . "
     WHERE s.service_id = ? AND u.approval_status = 'approved'", [$serviceId])[0] ?? null;
@@ -123,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $place         = placeName($service);
 $duration      = durationText($service['estimated_duration']);
 $price         = $service['starting_price'] > 0 ? ringgit((float) $service['starting_price']) : null;
-$photoOfExpert = imageDataUri($service['avatar'], $service['avatar_mime']);
+$photoOfExpert = $service['has_portrait'] ? "api/expert-photo.php?id={$service['expert_id']}&of=portrait" : null;
 $address       = "pages/submit-request.php?service=$serviceId" . ($isFromExpert ? '&from=expert' : '');
 [$backTo, $back] = $isFromExpert
     ? [profileUrl((int) $service['expert_id']), "Back to $firstName"]

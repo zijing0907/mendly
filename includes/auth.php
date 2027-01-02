@@ -40,7 +40,7 @@ function loginUser(mysqli $conn, string $role, int $userId): bool
     $_SESSION['user_id']   = $userId;
     $_SESSION['role']      = $role;
     $_SESSION['full_name'] = $account['full_name'];
-    $_SESSION['avatar']    = imageDataUri($account['avatar'], $account['avatar_mime']);
+    $_SESSION['avatar']    = ownPhoto($account['avatar'], $account['avatar_mime']);
     $_SESSION['login_key'] = loginKey($account['password']);
     return true;
 }
@@ -219,26 +219,14 @@ function forgetAllLogins(mysqli $conn, string $role, int $userId): void
 }
 
 // Whose password a reset link is for, or null when it's used up or too old.
-function resetLinkAccount(mysqli $conn, string $token): ?array
+function resetLinkAccount(mysqli $conn, string $token, bool $isToChange = false): ?array
 {
-    $stmt = mysqli_prepare(
-        $conn,
-        "SELECT email, role FROM password_resets
-         WHERE token = ? AND used = FALSE AND expires_at > NOW()"
-    );
-    mysqli_stmt_bind_param($stmt, 's', $token);
-    mysqli_stmt_execute($stmt);
-    $link = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-    if (!$link) {
-        return null;
-    }
-
-    $stmt = mysqli_prepare($conn, $link['role'] === 'expert'
+    // The account is locked with the link if its password is about to change
+    $lock = $isToChange ? ' FOR UPDATE' : '';
+    $link = allRows($conn, "SELECT email, role FROM password_resets WHERE token = ? AND used = FALSE AND expires_at > NOW()$lock", [hash('sha256', $token)])[0] ?? null;
+    return $link ? allRows($conn, ($link['role'] === 'expert'
         ? "SELECT expert_id AS id, full_name, business_name, email, 'expert' AS role FROM experts WHERE email = ?"
-        : "SELECT customer_id AS id, full_name, '' AS business_name, email, 'customer' AS role FROM customers WHERE email = ?");
-    mysqli_stmt_bind_param($stmt, 's', $link['email']);
-    mysqli_stmt_execute($stmt);
-    return mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        : "SELECT customer_id AS id, full_name, '' AS business_name, email, 'customer' AS role FROM customers WHERE email = ?") . $lock, [$link['email']])[0] ?? null : null;
 }
 
 // Once an account has a new password, none of its reset links work any more:
@@ -250,13 +238,8 @@ function cancelResetLinks(mysqli $conn, string $role, string $email): void
     [$changes, $table, $idCol] = $role === 'expert'
         ? ['email_changes', 'experts', 'expert_id']
         : ['customer_email_changes', 'customers', 'customer_id'];
-    $stmt = mysqli_prepare($conn, "DELETE c FROM $changes c INNER JOIN $table u ON u.$idCol = c.$idCol WHERE u.email = ?");
-    mysqli_stmt_bind_param($stmt, 's', $email);
-    mysqli_stmt_execute($stmt);
-
-    $stmt = mysqli_prepare($conn, "UPDATE password_resets SET used = TRUE WHERE role = ? AND email = ?");
-    mysqli_stmt_bind_param($stmt, 'ss', $role, $email);
-    mysqli_stmt_execute($stmt);
+    runSql($conn, "DELETE c FROM $changes c INNER JOIN $table u ON u.$idCol = c.$idCol WHERE u.email = ?", [$email]);
+    runSql($conn, 'UPDATE password_resets SET used = TRUE WHERE role = ? AND email = ?', [$role, $email]);
 }
 
 // Called by helpers.php when there's no logged-in session but the browser

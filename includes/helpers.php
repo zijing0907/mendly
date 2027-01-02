@@ -1,13 +1,68 @@
 <?php
 // Small helpers shared across pages, in plain PHP and deliberately tiny.
+require_once __DIR__ . '/env.php';   // the settings in .env, isDevelopment()
+
+// ---------------------------------------------------------------------
+// When something goes wrong
+// ---------------------------------------------------------------------
+// What PHP has to say about a mistake is for the log. Only on somebody's own computer it is on
+// the page too.
+if (!isDevelopment()) {
+    ini_set('display_errors', '0');
+    ini_set('log_errors', '1');
+    set_exception_handler(function (Throwable $problem): void {
+        error_log('Mendly: ' . $problem);
+        stopWith(500, 'Something went wrong', 'Something went wrong. Please try again.');
+    });
+}
+
+// The end of a page that can't go on, in a few words. Scripts get them as JSON.
+function stopWith(int $status, string $title, string $words): never
+{
+    if (!headers_sent()) {
+        http_response_code($status);
+    }
+    if (wantsJson() || str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/')) {
+        if (!headers_sent()) {
+            header('Content-Type: application/json');
+        }
+        echo json_encode(['error' => $words]);
+    } else {
+        echo '<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . e($title) . '</title>'
+            . '<p style="font-family:sans-serif;margin:40px">' . e($words)
+            . ' <a href="' . e(url('index.php')) . '">Back to Mendly</a></p>';
+    }
+    exit;
+}
 
 // ---------------------------------------------------------------------
 // Session cookie and browser protection
 // ---------------------------------------------------------------------
-// Did this request arrive over HTTPS?
+// Is the visitor here over HTTPS? Where a proxy in front of the site takes care of that, PHP
+// doesn't notice, but APP_URL says it.
 function isHttps(): bool
 {
+    return arrivedOverHttps() || isHttpsSite();
+}
+
+function arrivedOverHttps(): bool
+{
     return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+}
+
+// A site with an https:// address is never used without it: the login cookie wouldn't come
+// along. The cookie here stops a circle, if a proxy doesn't say how the visitor came.
+if (isHttpsSite() && PHP_SAPI !== 'cli') {
+    header('Strict-Transport-Security: max-age=15552000');
+    $cameOver = strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0]));
+    $isPlain  = $cameOver === 'http' || $cameOver === '' && !arrivedOverHttps() && !cameThroughProxy();
+    if ($isPlain && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true) && !isset($_COOKIE['mendly_https'])) {
+        setcookie('mendly_https', '1', ['expires' => time() + 60, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
+        $address = (string) parse_url((string) getenv('APP_URL'), PHP_URL_HOST);
+        $port    = parse_url((string) getenv('APP_URL'), PHP_URL_PORT);
+        header('Location: https://' . $address . ($port ? ":$port" : '') . ($_SERVER['REQUEST_URI'] ?? '/'), true, 302);
+        exit;
+    }
 }
 
 // The only place that starts a session, so every login cookie is protected
@@ -168,6 +223,18 @@ function sentBy(string $role): int
     return (int) $_SESSION['user_id'];
 }
 
+// A word from the address of a page, like ?error=locked. Whatever isn't text is empty.
+function askedWord(string $name): string
+{
+    return is_string($_GET[$name] ?? null) ? $_GET[$name] : '';
+}
+
+// A password, exactly as it was typed. Whatever isn't text is empty.
+function sentPassword(string $field): string
+{
+    return is_string($_POST[$field] ?? null) ? $_POST[$field] : '';
+}
+
 // A text field of a form, without space around the words. Whatever isn't text is empty.
 function sentText(string $field): string
 {
@@ -283,16 +350,14 @@ function placeName(array $account): string
     return implode(', ', array_filter([$account['city'], $account['state']]));
 }
 
-// Profile photos are stored in the database as raw bytes (MEDIUMBLOB)
-// plus a MIME type. Turn that pair into a data: URI usable as <img src>,
-// or return $fallback when no photo has been uploaded.
-function imageDataUri(?string $data, ?string $mime, ?string $fallback = null): ?string
+// The address of somebody's own photo, for the header and My account (api/my-photo.php), or null
+// without one. The browser keeps the photo. A new one has another address.
+function ownPhoto(?string $data, ?string $mime): ?string
 {
-    if ($data === null || $data === '' || $mime === null || $mime === '') {
-        return $fallback;
-    }
-    return 'data:' . $mime . ';base64,' . base64_encode($data);
+    return $data && in_array($mime, PROFILE_PHOTO_TYPES, true) ? 'api/my-photo.php?v=' . hash('crc32b', $data) : null;
 }
+
+const PROFILE_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 // Role of whoever is logged in: 'customer', 'expert', or 'guest'.
 function currentRole(): string
@@ -402,16 +467,7 @@ function verifyCsrf(): void
             : 'Your session has expired. Please go back, refresh the page and try again.';
     }
 
-    http_response_code(403);
-    if ($isScript) {
-        header('Content-Type: application/json');
-        echo json_encode(['error' => $message]);
-    } else {
-        echo '<!DOCTYPE html><meta charset="utf-8"><title>Request blocked</title>'
-            . '<p style="font-family:sans-serif;margin:40px">' . e($message)
-            . ' <a href="' . e(url('index.php')) . '">Back to Mendly</a></p>';
-    }
-    exit;
+    stopWith(403, 'Request blocked', $message);
 }
 
 // ---------------------------------------------------------------------

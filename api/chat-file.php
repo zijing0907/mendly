@@ -19,7 +19,7 @@ try {
     session_write_close();   // a video takes its time, and nothing else should wait for it
 
     if (isset($_GET['of'])) {
-        $conversation = askedConversation($conn, $role, $userId, [(string) $_GET['of'] => $_GET['number'] ?? 0]);
+        $conversation = askedConversation($conn, $role, $userId, [askedWord('of') => $_GET['number'] ?? 0]);
         $other        = otherRole($role);
         $person       = allRows($conn, "SELECT avatar, avatar_mime FROM {$other}s WHERE {$other}_id = ?", [$conversation[$other . '_id']])[0];
         $type         = (string) $person['avatar_mime'];

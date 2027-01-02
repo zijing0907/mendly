@@ -4,8 +4,9 @@
 // Configure it in .env (see .env.example). With Gmail, for example:
 //   MAIL_HOST=smtp.gmail.com  MAIL_PORT=587  MAIL_ENCRYPTION=tls
 //   MAIL_USERNAME=you@gmail.com  MAIL_PASSWORD=<16-character app password>
-// When MAIL_HOST is empty the site runs in demo mode and shows password
-// reset links on screen instead of emailing them.
+// When MAIL_HOST is empty no email is sent. On your own computer (APP_ENV=development) the page
+// then shows the link that belongs into the email. Online it never does: the page says that
+// Mendly can't send emails at the moment (NO_EMAIL).
 //
 // SMTP is a plain-text conversation: the client sends a command (EHLO,
 // AUTH LOGIN, MAIL FROM, RCPT TO, DATA...) and the server answers with a
@@ -13,9 +14,25 @@
 
 require_once __DIR__ . '/db.php';   // loads .env
 
+const NO_EMAIL = 'We can’t send emails at the moment.';
+
+// Online this needs APP_URL as well. Without it a link in an email would begin with the address
+// that the visitor's browser has sent, and a stranger can send any, also that of their own site.
 function mailConfigured(): bool
 {
-    return (getenv('MAIL_HOST') ?: '') !== '';
+    $hasServer = (getenv('MAIL_HOST') ?: '') !== '';
+    if ($hasServer && !isDevelopment() && !preg_match('~^https?://[^/]~i', (string) getenv('APP_URL'))) {
+        error_log('Mendly mail: APP_URL is missing in .env, so no email is sent');
+        return false;
+    }
+    return $hasServer;
+}
+
+// May the page show a link that would be in an email? Only on somebody's own computer, and only
+// while there is no email server.
+function mayShowLink(): bool
+{
+    return isDevelopment() && !mailConfigured();
 }
 
 // Public address of the site, used to build links inside emails. Set
@@ -46,6 +63,7 @@ function sendMail(string $to, string $subject, string $body, string $key = ''): 
     $password   = getenv('MAIL_PASSWORD') ?: '';
     $from       = getenv('MAIL_FROM') ?: $username;
     $fromName   = getenv('MAIL_FROM_NAME') ?: 'Mendly';
+    $ourName    = parse_url((string) getenv('APP_URL'), PHP_URL_HOST) ?: 'localhost';   // how we greet the server
 
     if (!filter_var($from, FILTER_VALIDATE_EMAIL)) {
         error_log('Mendly mail: MAIL_FROM is not a valid address');
@@ -84,7 +102,7 @@ function sendMail(string $to, string $subject, string $body, string $key = ''): 
 
     try {
         $talk(null, [220]);                       // server greeting
-        $talk('EHLO mendly.local', [250]);
+        $talk("EHLO $ourName", [250]);
 
         if ($encryption === 'tls') {              // upgrade to an encrypted connection
             $talk('STARTTLS', [220]);
@@ -93,7 +111,7 @@ function sendMail(string $to, string $subject, string $body, string $key = ''): 
             if (!stream_socket_enable_crypto($socket, true, $methods)) {
                 throw new RuntimeException('TLS handshake failed');
             }
-            $talk('EHLO mendly.local', [250]);
+            $talk("EHLO $ourName", [250]);
         }
 
         if ($username !== '') {
@@ -114,12 +132,12 @@ function sendMail(string $to, string $subject, string $body, string $key = ''): 
             'Message-ID: <' . ($key ?: bin2hex(random_bytes(16))) . '@' . substr(strrchr($from, '@'), 1) . '>',
             'MIME-Version: 1.0',
             'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: 8bit',
+            'Content-Transfer-Encoding: quoted-printable',   // a line in an email can't be longer than 998 characters
         ];
 
         // Normalise line endings, and double any dot at the start of a line
         // (a line holding a single "." would otherwise end the message).
-        $text = preg_replace('/\r\n|\r|\n/', "\r\n", $body);
+        $text = quoted_printable_encode(preg_replace('/\r\n|\r|\n/', "\r\n", $body));
         $text = preg_replace('/^\./m', '..', $text);
 
         $talk(implode("\r\n", $headers) . "\r\n\r\n" . $text . "\r\n.", [250]);

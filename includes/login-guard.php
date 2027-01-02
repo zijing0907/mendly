@@ -29,8 +29,15 @@ const RESET_PAUSE = 60;   // seconds between two reset links for the same email
 
 function guardClientIp(): string
 {
-    // REMOTE_ADDR only: headers like X-Forwarded-For can be faked by anyone
-    return substr($_SERVER['REMOTE_ADDR'] ?? 'unknown', 0, 45);
+    // REMOTE_ADDR only: headers like X-Forwarded-For can be faked by anyone. Behind a proxy that
+    // would be the same address for all visitors, so TRUST_PROXY=1 in .env says that there is one.
+    // The last address in the header is the one that the proxy itself has seen.
+    $address = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    if (getenv('TRUST_PROXY') === '1') {
+        $seen    = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+        $address = filter_var(trim(end($seen)), FILTER_VALIDATE_IP) ?: $address;
+    }
+    return substr($address, 0, 45);
 }
 
 function guardIdentifier(string $identifier): string

@@ -331,7 +331,7 @@ INSERT INTO services (expert_id, category_id, title, description, starting_price
 -- ============================================================
 -- Admin account for admin/inquiries.php
 -- ============================================================
--- Username: admin   Password: ChangeMe!2026 (change before deploying)
+-- Username: admin   Password: ChangeMe!2026. It only works on your own computer (APP_ENV=development in .env).
 INSERT INTO admins (username, password) VALUES
 ('admin', '$2y$10$T4YhVavDUHqgFEcv7Uy/AeclkNLlAHVVOv.pr2hPq9Cw4zVdvagma');
 

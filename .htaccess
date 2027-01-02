@@ -1,7 +1,19 @@
-# Never serve dotfiles such as .env (database password) or .git
-<FilesMatch "^\.">
+# Never serve dotfiles such as .env (database password), or what is in .git and the like. A hosting
+# company needs .well-known to make the certificate for https://.
+<FilesMatch "^\.(?!well-known$)">
     Require all denied
 </FilesMatch>
-RedirectMatch 403 /\.git(/|$)
+RedirectMatch 403 /\.(?!well-known(/|$))
+
+# Nor what is only for whoever works on the site
+<FilesMatch "\.(md|sql|sh|log|ini|bak)$">
+    Require all denied
+</FilesMatch>
+
+# The same rules as in uploads/.htaccess. They are here too because that folder can be a disk of its
+# own at a hosting company, which begins empty.
+RedirectMatch 403 (?i)/uploads/.*\.(php\d?|phtml|phar|pl|py|cgi|sh)$
+RedirectMatch 403 (?i)/uploads/+(chat|applications|reviews|request-images)
+RedirectMatch 403 (?i)/uploads/+[^/]+\.\w+$
 
 Options -Indexes

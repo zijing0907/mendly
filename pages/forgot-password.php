@@ -73,12 +73,13 @@ if (isset($_GET['sent']) && $request) {
     $error       = $_GET['error'] ?? '';
     $isWrong     = $error === 'invalid_email';
     $isTooMany   = $error === 'too_many';
+    $isNoEmail   = $error === 'no_email';   // the site can't send any (actions/send-reset-link.php)
     $isChange    = isset($_GET['change']);
     $waitMinutes = max(1, (int) ($_GET['wait'] ?? 15));
 
     // Filled in again after a mistake, or to change it. Otherwise the field is empty.
     $email = '';
-    if ($isWrong || $isTooMany) {
+    if ($isWrong || $isTooMany || $isNoEmail) {
         $email = $_SESSION['reset_typed'] ?? '';
     } elseif ($isChange) {
         $email = $request['email'] ?? '';
@@ -89,7 +90,7 @@ if (isset($_GET['sent']) && $request) {
         'envelope',
         'Forgot your password?',
         'Enter your email and we’ll send you a reset link.',
-        $isWrong || $isTooMany
+        $isWrong || $isTooMany || $isNoEmail
     );
     ?>
         <form id="forgotPasswordForm" method="post" action="actions/send-reset-link.php" novalidate>
@@ -100,6 +101,13 @@ if (isset($_GET['sent']) && $request) {
                     Too many reset requests for that email. Please wait
                     <?php echo $waitMinutes === 1 ? '1 minute' : "$waitMinutes minutes"; ?> and try again.
                 </p>
+            <?php endif; ?>
+
+            <?php if ($isNoEmail): ?>
+                <div class="message message-error" role="alert">
+                    <p>We can’t send emails at the moment, so there is no reset link yet.
+                    Please <a class="text-link" href="pages/contact.php">contact us</a>.</p>
+                </div>
             <?php endif; ?>
 
             <div class="form-field<?php echo $isWrong ? ' is-wrong' : ''; ?>">
