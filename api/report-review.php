@@ -3,9 +3,9 @@ require_once __DIR__ . '/../includes/helpers.php';       // starts the session, 
 require_once __DIR__ . '/../includes/own-reviews.php';   // saveReport(), ownReviewNow()
 /** @var mysqli $conn */
 
-// Somebody who is logged in reports a review. It stays where it is until an admin has decided
-// (admin/reviews.php). If it is about an expert's own repair, the answer has the review as their
-// page shows it now (pages/my-reviews.php).
+// Somebody who is logged in reports a review, or one photo of it. It stays where it is until an
+// admin has decided (admin/reviews.php). If it is about an expert's own repair, the answer has the
+// review as their page shows it now (pages/my-reviews.php).
 answerJson(function () use ($conn): array {
     $role    = currentRole();
     $userId  = sentBy($role === 'expert' ? 'expert' : 'customer');
@@ -22,6 +22,6 @@ answerJson(function () use ($conn): array {
         throw new Refusal(current($errors), 422, ['errors' => $errors]);
     }
     $reviewId = (int) ($_POST['review_id'] ?? 0);
-    saveReport($conn, $role, $userId, $reviewId, $reason, $details);
+    saveReport($conn, $role, $userId, $reviewId, $reason, $details, sentText('photo'));
     return ['success' => true] + ($role === 'expert' ? ownReviewNow($conn, $userId, $reviewId) : []);
 });

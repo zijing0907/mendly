@@ -240,48 +240,6 @@ textarea {
   }
 }
 
-/* Tabs along the bottom of the band. The chosen one is underlined with
-   stitches, like the page links in the header. */
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-xl);
-}
-
-.tabs a {
-  position: relative;
-  padding-block: var(--space-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.tabs a::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 6px;
-  height: 3px;
-  background-color: var(--color-thread);
-  mask: var(--stitch-run) 0 0 / 20px 3px round no-repeat;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path var(--dur-short) var(--ease-out);
-}
-
-.tabs a:hover::after,
-.tabs a:focus-visible::after,
-.tabs a.active::after {
-  clip-path: inset(0);
-}
-
-.tabs a:active {
-  color: var(--color-accent);
-}
-
-@media (max-width: 1024px) {
-  .tabs {
-    column-gap: var(--space-lg);
-  }
-}
-
 /* Where you are: Home / Browse Services / this page */
 .breadcrumb ol {
   display: flex;
@@ -360,46 +318,6 @@ textarea {
 .with-icon .icon {
   position: relative;
   top: 0.15em; /* sits on the words' line, also when they wrap */
-}
-
-/* --- Status: always a word, on cloth --- */
-.status-badge {
-  display: inline-block;
-  padding: var(--space-2xs) var(--space-sm);
-  border: 1px solid var(--color-ink);
-  border-radius: var(--radius-card);
-  background-color: var(--color-paper);
-  color: var(--color-ink);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.status-accepted,
-.status-in-progress {
-  border-color: var(--color-paper-3);
-  background-color: var(--color-paper-3);
-}
-
-.status-ready-for-collection {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.status-completed,
-.status-active,
-.status-resolved,
-.status-approved {
-  background-color: var(--color-ink);
-  color: var(--color-on-dark);
-}
-
-.status-cancelled,
-.status-inactive,
-.status-rejected {
-  border-color: var(--color-muted);
-  color: var(--color-muted);
 }
 
 /* --- How far a repair is: the steps done are joined by thread, the rest is

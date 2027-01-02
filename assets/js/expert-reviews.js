@@ -188,6 +188,10 @@ document.addEventListener('DOMContentLoaded', () => {
     reported = button;
     button.closest('.review-more').firstElementChild.focus(); // the menu is closed by now
     reportForm.reset();
+    const photos = button
+      .closest('.review')
+      .querySelectorAll('.review-photos a');
+    offerPhotos(reportForm, [...photos]); // report-photos.js
     tellReport({});
     reportDialog.querySelector('[data-given]').textContent =
       button.dataset.givenName;

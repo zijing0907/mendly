@@ -86,9 +86,10 @@ function ratingsWith(mysqli $conn, array $scope): array
     return allRows($conn, 'SELECT r.review_id, r.rating ' . REVIEWS_FROM . " WHERE {$scope['where']} ORDER BY r.review_date DESC, r.review_id DESC", $scope['values']);
 }
 
-// These reviews in this order, with what somebody can do: "mine" is their own, which they can
-// edit ("about" is for the editor), and others they can report. Experts do that, and reply, on
-// a page of their own (includes/own-reviews.php).
+// These reviews in this order, as everybody sees them, with what somebody can do: "mine" is their
+// own, which they can edit ("about" is for the editor, and has the photos that an admin has hidden,
+// too), and others they can report. Experts do that, and reply, on a page of their own
+// (includes/own-reviews.php).
 function reviewsToShow(mysqli $conn, array $ids): array
 {
     if (!$ids) {
@@ -102,7 +103,7 @@ function reviewsToShow(mysqli $conn, array $ids): array
     $repairs = $own ? array_column(requestsWith($conn, 'rq.request_id IN (' . marksFor($own) . ')', $own), null, 'request_id') : [];
     $reports = $userId ? reportedBy($conn, $role, $userId, $ids) : [];
 
-    return array_map(fn(array $review): array => $review + [
+    return array_map(fn(array $review): array => withoutHidden($review) + [
         'mine'     => $isMine($review),
         'about'    => isset($repairs[$review['request_id']]) ? aboutRepair($repairs[$review['request_id']], $review) : null,
         'reports'  => $userId > 0 && !$isMine($review) && !($role === 'expert' && $review['expert_id'] === $userId),
@@ -117,9 +118,12 @@ function reviewResults(mysqli $conn, array $scope, array $choices, int $wanted =
 {
     $all    = ratingsWith($conn, $scope);
     $photos = [];
-    foreach (allRows($conn, 'SELECT m.review_id, m.media_path ' . REVIEWS_FROM . " INNER JOIN review_media m ON m.review_id = r.review_id
-        WHERE {$scope['where']} AND m.media_type = 'image'", $scope['values']) as $one) {
-        if (isReviewFile($one['media_path'])) {
+    foreach (allRows($conn, 'SELECT r.review_id, m.media_path AS path ' . REVIEWS_FROM . " INNER JOIN review_media m ON m.review_id = r.review_id
+        WHERE {$scope['where']} AND m.media_type = 'image' AND " . isNotHidden(REVIEW_PHOTO) . '
+        UNION ALL SELECT r.review_id, r.before_photo ' . REVIEWS_FROM . " WHERE {$scope['where']} AND r.before_photo IS NOT NULL
+            AND EXISTS (SELECT 1 FROM review_media m WHERE m.review_id = r.review_id) AND " . isNotHidden(BEFORE_PHOTO),
+        [...$scope['values'], ...$scope['values']]) as $one) {
+        if (isReviewFile($one['path'])) {
             $photos[$one['review_id']] = true;
         }
     }

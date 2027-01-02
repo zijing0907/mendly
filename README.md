@@ -61,6 +61,8 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - Admin area: besides inquiries a workbench for **expert applications** with their photos, services and prices.
   Admins approve, ask for details, or reject with a reason, and can undo a decision for 10 minutes. Who did what is
   kept, and the expert is emailed when email is configured
+- **Review reports:** customers and experts report a review, or only one photo of it. Admins keep it, hide the photo
+  (the review and its stars stay) or hide the whole review, and can show both again. Nothing is ever deleted
 - **Login protection:** after 5 wrong passwords, logging in to that account pauses for 15 minutes
 - **Sign-up in steps:** two for customers, three for repair experts, who also introduce their business and can add
   a photo. Stitched circles show how far you are, a step opens when the one before it is right, and going back
@@ -138,6 +140,10 @@ licence, their size and the site's Content-Security-Policy have been checked.
   travels unencrypted.
 - **File uploads:** the type is detected from the file's bytes, not its name. Files are stored under random
   names with an extension the server picks, and `uploads/.htaccess` refuses to serve scripts.
+- **Photos of repairs and reviews:** pages only know the name of a photo. `api/photo.php` looks up who may see it at that
+  moment: everybody for a public review, otherwise only the people of the repair, and admins. A photo that an admin
+  hides also gets a new file name, so its old address leads nowhere. Apache doesn't serve these folders at all
+  (`uploads/.htaccess`). On another server, block all of `uploads/` except `uploads/services/`.
 - **Access control:** every page and endpoint checks the role, and every write is scoped to the owner
   (`WHERE ... AND expert_id = ?`), so changing an ID in a request can't touch someone else's data. Customers
   can ask about any service of an approved expert, experts can only answer. A photo in a conversation has no public
@@ -182,6 +188,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 > - `mendly-update-expert-account.sql`, if the table `experts` has no column `repairing_since` yet
 > - `mendly-update-inquiries.sql`, if there is no table `inquiry_replies` yet
 > - `mendly-update-applications.sql`, if there is no table `application_actions` yet
+> - `mendly-update-moderation.sql`, if there is no table `hidden_photos` yet
 
 The default settings match XAMPP (host `localhost`, port `3306`, user `root`, empty password). If yours
 differ, copy `.env.example` to `.env` and edit it. The root `.htaccess` stops Apache from serving `.env`.
@@ -247,7 +254,7 @@ tests/smoke-test.sh http://localhost:8000
 
 The script logs in as each role, loads every page, and fails on any PHP warning or error, unexpected status
 code, broken access rule, missing CSRF or browser protection, broken expert approval, login, password or
-location rule, broken quotation or review step, or broken link (477 checks). Run it against a freshly seeded
+location rule, broken quotation or review step, or broken link (474 checks). Run it against a freshly seeded
 database. CI runs the same script on every push.
 
 ## Project structure
@@ -276,13 +283,17 @@ database. CI runs the same script on every push.
 │   ├── expert-account.php  My account of experts: profile, contact details, password, and deleting it
 │   ├── inquiries.php    inquiries: finding them, replying to them, resolving them and taking that back
 │   ├── applications.php  expert applications: finding them, deciding, asking for details and undoing
+│   ├── moderation.php   reporting a review, or one photo of it
+│   ├── reports.php      what admins decide about these reports: keeping, hiding, showing again and undoing
+│   ├── photos.php       the photos of repairs and reviews: their names, who may see them, and hiding them
+│   ├── send-file.php    sends a photo or video that has no public address
 │   ├── own-application.php  what an expert sees of their own, and the details they send
 │   ├── admin.php        what every admin page needs: who may see it, and how much waits
 │   ├── uploads.php      deletes uploaded files that nothing needs any more
 │   ├── assistant.php    "Ask Mendly" prompt, live catalogue, FAQ fallback
 │   ├── conversation.php, quote-editor.php, request-card.php, request-dialogs.php, calendar.php, lightbox.php,
 │   │   review-dialogs.php, review-body.php, rating-bars.php, my-account-expert.php, leave-sheet.php,
-│   │   admin-nav.php, workbench-queue.php, ask-sheet.php
+│   │   report-photos.php, admin-nav.php, workbench-queue.php, ask-sheet.php
 │   └── header.php, nav.php, footer.php, auth-header.php, main.php, assistant-widget.php
 ├── admin/           admin login, inquiries, expert applications, review reports
 ├── assets/          css/, js/, images/, fonts/

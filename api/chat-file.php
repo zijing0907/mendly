@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/helpers.php';    // starts the session
 require_once __DIR__ . '/../includes/messages.php';   // askedConversation(), CHAT_FILES
+require_once __DIR__ . '/../includes/send-file.php';
 /** @var mysqli $conn */
 
 // A photo or video from a conversation (?message=12), or the profile photo of the other person
@@ -47,41 +48,5 @@ if ($type === false || !preg_match('~^uploads/chat/[\w-]+\.\w+$~D', $path) || !i
     refuseFile(404);
 }
 
-// A message keeps its file for good, so the browser needs it only once. A video is asked for
-// in parts ("bytes=0-1023"): Safari doesn't play it any other way.
-$size  = (int) filesize($file);
-$first = 0;
-$last  = $size - 1;
-header("Content-Type: $type");
-header('Content-Disposition: inline');
-header('Cache-Control: private, max-age=31536000, immutable');
-header('Accept-Ranges: bytes');
-if (preg_match('/^bytes=(\d*)-(\d*)$/D', $_SERVER['HTTP_RANGE'] ?? '', $part) && $part[1] . $part[2] !== '') {
-    $first = $part[1] === '' ? max(0, $size - (int) $part[2]) : (int) $part[1];
-    $last  = $part[1] === '' || $part[2] === '' ? $last : min($last, (int) $part[2]);
-    if ($first > $last) {
-        http_response_code(416);
-        header("Content-Range: bytes */$size");
-        exit;
-    }
-    http_response_code(206);
-    header("Content-Range: bytes $first-$last/$size");
-}
-header('Content-Length: ' . ($last - $first + 1));
-if ($_SERVER['REQUEST_METHOD'] === 'HEAD') {
-    exit;
-}
-
-while (ob_get_level() > 0) {
-    ob_end_clean();
-}
-$stream = fopen($file, 'rb');
-fseek($stream, $first);
-for ($left = $last - $first + 1; $left > 0 && !connection_aborted(); $left -= strlen($chunk)) {
-    $chunk = (string) fread($stream, min($left, 262144));
-    if ($chunk === '') {
-        break;
-    }
-    echo $chunk;
-    flush();
-}
+// A message keeps its file for good, so the browser needs it only once
+sendFile($file, $type, 'private, max-age=31536000, immutable');

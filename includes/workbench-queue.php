@@ -9,7 +9,9 @@
 //                  queue has one.
 //   rows           each with id, href, isOpen, title, when, isLate, words and about. What is
 //                  done also has undo: the words of its button, the action and the fields that go
-//                  with it, and the name of the person for what the script says
+//                  with it, the name of the person for what the script says, and if somebody has
+//                  to confirm it, ask: the question (choose() in assets/js/workbench.js). Or it
+//                  has open, the words that say where the row leads.
 //   more           the address with more rows, or ''
 //   empty          without any rows: title, text, and button ([words, address]) or null
 $hidden = fn(array $fields): string => implode('', array_map(
@@ -65,11 +67,14 @@ $hidden = fn(array $fields): string => implode('', array_map(
                                 <span class="queue-when<?php echo $row['isLate'] ? ' is-late' : ''; ?>"><?php echo e($row['when']); ?></span>
                                 <span class="queue-words"><?php echo e($row['words']); ?></span>
                                 <span class="queue-about"><?php echo e($row['about']); ?></span>
+                                <?php if (isset($row['open'])): ?>
+                                    <span class="queue-open"><?php echo e($row['open']); ?></span>
+                                <?php endif; ?>
                             </a>
                             <?php if (isset($row['undo'])): ?>
                                 <form class="queue-undo" method="post" action="<?php echo e($queue['path']); ?>" data-decide data-name="<?php echo e($row['undo']['name']); ?>">
                                     <?php echo csrfField(), $hidden($row['undo']['fields']); ?>
-                                    <button type="submit" name="action" value="<?php echo e($row['undo']['action']); ?>"><?php echo e($row['undo']['words']); ?><span class="visually-hidden">, <?php echo e($row['title']); ?></span></button>
+                                    <button type="submit" name="action" value="<?php echo e($row['undo']['action']); ?>"<?php echo isset($row['undo']['ask']) ? ' data-ask="' . e(json_encode($row['undo']['ask'])) . '"' : ''; ?>><?php echo e($row['undo']['words']); ?><span class="visually-hidden">, <?php echo e($row['title']); ?></span></button>
                                 </form>
                             <?php endif; ?>
                         </li>

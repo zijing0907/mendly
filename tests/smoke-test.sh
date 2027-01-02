@@ -667,7 +667,7 @@ checks=$((checks + 1))
 page=$(requests)
 first=$(first_card "$page")
 [[ "$page" == *'class="request-sent"'*'Alex will review your request'* && "$first" == *'Smoke test bag'*'Awaiting quote'* \
-   && "$first" == *Courier* && "$first" == *'Smoke &amp; Sons'* && "$first" == *"$soon_in_words"* && "$first" == *uploads/request-images/* \
+   && "$first" == *Courier* && "$first" == *'Smoke &amp; Sons'* && "$first" == *"$soon_in_words"* && "$first" == *photo=request-* \
    && "$first" != *'data-act="review"'* ]] || fail "My requests doesn't show the new request with its details"
 checks=$((checks + 1))
 [[ "$(requests)" != *'class="request-sent"'* ]] || fail "My requests says again that a request was sent"
@@ -679,8 +679,8 @@ reply=$(ACCEPT=application/json ask "${request[@]}")
 
 checks=$((checks + 1))
 page=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php")
-for path in $(grep -oE 'uploads/request-images/[^"]+' <<< "$page" | awk '!seen[$0]++'); do
-  curl -s "$BASE/$path" >> "$WORK/photos-shown"
+for path in $(grep -oE 'api/photo.php\?photo=request-[0-9]+' <<< "$page" | awk '!seen[$0]++'); do
+  curl -s -b "$E" "$BASE/$path" >> "$WORK/photos-shown"
 done
 cmp -s "$WORK/photos-sent" "$WORK/photos-shown" \
   || fail "the expert doesn't see the five photos of a request, in the customer's order"
@@ -690,7 +690,7 @@ checks=$((checks + 1))
 O="$WORK/other-expert"
 login "$O" sarah@mendly.com
 page=$(curl -s -b "$O" "$BASE/pages/my-requests-expert.php")
-[[ "$page" == *request-row* && "$page" != *uploads/request-images/* ]] \
+[[ "$page" == *request-row* && "$page" != *photo=request-* && "$(curl -s -o /dev/null -w '%{http_code}' -b "$O" "$BASE/$path") $(curl -s -o /dev/null -w '%{http_code}' "$BASE/$path")" == '404 404' ]] \
   || fail "an expert sees photos that were sent to someone else"
 
 # Only the customer can cancel it, only once, and the expert is told in the chat
@@ -817,8 +817,8 @@ echo "== Reviews"
 review() { change "$1" "$2" submit-review request_id="$purse" "${@:3}"; }
 delete_review() { change "$1" "$2" delete-review request_id="$purse" review_id="$number"; }
 public() { curl -s "$BASE/$1" | tr -s '[:space:]' ' '; }   # a page as everybody sees it
-its_photos() { grep -oE "src=\"uploads/$1/[^\"]+" <<< "$first" | cut -d'"' -f2; }   # those on its card: request-images or reviews
-code_of() { curl -s -o /dev/null -w '%{http_code}' "$BASE/$1"; }
+its_photos() { grep -oE "src=\"api/photo.php\?photo=$1-[0-9]+" <<< "$first" | cut -d'"' -f2; }   # those on its card: request or review
+code_of() { curl -s -o /dev/null -w '%{http_code}' -b "${2:-$G}" "$BASE/$1"; }   # for a guest, or with the login of somebody
 words=(rating=2 "comment= Slow <but> neat " "tags[]=Value")
 
 # Only the customer writes it, once the repair is finished
@@ -853,14 +853,14 @@ PHOTOS=(-F "media[]=@$WORK/instagram.png" -F "media[]=@$WORK/facebook-colored.pn
 reply=$(review "$C" "$CT" "${words[@]}")
 number=$(grep -oE '"review_id":[0-9]+' <<< "$reply" | grep -oE '[0-9]+$')
 first=$(first_card "$(requests)")
-while read -r path; do curl -s "$BASE/$path"; done < <(its_photos reviews) > "$WORK/review-shown"
+while read -r path; do curl -s "$BASE/$path"; done < <(its_photos review) > "$WORK/review-shown"
 cat "$WORK"/{instagram,facebook-colored,instagram-colored}.png > "$WORK/review-sent"
 [[ -n "$number" && "$first" == *'View your review'*'Needs improvement'*Value*'Slow &lt;but&gt; neat'* ]] && cmp -s "$WORK/review-sent" "$WORK/review-shown" \
   || fail "My requests doesn't show the review with its photos: $reply"
 checks=$((checks + 1))
 page="$(public 'pages/service-details.php?id=1') $(public 'pages/expert-review.php?expert_id=1')"
 [[ "$page" == *'Slow &lt;but&gt; neat'*'Slow &lt;but&gt; neat'* && "$page" == *'Emily T.'*'Smoke test purse'*'Emily T.'*'Smoke test purse'* \
-   && "$page" != *'Emily Tan'* && "$page" != *request-images* && "$page" != *'The zip is stuck'* ]] \
+   && "$page" != *'Emily Tan'* && "$page" != *photo=request-* && "$page" != *'The zip is stuck'* ]] \
   || fail "a review isn't on the pages of its service and expert, or shows what belongs to the request"
 # A rating of 5 and one of 2. Browse Services, which goes by them as well, leaves the service out from 4 stars.
 checks=$((checks + 1))
@@ -880,19 +880,20 @@ page=$(fetch "$E" "action=messages&request=$purse")
 checks=$((checks + 1))
 PHOTOS=()
 stamp=$(grep -oE 'stamp&quot;:&quot;[0-9a-f]{32}' <<< "$first" | grep -oE '[0-9a-f]{32}')
-second=$(grep -oE 'id&quot;:[0-9]+,&quot;file&quot;:&quot;uploads' <<< "$first" | grep -oE '[0-9]+' | sed -n 2p)
-mapfile -t photos < <(its_photos reviews)
-mapfile -t private < <(its_photos request-images | sort -u)
+second=$(grep -oE 'id&quot;:[0-9]+,&quot;file&quot;:&quot;api' <<< "$first" | grep -oE '[0-9]+' | sed -n 2p)
+mapfile -t photos < <(its_photos review)
+mapfile -t private < <(its_photos request | sort -u)
 change_review() { review "$C" "$CT" based_on="$stamp" rating=5 "comment=Neat after all" "tags[]=Craftsmanship" "keep[]=$second" before="${private[1]}"; }
 reply="$(change_review) $(review "$C" "$CT" based_on="$stamp" rating=1 comment=Older)"
 page=$(public 'pages/service-details.php?id=1')
 [[ "$reply" == *"\"review_id\":$number}"*'HTTP 200 '*'HTTP 409' && "$page" == *'Neat after all'*"${private[1]}"*Before*"${photos[1]}"*After* && "$page" != *"${private[0]}"* \
-   && "$(code_of "${photos[0]}") $(code_of "${photos[1]}") $(code_of "${photos[2]}")" == '404 200 404' ]] && rated 5.0 '2 reviews' \
+   && "$(code_of "${photos[0]}") $(code_of "${photos[1]}") $(code_of "${photos[2]}")" == '404 200 404' \
+   && "$(code_of "${private[0]}") $(code_of "${private[0]}" "$M") $(code_of "${private[0]}" "$C") $(code_of "${private[0]}" "$E") $(code_of "${private[1]}")" == '404 404 200 200 200' ]] && rated 5.0 '2 reviews' \
   || fail "a review isn't changed, or an older page can undo that: $reply"
-# Deleted by its customer, it is gone everywhere. The photos of the request stay, and there can be a new one.
+# Deleted by its customer, it is gone everywhere. The photos of the request stay, for its two people, and there can be a new one.
 checks=$((checks + 1))
 reply="$(delete_review "$M" "$MT") $(delete_review "$E" "$ET") $(delete_review "$C" "$CT")"
-[[ "$reply" == *'HTTP 403 '*'HTTP 401 '*'"success":true'* && "$(first_card "$(requests)")" == *'Write a review'* && "$(code_of "${photos[1]}") $(code_of "${private[1]}")" == '404 200' \
+[[ "$reply" == *'HTTP 403 '*'HTTP 401 '*'"success":true'* && "$(first_card "$(requests)")" == *'Write a review'* && "$(code_of "${photos[1]}") $(code_of "${private[1]}") $(code_of "${private[1]}" "$C")" == '404 404 200' \
    && "$(fetch "$E" "action=messages&request=$purse")" != *'"type":"reviewed"'* ]] && rated 5.0 '1 review' || fail "a review can't be deleted, or somebody else can: $reply"
 checks=$((checks + 1))
 reply=$(review "$C" "$CT" rating=4 "comment=Once more")
@@ -929,11 +930,58 @@ reply="$(report "$M" "$MT" repair) $(report "$E" "$ET" repair) $(report "$E" "$E
 [[ "$reply" == *'HTTP 422 '*'"success":true'*'HTTP 409' && "$(mine)" == *'You reported this review'* ]] && rated 4.5 '2 reviews' || fail "an expert can't report a review of their own: $reply"
 # An admin hides it: it is gone with its stars and its reply. Shown again, everything is as before.
 checks=$((checks + 1))
-decide() { curl -s -b "$1" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_token=$2" -d "review_id=$number&decision=$3" "$BASE/admin/reviews.php"; }
+case_page() { curl -s -b "$A" "$BASE/admin/reviews.php$1"; }
+first_case() { case_page "$1" | grep -oE 'data-id="-?[0-9]+"' | head -1 | cut -d'"' -f2; }   # the one on top of the queue
+case_print() { case_page "?id=$1" | grep -oE 'name="seen" value="[^"]+' | tail -1 | cut -d'"' -f4; }   # what an admin has read of it
+decide() { # <jar> <token> <case> <action> [print of the case, or the number of a decision]
+  curl -s -b "$1" -H 'Accept: application/json' -w ' HTTP %{http_code}' --data-urlencode "csrf_token=$2" \
+    -d "id=$3" -d "action=$4" -d "seen=${5:-$(case_print "$3")}" -d "decision=${5:-}" -d confirmed=1 "$BASE/admin/reviews.php"
+}
 AT=$(token "$A" admin/reviews.php)
-reply="$(decide "$C" "$CT" hidden) $(rated 4.5 '2 reviews' && echo same) $(decide "$A" "$AT" hidden)"
-[[ "$reply" == *'admin/login.php same '*'done=hidden' && "$(public 'pages/expert-review.php?expert_id=1')" != *'Thank &lt;you&gt;'* ]] && rated 5.0 '1 review' \
-  && [[ "$(decide "$A" "$AT" restored)" == *'done=restored' ]] && rated 4.5 '2 reviews' || fail "a hidden review still counts, or somebody else can hide one: $reply"
+case=$(first_case '')
+reply="$(decide "$C" "$CT" "$case" hide) $(rated 4.5 '2 reviews' && echo same) $(decide "$A" "$AT" "$case" hide)"
+[[ "$reply" == *'HTTP 401 same '*'"said":"Review hidden"'* && "$(public 'pages/expert-review.php?expert_id=1')" != *'Thank &lt;you&gt;'* && "$(case_page '')" == *'Nothing waiting'* ]] && rated 5.0 '1 review' \
+  && [[ "$(decide "$A" "$AT" "$case" show)" == *'"said":"Review shown again"'* ]] && rated 4.5 '2 reviews' || fail "a hidden review still counts, or somebody else can hide one: $reply"
+
+# Somebody reports one photo of it, and an admin hides only that one. Everything else of the review stays.
+checks=$((checks + 1))
+its_stamp() { first=$(first_card "$(requests)"); grep -oE 'stamp&quot;:&quot;[0-9a-f]{32}' <<< "$first" | grep -oE '[0-9a-f]{32}'; }
+report_photo() { change "$M" "$MT" report-review review_id="$number" reason=personal "photo=$1"; }
+PHOTOS=(-F "media[]=@$WORK/instagram.png" -F "media[]=@$WORK/facebook-colored.png")
+review "$C" "$CT" based_on="$(its_stamp)" rating=4 "comment=Once more" > "$WORK/answer"
+PHOTOS=()
+its_stamp > "$WORK/stamp"
+first=$(first_card "$(requests)")
+mapfile -t photos < <(its_photos review)
+old=""
+for file in "$ROOT/uploads/reviews/review_${number}_"*; do cmp -s "$file" "$WORK/instagram.png" && [[ -z "$old" || "$file" -nt "$ROOT/$old" ]] && old="uploads/reviews/${file##*/}"; done
+reply="$(report_photo review-1) $(report_photo "${photos[0]#*=}")"
+case=$(first_case '')
+print=$(case_print "$case")
+reply="$reply $(decide "$A" "$AT" "$case" hide-photo)"
+page=$(public 'pages/expert-review.php?expert_id=1')
+[[ "$reply" == *'HTTP 409 '*'"success":true'*'"said":"Photo hidden"'* && "$page" == *"${photos[1]}\""* && "$page" != *"${photos[0]}\""* && "$page" == *'Once more'* ]] \
+  && rated 4.5 '2 reviews' || fail "one photo of a review can't be hidden, or takes more with it: $reply"
+# Nobody else gets it any more, also not with an address from before. Its customer and the admins do.
+checks=$((checks + 1))
+codes="$(code_of "${photos[0]}") $(code_of "${photos[0]}" "$M") $(code_of "${photos[0]}" "$E") $(code_of "${photos[1]}") $(code_of "${photos[0]}" "$C") $(code_of "${photos[0]}" "$A")"
+[[ "$codes" == '404 404 404 200 200 200' && -n "$old" && "$(code_of "$old")" != 200 ]] || fail "a hidden photo can still be seen: $codes, and ${old:-none} $(code_of "$old")"
+# An older page can't decide again. Taken out and added again, it stays hidden, and so it does when the whole review comes back.
+checks=$((checks + 1))
+PHOTOS=(-F "media[]=@$WORK/instagram.png")
+reply="$(decide "$A" "$AT" "$case" keep "$print") $(review "$C" "$CT" based_on="$(its_stamp)" rating=4 "comment=And once more" "keep[]=${photos[1]##*-}")"
+PHOTOS=()
+first=$(first_card "$(requests)")
+mapfile -t photos < <(its_photos review)
+reply="$reply $(decide "$A" "$AT" "$case" hide) $(rated 5.0 '1 review' && echo gone) $(decide "$A" "$AT" "$case" show)"
+[[ "$reply" == *'HTTP 409 '*'"success":true'*'"said":"Review hidden"'*' gone '*'"said":"Review shown again"'* && ${#photos[@]} == 2 \
+   && "$(code_of "${photos[0]}") $(code_of "${photos[1]}") $(code_of "${photos[1]}" "$C")" == '200 404 200' ]] && rated 4.5 '2 reviews' \
+  || fail "a hidden photo comes back by itself: $reply"
+# Shown again, and hidden once more by taking that back
+checks=$((checks + 1))
+reply=$(decide "$A" "$AT" "$case" show-photo)
+reply="$reply $(code_of "${photos[1]}") $(decide "$A" "$AT" "$case" undo "$(grep -oE '"decision":[0-9]+' <<< "$reply" | grep -oE '[0-9]+')") $(code_of "${photos[1]}")"
+[[ "$reply" == *'"said":"Photo shown again"'*'HTTP 200 200 '*'"said":"Photo hidden again"'*'HTTP 200 404' ]] || fail "a hidden photo can't be shown again, or that can't be undone: $reply"
 
 echo "== Sign-up, passwords and open logins"
 # One new password of each kind that must be refused, and the answers in that order
@@ -1344,9 +1392,9 @@ seen="$seen$(delete_account "$K" 'first red kettle')$(files "$to_alex")"
   || fail "deleting an account leaves its files, or takes the wrong ones: $seen"
 
 # With a repair request the account of a customer stays, and so do the photos. An expert has to finish what is open
-photo=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php" | grep -oE 'uploads/request-images/[^"]+' | head -1)
+photo=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php" | grep -oE 'api/photo.php\?photo=request-[0-9]+' | head -1)
 checks=$((checks + 1))
-seen="$(delete_account "$C" "$PASSWORD")$(account "$E" delete-account --data-urlencode "deletePassword=$PASSWORD")$(files "$photo")"
+seen="$(delete_account "$C" "$PASSWORD")$(account "$E" delete-account --data-urlencode "deletePassword=$PASSWORD")$(code_of "$photo" "$E") "
 [[ "$seen" == *'error=has_requests '*'"blocked":{"title":"You have open requests","text":"Answer 1 request, then '*' 409 200 ' ]] \
   || fail "an account with repair requests can be deleted: $seen"
 
@@ -1441,7 +1489,7 @@ collect_links() {
   for page in "$@"; do
     curl -s -b "$jar" "$BASE/$page" \
       | grep -oE '(href|action|src)="[^"#?:]+\.(php|css|js|jpg|jpeg|png|webp)' \
-      | sed -E 's/^[a-z]+="//'
+      | sed -E 's/^[a-z]+="//' | grep -v '^api/photo.php'   # it needs a name, and not everybody may see each
   done
 }
 {

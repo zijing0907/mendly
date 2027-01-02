@@ -1,12 +1,11 @@
-/* Hallmark · page: Admin Login, Review Reports · shape: a brown bar over plain working tables, one file per report with the decision beside it, and a login label sewn on brown cloth · redesign: full · system: design.md */
+/* Hallmark · page: Admin Login · shape: a brown bar over the workbench, and a login label sewn on brown cloth · redesign: full · system: design.md */
 /* Hallmark · reworded "← Back to Mendly" to "Back to Mendly" · 63 names the arrow in the link */
 /* Hallmark · answered F23 · these pages are behind a login, so nobody shares them or finds them through a search */
 
 /* ==========================================================================
    ADMIN AREA (admin/*.php)
-   1. Colours and sizes   2. The bar and its menu   3. The page head
-   4. Review reports      5. Login                  6. Small screens
-   The queues of Inquiries and Applications are in workbench.css.
+   1. Colours and sizes   2. The bar and its menu   3. Login
+   The queues and what is open beside them are in workbench.css.
    ========================================================================== */
 
 /* ==========================================================================
@@ -261,117 +260,7 @@
 }
 
 /* ==========================================================================
-   3. THE PAGE HEAD
-   ========================================================================== */
-.admin-head {
-  padding-top: var(--space-xl);
-}
-
-.has-tabs {
-  padding-bottom: var(--space-md);
-}
-
-.has-tabs .tabs {
-  align-items: center;
-  margin-top: var(--space-md);
-}
-
-.admin-body {
-  padding-block: var(--space-xl) var(--space-3xl);
-}
-
-/* ==========================================================================
-   4. REVIEW REPORTS: what was reported, and beside it what to decide
-   ========================================================================== */
-.applicant {
-  --avatar-size: 96px;
-  display: grid;
-  grid-template-columns: var(--avatar-size) minmax(0, 1fr) 336px;
-  gap: var(--space-xl);
-}
-
-.applicant + .applicant {
-  margin-top: var(--space-xl);
-  padding-top: var(--space-xl);
-  border-top: 1px solid var(--color-rule);
-}
-
-.applicant-words {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-md);
-  align-content: start;
-}
-
-.applicant h2 {
-  font-size: var(--text-subhead);
-  line-height: 1.2;
-}
-
-.applicant h3 {
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: normal;
-  line-height: 1.5;
-}
-
-.applicant-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  gap: var(--space-2xs) var(--space-lg);
-}
-
-/* The two answers, on a piece of cloth of their own */
-.applicant-decision {
-  display: grid;
-  gap: var(--space-lg);
-  align-content: start;
-  align-self: start;
-  padding: var(--space-lg);
-  background-color: var(--color-paper-2);
-}
-
-.applicant-decision .btn {
-  width: 100%;
-}
-
-.applicant-decision .btn-danger {
-  margin-top: var(--space-md);
-}
-
-.reported {
-  grid-template-columns: minmax(0, 1fr) 336px;
-}
-
-.reported .applicant-decision .btn-danger {
-  margin-top: 0;
-}
-
-.reported-words {
-  overflow-wrap: anywhere;
-}
-
-.reported .stars {
-  vertical-align: -0.1em;
-}
-
-.reported-photos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.reported-photos :is(img, video) {
-  display: block;
-  width: 150px;
-  height: 115px;
-  border-radius: var(--radius-card);
-  object-fit: cover;
-}
-
-/* ==========================================================================
-   5. LOGIN: one label, sewn on brown cloth
+   3. LOGIN: one label, sewn on brown cloth
    ========================================================================== */
 .admin-login {
   display: grid;
@@ -410,37 +299,7 @@
   margin-top: var(--space-xs);
 }
 
-/* ==========================================================================
-   6. SMALL SCREENS
-   ========================================================================== */
-@media (max-width: 1024px) {
-  .applicant {
-    --avatar-size: 72px;
-    grid-template-columns: var(--avatar-size) minmax(0, 1fr);
-    column-gap: var(--space-lg);
-  }
-
-  .applicant-decision {
-    grid-column: 1 / -1;
-  }
-
-  .reported {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (min-width: 641px) and (max-width: 1024px) {
-  .applicant-decision {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
-}
-
 @media (max-width: 640px) {
-  .applicant {
-    --avatar-size: 56px;
-    column-gap: var(--space-md);
-  }
-
   .admin-login form {
     padding: var(--space-lg);
   }

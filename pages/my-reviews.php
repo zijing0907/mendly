@@ -204,6 +204,7 @@ $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
             <div class="sheet-body">
                 <p id="reportNote">A low score alone isn’t a reason to remove it.</p>
                 <form class="soft-fields" id="reportForm" action="api/report-review.php" method="post" novalidate>
+                    <?php include __DIR__ . '/../includes/report-photos.php'; ?>
                     <fieldset role="radiogroup" aria-labelledby="reportTitle" aria-describedby="reportNote reason_error" aria-required="true">
                         <?php foreach (OWN_REPORT_REASONS as $value => $name): ?>
                             <label><span><?php echo $name; ?></span> <input type="radio" name="reason" value="<?php echo $value; ?>"></label>
@@ -223,7 +224,7 @@ $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
-<?php foreach (['tools', 'sheet', 'lightbox', 'my-reviews'] as $script): ?>
+<?php foreach (['tools', 'sheet', 'lightbox', 'report-photos', 'my-reviews'] as $script): ?>
     <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
 <?php endforeach; ?>
 

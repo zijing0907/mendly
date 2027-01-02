@@ -162,12 +162,12 @@ function requestsWith(mysqli $conn, string $where, array $values): array
 
     // The photos of all requests in one query
     $photos = [];
-    foreach (allRows($conn, "SELECT ri.request_id, ri.image_path
+    foreach (allRows($conn, "SELECT ri.request_id, ri.image_id, ri.image_path
         FROM request_images ri
         INNER JOIN repair_requests rq ON rq.request_id = ri.request_id
         WHERE $where
         ORDER BY ri.display_order, ri.image_id", $values) as $photo) {
-        $photos[$photo['request_id']][] = $photo['image_path'];
+        $photos[$photo['request_id']][$photo['image_id']] = $photo['image_path'];
     }
 
     // Who has cancelled, and why, is in the conversation
@@ -181,7 +181,7 @@ function requestsWith(mysqli $conn, string $where, array $values): array
 
     return array_map(function (array $request) use ($quotations, $wishes, $photos, $ends): array {
         $number = $request['request_id'];
-        $own    = customerPhotos($photos[$number] ?? [], $request['reference_image']);
+        $own    = array_keys(customerPhotos($number, $photos[$number] ?? [], $request['reference_image']));
         return $request + [
             'state'         => requestState($request['status'], $quotations[$number][0]['status'] ?? null),
             'first_name'    => firstName($request['expert_name']),

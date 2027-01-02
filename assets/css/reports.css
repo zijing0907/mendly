@@ -1,0 +1,147 @@
+/* ==========================================================================
+   REVIEW REPORTS (admin/reviews.php): the parts of the workbench that only they have. After
+   workbench.css.
+   1. The photos   2. The review   3. Small windows
+   ========================================================================== */
+
+/* ==========================================================================
+   1. THE PHOTOS: the one that somebody has reported is large, and the others are beside it
+   ========================================================================== */
+.report-photos {
+  margin-top: 18px;
+}
+
+.report-photos.is-about-one {
+  display: grid;
+  grid-template-columns: minmax(0, 644fr) minmax(0, 225fr);
+  align-items: start;
+  gap: 14px;
+}
+
+/* Without others it has the room for itself, but doesn't fill the window */
+.report-photos.is-about-one:not(:has(.case-shots)) {
+  grid-template-columns: minmax(0, 720px);
+}
+
+.report-photos .case-photo img {
+  aspect-ratio: 644 / 345;
+}
+
+.report-photos .case-shots {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 225px));
+  gap: 14px;
+  margin-top: 0;
+}
+
+.report-photos.is-about-one .case-shots {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.report-photos .case-shots :is(img, video) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 225 / 132;
+  border-radius: 12px;
+  background-color: var(--color-paper-2);
+  object-fit: cover;
+}
+
+.report-photos .case-shots a {
+  border-radius: 12px;
+}
+
+.report-photos :is(p, figcaption) {
+  margin-top: 6px;
+  color: var(--color-hint);
+  font-size: 1.0625rem;
+  line-height: 25px;
+}
+
+/* The same in fewer words, for where there is less room */
+.report-photos p span + span,
+.report-hint span + span {
+  display: none;
+}
+
+/* ==========================================================================
+   2. THE REVIEW: what it is about, the words, and who wrote it
+   ========================================================================== */
+.report-review {
+  max-width: 48em;
+  margin-top: 16px;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.report-review q {
+  white-space: pre-wrap;
+}
+
+.report-reply {
+  margin-top: 18px;
+}
+
+.report-reply h3 {
+  color: var(--color-hint);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 26px;
+}
+
+/* ==========================================================================
+   3. SMALL WINDOWS
+   ========================================================================== */
+@media (max-width: 800px), (max-height: 520px) {
+  .report-photos {
+    margin-top: 11px;
+  }
+
+  .report-photos.is-about-one {
+    grid-template-columns: minmax(0, 259fr) minmax(0, 109fr);
+    gap: 11px;
+  }
+
+  .report-photos.is-about-one .case-photo img {
+    aspect-ratio: 259 / 199;
+  }
+
+  .report-photos .case-shots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .report-photos.is-about-one .case-shots :is(img, video) {
+    aspect-ratio: 109 / 95;
+  }
+
+  .report-photos :is(p, figcaption) {
+    margin-top: 5px;
+    font-size: 1rem;
+    line-height: 22px;
+  }
+
+  .report-photos p span:first-child:not(:only-child),
+  .report-hint span:first-child {
+    display: none;
+  }
+
+  .report-photos p span + span,
+  .report-hint span + span {
+    display: inline;
+  }
+
+  .report-review {
+    margin-top: 13px;
+    font-size: 1.0625rem;
+  }
+
+  .report-reply {
+    margin-top: 14px;
+  }
+
+  .report-reply h3 {
+    font-size: 1rem;
+  }
+}

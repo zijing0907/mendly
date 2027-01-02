@@ -2,8 +2,9 @@
 // What a review says: what the customer picked out, their words, and their photos. If they
 // share one from before the repair, it comes first, and each says which it is. For Service
 // Details, the reviews of an expert and My requests (assets/css/reviews.css, and lightbox.js
-// for the photos in full screen). The page sets $review, one of those from reviewsWith(). It
-// goes on with its own variables after this, so all of these begin with $review.
+// for the photos in full screen). The page sets $review, one of those from reviewsWith(). Only
+// its customer has one with photos that an admin has hidden. The page goes on with its own
+// variables after this, so all of these begin with $review.
 $reviewIsLow  = $review['rating'] < 3;
 $reviewPhotos = $review['media'];
 if ($review['before'] !== null) {
@@ -37,6 +38,9 @@ if ($review['before'] !== null) {
                 <?php endif; ?>
                 <?php if ($reviewCaption !== ''): ?>
                     <p><?php echo $reviewCaption; ?></p>
+                <?php endif; ?>
+                <?php if (in_array($reviewPhoto['file'], $review['hidden'], true)): ?>
+                    <p class="review-hidden">Mendly has hidden this photo. Nobody else sees it in your review.</p>
                 <?php endif; ?>
             </li>
         <?php endforeach; ?>

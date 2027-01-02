@@ -13,7 +13,6 @@ require_once __DIR__ . '/mailer.php';
 
 const APPLICATIONS_AT_ONCE = 50;
 const REJECTION_LENGTH     = 255;   // as long as experts.rejection_reason
-const UNDO_MINUTES         = 10;
 
 // Those with a decision. An expert whom nobody had to approve has none, and who has deleted their
 // account isn't an application any more.

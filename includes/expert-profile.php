@@ -169,13 +169,14 @@ function servicesOf(mysqli $conn, int $expertId): array
 // Finished repairs with photos from before and after, the latest first: the number of the review
 // => how many days it took, or 0 if that isn't known. The customer has put the one into their
 // review and agreed to show the other beside it. Once they take that back, delete the review, or
-// an admin hides it, it isn't here any more. No other photo of a request ever is.
+// an admin hides it or one of the two photos, it isn't here any more. No other photo of a request ever is.
 function repairsWithPhotos(mysqli $conn, int $expertId): array
 {
     $days = [];
     foreach (allRows($conn, 'SELECT r.review_id, UNIX_TIMESTAMP(rq.started_at) AS started, UNIX_TIMESTAMP(COALESCE(rq.ready_at, rq.completed_at)) AS finished
         ' . REVIEWS_FROM . ' WHERE s.expert_id = ? AND ' . PUBLIC_REVIEWS . " AND rq.status = 'Completed' AND r.before_photo IS NOT NULL
-            AND EXISTS (SELECT 1 FROM review_media m WHERE m.review_id = r.review_id AND m.media_type = 'image')
+            AND " . isNotHidden(BEFORE_PHOTO) . "
+            AND EXISTS (SELECT 1 FROM review_media m WHERE m.review_id = r.review_id AND m.media_type = 'image' AND " . isNotHidden(REVIEW_PHOTO) . ")
         ORDER BY r.review_date DESC, r.review_id DESC LIMIT " . REPAIRS_ON_PROFILE, [$expertId]) as $one) {
         $isKnown = $one['started'] && $one['finished'] >= $one['started'];
         $days[$one['review_id']] = $isKnown ? max(1, (int) round(($one['finished'] - $one['started']) / 86400)) : 0;
