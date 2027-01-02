@@ -38,8 +38,9 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                 <?php if ($role === 'customer'): ?>
                     <li><a href="pages/messages.php"<?php echo $navActive('messages'); ?>>Messages<?php echo $unreadCount; ?></a></li>
                 <?php endif; ?>
-                <?php if ($role !== 'expert'): // theirs is full, and the footer has it ?>
+                <?php if ($role !== 'expert'): // theirs is full, and the footer has both ?>
                     <li><a href="pages/about.php"<?php echo $navActive('about'); ?>>About us</a></li>
+                    <li><a href="pages/contact.php"<?php echo $navActive('contact'); ?>>Contact us</a></li>
                 <?php endif; ?>
             </ul>
         </nav>
@@ -98,7 +99,7 @@ require_once __DIR__ . '/search.php';   // CRAFTS
                 <li><a href="pages/messages.php">Messages<?php echo $unreadCount; ?></a></li>
             <?php endif; ?>
             <li><a href="pages/about.php">About us</a></li>
-            <li><a href="pages/contact.php">Contact</a></li>
+            <li><a href="pages/contact.php">Contact us</a></li>
             <li><button type="button" class="drawer-ask" data-open-assistant aria-controls="assistantPanel" aria-expanded="false"><?php echo icon('sparkles'); ?> Ask Mendly</button></li>
         </ul>
 

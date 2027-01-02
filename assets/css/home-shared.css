@@ -815,8 +815,13 @@
   }
 }
 
-/* Customers and visitors have "About us" too, and customers a number beside "Messages" */
-@media (min-width: 1201px) and (max-width: 1300px) {
+/* Customers and visitors have "About us" and "Contact us" too, and customers a number beside
+   "Messages" */
+.home-header:not(.expert-header) .home-nav > ul {
+  gap: clamp(18px, 2vw, 40px);
+}
+
+@media (min-width: 1201px) and (max-width: 1400px) {
   .home-header:not(.expert-header) .home-logo img {
     height: 52px;
   }
@@ -826,7 +831,34 @@
   }
 }
 
-@media (min-width: 1025px) and (max-width: 1140px) {
+@media (min-width: 1201px) and (max-width: 1320px) {
+  .home-header:not(.expert-header) .header-container {
+    gap: 14px;
+  }
+
+  .home-header:not(.expert-header) .home-nav > ul {
+    gap: 16px;
+  }
+
+  .home-header:not(.expert-header)
+    :is(
+      .home-nav > ul > li > :is(a, button),
+      .assistant-launcher,
+      .home-login,
+      .btn
+    ) {
+    font-size: 1rem;
+  }
+}
+
+/* The footer has it too */
+@media (max-width: 1099px) {
+  .home-nav li:has(> [href="pages/contact.php"]) {
+    display: none;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1200px) {
   .home-header:not(.expert-header) .home-logo img {
     height: 46px;
   }
