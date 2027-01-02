@@ -1022,8 +1022,8 @@ reply="$reply $(code_of "${photos[1]}") $(decide "$A" "$AT" "$case" undo "$(grep
 
 echo "== Sign-up, passwords and open logins"
 # One new password of each kind that must be refused, and the answers in that order
-REFUSED=('red kettle' 123456789012345 'Password Password' 'Example.com 2026' "$(printf 'red kettle %.0s' {1..8})")
-ANSWERS='*error=short_password*error=pattern_password*error=common_password*error=personal_password*error=long_password*'
+REFUSED=(kettle7 123456789012345 'Password Password' orange12 'Example.com 2026' "$(printf 'red kettle %.0s' {1..8})")
+ANSWERS='*error=short_password*error=pattern_password*error=common_password*error=common_password*error=personal_password*error=long_password*'
 
 # sign_up <customer|expert> <email> <password> [phone] [city] [name] [business] [password again]: prints where the
 # form goes. With ACCEPT=application/json it prints the answer that the expert page's script gets. PHOTO is a file.
@@ -1287,7 +1287,7 @@ for password in "${REFUSED[@]}"; do
 done
 refused=$(grep -o '"errors":{"newPassword":' <<< "$reply" | wc -l)
 reply="$reply$(change_password 'second red kettle')"
-[[ "$refused" == "${#REFUSED[@]}" && "$reply" == *'"Use at least 15 characters."'*'{"success":true,"done":"Password changed"} 200 ' ]] \
+[[ "$refused" == "${#REFUSED[@]}" && "$reply" == *'"Use at least 8 characters."'*'{"success":true,"done":"Password changed"} 200 ' ]] \
   || fail "changing a password went wrong: $reply"
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 302 login.php

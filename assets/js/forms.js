@@ -586,8 +586,8 @@ function strengthOf(rest) {
   );
 
   const points = rest.length + steps.length;
-  if (points < 18) return 2;
-  return points < 22 ? 3 : 4;
+  if (points < 13) return 2;
+  return points < 18 ? 3 : 4;
 }
 
 // What we know about the person: from this form, or from the account
@@ -600,7 +600,7 @@ const aboutPerson = ({ form, dataset }) =>
 // Goes through a password character by character: why is this one easy to guess?
 // '' means that it isn't.
 // The server has the same function (easyParts in includes/passwords.php).
-function easyParts(password, { maxBytes, words, rows, signs }, about) {
+function easyParts(password, { maxBytes, words, alone, rows, signs }, about) {
   const plainLetter = (letter) =>
     signs[letter.toLowerCase()] ?? letter.toLowerCase();
 
@@ -625,6 +625,12 @@ function easyParts(password, { maxBytes, words, rows, signs }, about) {
     });
 
   markWords(words, 'common_password');
+
+  // The only word, whatever numbers and signs are around it
+  const isLetter = (one) => /^\p{L}/u.test(one);
+  if (` ${alone} `.includes(` ${typed.filter(isLetter).join('')} `)) {
+    typed.forEach((one, i) => isLetter(one) && mark(i, 1, 'common_password'));
+  }
 
   // Three at a time: "123" or "qwe", "aaa", and what was there before
   const seen = new Set();

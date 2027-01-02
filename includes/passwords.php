@@ -3,21 +3,23 @@
 // password resets all ask here. Logging in never asks for the rules, so a
 // password from before a rule keeps working.
 //
-// The rules follow NIST SP 800-63B-4 (July 2025), section 3.1.1.2:
-//   - at least 15 characters, because the password is all a login asks for
+// The rules:
+//   - at least 8 characters, as on most sites. NIST SP 800-63B-4 (July 2025) asks
+//     for 15 where the password is all a login asks for. So the next rule matters
+//     more here, and so does the pause after 5 wrong tries (login-guard.php).
 //   - nothing that a stranger tries first: "password", "12345", your own name
 //   - no "one capital, one number, one sign". NIST forbids that, because it only
 //     leads everybody to the same "Password1!"
 //   - the message says what is wrong and what to do about it
 
-const PASSWORD_MIN_LENGTH = 15;
+const PASSWORD_MIN_LENGTH = 8;
 
 // bcrypt (see hashPassword) reads no further, so the rest would not count.
 // These are bytes: a letter takes one, a Chinese character three.
 const PASSWORD_MAX_BYTES = 72;
 
 // What has to be left without everything that is easy to guess
-const PASSWORD_MIN_REST = 9;
+const PASSWORD_MIN_REST = 6;
 
 // The passwords that most people choose are the first ones a stranger tries.
 // They may be a part of a longer password, but they don't count.
@@ -31,8 +33,42 @@ const COMMON_PASSWORDS = [
     'michael', 'jennifer', 'jessica', 'michelle', 'nicole', 'daniel', 'jordan', 'ashley', 'charlie', 'thomas', 'andrew',
     'joshua', 'matthew', 'anthony', 'justin', 'alexander', 'elizabeth', 'christian', 'malaysia', 'singapore', 'indonesia',
     'sayang', 'cinta', 'rahsia', 'katalaluan', 'bismillah', 'alhamdulillah', 'assalamualaikum', 'insyaallah',
-    'terimakasih', 'mendly',
+    'terimakasih', 'mendly', 'drowssap', 'trustno', '1029384756', '4815162342', '1a2b3c4d', 'a1s2d3f4', 'qawsedrf', 'azsxdcfv',
 ];
+
+// Words that are fine beside another one, but not alone: "orange12" is one of the first
+// guesses, "orange boat" isn't
+const COMMON_WORDS = <<<'WORDS'
+    summer winter spring autumn sunday monday friday holiday rainbow sunset sunrise flower orange purple yellow
+    silver golden green black white cherry banana apple apples peanut coconut pumpkin pepper ginger cheese cookie
+    cookies coffee chicken pizza candy honey vanilla cinnamon caramel cupcake popcorn noodles cocacola pepsi kitten
+    kitty puppy bunny tiger tigers rabbit monster turtle panda penguin dolphin elephant leopard panther eagle falcon
+    phoenix raven wolves wolverine scorpion spider snake horse unicorn dinosaur goldfish hamster cricket hunter
+    ranger rangers cowboy warrior knight soldier captain pirate wizard vampire zombie assassin ninja samurai hacker
+    gamer player winner champion legend genius doctor teacher driver engineer musicman dancer soccer hockey tennis
+    bowling karate fishing racing golfer softball ferrari porsche corvette mercedes cadillac toyota honda yamaha
+    suzuki kawasaki nissan subaru perodua proton diamond platinum crystal emerald sapphire treasure money angel
+    angels heaven spirit magic mystery destiny freedom forever eternity infinity victory passion courage justice
+    wisdom serenity paradise lover lovers kisses cuddles darling truelove friends family mother father brother
+    sister daddy mommy thankyou goodluck goodtime happy happyday smiley lucky hello testing tester access matrix
+    windows microsoft nintendo playstation playtime software keyboard laptop printer server network system online
+    digital enter simple random nothing everything anything someone stupid loser trouble danger darkness midnight
+    twilight moonlight starlight stardust galaxy universe planet jupiter saturn thunder storm lightning blizzard
+    hurricane tornado volcano mountain island forest garden ocean river america canada england london paris berlin
+    tokyo japan korea australia california florida texas hawaii newyork chicago boston vegas scotland thailand
+    vietnam portugal brazil juventus everton tottenham warcraft starcraft doraemon godzilla garfield pikachu snoopy
+    mickey minnie tigger scooby simpsons gandalf sherlock hannibal spartan gladiator excalibur metallica slipknot
+    nirvana beatles eminem blackpink bangtan samantha stephanie melissa amanda andrea angela hannah maggie natalie
+    natasha sabrina sandra sarah sophie victoria veronica vanessa virginia william richard robert patrick brandon
+    benjamin christopher gabriel jackson jeremy jason kevin steven vincent vladimir alexandra austin tyler taylor
+    merdeka selangor johor penang melaka sabah sarawak bintang bahagia kucing harimau durian rendang sambal abang
+    kakak ibuku ayahku keluarga sahabat selamat bolasepak harimaumalaya manutd maverick bigdaddy marlboro dolphins
+    metallic creative airborne brooklyn blink snowball explorer guinness michigan carolina snickers poohbear
+    spitfire westside security scarface stargate cherokee passport bulldogs wildcats logitech motorola patriots
+    colorado valentin spiderma pearljam predator panthers cardinal loverboy electric darkside wolfpack hercules
+    pussycat airplane chocolat stingray firebird zeppelin greenday hellfire fireball darkstar pavilion swimming
+    precious icecream swordfish rockstar airforce bluebird wrangler longhorn atlantis lonewolf valentina babydoll
+    WORDS;
 
 // Three neighbours in one of these are a pattern, forwards or backwards: the
 // alphabet, the numbers, and the keys beside or below each other
@@ -112,6 +148,14 @@ function easyParts(string $password, string $about): array
 
     $markWords(COMMON_PASSWORDS, 'common_password');
 
+    // The only word, whatever numbers and signs are around it
+    $isLetter = fn(string $one): bool => preg_match('/^\p{L}/u', $one) === 1;
+    if (str_contains(' ' . commonWords() . ' ', ' ' . implode('', array_filter($typed, $isLetter)) . ' ')) {
+        foreach (array_keys(array_filter($typed, $isLetter)) as $i) {
+            $mark($i, 1, 'common_password');
+        }
+    }
+
     // Three at a time: "123" or "qwe", "aaa", and what was there before
     $rows = passwordRows();
     $seen = [];
@@ -141,6 +185,12 @@ function plainLetter(string $letter): string
     return LOOKALIKES[$letter] ?? $letter;
 }
 
+// With one space between them
+function commonWords(): string
+{
+    return preg_replace('/\s+/', ' ', trim(COMMON_WORDS));
+}
+
 // All rows in one text, then backwards. Nobody can type a new line into a
 // password, so nothing matches across the end of a row.
 function passwordRows(): string
@@ -157,6 +207,7 @@ function passwordRules(): string
         'maxBytes'  => PASSWORD_MAX_BYTES,
         'minRest'   => PASSWORD_MIN_REST,
         'words'     => COMMON_PASSWORDS,
+        'alone'     => commonWords(),
         'rows'      => passwordRows(),
         'signs'     => LOOKALIKES,
         'messages'  => PASSWORD_ERROR_MESSAGES,
@@ -180,7 +231,7 @@ function newPasswordFields(
     $isQuiet = $look === 'quiet';
     $isShort = $look !== 'full';
     $min   = PASSWORD_MIN_LENGTH;
-    $tip   = 'Try three or four random words, with spaces.';
+    $tip   = 'Two or three random words work well.';
     $lines = [
         'length'   => "At least $min characters",
         'common'   => $isShort ? 'Avoid common passwords' : 'Not common, like “password” or “12345”',
