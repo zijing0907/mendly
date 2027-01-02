@@ -161,6 +161,13 @@ body {
   height: 4px;
   background-color: currentColor;
   mask: var(--stitch-coarse) 0 0 / 12px 4px round no-repeat;
+  animation: sew var(--dur) var(--ease-out);
+}
+
+@keyframes sew {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
 }
 
 .tabs a:focus-visible {

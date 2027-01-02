@@ -164,7 +164,7 @@ if ($isProfile) {
 
                     <div class="form-field">
                         <label class="field-label" for="description">About your work</label>
-                        <textarea class="field" id="description" name="description" rows="2" maxlength="300" aria-describedby="description_error descriptionLeft" required><?php echo e($values['description']); ?></textarea>
+                        <textarea class="field" data-counted id="description" name="description" rows="2" maxlength="300" aria-describedby="description_error descriptionLeft" required><?php echo e($values['description']); ?></textarea>
                         <?php echo $mistake('description'); ?>
                         <p class="field-note" id="descriptionLeft" hidden></p>
                     </div>

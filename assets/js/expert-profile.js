@@ -80,6 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isBusy) return;
     isBusy = true;
     paint(isSaved);
+    if (isSaved) beat(heart); // tools.js
     const answer = await ask(
       'actions/favorite-expert.php',
       { [isSaved ? 'save' : 'unsave']: id },
@@ -88,8 +89,9 @@ document.addEventListener('DOMContentLoaded', () => {
     isBusy = false;
     if (answer.error) paint(!isSaved);
     if (answer.status === 401) openDialog(get('loginSave'));
-    else if (answer.error) say(answer.error, false);
-    else tellSaved(isSaved, isUndo);
+    else if (answer.error) {
+      tellNotSaved(name, isSaved, answer, () => save(isSaved, isUndo));
+    } else tellSaved(isSaved, isUndo);
   }
 
   function tellSaved(isSaved, isUndo = false) {

@@ -234,8 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // a sheet, and its place comes from the stylesheet.
   function putSheet() {
     const isSheet = getComputedStyle(sheet).position === 'fixed';
-    const page = document.documentElement;
-    page.classList.toggle('drawer-open', isSheet);
+    holdPage(isSheet); // header.js
     sheet.style.inset = '';
     if (isSheet) return;
     const { left, right, bottom } = opener.getBoundingClientRect();
@@ -470,6 +469,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (busy.has(id)) return;
     busy.add(id);
     paint(id, isSaved);
+    const heart = cardOf(id)?.querySelector('.expert-heart');
+    if (isSaved && heart) beat(heart); // tools.js
     const answer = await ask(
       'actions/favorite-expert.php',
       { [isSaved ? 'save' : 'unsave']: id },
@@ -478,8 +479,9 @@ document.addEventListener('DOMContentLoaded', () => {
     busy.delete(id);
     paint(id, answer.error ? !isSaved : isSaved);
     if (answer.status === 401) askForLogin(card);
-    else if (answer.error) say(answer.error, false);
-    else tellSaved(card, isSaved, isUndo);
+    else if (answer.error) {
+      tellNotSaved(name, isSaved, answer, () => save(card, isSaved, isUndo));
+    } else tellSaved(card, isSaved, isUndo);
   }
 
   function tellSaved(card, isSaved, isUndo = false) {

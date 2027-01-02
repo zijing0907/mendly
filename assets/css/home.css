@@ -286,8 +286,10 @@
   transition-duration: var(--dur);
 }
 
-.featured-card .wishlist-heart:hover {
-  background-color: var(--color-paper-2);
+@media (hover: hover) {
+  .featured-card .wishlist-heart:hover {
+    background-color: var(--color-paper-2);
+  }
 }
 
 /* The ring is inside the circle, where a dark photo can't hide it */
@@ -509,14 +511,6 @@
 .join .btn {
   min-height: var(--control-large);
   padding-inline: clamp(16px, 2vw, 28px);
-}
-
-.join .btn .icon {
-  transition: translate var(--dur) var(--ease-out);
-}
-
-.join .btn:hover .icon {
-  translate: 4px;
 }
 
 /* ==========================================================================

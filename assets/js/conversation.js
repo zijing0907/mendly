@@ -582,6 +582,10 @@ function conversationIn(
   field.addEventListener('input', () => {
     if (!talk) return;
     talk.text = field.value;
+    problem.textContent =
+      field.textLength >= field.maxLength
+        ? 'This is as long as a message can be.'
+        : '';
     keepDraft(talk);
     fit();
   });

@@ -302,6 +302,7 @@ body:has(> .reviews-page) {
   border-radius: var(--radius-soft);
   background-color: var(--color-white);
   box-shadow: var(--shadow-menu);
+  animation: appear var(--dur) var(--ease-out);
 }
 
 .review-more li button {

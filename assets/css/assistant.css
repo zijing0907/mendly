@@ -23,6 +23,23 @@
   font-size: var(--text-md);
   line-height: 1.5;
   overflow: hidden;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out),
+    display var(--dur) allow-discrete;
+}
+
+.assistant-panel[hidden] {
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
+@starting-style {
+  .assistant-panel:not([hidden]) {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 .assistant-header {
@@ -111,8 +128,48 @@
   text-underline-offset: 0.2em;
 }
 
+/* Three dots that take turns */
 .assistant-typing {
-  color: var(--color-muted);
+  display: flex;
+  gap: 4px;
+  padding-block: 16px;
+}
+
+.assistant-typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-round);
+  background-color: var(--color-muted);
+  animation: wait-turn 900ms ease-in-out infinite alternate;
+}
+
+.assistant-typing i:nth-child(2) {
+  animation-delay: 200ms;
+}
+
+.assistant-typing i:nth-child(3) {
+  animation-delay: 400ms;
+}
+
+@keyframes wait-turn {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* No answer, and the way to another try */
+.assistant-failed button {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
 .assistant-suggestions {
@@ -172,10 +229,6 @@
   box-shadow: var(--focus-ring);
 }
 
-.assistant-form input:disabled {
-  background-color: var(--color-paper-2); /* while the answer is on its way */
-}
-
 .assistant-form button {
   display: flex;
   align-items: center;
@@ -197,6 +250,13 @@
 
 .assistant-form button:active {
   background-color: var(--color-ink-deep);
+}
+
+/* While the answer is on its way */
+.assistant-form button[aria-disabled="true"] {
+  background-color: var(--color-off);
+  color: var(--color-off-ink);
+  cursor: progress;
 }
 
 .assistant-note {

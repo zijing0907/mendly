@@ -310,7 +310,13 @@ ul {
   transition:
     background-color var(--dur) var(--ease-out),
     border-color var(--dur) var(--ease-out),
-    color var(--dur) var(--ease-out);
+    color var(--dur) var(--ease-out),
+    scale var(--dur) var(--ease-out);
+}
+
+/* Pressed, it gives way a little */
+.btn:active:not(:disabled, [aria-disabled="true"], .is-busy) {
+  scale: 0.98;
 }
 
 .btn .icon {
@@ -318,6 +324,21 @@ ul {
   width: 1.375em;
   height: 1.375em;
   stroke-width: 1.75;
+}
+
+/* An arrow goes ahead */
+.btn :is(.icon-arrow-right, .icon-arrow-left) {
+  transition: translate var(--dur) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .btn:hover:not([aria-disabled="true"]) .icon-arrow-right {
+    translate: 3px;
+  }
+
+  .btn:hover:not([aria-disabled="true"]) .icon-arrow-left {
+    translate: -3px;
+  }
 }
 
 .btn-small {
@@ -331,8 +352,11 @@ ul {
   padding-inline: var(--space-lg);
 }
 
-.btn:hover {
-  background-color: var(--color-blush);
+/* After a tap, a phone would keep the colour of a mouse */
+@media (hover: hover) {
+  .btn:hover {
+    background-color: var(--color-blush);
+  }
 }
 
 .btn:active {
@@ -345,8 +369,10 @@ ul {
   color: var(--color-accent-ink);
 }
 
-.btn-main:hover {
-  background-color: var(--color-ink);
+@media (hover: hover) {
+  .btn-main:hover {
+    background-color: var(--color-ink);
+  }
 }
 
 .btn-main:active {
@@ -360,8 +386,10 @@ ul {
   color: var(--color-accent-ink);
 }
 
-.btn-danger:hover {
-  background-color: var(--color-error-deep);
+@media (hover: hover) {
+  .btn-danger:hover {
+    background-color: var(--color-error-deep);
+  }
 }
 
 .btn-danger:active {

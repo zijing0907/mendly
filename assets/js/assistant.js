@@ -22,7 +22,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function save() {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-20)));
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-20)));
+    } catch (e) {
+      // Without storage the conversation ends with this page
+    }
   }
 
   // Build a message bubble. Text is added with createTextNode, so nothing in
@@ -82,21 +86,41 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape") setOpen(false);
   });
 
-  async function ask(question) {
+  const sendBtn = form.querySelector('[type="submit"]');
+  let isBusy = false;
+
+  // The field stays as it is meanwhile, so a phone keeps its keyboard
+  function setBusy(busy) {
+    isBusy = busy;
+    sendBtn.setAttribute("aria-disabled", String(busy));
+  }
+
+  function ask(question) {
     question = question.trim();
-    if (!question) return;
+    if (!question || isBusy) return;
 
     suggestions.hidden = true;
+    list.querySelector(".assistant-failed")?.remove();
+    // The last one without an answer makes room for this one
+    if (history.at(-1)?.role === "user") history.pop();
     history.push({ role: "user", text: question });
     save();
     addBubble("user", question);
     input.value = "";
-    input.disabled = true;
+    answer();
+  }
 
-    const typing = addBubble("model", "…");
+  // Answers the last question. What went wrong is no answer: it isn't kept, and the question can
+  // be asked again.
+  async function answer() {
+    setBusy(true);
+    const typing = addBubble("model", "");
     typing.classList.add("assistant-typing");
+    typing.setAttribute("aria-label", "Looking for an answer");
+    typing.append(...Array.from({ length: 3 }, () => document.createElement("i")));
 
     let reply;
+    let mistake;
     try {
       const res = await fetch("api/assistant.php", {
         method: "POST",
@@ -104,17 +128,32 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify({ messages: history.slice(-10) }),
       });
       const data = await res.json().catch(() => ({}));
-      reply = data.reply || data.error || "Sorry, something went wrong. Please try again.";
+      reply = data.reply;
+      mistake = data.error || "Sorry, something went wrong.";
     } catch (e) {
-      reply = "I couldn't reach Mendly just now. Please check your connection and try again.";
+      mistake = "I couldn’t reach Mendly. Please check your connection.";
     }
 
     typing.remove();
-    history.push({ role: "model", text: reply });
-    save();
-    addBubble("model", reply);
-    input.disabled = false;
-    input.focus();
+    setBusy(false);
+    if (reply) {
+      history.push({ role: "model", text: reply });
+      save();
+      addBubble("model", reply);
+      return;
+    }
+    const failed = addBubble("model", mistake);
+    failed.classList.add("assistant-failed");
+    const again = document.createElement("button");
+    again.type = "button";
+    again.textContent = "Try again";
+    again.addEventListener("click", () => {
+      failed.remove();
+      input.focus();
+      answer();
+    });
+    failed.append(again);
+    list.scrollTop = list.scrollHeight;
   }
 
   form.addEventListener("submit", (e) => {

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   REQUEST A REPAIR (submit-request.js, after tools.js, forms.js and photo-picker.js)
+   REQUEST A REPAIR (submit-request.js), after tools.js, forms.js, leave-guard.js and photo-picker.js
    1. What the form needs   2. The service and the handover   3. Another service
-   4. Photos   5. Sending the form without leaving the page
+   4. Photos, and leaving   5. Sending the form without leaving the page
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const get = (id) => document.getElementById(id);
@@ -126,11 +126,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ----------------------------------------------------------------------
-  // 4. PHOTOS
+  // 4. PHOTOS, AND LEAVING
   // ----------------------------------------------------------------------
   const photos = photoPicker(
     get('reference_images'),
     get('closeCalendar').firstElementChild // the X
+  );
+
+  // Before what somebody has written or chosen gets lost, the page asks
+  const { item_name, brand, repair_description, preferred_date } =
+    form.elements;
+  const { goTo } = guardLeaving(
+    form,
+    () =>
+      item_name.value !== item_name.defaultValue ||
+      [brand, repair_description, preferred_date].some(
+        ({ value }) => value.trim() !== ''
+      ) ||
+      photos.count() > 0,
+    document.querySelector('.request-head .details-link').href
   );
 
   // ----------------------------------------------------------------------
@@ -138,18 +152,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // ----------------------------------------------------------------------
   // If the server finds a mistake, everything is still here, also the photos, which no
   // browser fills in again
-  async function send() {
+  async function send(address, fields) {
     try {
-      const response = await fetch(form.action, {
+      const response = await fetch(address, {
         method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: new FormData(form),
+        headers: csrfHeaders({ Accept: 'application/json' }), // header.js
+        body: fields,
       });
-      return await response.json();
+      if (response.redirected) return { status: 401 }; // to the login
+      return { ...(await response.json()), status: response.status };
     } catch {
       return {
         error:
           'We couldn’t send your request. Please check your connection and try again.',
+        status: 0,
       };
     }
   }
@@ -162,14 +178,24 @@ document.addEventListener('DOMContentLoaded', () => {
     get('form_error').textContent = '';
 
     await photos.ready(); // one may still be looked at
-    const { next, error = '', errors = {} } = await send();
+    const fields = new FormData(form);
+    fields.delete('csrf_token'); // the header has the one that counts now
+    const {
+      next,
+      error = '',
+      errors = {},
+      way,
+    } = await askWriting(form.action, fields, send);
     if (next) {
-      window.location.replace(next); // "Back" leads to the service, not to a sent form
+      goTo(next); // "Back" leads to the service, not to a sent form
       return;
     }
 
     form.dispatchEvent(new Event('answered')); // see section 8 of forms.js
-    get('form_error').textContent = errors.form ?? error;
+    get('form_error').replaceChildren(
+      errors.form ?? error,
+      ...(way ? [' ', way, '.'] : [])
+    );
     Object.entries(errors).forEach(([name, message]) => {
       get(`${name}_error`).textContent = message;
     });
@@ -178,9 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       const mistake = form.querySelector('[aria-invalid="true"]');
       mistake?.focus({ preventScroll: true });
-      mistake
-        ?.closest('.form-field')
-        .scrollIntoView({ block: 'center', behavior: 'smooth' });
+      mistake?.closest('.form-field').scrollIntoView({ block: 'center' });
     });
   });
 });

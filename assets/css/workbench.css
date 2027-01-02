@@ -164,6 +164,13 @@
   height: 4px;
   background-color: var(--color-accent);
   mask: var(--stitch-coarse) 0 0 / 10px 4px round no-repeat;
+  animation: sew var(--dur) var(--ease-out);
+}
+
+@keyframes sew {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
 }
 
 .queue-found {

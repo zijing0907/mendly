@@ -23,13 +23,12 @@ function openDialog(dialog, mayClose = () => true) {
       if (event.target === dialog && !isFree()) event.preventDefault();
     });
     dialog.addEventListener('close', () => {
-      const isLast = !document.querySelector('dialog:modal');
-      if (isLast) document.documentElement.classList.remove('drawer-open');
+      if (!document.querySelector('dialog:modal')) holdPage(false); // header.js
     });
   }
   failIn(dialog, '');
   if (!dialog.open) dialog.showModal();
-  document.documentElement.classList.add('drawer-open');
+  holdPage(true);
 }
 
 // What went wrong, above the buttons. If the dialog has been closed: at the bottom (say).

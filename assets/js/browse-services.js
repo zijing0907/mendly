@@ -386,7 +386,7 @@ document.addEventListener("DOMContentLoaded", () => {
   get("openFilters").addEventListener("click", () => {
     drawDraft(total);
     countDraft(); // also with words that are typed, but not searched for yet
-    document.documentElement.classList.add("drawer-open"); // the page behind stays put
+    holdPage(true); // header.js
     sheet.returnValue = "";
     sheet.showModal();
     get("sheetTitle").focus();
@@ -404,7 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
   sheet.addEventListener("close", () => {
     counting?.abort();
     applyButton.removeAttribute("aria-busy");
-    document.documentElement.classList.remove("drawer-open");
+    holdPage(false);
     get("openFilters").focus({ preventScroll: true });
     if (sheet.returnValue === APPLY) return;
     clearTimeout(pause);

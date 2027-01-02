@@ -171,7 +171,26 @@
   background-color: var(--color-white);
   box-shadow: var(--shadow-menu);
   font-size: var(--text-md);
-  animation: appear var(--dur) var(--ease-out);
+  transition:
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out),
+    display var(--dur) allow-discrete;
+}
+
+/* Closed, or just about to open */
+.crafts-panel[hidden],
+.profile-dropdown-menu:not(.show) {
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
+@starting-style {
+  .crafts-panel:not([hidden]),
+  .profile-dropdown-menu.show {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 @keyframes appear {
@@ -400,9 +419,11 @@
   cursor: pointer;
 }
 
-#burger-menu:hover,
-.close-drawer-btn:hover {
-  background-color: var(--color-paper-2);
+@media (hover: hover) {
+  #burger-menu:hover,
+  .close-drawer-btn:hover {
+    background-color: var(--color-paper-2);
+  }
 }
 
 /* There is something new in Messages, which is in the menu */
@@ -544,6 +565,7 @@
   margin-bottom: 8px;
   padding-left: 16px;
   border-left: 2px solid var(--color-paper-3);
+  animation: appear var(--dur) var(--ease-out);
 }
 
 .drawer-crafts a {
@@ -880,6 +902,7 @@
   position: fixed;
   inset: auto 0 24px;
   z-index: calc(var(--z-widget) + 1);
+  margin-bottom: var(--safe-bottom);
   display: grid;
   gap: 8px;
   justify-items: center;
@@ -910,6 +933,18 @@
 
 @keyframes rise {
   from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* It goes the way it came (say() in tools.js) */
+.toast.is-leaving {
+  animation: sink var(--dur) var(--ease-out) forwards;
+}
+
+@keyframes sink {
+  to {
     opacity: 0;
     transform: translateY(10px);
   }
@@ -950,6 +985,17 @@
   height: 24px;
   background-color: currentColor;
   mask: var(--mark-right) center / contain no-repeat;
+}
+
+/* --- A heart that somebody has just filled (beat() in tools.js) --- */
+.beats .icon {
+  animation: beat 250ms var(--ease-out);
+}
+
+@keyframes beat {
+  40% {
+    scale: 1.25;
+  }
 }
 
 /* ==========================================================================

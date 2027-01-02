@@ -84,7 +84,7 @@ $photoMB  = uploadLimitMB(DETAILS_MB);
 
             <div class="form-field">
                 <label class="field-label" for="answer">Your answer</label>
-                <textarea class="field" id="answer" name="answer" rows="4" maxlength="<?php echo DETAILS_LENGTH; ?>" aria-describedby="answer_error answerLeft"><?php echo e($isBack ? $unsaved['answer'] : ''); ?></textarea>
+                <textarea class="field" data-counted id="answer" name="answer" rows="4" maxlength="<?php echo DETAILS_LENGTH; ?>" aria-describedby="answer_error answerLeft"><?php echo e($isBack ? $unsaved['answer'] : ''); ?></textarea>
                 <p class="field-error" id="answer_error" aria-live="polite"><?php echo e($mistakes['answer'] ?? ''); ?></p>
                 <p class="field-note" id="answerLeft" hidden></p>
             </div>

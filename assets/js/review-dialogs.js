@@ -324,7 +324,12 @@ function reviewDialogs({ fresh, show }) {
   async function showPosted(latest) {
     const now = (await latest)?.review ? await latest : await fresh(about);
     if (now?.review) show(now);
-    else say('We couldn’t load your review. Please try again.', false);
+    else {
+      say('We couldn’t load your review', false, {
+        words: 'Try again',
+        act: () => showPosted(fresh(about)),
+      });
+    }
   }
 
   // It was changed or deleted in another tab. What is in the form stays, except for photos that

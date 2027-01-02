@@ -100,7 +100,10 @@ document.addEventListener('DOMContentLoaded', () => {
     );
     if (question !== latest) return;
     if (!fresh) {
-      say('The next reviews didn’t load. Please try again.', false);
+      say('The next reviews didn’t load', false, {
+        words: 'Try again',
+        act: () => link.click(),
+      });
       return;
     }
 

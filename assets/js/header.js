@@ -12,6 +12,15 @@ function csrfHeaders(extra = {}) {
   return Object.assign({}, extra, { "X-CSRF-Token": meta ? meta.content : "" });
 }
 
+// The page behind a menu or a dialog stays put. Where the scroll bar has room of its own (Windows),
+// that room stays, so nothing moves sideways.
+function holdPage(isHeld) {
+  const page = document.documentElement;
+  if (isHeld === page.classList.contains("drawer-open")) return;
+  page.style.scrollbarGutter = isHeld && window.innerWidth > page.clientWidth ? "stable" : "";
+  page.classList.toggle("drawer-open", isHeld);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   // ----------------------------------------------------------------------
   // 1. MOBILE DRAWER MENU INTERACTION (mobile / tablet)
@@ -22,12 +31,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeDrawerBtn = document.getElementById("closeDrawerBtn");
 
   // Show/hide the drawer and its overlay together
-  function setDrawer(open) {
+  function setDrawer(open, moveFocus = true) {
     if (!burgerMenu || !mobileDrawer || !drawerOverlay) return;
     mobileDrawer.classList.toggle("active", open);
     drawerOverlay.classList.toggle("active", open);
-    document.documentElement.classList.toggle("drawer-open", open);
+    holdPage(open);
     burgerMenu.setAttribute("aria-expanded", String(open));
+    if (!moveFocus) return;
     // Keyboard users go into the drawer, then back to where they were
     if (open) closeDrawerBtn?.focus();
     else burgerMenu.focus();
@@ -106,6 +116,19 @@ document.addEventListener("DOMContentLoaded", () => {
     if (dropdownIsOpen() && !profileDropdown.contains(e.target)) setDropdown(false);
   });
 
+  // So does going on with the Tab key
+  document.addEventListener("focusin", (e) => {
+    if (dropdownIsOpen() && !profileDropdown.parentElement.contains(e.target)) setDropdown(false);
+  });
+
+  // After "Back" the browser can show the page as it was left, with a menu still open
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    if (drawerIsOpen()) setDrawer(false, false);
+    if (dropdownIsOpen()) setDropdown(false);
+    if (craftsButton && isOpen(craftsButton)) setMenu(craftsButton, false);
+  });
+
   // Escape closes whichever one is open
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -173,7 +196,7 @@ document.addEventListener("DOMContentLoaded", () => {
         link.focus();
       }
       logoutDialog.showModal();
-      document.documentElement.classList.add("drawer-open"); // the page behind it stays put
+      holdPage(true);
     });
 
     // "Cancel", the X, and a press beside it. Escape is up to the browser.
@@ -185,8 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (e.target.closest("[data-close]") || (isBeside && e.target === logoutDialog)) logoutDialog.close();
     });
     logoutDialog.addEventListener("close", () => {
-      const isLast = !document.querySelector("dialog:modal");
-      if (isLast) document.documentElement.classList.remove("drawer-open");
+      if (!document.querySelector("dialog:modal")) holdPage(false);
     });
   }
 });

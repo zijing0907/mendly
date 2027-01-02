@@ -385,12 +385,12 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
 <?php endif; ?>
 
 <!-- "Saved to favourites" (assets/js/favorites.js) -->
-<div class="toasts"><div id="favoriteToast" role="status"></div></div>
+<div class="toasts"><div role="status"></div></div>
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
-<script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
+<script src="<?php echo asset('assets/js/favorites.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/lightbox.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/gallery.js'); ?>"></script>
 <?php if ($chat): ?>

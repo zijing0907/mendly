@@ -77,7 +77,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const hadFocus = isSaved || document.activeElement === heart;
     if (isSaved) putBack(row);
     else takeOut(row);
-    if (isSaved) heart.focus({ preventScroll: true });
+    if (isSaved) {
+      heart.focus({ preventScroll: true });
+      beat(heart); // tools.js
+    }
 
     const answer = await send(row, isSaved);
     busy.delete(id);

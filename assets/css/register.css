@@ -120,18 +120,6 @@
   margin-top: 8px;
 }
 
-.join-form .btn .icon {
-  transition: transform var(--dur-short) var(--ease-out);
-}
-
-.join-form .btn:hover .icon-arrow-right {
-  transform: translateX(4px);
-}
-
-.join-form .btn:hover .icon-arrow-left {
-  transform: translateX(-4px);
-}
-
 .join-away {
   margin-top: var(--space-sm);
   text-align: center;

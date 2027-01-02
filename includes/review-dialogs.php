@@ -44,7 +44,7 @@ $photoMB = uploadLimitMB(REVIEW_PHOTO_MB);
 
         <div class="form-field">
             <label class="sheet-title" for="reviewText">Your review</label>
-            <textarea class="field" id="reviewText" name="comment" rows="3" maxlength="<?php echo REVIEW_LENGTH; ?>" placeholder="How did the repair turn out?" required aria-describedby="reviewLeft comment_error"></textarea>
+            <textarea class="field" data-counted id="reviewText" name="comment" rows="3" maxlength="<?php echo REVIEW_LENGTH; ?>" placeholder="How did the repair turn out?" required aria-describedby="reviewLeft comment_error"></textarea>
             <p class="field-note" id="reviewLeft" hidden></p>
             <p class="field-error" id="comment_error" aria-live="polite"></p>
         </div>

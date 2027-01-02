@@ -265,6 +265,10 @@
   transform: rotate(180deg);
 }
 
+.filter-group[open] > :not(summary) {
+  animation: appear var(--dur) var(--ease-out);
+}
+
 .filter-check {
   display: flex;
   align-items: center;
@@ -893,8 +897,10 @@
   transition-duration: var(--dur);
 }
 
-.result .wishlist-heart:hover {
-  background-color: var(--color-paper-2);
+@media (hover: hover) {
+  .result .wishlist-heart:hover {
+    background-color: var(--color-paper-2);
+  }
 }
 
 /* The ring is inside the circle, where a dark photo can't hide it */
