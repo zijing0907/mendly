@@ -119,13 +119,15 @@ licence, their size and the site's Content-Security-Policy have been checked.
 
 - **SQL injection:** every query that takes user input uses `mysqli` prepared statements, including the
   dynamic filter query on Browse Services.
-- **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. New ones follow
-  [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), the US government's advice from 2025: at
-  least 15 characters, because a password is all that a login asks for, and no rule about capitals, numbers or
-  symbols. A password is refused when little is left of it without common words, patterns like `12345` and your
-  own name or email, and the message says which of these it was. The page and the server use the same rule.
-  Older, shorter passwords still log in. Not done: comparing with lists of leaked passwords, and making
-  characters that can be stored in two ways equal (Unicode normalisation).
+- **Passwords:** stored with `password_hash()` (bcrypt) and checked with `password_verify()`. New ones need at
+  least 8 characters, and there is no rule about capitals, numbers or symbols, as [NIST SP
+  800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) says, the US government's advice from 2025. (It
+  asks for 15 characters where a password is all that a login asks for. Mendly stays with the 8 that people
+  know.) A password is refused when little is left of it without common passwords, patterns like `12345` and
+  your own name or email, or when it is a single common word like `orange12`, and the message says what is
+  wrong. The page and the server use the same rule. Older, shorter passwords still log in. Not done: comparing
+  with lists of leaked passwords, and making characters that can be stored in two ways equal (Unicode
+  normalisation).
 - **Login sessions:** the session ID is regenerated on login, and each session remembers which password it was
   opened with. A new password logs out every other browser at once, so someone who got in can't stay in.
 - **Brute-force protection:** every login, admin login and password-reset request is recorded. Five wrong
