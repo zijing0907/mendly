@@ -30,15 +30,8 @@
   border: 0;
 }
 
-.quote-editor .field-label {
-  margin-bottom: 6px;
-  font-size: 1.0625rem;
-}
-
 .quote-editor .field {
   height: var(--field);
-  border-radius: 10px;
-  font-size: 1.0625rem;
 }
 
 .quote-editor textarea.field {
@@ -53,45 +46,16 @@
 }
 
 .quote-row {
-  --padding: 15px;
+  --padding: 16px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px 44px;
   column-gap: 12px;
 }
 
 /* "RM" at the start, the price at the end */
-.quote-editor .amount-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: text;
-}
-
-.amount-field span {
-  color: var(--color-hint);
-}
-
-.amount-field input {
-  flex: 1;
-  align-self: stretch;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
+.quote-editor .amount-field input {
   font-weight: 700;
   text-align: right;
-}
-
-.amount-field input:focus-visible {
-  outline: 0;
-}
-
-.amount-field:has(input:focus-visible) {
-  border-color: var(--color-accent);
-  box-shadow:
-    0 0 0 1px var(--color-accent),
-    0 0 0 4px var(--color-blush);
 }
 
 .quote-row .form-field > .field {
@@ -100,10 +64,6 @@
 
 /* There is no mark in a wrong field, because a price needs the room. What is wrong stands
    below the whole row (request-dialogs.css). */
-.quote-editor .form-field.is-wrong:has(.field)::after {
-  content: none;
-}
-
 .quote-editor .quote-row .form-field .field {
   padding-inline: var(--padding);
 }
@@ -119,7 +79,7 @@
   height: var(--field);
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background: none;
   color: var(--color-hint);
   font-size: 1.375rem;
@@ -144,7 +104,7 @@
   margin: 4px 0 0 -8px;
   padding: 0 12px 0 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background: none;
   color: var(--color-accent);
   font-size: 1.0625rem;
@@ -163,15 +123,11 @@
 
 .quote-editor .quote-total {
   min-height: 52px;
-  margin-block: 6px 0;
+  margin-block: 8px 0;
 }
 
 .quote-editor form > .form-field {
   margin-top: 12px;
-}
-
-.quote-editor .select-wrap::after {
-  right: 16px;
 }
 
 .quote-editor #ownTime {
@@ -180,7 +136,7 @@
 }
 
 .time-note {
-  margin-top: 5px;
+  margin-top: 4px;
   color: var(--color-hint);
   font-size: 1.0625rem;
   line-height: 1.35;
@@ -197,9 +153,9 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0 12px;
-  margin-bottom: 14px;
-  padding: 14px 16px;
-  border-radius: 10px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-blush);
   color: var(--color-accent);
   line-height: 1.4;
@@ -231,7 +187,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 8px;
   color: var(--color-error);
 }
 
@@ -263,7 +219,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  column-gap: 7px;
+  column-gap: 8px;
   font-size: 1.0625rem;
   line-height: 44px;
 }
@@ -293,7 +249,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 14px;
+  gap: 16px;
   padding: 12px 24px;
   color: var(--color-hint);
   text-align: center;
@@ -311,21 +267,21 @@
    ========================================================================== */
 @media (min-width: 641px) {
   .quote-editor:modal {
-    width: min(738px, 100% - 48px);
-    border-radius: 18px;
+    --width: 738px;
+    --side: 32px;
   }
 
   .quote-editor:modal .sheet-head {
-    padding: 18px 26px 8px 38px;
+    padding-block: 12px 4px;
   }
 
   .quote-editor:modal .sheet-body {
-    padding: 2px 38px 12px;
+    padding-block: 4px 12px;
   }
 
   .quote-editor:modal .sheet-item {
     grid-template-columns: 116px minmax(0, 1fr);
-    padding-bottom: 15px;
+    padding-bottom: 16px;
   }
 
   .quote-editor .sheet-item img {
@@ -334,40 +290,32 @@
 
   @media (min-height: 970px) {
     .quote-editor:modal {
-      --field: 57px;
+      --field: 52px;
     }
 
     .quote-editor:modal .sheet-head {
-      padding-block: 29px 12px;
+      padding-block: 20px 8px;
     }
 
     .quote-editor:modal .sheet-body {
-      padding-bottom: 21px;
+      padding-bottom: 20px;
     }
 
     .quote-editor:modal .sheet-item {
       grid-template-columns: 155px minmax(0, 1fr);
-      padding-bottom: 19px;
-    }
-
-    .quote-editor:modal :is(.field-label, .field, .add-row, .time-note) {
-      font-size: 1.125rem;
+      padding-bottom: 20px;
     }
 
     .quote-editor:modal fieldset {
-      margin-top: 14px;
-    }
-
-    .quote-editor:modal .field-label {
-      margin-bottom: 8px;
+      margin-top: 16px;
     }
 
     .quote-editor:modal .quote-rows {
-      gap: 10px;
+      gap: 8px;
     }
 
     .quote-editor:modal .quote-row {
-      --padding: 17px;
+      --padding: 16px;
     }
 
     .quote-editor:modal .add-row {
@@ -376,11 +324,11 @@
 
     .quote-editor:modal .quote-total {
       min-height: 61px;
-      margin-top: 9px;
+      margin-top: 8px;
     }
 
     .quote-editor:modal form > .form-field {
-      margin-top: 14px;
+      margin-top: 16px;
     }
 
     .quote-editor:modal textarea.field {
@@ -388,16 +336,11 @@
     }
 
     .sheet.quote-editor:modal .sheet-actions {
-      padding-top: 18px;
-    }
-
-    .quote-editor:modal .sheet-actions .btn {
-      min-height: 62px;
+      padding-top: 16px;
     }
 
     .quote-editor:modal .editor-no {
-      margin-top: 3px;
-      font-size: 1.125rem;
+      margin-top: 4px;
     }
   }
 }
@@ -422,7 +365,7 @@
   .is-quoting .conversation,
   .messages .quote-editor[open] {
     border: 1px solid var(--color-paper-3);
-    border-radius: 20px;
+    border-radius: var(--radius-sheet);
   }
 
   .messages .quote-editor[open] {
@@ -437,12 +380,12 @@
   }
 
   .messages .quote-editor .sheet-head {
-    padding: 18px 20px 4px 26px;
+    padding: 16px 20px 4px 24px;
   }
 
   .messages .quote-editor .sheet-body {
     flex: 1;
-    padding: 4px 26px 18px;
+    padding: 4px 24px 16px;
   }
 
   .messages .quote-editor .sheet-item {
@@ -451,12 +394,12 @@
 
   /* The way back to the list, above the name of the other person */
   .is-quoting .conversation {
-    padding-top: 6px;
+    padding-top: 8px;
   }
 
   .is-quoting .conversation-head {
     flex-wrap: wrap;
-    gap: 0 14px;
+    gap: 0 16px;
   }
 
   .is-quoting .conversation-head .conversation-back {
@@ -464,7 +407,7 @@
     flex-basis: 100%;
     align-items: center;
     justify-content: flex-start;
-    gap: 10px;
+    gap: 8px;
     width: auto;
     margin-left: 0;
     color: var(--color-accent);
@@ -515,12 +458,12 @@
     margin-top: 0;
   }
 
-  .quote-editor :is(.field-label, .field, .add-row, .time-note, .editor-no) {
+  .quote-editor :is(.add-row, .time-note, .editor-no) {
     font-size: 1rem;
   }
 
   .quote-row {
-    --padding: 11px;
+    --padding: 12px;
     grid-template-columns: minmax(0, 1fr) 108px 34px;
     column-gap: 8px;
   }
@@ -535,7 +478,7 @@
   }
 
   .sheet.quote-editor .sheet-actions {
-    padding-top: 14px;
+    padding-top: 16px;
   }
 
   .quote-editor .quote-total {
@@ -543,14 +486,14 @@
   }
 
   .quote-editor .sheet-body {
-    padding-bottom: calc(8px + var(--safe-bottom));
+    padding-bottom: calc(12px + var(--safe-bottom));
   }
 }
 
 @media (max-width: 359px) {
   .quote-row {
-    --padding: 9px;
+    --padding: 8px;
     grid-template-columns: minmax(0, 1fr) 96px 34px;
-    column-gap: 6px;
+    column-gap: 8px;
   }
 }

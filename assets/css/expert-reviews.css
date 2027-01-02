@@ -30,9 +30,9 @@ body:has(> .reviews-page) {
 
 .reviews-page h1 {
   margin-top: 2px;
-  font-size: clamp(2.125rem, 3.6vw, 3.125rem);
-  line-height: 1.2;
-  outline: 0; /* it only gets the focus when what had it is gone */
+  font-size: var(--text-page);
+  line-height: 1.15;
+  outline: 0;
 }
 
 .reviews-of {
@@ -51,7 +51,7 @@ body:has(> .reviews-page) {
   grid-template-columns: minmax(0, 343px) minmax(0, 1fr);
   align-items: start;
   column-gap: 52px;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 @media (min-width: 900px) and (min-height: 620px) {
@@ -64,7 +64,7 @@ body:has(> .reviews-page) {
 .rating-score {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   min-height: 84px;
 }
 
@@ -81,7 +81,7 @@ body:has(> .reviews-page) {
 }
 
 .rating-score p {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.4;
@@ -103,13 +103,11 @@ body:has(> .reviews-page) {
 .reviews-ask {
   display: grid;
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .details .reviews-ask .btn {
-  min-height: 60px;
-  font-size: 1.1875rem;
-  font-weight: 600;
+  min-height: var(--control-large);
 }
 
 /* ==========================================================================
@@ -125,47 +123,20 @@ body:has(> .reviews-page) {
 }
 
 .review-tabs {
-  display: flex;
   align-self: stretch;
-  gap: 8px;
-}
-
-.review-tabs a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 16px;
-  font-size: 1.1875rem;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .review-tabs :is(a:hover, [aria-current]) {
   color: var(--color-accent);
 }
 
-.review-tabs [aria-current] {
-  font-weight: 700;
-}
-
 /* Sewn on the line below */
-.review-tabs [aria-current]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -2px;
-  height: 4px;
-  background-color: var(--color-accent);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='4'%3E%3Crect x='2' width='8' height='4' rx='1.2'/%3E%3C/svg%3E")
-    0 0 / 12px 4px round no-repeat;
-}
-
 /* Its words, and over them the list to choose from */
 .review-order {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-height: 44px;
   padding-inline: 4px 8px;
   font-size: 1.125rem;
@@ -195,7 +166,7 @@ body:has(> .reviews-page) {
 }
 
 .review-order:has(:focus-visible) {
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   outline: 3px solid var(--color-focus);
 }
 
@@ -206,9 +177,9 @@ body:has(> .reviews-page) {
   justify-content: space-between;
   gap: 0 16px;
   min-height: 44px;
-  margin-top: 14px;
-  padding: 6px 16px;
-  border-radius: 12px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-note);
   font-size: 1.0625rem;
 }
@@ -258,36 +229,36 @@ body:has(> .reviews-page) {
 }
 
 .reviews-none h3 {
-  font-size: 1.625rem;
+  font-size: 1.5rem;
 }
 
 .reviews-none p {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .reviews-none .btn {
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .reviews-empty {
-  padding-block: 84px 10px;
+  padding-block: 84px 8px;
 }
 
 .reviews-empty h2 {
-  font-size: 1.875rem;
-  line-height: 1.25;
+  font-size: var(--text-dialog);
+  line-height: 1.2;
 }
 
 .reviews-empty p {
   margin-top: 8px;
-  font-size: 1.125rem;
+  font-size: var(--text-control);
   line-height: 1.5;
 }
 
 .reviews-empty + .reviews-ask {
   grid-template-columns: repeat(2, minmax(0, 250px));
   justify-content: center;
-  margin-bottom: 110px;
+  margin-bottom: 112px;
 }
 
 /* ==========================================================================
@@ -306,10 +277,10 @@ body:has(> .reviews-page) {
   margin: -10px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: none;
   color: var(--color-ink);
-  font-size: 1.625rem;
+  font-size: 1.5rem;
   cursor: pointer;
 }
 
@@ -326,18 +297,18 @@ body:has(> .reviews-page) {
   top: calc(100% + 14px);
   right: -10px;
   z-index: 2;
-  padding: 6px;
+  padding: 8px;
   border: 1px solid var(--color-line);
-  border-radius: 12px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-white);
   box-shadow: var(--shadow-menu);
 }
 
 .review-more li button {
   min-height: 44px;
-  padding: 6px 16px;
+  padding: 8px 16px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: none;
   color: var(--color-ink);
   font-size: 1rem;
@@ -368,7 +339,7 @@ body:has(> .reviews-page) {
    ========================================================================== */
 @media (min-width: 641px) {
   .report-sheet {
-    width: min(560px, 100% - 48px);
+    --width: 560px;
   }
 }
 
@@ -391,7 +362,7 @@ body:has(> .reviews-page) {
   justify-content: space-between;
   gap: 16px;
   min-height: 52px;
-  border-bottom: 1px solid #f0dfe0;
+  border-bottom: 1px solid var(--color-rule);
   font-size: 1.0625rem;
   font-weight: 500;
   cursor: pointer;
@@ -402,25 +373,9 @@ body:has(> .reviews-page) {
   font-weight: 700;
 }
 
-.report-sheet [type="radio"] {
-  flex-shrink: 0;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  border: 1.5px solid var(--color-hint);
-  border-radius: 50%;
-  background-color: var(--color-white);
-  cursor: pointer;
-}
-
-.report-sheet [type="radio"]:checked {
-  border: 8px solid var(--color-accent);
-}
-
 /* Only one photo of it: the whole review comes first, and then its photos (report-photos.js) */
 .report-about {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .report-about > p {
@@ -430,7 +385,7 @@ body:has(> .reviews-page) {
 .report-about > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin-top: 8px;
 }
 
@@ -441,7 +396,7 @@ body:has(> .reviews-page) {
   width: 92px;
   height: 76px;
   border: 1.5px solid #e3cbcb;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-white);
   font-size: 1rem;
   font-weight: 500;
@@ -477,16 +432,12 @@ body:has(> .reviews-page) {
 .report-about img {
   width: calc(100% - 8px);
   height: calc(100% - 8px);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   object-fit: cover;
 }
 
 .report-sheet .form-field {
-  margin-top: 14px;
-}
-
-.report-sheet .form-field .field {
-  min-height: 48px;
+  margin-top: 16px;
 }
 
 .report-sheet [hidden] {
@@ -503,8 +454,8 @@ body:has(> .reviews-page) {
   align-items: center;
   column-gap: 16px;
   min-height: 72px;
-  padding-block: 10px;
-  border-bottom: 1px solid #f0dfe0;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--color-rule);
 }
 
 .service-choices li:last-child a {
@@ -562,17 +513,16 @@ body:has(> .reviews-page) {
   }
 
   .details .reviews-ask .btn {
-    min-height: 52px;
-    font-size: 1.0625rem;
+    min-height: var(--control-large);
   }
 
   /* It covers nothing at the end of the page, nor what the keyboard reaches */
   body:has(.reviews-ask) {
-    padding-bottom: calc(77px + var(--safe-bottom));
+    padding-bottom: calc(76px + var(--safe-bottom));
   }
 
   body:has(.reviews-empty + .reviews-ask) {
-    padding-bottom: calc(137px + var(--safe-bottom));
+    padding-bottom: calc(136px + var(--safe-bottom));
   }
 
   html:has(.reviews-ask) {
@@ -604,7 +554,6 @@ body:has(> .reviews-page) {
 
   .reviews-page h1 {
     margin-top: -2px;
-    font-size: clamp(1.5rem, 7.6vw, 2.125rem);
   }
 
   .reviews-of {
@@ -613,12 +562,12 @@ body:has(> .reviews-page) {
   }
 
   .rating-score {
-    gap: 15px;
+    gap: 16px;
     min-height: 64px;
   }
 
   .rating-score strong {
-    font-size: 3.25rem;
+    font-size: 3rem;
   }
 
   .rating-score .stars {
@@ -643,31 +592,14 @@ body:has(> .reviews-page) {
   }
 
   .reviews-tools {
-    gap: 6px;
+    gap: 8px;
     min-height: 52px;
     margin-top: 8px;
   }
 
-  .review-tabs {
-    gap: 2px;
-  }
-
-  .review-tabs a {
-    padding-inline: 8px;
-    font-size: 1rem;
-  }
-
   .review-order {
-    gap: 5px;
+    gap: 4px;
     padding-inline: 2px 0;
-    font-size: 1rem;
-  }
-
-  .reviews-empty h2 {
-    font-size: 1.5rem;
-  }
-
-  .reviews-empty p {
     font-size: 1rem;
   }
 

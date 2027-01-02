@@ -19,10 +19,6 @@ body {
   flex: 1 0 auto;
 }
 
-.work-requests h1 {
-  font-size: clamp(2.125rem, 3.6vw, 2.875rem);
-}
-
 /* From My services: the open requests of one service only */
 .only-service {
   display: flex;
@@ -45,7 +41,7 @@ body {
 }
 
 .request-row {
-  --gap: 26px;
+  --gap: 24px;
   position: relative;
   display: grid;
   grid-template:
@@ -53,7 +49,7 @@ body {
     "details details details details" auto / 180px minmax(0, 1fr) 238px 227px;
   align-items: center;
   column-gap: var(--gap);
-  padding-block: 18px;
+  padding-block: 16px;
   font-size: 1.125rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -113,7 +109,7 @@ body {
   grid-area: state;
   display: grid;
   justify-items: start;
-  gap: 9px;
+  gap: 8px;
 }
 
 /* When it is needed, and below it what else counts */
@@ -134,19 +130,18 @@ body {
 
 .requests .row-cta {
   width: 100%;
-  min-height: 57px;
+  min-height: var(--control-large);
   padding-inline: 12px;
-  font-size: 1.125rem;
 }
 
 .row-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: none;
   color: var(--color-ink);
   font-size: 1.125rem;
@@ -205,11 +200,11 @@ body {
 .row-details {
   grid-area: details;
   min-width: 0;
-  padding-top: 18px;
+  padding-top: 16px;
 }
 
 .request-row:has([aria-expanded="true"]) {
-  padding-bottom: 26px;
+  padding-bottom: 24px;
 }
 
 .row-progress,
@@ -224,7 +219,7 @@ body {
 .row-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 22px;
+  margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid var(--color-paper-3);
 }
@@ -234,7 +229,7 @@ body {
 }
 
 .row-more {
-  padding-left: 37px;
+  padding-left: 36px;
   border-left: 1px solid var(--color-paper-3);
 }
 
@@ -252,7 +247,7 @@ body {
 /* Two photos are as large as they can be. With more there are three in a row. */
 .row-needs .card-photos {
   grid-template-columns: repeat(2, minmax(0, 226px));
-  margin-top: 15px;
+  margin-top: 16px;
 }
 
 .row-needs .card-photos:has(> :nth-child(3)) {
@@ -264,13 +259,13 @@ body {
 }
 
 .row-details .rows > div {
-  padding-block: 11px;
+  padding-block: 12px;
   font-size: inherit;
 }
 
 /* --- The quote waits for its answer, or the customer said no --- */
 .row-answer {
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 .row-answer .rows {
@@ -279,7 +274,7 @@ body {
 
 .row-answer .quote-words {
   margin-top: 0;
-  padding: 14px 18px;
+  padding: 16px;
 }
 
 .row-answer .quote-words h3 {
@@ -296,7 +291,7 @@ body {
 }
 
 .row-links {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .row-ways {
@@ -306,7 +301,7 @@ body {
 .row-links .details-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -339,20 +334,19 @@ body {
 }
 
 .work-requests .empty-note h2 {
-  font-size: 1.75rem;
-  line-height: 1.25;
+  font-size: var(--text-dialog);
+  line-height: 1.2;
 }
 
 .work-requests .empty-note p {
   margin: 8px 0 0;
-  font-size: 1.125rem;
+  font-size: var(--text-control);
 }
 
 .work-requests .empty-note .btn {
   min-width: 227px;
-  min-height: 57px;
-  margin-top: 22px;
-  font-size: 1.125rem;
+  min-height: var(--control-large);
+  margin-top: 24px;
 }
 
 .work-requests .empty-note .btn + .btn {
@@ -373,17 +367,12 @@ body {
     font-size: 1.375rem;
   }
 
-  .requests .row-cta {
-    min-height: 52px;
-    font-size: 1.0625rem;
-  }
-
   .work-requests .stages li {
     font-size: 1rem;
   }
 
   .row-more {
-    padding-left: 26px;
+    padding-left: 24px;
   }
 
   .row-links,
@@ -404,7 +393,7 @@ body {
   }
 
   .row-state {
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .row-columns {
@@ -433,11 +422,7 @@ body {
    ========================================================================== */
 @media (max-width: 640px) {
   .requests-head {
-    margin-bottom: 14px;
-  }
-
-  .work-requests h1 {
-    font-size: clamp(1.5rem, 7.3vw, 1.875rem);
+    margin-bottom: 16px;
   }
 
   .request-tabs {
@@ -445,7 +430,7 @@ body {
   }
 
   .only-service {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     font-size: 1rem;
   }
 
@@ -483,8 +468,8 @@ body {
       "facts facts facts" auto
       "ways ways ways" auto / 100px minmax(0, 1fr) 35px;
     align-items: start;
-    column-gap: 13px;
-    padding-block: 14px;
+    column-gap: 12px;
+    padding-block: 16px;
     font-size: 1rem;
   }
 
@@ -506,7 +491,7 @@ body {
 
   .row-photo {
     aspect-ratio: 1;
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .request-row h2,
@@ -523,8 +508,8 @@ body {
   }
 
   .row-state {
-    gap: 5px;
-    margin-top: 5px;
+    gap: 4px;
+    margin-top: 4px;
   }
 
   .row-state .badge {
@@ -542,9 +527,8 @@ body {
 
   .requests .row-cta {
     grid-area: cta;
-    min-height: 48px;
-    margin-top: 13px;
-    font-size: 1.0625rem;
+    min-height: var(--control);
+    margin-top: 12px;
   }
 
   /* Only its arrow, with 44px for a finger */
@@ -581,14 +565,14 @@ body {
   }
 
   .request-row:has([aria-expanded="true"]) {
-    padding-bottom: 14px;
+    padding-bottom: 16px;
   }
 
   .request-row:has([aria-expanded="true"])::after {
     content: "";
     grid-area: line;
     height: 2px;
-    margin-block: 14px 12px;
+    margin-block: 16px 12px;
     background-color: var(--color-thread-light);
     mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
   }
@@ -604,8 +588,8 @@ body {
 
   .row-needs .card-photos,
   .row-needs .card-photos:has(> :nth-child(3)) {
-    gap: 11px;
-    margin-top: 10px;
+    gap: 12px;
+    margin-top: 8px;
   }
 
   .row-answer {
@@ -614,7 +598,7 @@ body {
   }
 
   .row-answer .quote-words {
-    padding: 11px 14px;
+    padding: 12px 16px;
   }
 
   .row-answer .quote-words h3 {
@@ -622,7 +606,7 @@ body {
   }
 
   .has-answer .row-needs {
-    margin-top: 18px;
+    margin-top: 16px;
   }
 
   .row-talk {
@@ -641,7 +625,7 @@ body {
   }
 
   .work-requests .stages {
-    margin-top: 6px;
+    margin-top: 8px;
   }
 
   .work-requests .stages li {
@@ -664,7 +648,7 @@ body {
   }
 
   .row-details .rows > div {
-    padding-block: 7px;
+    padding-block: 8px;
   }
 
   /* What the head of the row says already */
@@ -683,29 +667,19 @@ body {
   }
 
   .work-requests .empty-note {
-    padding: 22px 20px;
-  }
-
-  .work-requests .empty-note h2 {
-    font-size: 1.375rem;
-  }
-
-  .work-requests .empty-note p {
-    margin-top: 6px;
-    font-size: 1rem;
+    padding: 24px 20px;
   }
 
   .work-requests .empty-note .btn {
     width: 100%;
-    min-height: 48px;
+    min-height: var(--control);
     margin-top: 16px;
-    font-size: 1.0625rem;
   }
 }
 
 @media (max-width: 359px) {
   .request-row {
     grid-template-columns: 84px minmax(0, 1fr) 35px;
-    column-gap: 11px;
+    column-gap: 12px;
   }
 }

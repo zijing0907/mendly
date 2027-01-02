@@ -17,7 +17,7 @@ $results = reviewResults($conn, $scope, reviewChoices($_GET), is_numeric($_GET['
 
 ['expert' => $expert, 'first' => $firstName, 'services' => $services, 'back' => $back] = $scope;
 $role        = currentRole();
-$currentPage = 'experts';
+$currentPage = 'find-experts';
 
 // What customers and visitors can do: ask for a repair, or write to the expert first. Both are
 // about a service, so with several of them they choose one (the dialog below).
@@ -140,7 +140,7 @@ $canWrite = $role === 'customer' && $reviews;   // one of them could be theirs
                 <?php include __DIR__ . '/../includes/report-photos.php'; ?>
                 <fieldset role="radiogroup" aria-labelledby="reportTitle" aria-describedby="reason_error" aria-required="true">
                     <?php foreach (REPORT_REASONS as $value => $name): ?>
-                        <label><span><?php echo $name; ?></span> <input type="radio" name="reason" value="<?php echo $value; ?>"></label>
+                        <label><span><?php echo $name; ?></span> <input type="radio" class="radio" name="reason" value="<?php echo $value; ?>"></label>
                     <?php endforeach; ?>
                 </fieldset>
                 <p class="field-error" id="reason_error" aria-live="polite"></p>

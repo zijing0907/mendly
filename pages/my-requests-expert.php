@@ -83,7 +83,7 @@ $shown   = count($chosen ?? []);
             <button type="button" id="clearSearch" aria-label="Clear search"<?php echo $search === '' ? ' hidden' : ''; ?>><?php echo icon('close'); ?></button>
         </form>
 
-        <nav class="request-tabs" aria-label="Which requests">
+        <nav class="tabs request-tabs" aria-label="Which requests">
             <?php foreach (WORK_TABS as $name => $title): ?>
                 <a href="<?php echo e($link(['tab' => $name])); ?>" data-tab="<?php echo $name; ?>"<?php echo $name === $tab ? ' aria-current="true"' : ''; ?>><?php echo $title; ?></a>
             <?php endforeach; ?>

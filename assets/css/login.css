@@ -17,7 +17,7 @@
    1. THE FORM: in the middle of its side
    ========================================================================== */
 .login-form {
-  --gap: clamp(14px, 2.6vh, 28px); /* between the parts of the form */
+  --gap: clamp(16px, 2.6vh, 28px); /* between the parts of the form */
 
   display: flex;
   flex-direction: column;
@@ -54,25 +54,20 @@
   justify-content: space-between;
   gap: 0 var(--space-xs);
   margin-top: -8px; /* close to the password, like one field to the next */
-  font-size: var(--field-text);
 }
 
 /* The box has the edge of a field and fills with rose. The row around it is
    high enough for a finger. */
 .login-form .check {
-  gap: 10px;
-  padding-block: 10px;
+  gap: 8px;
+  padding-block: 8px;
 }
 
 .login-form .check input {
   appearance: none;
-  border: 1.5px solid var(--color-edge);
-  border-radius: 5px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-card);
   background: var(--color-field) center / 15px no-repeat;
-}
-
-.login-form .check:hover input {
-  border-color: var(--edge-hover);
 }
 
 .login-form .check input:checked {
@@ -88,7 +83,7 @@
 }
 
 .login-form .btn-main {
-  margin-top: calc(var(--gap) - 10px);
+  margin-top: calc(var(--gap) - 8px);
 }
 
 .login-form .social {
@@ -97,7 +92,6 @@
 
 .login-more {
   margin-top: var(--gap);
-  font-size: var(--field-text);
   text-align: center;
 }
 

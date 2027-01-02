@@ -117,7 +117,7 @@ $photoMB = uploadLimitMB(REVIEW_PHOTO_MB);
         <p class="message message-error" role="alert" hidden></p>
         <div class="ask-buttons">
             <button type="button" class="btn btn-quiet" data-close autofocus>Keep review</button>
-            <button type="submit" class="btn btn-main">Delete review</button>
+            <button type="submit" class="btn btn-danger">Delete review</button>
         </div>
     </form>
 </dialog>

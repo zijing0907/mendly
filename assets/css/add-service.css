@@ -11,14 +11,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 416px;
   align-items: start;
-  column-gap: 47px;
-  margin-top: 19px;
+  column-gap: 48px;
+  margin-top: 20px;
 }
 
 .service-form {
   display: grid;
-  gap: 14px;
-  padding: 26px 30px;
+  gap: 16px;
+  padding: 24px 32px;
   border-radius: var(--radius-large);
   background-color: var(--color-white);
 }
@@ -26,38 +26,7 @@
 /* ==========================================================================
    2. THE FIELDS
    ========================================================================== */
-.service-form .field-label {
-  margin-bottom: 7px;
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 27px;
-}
-
-.service-form .form-field .field {
-  height: 59px;
-  padding-left: 19px;
-  border-radius: var(--radius-soft);
-  font-size: 1.125rem;
-}
-
-.service-form .form-field textarea.field {
-  height: auto;
-  min-height: 92px;
-  padding: 16px 19px;
-}
-
 /* It grows with the words (request-fields.css), so nobody has to pull it */
-@supports (field-sizing: content) {
-  .service-form textarea.field {
-    resize: none;
-  }
-}
-
-.service-form .select-wrap::after {
-  right: 18px;
-  width: 22px;
-  height: 22px;
-}
 
 .price-and-time {
   display: grid;
@@ -67,39 +36,6 @@
 }
 
 /* "RM" belongs to the field */
-.service-form .amount-field {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  cursor: text;
-}
-
-.amount-field span {
-  color: var(--color-hint);
-}
-
-.amount-field input {
-  flex: 1;
-  align-self: stretch;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-.amount-field input:focus-visible {
-  outline: 0;
-}
-
-.amount-field:has(input:focus-visible) {
-  border-color: var(--color-accent);
-  box-shadow:
-    0 0 0 1px var(--color-accent),
-    0 0 0 4px var(--color-blush);
-}
-
 .price-note,
 .photo-hint,
 .photo-news {
@@ -110,31 +46,25 @@
 
 .price-note {
   grid-column: 1 / -1;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 /* What is wrong stands below the field, and its mark before the words */
-.service-form .form-field.is-wrong:has(.field)::after {
-  content: none;
-}
-
-.service-form .field-error:not(:empty),
 .photo-news.is-wrong {
   display: flex;
   gap: 8px;
   margin-top: 8px;
   color: var(--color-error);
-  font-size: 1.0625rem;
+  font-size: var(--text-sm);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 20px;
 }
 
-.service-form .field-error::before,
 .photo-news.is-wrong::before {
   content: "";
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   margin-top: 1px;
   background-color: currentColor;
   mask: var(--mark-wrong) center / contain no-repeat;
@@ -144,13 +74,13 @@
    3. THE PHOTOS
    ========================================================================== */
 .work-photos .field-label {
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 
 .work-photos .photo-tiles {
   --tile: 178 / 133;
   grid-template-columns: repeat(auto-fill, minmax(150px, 178px));
-  gap: 15px;
+  gap: 16px;
   margin-top: 12px;
 }
 
@@ -174,10 +104,10 @@
   display: block;
   width: auto;
   height: 31px;
-  padding: 0 13px;
-  border-radius: 99px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
   background-color: var(--color-white);
-  font-size: 0.96875rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 31px;
 }
@@ -214,7 +144,7 @@
   width: calc(100% - 18px);
   height: 7px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-card);
   background-color: var(--color-white);
   overflow: hidden;
 }
@@ -224,12 +154,12 @@
 }
 
 .photo-tiles progress::-webkit-progress-value {
-  border-radius: 4px;
+  border-radius: var(--radius-card);
   background-color: var(--color-accent);
 }
 
 .photo-tiles progress::-moz-progress-bar {
-  border-radius: 4px;
+  border-radius: var(--radius-card);
   background-color: var(--color-accent);
 }
 
@@ -238,7 +168,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   background-color: var(--color-blush);
   color: var(--color-error);
 }
@@ -251,7 +181,7 @@
 .work-photos :is(.photo-add, .photo-refused) .icon {
   width: 31px;
   height: 31px;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   stroke-width: 1.75;
 }
 
@@ -284,7 +214,7 @@
   position: absolute;
   inset: auto auto 8px 8px;
   padding: 4px 12px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background-color: var(--color-white);
 }
 
@@ -296,15 +226,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px 26px;
-  margin-top: 10px;
+  gap: 12px 24px;
+  margin-top: 8px;
 }
 
 .service-actions .btn {
   min-width: 226px;
-  min-height: 57px;
-  font-size: 1.1875rem;
-  font-weight: 700;
+  min-height: var(--control-large);
 }
 
 .service-actions .details-link {
@@ -339,13 +267,13 @@
 
 .preview-side .preview {
   margin-top: 12px;
-  padding: 14px 14px 22px;
+  padding: 16px 16px 24px;
   border-radius: var(--radius-large);
   background-color: var(--color-white);
 }
 
 .preview-side > p {
-  margin-top: 14px;
+  margin-top: 16px;
   color: var(--color-hint);
   font-size: 1.0625rem;
 }
@@ -376,7 +304,7 @@
 }
 
 .preview :is(h3, p) {
-  margin-left: 6px;
+  margin-left: 8px;
 }
 
 .preview h3 {
@@ -386,13 +314,13 @@
 }
 
 .preview p {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 1.0625rem;
   line-height: 1.45;
 }
 
 .preview .preview-terms {
-  margin-top: 7px;
+  margin-top: 8px;
   font-size: 1.125rem;
   font-weight: 700;
 }
@@ -412,9 +340,9 @@
    ========================================================================== */
 .save-problem {
   display: flex;
-  gap: 14px;
-  margin-top: 18px;
-  padding: 18px 22px;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 16px 24px;
   border-radius: var(--radius-soft);
   background-color: var(--color-blush);
   color: var(--color-error);
@@ -468,7 +396,7 @@
    ========================================================================== */
 @media (max-width: 640px) {
   .service-columns {
-    margin-top: 9px;
+    margin-top: 8px;
   }
 
   .service-form {
@@ -478,36 +406,8 @@
     background: none;
   }
 
-  .service-form .field-label {
-    margin-bottom: 4px;
-    font-size: 1.0625rem;
-    line-height: 24px;
-  }
-
-  .service-form .form-field .field {
-    height: 48px;
-    padding-left: 15px;
-    border-radius: 10px;
-    font-size: 1.0625rem;
-  }
-
-  .service-form .form-field textarea.field {
-    height: auto;
-    min-height: 69px;
-    padding: 11px 15px;
-    line-height: 1.37;
-  }
-
-  .service-form .select-wrap::after {
-    right: 13px;
-  }
-
-  .service-form .form-field:has(select) .field {
-    padding-right: 38px;
-  }
-
   .price-and-time {
-    column-gap: 13px;
+    column-gap: 12px;
   }
 
   .price-note,
@@ -516,20 +416,8 @@
     font-size: 1rem;
   }
 
-  .service-form .field-error:not(:empty),
-  .photo-news.is-wrong {
-    gap: 6px;
-    font-size: 0.9375rem;
-  }
-
-  .service-form .field-error::before,
-  .photo-news.is-wrong::before {
-    width: 18px;
-    height: 18px;
-  }
-
   .price-note {
-    margin-top: 5px;
+    margin-top: 4px;
   }
 
   .work-photos .field-label {
@@ -539,12 +427,12 @@
   .work-photos .photo-tiles {
     --tile: 111 / 95;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 7px;
+    gap: 8px;
+    margin-top: 8px;
   }
 
   .photo-tiles li {
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .photo-tiles .photo-remove {
@@ -559,7 +447,7 @@
   .photo-tiles .photo-pill {
     inset: auto auto 5px 5px;
     height: 24px;
-    padding: 0 9px;
+    padding: 0 8px;
     font-size: 0.875rem;
     line-height: 24px;
   }
@@ -591,8 +479,7 @@
 
   .service-actions .btn {
     width: 100%;
-    min-height: 48px;
-    font-size: 1.0625rem;
+    min-height: var(--control);
   }
 
   .service-actions .details-link {
@@ -608,7 +495,7 @@
   }
 
   #previewSheet .sheet-body {
-    padding-top: 6px;
+    padding-top: 8px;
   }
 
   .preview h3 {
@@ -622,9 +509,9 @@
 
   .save-problem {
     gap: 12px;
-    margin-block: 10px 4px;
-    padding: 13px 16px;
-    border-radius: 10px;
+    margin-block: 8px 4px;
+    padding: 12px 16px;
+    border-radius: var(--radius-soft);
     font-size: 1.0625rem;
   }
 

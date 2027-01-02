@@ -26,7 +26,7 @@
   display: grid;
   grid-template-columns: minmax(280px, 25.6%) minmax(0, 1fr);
   align-items: start;
-  gap: 20px clamp(24px, 2.65vw, 38px);
+  gap: 20px clamp(24px, 2.65vw, 40px);
   margin-top: 20px;
   transition: opacity var(--dur) var(--ease-out);
 }
@@ -52,8 +52,8 @@
    2. THE RATING: it stays beside the reviews
    ========================================================================== */
 .rating-card {
-  padding: 25px 26px 24px;
-  border-radius: 18px;
+  padding: 24px;
+  border-radius: var(--radius-large);
   background-color: var(--color-white);
 }
 
@@ -78,7 +78,7 @@
 }
 
 .rating-card .rating-score p {
-  margin-top: 5px;
+  margin-top: 4px;
   color: var(--color-hint);
   font-size: 1.0625rem;
   font-weight: 400;
@@ -89,7 +89,7 @@
 }
 
 .rating-card .rating-bars {
-  margin-top: 18px;
+  margin-top: 16px;
   color: var(--color-hint);
   font-size: 1.0625rem;
 }
@@ -101,7 +101,7 @@
 }
 
 .rating-card .rating-bar {
-  border-radius: 5px;
+  border-radius: var(--radius-card);
   background-color: #f4e2e0;
 }
 
@@ -114,8 +114,8 @@
 .rating-card .reviews-note {
   position: relative;
   max-width: none;
-  margin-top: 15px;
-  padding-top: 17px;
+  margin-top: 16px;
+  padding-top: 16px;
 }
 
 .rating-card .reviews-note::before {
@@ -132,11 +132,7 @@
    ========================================================================== */
 .my-reviews .reviews-tools {
   min-height: 58px;
-  margin-bottom: 18px;
-}
-
-.my-reviews .review-tabs {
-  gap: 14px;
+  margin-bottom: 16px;
 }
 
 .review-order .icon-arrow-up-down {
@@ -146,7 +142,7 @@
 /* One piece of white cloth for all of them */
 .own-reviews {
   padding-inline: 24px;
-  border-radius: 18px;
+  border-radius: var(--radius-large);
   background-color: var(--color-white);
 }
 
@@ -161,7 +157,7 @@
    4. A REVIEW (includes/own-review.php)
    ========================================================================== */
 .own-review {
-  padding-block: 23px 21px;
+  padding-block: 24px 20px;
 }
 
 .own-review + .own-review {
@@ -194,7 +190,7 @@
 }
 
 .own-review-by {
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 :is(.own-review-by, .own-review-picked) {
@@ -211,27 +207,27 @@
 
 .own-review > .review-text {
   max-width: 690px;
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 1.125rem;
   line-height: 1.58;
 }
 
 .own-review-picked {
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 .own-photos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(0, 208px));
   gap: 12px;
-  margin-top: 13px;
+  margin-top: 12px;
 }
 
 .own-photos :is(a, video) {
   display: block;
   width: 100%;
   aspect-ratio: 3 / 2;
-  border-radius: 12px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
   overflow: hidden;
@@ -246,24 +242,16 @@
 
 /* "Before" and "After" */
 .own-photos p {
-  margin-top: 5px;
+  margin-top: 4px;
   font-weight: 700;
   line-height: 1.4;
 }
 
 .own-review > .btn {
   min-width: 142px;
-  min-height: 54px;
+  min-height: var(--control-large);
   margin-top: 16px;
-  color: var(--color-accent);
-  font-size: 1.125rem;
-  font-weight: 700;
 }
-
-.my-reviews .btn-quiet:hover {
-  background-color: var(--color-blush);
-}
-
 /* Without scripts they can't do anything */
 @media (scripting: none) {
   .own-review :is([data-report], [data-reply], [data-delete]) {
@@ -276,7 +264,7 @@
    ========================================================================== */
 .own-note {
   margin-top: 16px;
-  padding: 13px 19px 14px;
+  padding: 12px 20px 16px;
   border-radius: var(--radius-soft);
   background-color: var(--color-note);
   font-size: 1.0625rem;
@@ -292,7 +280,7 @@
 }
 
 .own-note small {
-  margin-left: 6px;
+  margin-left: 8px;
   color: var(--color-hint);
   font-size: 1rem;
   font-weight: 400;
@@ -340,7 +328,7 @@
 }
 
 .reply-note {
-  margin-block: 3px 11px;
+  margin-block: 3px 12px;
   color: var(--color-hint);
   font-size: 1.0625rem;
   line-height: 1.5;
@@ -348,22 +336,7 @@
 
 .reply-form .form-field textarea.field {
   min-height: 104px;
-  padding: 13px 18px;
-  border-radius: 10px;
-  font-size: 1.125rem;
-  scroll-margin-bottom: 90px; /* the button below it stays in view too */
-}
-
-.reply-form .field:focus-visible {
-  box-shadow: 0 0 0 1px var(--color-accent);
-}
-
-.reply-form .form-field.is-wrong:has(.field)::after {
-  content: none;
-}
-
-.reply-form .field-error {
-  font-size: 1rem;
+  scroll-margin-bottom: 90px;
 }
 
 .reply-form .sheet-actions {
@@ -376,9 +349,7 @@
 
 .reply-form .btn {
   min-width: 224px;
-  min-height: 56px;
-  font-size: 1.125rem;
-  font-weight: 700;
+  min-height: var(--control-large);
 }
 
 .reply-form [data-cancel] {
@@ -389,9 +360,9 @@
 /* It didn't arrive, and what was typed is still there */
 .reply-failed {
   display: flex;
-  gap: 14px;
-  margin-block: 6px 12px;
-  padding: 13px 18px 14px;
+  gap: 16px;
+  margin-block: 8px 12px;
+  padding: 12px 16px 16px;
   border-radius: var(--radius-soft);
   background-color: var(--color-blush);
   color: var(--color-accent);
@@ -419,7 +390,7 @@
    7. THE PHOTOS, LARGE: one, how to get to the next, and what the review says
    ========================================================================== */
 .photo-viewer {
-  padding: 18px calc(40px + var(--safe-right)) calc(28px + var(--safe-bottom))
+  padding: 16px calc(40px + var(--safe-right)) calc(28px + var(--safe-bottom))
     calc(40px + var(--safe-left));
   background-color: #1e1312;
   overflow: hidden auto;
@@ -473,7 +444,7 @@
 }
 
 .photo-viewer figcaption {
-  margin-top: 10px;
+  margin-top: 8px;
   font-family: var(--font-body);
   font-size: 1.0625rem;
 }
@@ -511,18 +482,18 @@
 @media (max-width: 899px) {
   .my-reviews {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 16px;
   }
 
   .rating-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    padding: 14px 22px;
+    padding: 16px 24px;
   }
 
   .rating-card .rating-score strong {
-    font-size: 3.25rem;
+    font-size: 3rem;
   }
 
   #ratingMore {
@@ -533,7 +504,7 @@
     margin-right: -6px;
     padding: 0 6px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-small);
     background: none;
     color: var(--color-accent);
     font-size: 1.0625rem;
@@ -556,7 +527,7 @@
   }
 
   .rating-card .rating-bars {
-    margin-top: 6px;
+    margin-top: 8px;
   }
 
   .rating-card .rating-bars > li > * {
@@ -564,8 +535,8 @@
   }
 
   .rating-card .reviews-note {
-    margin-top: 10px;
-    padding-top: 13px;
+    margin-top: 8px;
+    padding-top: 12px;
   }
 
   @media (scripting: enabled) {
@@ -590,12 +561,12 @@
   }
 
   .my-reviews {
-    gap: 6px;
+    gap: 8px;
     margin-top: 12px;
   }
 
   .work-note {
-    margin-top: 14px;
+    margin-top: 16px;
   }
 
   .work-note :is(h2, h3) {
@@ -603,8 +574,8 @@
   }
 
   .rating-card {
-    padding: 12px 14px 12px 16px;
-    border-radius: 16px;
+    padding: 12px 16px;
+    border-radius: var(--radius-large);
   }
 
   .rating-card .rating-score {
@@ -612,7 +583,7 @@
   }
 
   .rating-card .rating-score strong {
-    font-size: 2.625rem;
+    font-size: 2.5rem;
   }
 
   .rating-card .stars {
@@ -639,22 +610,11 @@
   .my-reviews .reviews-tools {
     flex-wrap: nowrap;
     min-height: 52px;
-    margin: 0 0 14px;
+    margin: 0 0 16px;
   }
 
   .my-reviews .review-tabs {
     align-self: stretch;
-    gap: 0;
-  }
-
-  .my-reviews .review-tabs a {
-    padding-inline: clamp(8px, 2.9vw, 12px);
-  }
-
-  .my-reviews .review-tabs [aria-current]::after {
-    bottom: -2px;
-    height: 3px;
-    mask-size: 9px 3px;
   }
 
   /* The order is only its picture */
@@ -676,24 +636,24 @@
   }
 
   .own-reviews {
-    padding-inline: 15px;
-    border-radius: 16px;
+    padding-inline: 16px;
+    border-radius: var(--radius-large);
   }
 
   .own-review {
-    padding-block: 17px 18px;
+    padding-block: 16px;
   }
 
   .own-review + .own-review {
-    padding-top: 21px;
+    padding-top: 20px;
   }
 
   .own-review h3 {
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
   }
 
   .own-review-head {
-    gap: 14px;
+    gap: 16px;
   }
 
   .own-review-by {
@@ -705,7 +665,7 @@
   }
 
   .own-review > .stars {
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: 1.125rem;
   }
 
@@ -717,7 +677,7 @@
 
   .own-photos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
     margin-top: 12px;
   }
 
@@ -727,14 +687,13 @@
   }
 
   .own-review > .btn {
-    min-height: 48px;
-    margin-top: 14px;
-    font-size: 1.0625rem;
+    min-height: var(--control);
+    margin-top: 16px;
   }
 
   .own-note {
-    margin-top: 14px;
-    padding: 12px 15px 14px;
+    margin-top: 16px;
+    padding: 12px 16px 16px;
     font-size: 1rem;
   }
 
@@ -754,22 +713,20 @@
 
   /* In a sheet the X closes it, and its button is always in view, also above the keyboard */
   .sheet .reply-note {
-    margin-block: 0 9px;
+    margin-block: 0 8px;
     font-size: 1rem;
   }
 
   .sheet .reply-form .form-field textarea.field {
     min-height: 100px;
     max-height: 38dvh;
-    padding: 12px 15px;
-    font-size: 1.0625rem;
   }
 
   .sheet .reply-form .sheet-actions {
     position: sticky;
-    bottom: calc(-18px - var(--safe-bottom));
-    margin-block: 6px calc(-18px - var(--safe-bottom));
-    padding-block: 10px calc(18px + var(--safe-bottom));
+    bottom: calc(-1 * var(--foot));
+    margin-block: 4px calc(-1 * var(--foot));
+    padding-block: 12px var(--foot);
     background-color: var(--color-white);
   }
 
@@ -784,12 +741,12 @@
 
   .reply-failed {
     margin-block: 4px 12px;
-    padding: 12px 14px;
+    padding: 12px 16px;
     font-size: 1rem;
   }
 
   .photo-viewer {
-    padding: 10px calc(16px + var(--safe-right)) calc(20px + var(--safe-bottom))
+    padding: 8px calc(16px + var(--safe-right)) calc(20px + var(--safe-bottom))
       calc(16px + var(--safe-left));
   }
 

@@ -1,28 +1,10 @@
 /* ==========================================================================
    SHARED BY SERVICE DETAILS, REQUEST A REPAIR, MY REQUESTS AND MESSAGES (after
    home-shared.css, before their own files). .details is the <main> of all four.
-   1. The page   2. Links and buttons   3. A person   4. The thread
+   1. The page   2. Links and buttons   3. A person   4. The thread   5. Tabs   6. One of a few
    ========================================================================== */
 :root {
-  --color-blush: #fce8ea; /* pale pink: what is chosen, what has just been sent */
   --color-note: #f7f0e7; /* a paler sand: what a conversation is about, a note with a quote */
-
-  /* Where a repair stands: soft cloth, with dark words on it */
-  --color-amber: #ffebca;
-  --color-amber-ink: #543200;
-  --color-green: #dff0dc;
-  --color-green-ink: #1d4d23;
-  --color-blue: #dde8f3;
-  --color-blue-ink: #23466a;
-  --color-grey: #ece5e2;
-
-  --radius-photo: 14px;
-
-  /* The page reaches the edges of a phone's screen (viewport-fit=cover), so that a bar
-     at the bottom can. Everything else keeps clear of the notch and the home line. */
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ==========================================================================
@@ -35,10 +17,6 @@ body {
 .assistant-panel,
 .toasts {
   margin: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
-}
-
-.home-header .mobile-drawer {
-  padding-right: calc(20px + var(--safe-right));
 }
 
 .details {
@@ -67,7 +45,7 @@ body {
    they need two rows. */
 .details-link {
   display: inline-block;
-  padding-block: 9px;
+  padding-block: 8px;
   color: var(--color-accent);
   font-weight: 500;
   line-height: 26px;
@@ -91,7 +69,7 @@ body {
 }
 
 .details-link > .icon {
-  margin-right: 5px;
+  margin-right: 4px;
 }
 
 .details-link > span > .icon {
@@ -101,23 +79,6 @@ body {
 
 .details-link:hover > span > .icon {
   translate: 4px;
-}
-
-.details .btn {
-  min-height: 48px;
-  gap: 10px;
-  font-size: 1.0625rem;
-  font-weight: 500;
-}
-
-.details .btn .icon {
-  width: 1.375em;
-  height: 1.375em;
-  stroke-width: 1.75;
-}
-
-.details .btn-quiet {
-  border-color: var(--color-accent);
 }
 
 .details .btn > span {
@@ -139,7 +100,7 @@ body {
 .verified {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .verified .icon {
@@ -155,10 +116,90 @@ body {
   grid-column: 1 / -1;
   width: 100%;
   height: 44px;
-  margin-block: 11px 23px;
+  margin-block: 12px 24px;
   fill: none;
   stroke: var(--color-thread);
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* ==========================================================================
+   5. TABS: the one we are on has a line of stitches
+   ========================================================================== */
+.tabs {
+  display: flex;
+  gap: 12px;
+}
+
+.tabs a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--control-large);
+  padding-inline: 16px;
+  color: var(--color-ink);
+  font-size: var(--text-control);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.tabs a:hover,
+.tabs [aria-current] {
+  color: var(--color-accent);
+}
+
+.tabs [aria-current] {
+  font-weight: 700;
+}
+
+.tabs [aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 4px;
+  background-color: currentColor;
+  mask: var(--stitch-coarse) 0 0 / 12px 4px round no-repeat;
+}
+
+.tabs a:focus-visible {
+  outline-offset: -4px;
+}
+
+/* ==========================================================================
+   6. ONE OF A FEW: an empty circle, or a ring of burgundy around white
+   ========================================================================== */
+.radio {
+  flex-shrink: 0;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--color-edge);
+  border-radius: var(--radius-round);
+  background-color: var(--color-white);
+  cursor: pointer;
+  transition: border-width var(--dur) var(--ease-out);
+}
+
+.radio:checked {
+  border: 7px solid var(--color-accent);
+}
+
+@media (max-width: 640px) {
+  .tabs {
+    gap: 0;
+  }
+
+  .tabs a {
+    min-height: var(--control-compact);
+    padding-inline: clamp(4px, 2.6vw, 12px);
+    font-size: clamp(0.9375rem, 4.1vw, 1rem);
+  }
+
+  .tabs [aria-current]::after {
+    height: 3px;
+    mask-size: 9px 3px;
+  }
 }

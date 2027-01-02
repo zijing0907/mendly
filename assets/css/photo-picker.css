@@ -19,14 +19,14 @@
 .photo-tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 11px;
+  gap: 12px;
   margin-top: 8px;
 }
 
 .photo-tiles li {
   position: relative;
   aspect-ratio: var(--tile, 1);
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
 }
 
 .photo-tiles :is(img, video) {
@@ -50,7 +50,7 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
   background: none;
   color: var(--color-ink);
   font-size: 1.125rem;
@@ -82,7 +82,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: 8px;
   border: 1px dashed var(--color-thread);
   font-size: 0.875rem;
   line-height: 1.4;
@@ -134,7 +134,7 @@
 }
 
 .photo-types {
-  margin-top: 5px;
+  margin-top: 4px;
   color: var(--color-hint);
   font-size: 0.875rem;
   line-height: 1.4;
@@ -142,7 +142,7 @@
 
 @media (max-width: 640px) {
   .photo-tiles {
-    gap: 10px;
+    gap: 8px;
   }
 
   /* Nothing is dropped on a phone */

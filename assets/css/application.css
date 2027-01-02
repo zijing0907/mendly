@@ -7,7 +7,7 @@
 }
 
 .application-page .service-form {
-  margin-top: 19px;
+  margin-top: 20px;
 }
 
 .application-page h2 {
@@ -16,7 +16,7 @@
 }
 
 .service-form .asked-for {
-  margin-top: 10px;
+  margin-top: 8px;
   background-color: var(--color-paper-2);
 }
 
@@ -29,11 +29,11 @@
 
 /* --- What was asked and sent before --- */
 .application-talk {
-  margin-top: 30px;
+  margin-top: 32px;
 }
 
 .application-talk ol > li {
-  padding-block: 14px;
+  padding-block: 16px;
 }
 
 .application-talk ol > li + li {
@@ -58,13 +58,13 @@
 .application-talk ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 130px));
-  gap: 10px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .application-talk a {
   display: block;
-  border-radius: 10px;
+  border-radius: var(--radius-soft);
 }
 
 .application-talk img {

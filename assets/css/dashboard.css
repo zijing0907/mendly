@@ -10,7 +10,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px 32px;
+  gap: 16px 32px;
 }
 
 /* ==========================================================================
@@ -22,7 +22,7 @@
 }
 
 .dashboard section {
-  margin-top: 30px;
+  margin-top: 32px;
 }
 
 .work-list {
@@ -70,7 +70,7 @@
 }
 
 .work-row h3 {
-  font-size: 1.4375rem;
+  font-size: 1.375rem;
   line-height: 1.3;
 }
 
@@ -111,9 +111,7 @@
 
 .work-row .btn {
   width: 100%;
-  min-height: 58px;
-  font-size: 1.1875rem;
-  font-weight: 600;
+  min-height: var(--control-large);
 }
 
 /* The whole row leads to the request, and its button lies on top. Without a request it leads
@@ -137,15 +135,6 @@
   text-underline-offset: 0.2em;
 }
 
-.dashboard .btn-quiet {
-  background-color: var(--color-white);
-  color: var(--color-accent);
-}
-
-.dashboard .btn-quiet:hover {
-  background-color: var(--color-blush);
-}
-
 .on-phone {
   display: none;
 }
@@ -158,7 +147,7 @@
     grid-template:
       "words button" auto "facts button" auto / minmax(0, 1fr)
       190px;
-    row-gap: 6px;
+    row-gap: 8px;
   }
 
   .work-row.has-photo {
@@ -183,8 +172,7 @@
 
   .work-row .btn {
     grid-area: button;
-    min-height: 52px;
-    font-size: 1.0625rem;
+    min-height: var(--control-large);
   }
 }
 
@@ -193,7 +181,7 @@
    ========================================================================== */
 @media (max-width: 640px) {
   .dashboard h2 {
-    font-size: 1.4375rem;
+    font-size: 1.375rem;
   }
 
   .dashboard section {
@@ -201,7 +189,7 @@
   }
 
   .work-list {
-    margin-top: 9px;
+    margin-top: 8px;
     padding-inline: 16px;
   }
 
@@ -217,17 +205,17 @@
       "photo words" auto
       "photo facts" 1fr
       "button button" auto / 104px minmax(0, 1fr);
-    column-gap: 14px;
+    column-gap: 16px;
   }
 
   .work-row img {
     align-self: start;
     aspect-ratio: 1;
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .work-row h3 {
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
   }
 
   .row-words p,
@@ -240,11 +228,11 @@
   }
 
   .row-facts {
-    margin-top: 5px;
+    margin-top: 4px;
   }
 
   .work-row .btn {
-    min-height: 48px;
+    min-height: var(--control);
     margin-top: 12px;
   }
 

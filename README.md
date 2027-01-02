@@ -303,7 +303,8 @@ database. CI runs the same script on every push.
 │   ├── conversation.php, quote-editor.php, request-card.php, request-dialogs.php, calendar.php, lightbox.php,
 │   │   review-dialogs.php, review-body.php, rating-bars.php, my-account-expert.php, my-account-customer.php,
 │   │   leave-sheet.php, report-photos.php, admin-nav.php, workbench-queue.php, ask-sheet.php
-│   └── header.php, nav.php, footer.php, auth-header.php, main.php, assistant-widget.php
+│   └── home-header.php, home-footer.php, nav-links.php, account-menu.php, auth-header.php, main.php,
+│       assistant-widget.php
 ├── admin/           admin login, inquiries, expert applications, review reports
 ├── assets/          css/, js/, images/, fonts/
 ├── database/        schema, seed data and updates for older databases (blocked by .htaccess)

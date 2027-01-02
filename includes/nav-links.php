@@ -1,43 +1,48 @@
 <?php
-// Who is visiting, and the links that go with it. Both headers use them:
-// includes/nav.php and includes/home-header.php.
+// Who is visiting, and the links that go with it (includes/home-header.php and the account menu
+// in it). Each link has the $currentPage that it leads to, so the menus can mark where we are.
 require_once __DIR__ . '/helpers.php';
 
 $isLoggedIn = isset($_SESSION['user_id']);
 $role       = currentRole();
 
-// Attributes for a menu link: marks the page we are on, for the eye
-// (.active) and for screen readers (aria-current)
-$navActive = fn(string $page): string => (isset($currentPage) && $currentPage === $page)
-    ? ' class="active" aria-current="page"'
-    : '';
+// Attributes for a menu link: marks the page we are on, for the eye and for screen readers. The
+// header marks the part of the site, such as "My services" ($currentPage). The account menu and
+// the phone's menu have a link for some pages in it, such as "Add a service" ($accountPage).
+$currentPage ??= '';
+$accountPage ??= $currentPage;
+$navActive     = fn(string $page): string => $page !== '' && $page === $currentPage ? ' aria-current="page"' : '';
+$menuActive    = fn(string $page): string => $page !== '' && $page === $accountPage ? ' aria-current="page"' : '';
 
 if ($role === 'expert') {
     $mainLinks = [
         ['pages/dashboard.php',          'Dashboard',   'dashboard'],
         ['pages/my-requests-expert.php', 'Requests',    'expert_requests'],
         ['pages/messages.php',           'Messages',    'messages'],
-        ['pages/my-services.php',        'My Services', 'my_services'],
+        ['pages/my-services.php',        'My services', 'my_services'],
         ['pages/my-reviews.php',         'Reviews',     'reviews'],
     ];
     $accountLinks = [
-        ['pages/profile.php',            'Profile'],
-        ['pages/my-services.php',        'My Services'],
-        ['pages/add-service.php',        'Add a Service'],
-        ['pages/my-requests-expert.php', 'Service Requests'],
-        ['pages/my-reviews.php',         'My Reviews'],
+        ['pages/profile.php',            'Profile',          'account'],
+        ['pages/my-services.php',        'My services',      'my_services'],
+        ['pages/add-service.php',        'Add a service',    'add_service'],
+        ['pages/my-requests-expert.php', 'Service requests', 'expert_requests'],
+        ['pages/my-reviews.php',         'My reviews',       'reviews'],
+        ['pages/contact.php',            'Contact us',       'contact'],
     ];
 } else {
+    // "Repair services" opens the crafts, so it isn't here
     $mainLinks = [
-        ['pages/browse-services.php', 'Repair Services', 'services'],
-        ['pages/experts.php',         'Experts',         'experts'],
+        ['pages/experts.php', 'Find experts', 'find-experts'],
         ...($isLoggedIn ? [['pages/messages.php', 'Messages', 'messages']] : []),
+        ['pages/about.php',   'About us',     'about'],
+        ['pages/contact.php', 'Contact us',   'contact'],
     ];
     $accountLinks = [
-        ['pages/profile.php',     'Profile'],
-        ['pages/my-requests.php', 'My Requests'],
-        ['pages/wishlist.php',    'Saved'],
-        ['pages/my-requests.php?tab=completed', 'Write a Review'],
+        ['pages/profile.php',     'Profile',     'account'],
+        ['pages/my-requests.php', 'My requests', 'requests'],
+        ['pages/wishlist.php',    'Saved',       'saved'],
+        ['pages/my-requests.php?tab=completed', 'Write a review', ''],
     ];
 }
 

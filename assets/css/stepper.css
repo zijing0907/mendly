@@ -34,7 +34,7 @@
 .stepper button {
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: 8px;
   max-width: 100%;
   padding: 0;
   border: 0;

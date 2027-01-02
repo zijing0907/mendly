@@ -9,7 +9,7 @@ $words   = ($stars === 1 ? '1 star' : "$stars stars") . ($show ? ' with photos' 
 $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
 ?>
 <div class="reviews-tools">
-    <nav class="review-tabs" aria-label="Which reviews">
+    <nav class="tabs review-tabs" aria-label="Which reviews">
         <a href="<?php echo $clear; ?>" id="allReviews" data-filter<?php echo $current($show === ''); ?>>All <?php echo number_format($rating['count']); ?></a>
         <a href="<?php echo $url(['show' => 'photos']); ?>" id="photoReviews" data-filter<?php echo $current($show !== ''); ?>>With photos <?php echo number_format($withPhotos); ?></a>
     </nav>

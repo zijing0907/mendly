@@ -39,16 +39,16 @@ html {
   grid-area: title;
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 24px;
   min-height: 56px;
   margin-top: var(--below-header);
 }
 
 .requests h1 {
-  font-size: clamp(2.125rem, 3.8vw, 3rem);
-  line-height: 1.1;
+  font-size: var(--text-page);
+  line-height: 1.15;
   white-space: nowrap;
-  outline: 0; /* it only gets the focus when the button that had it is gone */
+  outline: 0;
 }
 
 /* A short piece of the thread: what is left of the heart is cut off */
@@ -70,9 +70,9 @@ html {
   display: flex;
   align-items: center;
   width: clamp(320px, 32.2vw, 462px);
-  height: 56px;
+  height: var(--control-large);
   margin-top: var(--below-header);
-  padding-left: 19px;
+  padding-left: 16px;
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-soft);
   background-color: var(--color-white);
@@ -96,7 +96,7 @@ html {
   border: 0;
   background: none;
   color: var(--color-ink);
-  font-size: 1.125rem;
+  font-size: var(--text-control);
   text-overflow: ellipsis;
   appearance: none;
 }
@@ -118,9 +118,7 @@ html {
 .request-search:has(input:focus-visible) {
   border-color: var(--color-accent);
   outline: 2px solid transparent;
-  box-shadow:
-    0 0 0 1px var(--color-accent),
-    0 0 0 4px var(--color-blush);
+  box-shadow: var(--focus-ring);
 }
 
 .request-search button {
@@ -129,10 +127,10 @@ html {
   place-content: center;
   width: 44px;
   height: 44px;
-  margin-right: 5px;
+  margin-right: 4px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -149,50 +147,10 @@ html {
 /* --- The tabs: the chosen one is sewn to the line --- */
 .request-tabs {
   grid-area: tabs;
-  display: flex;
-  gap: 16px;
-  margin-top: 14px;
-}
-
-.request-tabs a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 58px;
-  padding-inline: 16px;
-  color: var(--color-ink);
-  font-size: 1.1875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: color var(--dur) var(--ease-out);
+  margin-top: 16px;
 }
 
 /* The bold word is as wide as it will be, so nothing moves when it is chosen */
-.request-tabs a::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 -2px;
-  height: 4px;
-}
-
-.request-tabs a:hover {
-  color: var(--color-accent);
-}
-
-.request-tabs a:focus-visible {
-  outline-offset: -4px;
-}
-
-.request-tabs [aria-current] {
-  color: var(--color-accent);
-  font-weight: 700;
-}
-
-.request-tabs [aria-current]::before {
-  background-color: var(--color-accent);
-  mask: var(--stitch-coarse) 0 0 / 12px 4px round no-repeat;
-}
-
 /* --- The order: its words, and over them the list to choose from --- */
 .request-order {
   grid-area: order;
@@ -200,11 +158,11 @@ html {
   display: flex;
   align-items: center;
   justify-self: end;
-  gap: 9px;
-  height: 58px;
-  margin-top: 14px;
+  gap: 8px;
+  height: var(--control-large);
+  margin-top: 16px;
   padding-inline: 4px;
-  font-size: 1.125rem;
+  font-size: var(--text-control);
   font-weight: 500;
 }
 
@@ -240,7 +198,7 @@ html {
 }
 
 .request-order:has(:focus-visible) {
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   outline: 3px solid var(--color-focus);
   outline-offset: -4px;
 }
@@ -278,7 +236,7 @@ html {
 .request-sent h2 {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-size: 1.75rem;
   line-height: 1.2;
 }
@@ -291,14 +249,14 @@ html {
 }
 
 .request-sent p {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 1.0625rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .requests .message {
-  padding: 14px 18px;
+  padding: 16px;
   border-radius: var(--radius-soft);
   background-color: var(--color-blush);
 }
@@ -339,7 +297,7 @@ html {
    last two give their parts to the card (section 10).
    ========================================================================== */
 .request-card {
-  --gap: 26px;
+  --gap: 24px;
   position: relative;
   display: grid;
   grid-template:
@@ -351,7 +309,7 @@ html {
     248px;
   align-items: center;
   column-gap: var(--gap);
-  padding: 16px 22px 16px 16px;
+  padding: 16px 24px 16px 16px;
   border: 1px solid var(--color-paper-3);
   border-radius: var(--radius-large);
   background-color: var(--color-white);
@@ -365,7 +323,7 @@ html {
 }
 
 .request-card:not([hidden]) ~ .request-card {
-  margin-top: 17px;
+  margin-top: 16px;
   scroll-margin-top: 0;
 }
 
@@ -422,28 +380,13 @@ html {
   display: grid;
   justify-items: center;
 }
-
-.requests .btn {
-  font-weight: 600;
-}
-
 .card-cta {
   width: 100%;
 }
 
 .requests .card-cta {
-  min-height: 57px;
-  font-size: 1.1875rem;
+  min-height: var(--control-large);
 }
-
-.requests .btn-quiet {
-  color: var(--color-accent);
-}
-
-.requests .btn-quiet:hover {
-  background-color: var(--color-blush);
-}
-
 /* "Details", underlined, with an arrow that turns */
 .card-toggle {
   display: inline-flex;
@@ -520,7 +463,7 @@ html {
 /* The stitches between the request and its details */
 .card-progress {
   position: relative;
-  padding-top: 18px;
+  padding-top: 16px;
 }
 
 /* The first and the last stitch end where everything else does */
@@ -542,7 +485,7 @@ html {
 .stages {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: 14px;
+  margin-top: 16px;
   list-style: none;
 }
 
@@ -552,7 +495,7 @@ html {
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 10px;
+  gap: 8px;
   padding-inline: 4px;
   font-size: 1.0625rem;
   line-height: 1.3;
@@ -565,7 +508,7 @@ html {
   box-sizing: border-box;
   width: var(--stage);
   height: var(--stage);
-  border: 2px solid var(--color-subtle-dark);
+  border: 2px solid var(--color-muted);
   border-radius: var(--radius-round);
   background-color: var(--color-white);
 }
@@ -620,8 +563,8 @@ html {
 .card-columns {
   display: grid;
   grid-template-columns: subgrid;
-  margin-top: 18px;
-  padding-top: 18px;
+  margin-top: 16px;
+  padding-top: 16px;
   border-top: 1px solid var(--color-paper-3);
 }
 
@@ -669,7 +612,7 @@ html {
 .card-photos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 168px));
-  gap: 14px;
+  gap: 16px;
   margin-top: 8px;
 }
 
@@ -742,15 +685,15 @@ html {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 34px;
-  margin-top: 6px;
+  gap: 0 32px;
+  margin-top: 8px;
   font-size: 1.0625rem;
 }
 
 .card-links .details-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   padding-inline: 0;
   border: 0;
@@ -795,9 +738,7 @@ html {
   }
 
   .requests .card-cta {
-    min-height: 52px;
-    padding-inline: 10px;
-    font-size: 1.0625rem;
+    padding-inline: 8px;
   }
 
   .stages li,
@@ -820,7 +761,7 @@ html {
    ========================================================================== */
 @media (max-width: 959px) {
   .requests-title {
-    gap: 18px;
+    gap: 16px;
   }
 
   @media (max-width: 899px) {
@@ -893,7 +834,7 @@ html {
   .card-more {
     grid-column: auto;
     margin-left: 0;
-    padding: 14px 0 0;
+    padding: 16px 0 0;
     border-top: 1px solid var(--color-paper-3);
     border-left: 0;
   }
@@ -926,17 +867,13 @@ html {
       "title open order" auto
       "search search search" auto
       "tabs tabs tabs" auto / minmax(0, 1fr) auto auto;
-    margin-bottom: 13px;
+    margin-bottom: 12px;
   }
 
   /* The buttons beside it are higher than its letters */
   .requests-title {
     min-height: 44px;
-    margin-top: 13px;
-  }
-
-  .requests h1 {
-    font-size: clamp(1.75rem, 8.2vw, 2rem);
+    margin-top: 12px;
   }
 
   /* The search opens with a button. Without scripts it is always there. */
@@ -944,7 +881,7 @@ html {
     width: 100%;
     height: 48px;
     margin-top: 8px;
-    padding-left: 14px;
+    padding-left: 16px;
   }
 
   .request-search button {
@@ -958,10 +895,10 @@ html {
       place-content: center;
       width: 44px;
       height: 44px;
-      margin-top: 13px;
+      margin-top: 12px;
       padding: 0;
       border: 0;
-      border-radius: 8px;
+      border-radius: var(--radius-small);
       background: none;
       color: var(--color-ink);
       font-size: 1.5rem;
@@ -1001,28 +938,18 @@ html {
 
   .request-tabs {
     justify-content: space-between;
-    gap: 0;
     margin-top: 0;
   }
 
   .request-tabs a {
     justify-content: center;
     min-width: 44px;
-    height: 46px;
-    padding-inline: clamp(5px, 2.1vw, 8px);
-    font-size: clamp(0.9375rem, 4.1vw, 1rem);
-  }
-
-  .request-tabs [aria-current]::before {
-    inset-block-end: -2px;
-    height: 3px;
-    mask-size: 9px 3px;
   }
 
   .request-sent {
     gap: 12px;
-    margin-bottom: 14px;
-    padding: 18px 12px 10px;
+    margin-bottom: 16px;
+    padding: 16px 12px 8px;
   }
 
   .request-sent::before {
@@ -1045,7 +972,7 @@ html {
   }
 
   .requests .empty-note {
-    padding: 36px 18px;
+    padding: 36px 16px;
   }
 
   /* --- A request: one column, and its button over the full width --- */
@@ -1060,13 +987,13 @@ html {
       "earlier earlier" auto
       "cta cta" auto
       "links links" auto / 104px minmax(0, 1fr);
-    column-gap: 13px;
+    column-gap: 12px;
     padding: 12px;
-    border-radius: 14px;
+    border-radius: var(--radius-soft);
   }
 
   .request-card:not([hidden]) ~ .request-card {
-    margin-top: 13px;
+    margin-top: 12px;
   }
 
   /* Where the button itself opens the details, they come below it */
@@ -1076,7 +1003,7 @@ html {
 
   .card-photo {
     aspect-ratio: 104 / 96;
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .request-card h2 {
@@ -1097,7 +1024,7 @@ html {
 
   .card-state .badge {
     align-self: start;
-    margin-top: 5px;
+    margin-top: 4px;
   }
 
   /* In one line, as far as the button beside it has room */
@@ -1122,12 +1049,11 @@ html {
   }
 
   .request-card:has(.card-cta[aria-expanded]) .card-price {
-    margin: 14px 0 12px;
+    margin: 16px 0 12px;
   }
 
   .requests .card-cta {
-    min-height: 46px;
-    font-size: 1.0625rem;
+    min-height: var(--control);
   }
 
   /* Its details give their parts to the card, so that the button can come after them */
@@ -1140,7 +1066,7 @@ html {
   .card-progress {
     grid-area: progress;
     margin-top: 4px;
-    padding-top: 14px;
+    padding-top: 16px;
   }
 
   .card-progress::before {
@@ -1148,7 +1074,7 @@ html {
   }
 
   .request-card:has(.card-cta[aria-expanded]) .card-progress {
-    margin-top: 14px;
+    margin-top: 16px;
   }
 
   .requests h3 {
@@ -1157,7 +1083,7 @@ html {
 
   .stages {
     grid-template-columns: minmax(0, 1fr);
-    margin-top: 7px;
+    margin-top: 8px;
   }
 
   .stages li {
@@ -1222,11 +1148,11 @@ html {
   }
 
   .card-photos {
-    gap: 10px;
+    gap: 8px;
   }
 
   .card-photos a {
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .card-photos img {
@@ -1235,7 +1161,7 @@ html {
 
   .card-facts {
     grid-area: facts;
-    margin-top: 18px;
+    margin-top: 16px;
   }
 
   .card-earlier {
@@ -1264,7 +1190,7 @@ html {
     grid-area: links;
     justify-content: center;
     gap: 0 24px;
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: 1rem;
   }
 
@@ -1290,12 +1216,12 @@ html {
 @media (max-width: 359px) {
   .request-card {
     grid-template-columns: 82px minmax(0, 1fr);
-    column-gap: 11px;
+    column-gap: 12px;
   }
 
   /* The highest amount has room beside "Hide details" */
   .card-price {
-    margin-right: 118px;
+    margin-right: 120px;
     font-size: 1rem;
   }
 

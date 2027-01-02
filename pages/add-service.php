@@ -11,6 +11,7 @@ $expertId    = requireRole('expert');
 $currentPage = 'my_services';
 $serviceId   = (int) ($_GET['id'] ?? 0);
 $isNew       = $serviceId === 0;
+$accountPage = $isNew ? 'add_service' : $currentPage;
 
 try {
     $service = $isNew ? [] : ownService($conn, $expertId, $serviceId);

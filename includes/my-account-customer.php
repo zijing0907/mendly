@@ -306,7 +306,7 @@ $demoLink = $isDemo ? ($_SESSION['email_link'] ?? null) : null;
             </div>
             <p class="message message-error" role="alert" hidden></p>
             <div class="sheet-actions">
-                <button type="submit" class="btn btn-main" data-ready data-busy="Deleting…">Delete account</button>
+                <button type="submit" class="btn btn-danger" data-ready data-busy="Deleting…">Delete account</button>
                 <button type="button" class="btn btn-quiet" data-close>Keep my account</button>
             </div>
         </form>

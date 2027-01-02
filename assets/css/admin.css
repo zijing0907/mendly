@@ -4,34 +4,14 @@
 
 /* ==========================================================================
    ADMIN AREA (admin/*.php)
-   1. Colours and sizes   2. The bar and its menu   3. Login
+   1. Sizes   2. The bar and its menu   3. Login
    The queues and what is open beside them are in workbench.css.
    ========================================================================== */
 
 /* ==========================================================================
-   1. COLOURS AND SIZES: the brand's exact ones, as in home-shared.css
+   1. SIZES
    ========================================================================== */
 :root {
-  --color-light: #f9f6f1; /* cream */
-  --color-dark: #463533; /* dark brown */
-  --color-accent: #763c48; /* burgundy */
-  --color-paper-2: #eee7db; /* sand */
-  --color-paper-3: #dabfbe; /* soft pink */
-  --color-ink-deep: #3b2321; /* the bar */
-  --color-white: #fff;
-  --color-rule: #e4d7d4; /* a fine line */
-  --color-hint: #75605e;
-  --color-blush: #fce8ea;
-  --radius-soft: 12px;
-  --shadow-menu:
-    0 2px 6px rgb(70 53 51 / 0.08), 0 16px 40px rgb(70 53 51 / 0.14);
-  --dur: 200ms;
-
-  /* What a phone keeps free around its edges */
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-
   --bar-height: 72px;
 }
 
@@ -63,7 +43,7 @@
 
 .admin-name {
   font-family: var(--font-display);
-  font-size: 1.4375rem;
+  font-size: 1.375rem;
   letter-spacing: var(--tracking-display);
 }
 
@@ -134,7 +114,7 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -155,7 +135,7 @@
 @media (max-width: 1024px) {
   .admin-bar {
     justify-content: space-between;
-    padding-inline: calc(18px + var(--safe-left)) calc(11px + var(--safe-right));
+    padding-inline: calc(16px + var(--safe-left)) calc(12px + var(--safe-right));
   }
 
   .admin-name {
@@ -172,7 +152,8 @@
     inset: 100% 0 auto;
     display: none;
     max-height: calc(100dvh - var(--bar-height));
-    padding: 8px calc(18px + var(--safe-right)) 8px calc(18px + var(--safe-left));
+    padding: 8px calc(16px + var(--safe-right)) 8px
+      calc(16px + var(--safe-left));
     background-color: var(--color-white);
     box-shadow: 0 0 0 100vmax var(--color-shade);
     clip-path: inset(0 -100vmax -100vmax);
@@ -244,7 +225,7 @@
   }
 
   .admin-name {
-    padding: 12px 18px;
+    padding: 12px 16px;
   }
 
   #adminMenuButton {
@@ -281,7 +262,7 @@
 
 .admin-login h1 {
   margin-bottom: var(--space-xs);
-  font-size: var(--text-head);
+  font-size: 2.25rem;
 }
 
 .admin-login .message {
@@ -290,7 +271,6 @@
 }
 
 .admin-login .btn {
-  min-height: 48px;
   margin-top: var(--space-xs);
 }
 

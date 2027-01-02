@@ -9,7 +9,7 @@
    ========================================================================== */
 .profile-card ul {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin-block: 20px 24px;
 }
 
@@ -28,7 +28,7 @@
 
 .profile-card .btn {
   width: 100%;
-  min-height: 54px;
+  min-height: var(--control-large);
   margin-top: auto;
 }
 
@@ -36,7 +36,7 @@
    2. EDITING THE DETAILS
    ========================================================================== */
 .account-sheet .save-problem {
-  margin-block: 0 15px;
+  margin-block: 0 16px;
   outline: 0; /* the keyboard is here so that it is read, there is nothing to press */
 }
 
@@ -44,7 +44,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 22px;
+  column-gap: 24px;
 }
 
 .photo-ways {
@@ -54,7 +54,7 @@
   align-items: center;
   column-gap: 20px;
   min-width: 0;
-  padding-top: 11px;
+  padding-top: 12px;
 }
 
 .photo-ways p {
@@ -68,7 +68,7 @@
 .photo-ways .text-button {
   position: relative;
   min-height: 30px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   color: var(--color-accent);
   font-size: 1.125rem;
   font-weight: 700;
@@ -125,7 +125,7 @@
 #detailsForm .form-row {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 0 19px;
+  gap: 0 20px;
 }
 
 #detailsForm .select-wrap .field {
@@ -151,15 +151,7 @@
 
 @media (min-width: 641px) {
   #detailsSheet {
-    width: min(640px, 100% - 48px);
-  }
-
-  #detailsSheet .sheet-head h2 {
-    font-size: 2.25rem;
-  }
-
-  #detailsSheet .sheet-body {
-    padding-block: 18px 29px;
+    --width: 640px;
   }
 
   #detailsForm .account-photo {
@@ -167,11 +159,7 @@
   }
 
   #detailsForm .form-field:not(.account-photo) {
-    margin-top: 15px;
-  }
-
-  #detailsSheet .sheet-actions {
-    margin-top: 19px;
+    margin-top: 16px;
   }
 }
 
@@ -189,12 +177,12 @@
 
 /* The repairs that are still open, if there are several */
 .open-repairs {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   border-top: 1px solid var(--color-paper-3);
 }
 
 .open-repairs li {
-  padding-block: 10px;
+  padding-block: 8px;
   border-bottom: 1px solid var(--color-paper-3);
   color: var(--color-hint);
   font-size: 1.0625rem;
@@ -218,26 +206,20 @@
 
   .profile-card ul {
     gap: 8px;
-    margin-block: 14px 18px;
+    margin-block: 16px;
   }
 
   .profile-card li {
-    gap: 13px;
-    font-size: 1rem;
-  }
-
-  .account-sheet .save-problem {
-    margin-block: 0 12px;
-    padding: 12px 15px;
+    gap: 12px;
     font-size: 1rem;
   }
 
   .account-photo {
-    column-gap: 18px;
+    column-gap: 16px;
   }
 
   .photo-ways {
-    column-gap: 18px;
+    column-gap: 16px;
     padding-top: 8px;
   }
 
@@ -263,29 +245,17 @@
   }
 
   #detailsForm .form-row {
-    column-gap: 13px;
-  }
-
-  #detailsForm .sheet-actions {
-    margin-top: 17px;
+    column-gap: 12px;
   }
 
   /* A little closer together, so more of the page stays in view above a sheet */
-  .customer-account .sheet .sheet-head {
-    padding-top: 24px;
-  }
-
-  .customer-account .sheet .sheet-body {
-    padding-top: 0;
-  }
-
   .customer-account .sheet-body > .form-field:first-of-type,
   #detailsForm .account-photo {
-    margin-top: 6px;
+    margin-top: 8px;
   }
 
   #deleteText + .form-field {
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .customer-account .email-waiting {

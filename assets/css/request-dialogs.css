@@ -16,10 +16,10 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-height: 38px;
-  padding: 5px 16px;
-  border-radius: 99px;
+  padding: 4px 16px;
+  border-radius: var(--radius-pill);
   background-color: var(--color-grey);
   font-size: 1.0625rem;
   font-weight: 600;
@@ -60,9 +60,9 @@
 
 @media (max-width: 1239px) {
   .badge {
-    gap: 7px;
+    gap: 8px;
     min-height: 34px;
-    padding: 4px 13px;
+    padding: 4px 12px;
     font-size: 1rem;
   }
 
@@ -75,10 +75,10 @@
 /* The same for a quote or an arrangement, without a symbol */
 .pill {
   display: inline-block;
-  padding: 4px 14px;
-  border-radius: 99px;
+  padding: 4px 16px;
+  border-radius: var(--radius-pill);
   background-color: var(--color-grey);
-  font-size: 0.90625rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -198,10 +198,14 @@
   }
 }
 
+/* --width is how wide it is at most, and --side the room beside its words */
 .sheet {
-  width: min(828px, 100% - 48px);
+  --width: 828px;
+  --side: 32px;
+  --foot: 32px;
+  width: min(var(--width), 100% - 48px);
   max-height: calc(100dvh - 32px);
-  border-radius: 22px;
+  border-radius: var(--radius-sheet);
   overflow: hidden;
 }
 
@@ -215,27 +219,28 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 35px 32px 15px 40px;
+  gap: 8px;
+  padding: 20px 20px 8px var(--side);
 }
 
 .sheet-head h2 {
-  font-size: 2.375rem;
+  font-size: var(--text-dialog);
   line-height: 1.2;
 }
 
 .sheet-head button {
   display: grid;
   flex-shrink: 0;
+  align-self: start;
   place-content: center;
   width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   background: none;
   color: inherit;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   cursor: pointer;
 }
 
@@ -245,7 +250,7 @@
 
 .sheet-body {
   min-height: 0;
-  padding: 6px 40px 32px;
+  padding: 8px var(--side) var(--foot);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -256,8 +261,8 @@
   display: grid;
   grid-template-columns: 154px minmax(0, 1fr);
   align-items: center;
-  gap: 22px;
-  padding-bottom: 21px;
+  gap: 24px;
+  padding-bottom: 20px;
 }
 
 .sheet-item::after {
@@ -280,7 +285,7 @@
 }
 
 .sheet-item h3 {
-  font-size: 1.625rem;
+  font-size: 1.5rem;
 }
 
 .sheet-item p:not(.badge, .pill) {
@@ -304,36 +309,23 @@
 .sheet-actions {
   display: grid;
   gap: 12px;
-  margin-top: 16px;
-}
-
-:is(.sheet, .ask-dialog) .btn {
-  font-weight: 600;
-}
-
-:is(.sheet, .ask-dialog) .btn-quiet {
-  color: var(--color-accent);
-}
-
-:is(.sheet, .ask-dialog) .btn-quiet:hover {
-  background-color: var(--color-blush);
+  margin-top: 24px;
 }
 
 .sheet .sheet-actions .btn {
-  min-height: 60px;
-  font-size: 1.1875rem;
+  min-height: var(--control-large);
 }
 
 .sheet-actions .text-button {
   justify-self: center;
   color: var(--color-ink);
-  font-size: 1.125rem;
+  font-size: var(--text-control);
   font-weight: 500;
 }
 
 :is(.sheet, .ask-dialog) .message {
-  margin: 14px 0 0;
-  padding: 14px 18px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
   border-radius: var(--radius-soft);
 }
 
@@ -341,40 +333,21 @@
   display: none;
 }
 
-/* On its way: nothing else can be pressed */
-:is(.sheet, .ask-dialog) .btn[aria-disabled="true"] {
-  border-color: transparent;
-}
-
 /* ==========================================================================
    4. A QUOTE AND AN ARRANGEMENT: they need less room
    ========================================================================== */
 .slim-sheet {
-  width: min(700px, 100% - 48px);
-  border-radius: 20px;
-}
-
-.slim-sheet .sheet-head {
-  padding: 24px 24px 6px 34px;
-}
-
-.slim-sheet .sheet-head h2 {
-  font-size: 2rem;
-}
-
-.slim-sheet .sheet-body {
-  padding: 4px 34px 22px;
+  --width: 700px;
 }
 
 .slim-sheet .sheet-item {
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 16px;
-  padding-bottom: 18px;
+  padding-bottom: 16px;
 }
 
 .slim-sheet .sheet-item img {
   aspect-ratio: 96 / 80;
-  border-radius: 11px;
 }
 
 .slim-sheet .sheet-item h3 {
@@ -386,7 +359,7 @@
 }
 
 .slim-sheet .sheet-item .pill {
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 .slim-sheet .sheet-title {
@@ -418,9 +391,9 @@
   justify-content: space-between;
   gap: 0 16px;
   min-height: 56px;
-  margin-block: 14px 8px;
-  padding: 7px 17px;
-  border-radius: 12px;
+  margin-block: 16px 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-blush);
   font-size: 1.125rem;
   font-weight: 600;
@@ -437,9 +410,9 @@
 
 /* What the expert wrote with it, or the customer when they said no */
 .quote-words {
-  margin-top: 14px;
-  padding: 10px 15px;
-  border-radius: 12px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-note);
   line-height: 1.4;
 }
@@ -456,26 +429,11 @@
 }
 
 .quote-note {
-  margin-top: 14px;
+  margin-top: 16px;
   color: var(--color-hint);
-  font-size: 0.96875rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
   text-align: center;
-}
-
-.slim-sheet .sheet-actions {
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.slim-sheet .sheet-actions .btn {
-  min-height: 52px;
-  font-size: 1.0625rem;
-}
-
-.slim-sheet .sheet-actions .text-button {
-  font-size: 1rem;
-  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -484,7 +442,7 @@
 #collectionForm {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 19px;
+  gap: 20px;
 }
 
 .collection-method {
@@ -494,18 +452,18 @@
 }
 
 .collection-method .sheet-title {
-  margin-block: 8px 14px;
+  margin-block: 8px 16px;
 }
 
 .collection-method .choice-cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 17px;
+  gap: 16px;
 }
 
 .collection-method label {
   min-height: 58px;
-  gap: 13px;
-  padding-inline: 20px 18px;
+  gap: 12px;
+  padding-inline: 20px 16px;
   border-radius: var(--radius-soft);
   font-size: 1.125rem;
 }
@@ -524,22 +482,8 @@
   border-width: 7px;
 }
 
-#collectionForm .field-label {
-  margin-bottom: 6px;
-  font-size: 1.125rem;
-}
-
-#collectionForm .field {
-  height: 56px;
-  padding-inline: 18px;
-  border-radius: var(--radius-soft);
-  font-size: 1.0625rem;
-}
-
 #collectionForm textarea.field {
-  height: auto;
-  min-height: 94px;
-  padding-block: 14px;
+  min-height: 92px;
 }
 
 #collectionForm .date-field .icon {
@@ -556,7 +500,7 @@
 
 .collection-notes li {
   display: flex;
-  gap: 13px;
+  gap: 12px;
 }
 
 .collection-notes .icon {
@@ -580,7 +524,7 @@
   bottom: var(--keyboard, 0px);
   width: min(460px, 100% - 32px);
   max-height: calc(100dvh - 32px - var(--keyboard, 0px));
-  border-radius: 20px;
+  border-radius: var(--radius-sheet);
   overflow-y: auto;
 }
 
@@ -591,7 +535,7 @@
 }
 
 .ask-dialog h2 {
-  font-size: 1.625rem;
+  font-size: 1.5rem;
   line-height: 1.2;
 }
 
@@ -607,92 +551,38 @@
 .ask-buttons {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  gap: 10px;
-  margin-top: 22px;
+  gap: 12px;
+  margin-top: 24px;
 }
 
 .ask-buttons .btn {
-  padding-inline: 10px;
+  padding-inline: 8px;
 }
 
 /* --- For an expert: before a step of a repair, and a no. A sheet on phones. --- */
 .work-sheet {
-  width: min(480px, 100% - 48px);
-}
-
-.work-sheet .sheet-head {
-  padding: 24px 18px 4px 28px;
-}
-
-.work-sheet .sheet-head h2 {
-  font-size: 1.75rem;
-}
-
-.work-sheet .sheet-body {
-  padding: 2px 28px 28px;
+  --width: 480px;
+  --side: 28px;
+  --foot: 28px;
 }
 
 .work-sheet .sheet-body > p {
-  font-size: 1.125rem;
-  line-height: 1.45;
-}
-
-.work-sheet .sheet-actions {
-  margin-top: 22px;
-}
-
-.work-sheet .sheet-actions .btn {
-  min-height: 54px;
-  font-size: 1.125rem;
+  font-size: var(--text-control);
+  line-height: 1.5;
 }
 
 .work-sheet .form-field {
-  margin-top: 14px;
-}
-
-.work-sheet .field {
-  height: 52px;
-  border-radius: 10px;
+  margin-top: 16px;
 }
 
 .work-sheet textarea.field {
-  height: auto;
   min-height: 76px;
-}
-
-.work-sheet .field-note {
-  font-size: 1rem;
 }
 
 /* Below the list, when the courier isn't in it */
 #courier_name {
   grid-area: 3 / 1;
-  margin-top: 9px;
-}
-
-/* What is wrong stands below the field, with the mark that other forms have in it */
-.work-sheet .form-field.is-wrong:has(.field)::after {
-  content: none;
-}
-
-.work-sheet .field-error:not(:empty),
-.quote-editor .field-error:not(:empty) {
-  display: flex;
-  gap: 8px;
-  margin-top: 7px;
-  font-size: 1rem;
-  line-height: 1.35;
-}
-
-.work-sheet .field-error::before,
-.quote-editor .field-error::before {
-  content: "";
-  flex-shrink: 0;
-  width: 19px;
-  height: 19px;
-  margin-top: 1px;
-  background-color: currentColor;
-  mask: var(--mark-wrong) center / contain no-repeat;
+  margin-top: 8px;
 }
 
 /* --- The photo of a finished repair --- */
@@ -709,16 +599,9 @@
    7. LOW WINDOWS: a little closer together, before anything has to be scrolled
    ========================================================================== */
 @media (min-width: 641px) and (max-height: 891px) {
-  .sheet:not(.slim-sheet) .sheet-head {
-    padding-block: 20px 10px;
-  }
-
-  .sheet-head h2 {
-    font-size: 2rem;
-  }
-
-  .sheet:not(.slim-sheet) .sheet-body {
-    padding-bottom: 24px;
+  .sheet,
+  .work-sheet {
+    --foot: 24px;
   }
 
   .sheet:not(.slim-sheet) .sheet-item {
@@ -726,21 +609,16 @@
     padding-bottom: 16px;
   }
 
-  .sheet:not(.slim-sheet) .sheet-actions {
-    gap: 8px;
-    margin-top: 10px;
-  }
-
-  .sheet .sheet-actions .btn {
-    min-height: 52px;
+  .sheet:not(.slim-sheet, .work-sheet) .sheet-actions {
+    margin-top: 16px;
   }
 
   #collectionForm {
-    gap: 11px;
+    gap: 12px;
   }
 
   .collection-method .sheet-title {
-    margin-block: 6px 10px;
+    margin-block: 8px;
   }
 
   .collection-method label,
@@ -751,16 +629,8 @@
 }
 
 @media (min-width: 641px) and (max-height: 800px) {
-  .slim-sheet .sheet-head {
-    padding-top: 16px;
-  }
-
-  .slim-sheet .sheet-body {
-    padding-bottom: 14px;
-  }
-
   .slim-sheet .sheet-item {
-    padding-bottom: 14px;
+    padding-bottom: 16px;
   }
 
   .slim-sheet .sheet-title {
@@ -768,7 +638,7 @@
   }
 
   .slim-sheet .rows > div {
-    padding-block: 5px;
+    padding-block: 4px;
   }
 
   .slim-sheet .quote-total {
@@ -777,12 +647,11 @@
 
   .slim-sheet .quote-words,
   .slim-sheet .quote-note {
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .slim-sheet .sheet-actions {
-    gap: 8px;
-    margin-top: 10px;
+    margin-top: 12px;
   }
 }
 
@@ -791,9 +660,9 @@
    ========================================================================== */
 @media (max-width: 640px) {
   .badge {
-    gap: 7px;
+    gap: 8px;
     min-height: 30px;
-    padding: 4px 11px;
+    padding: 4px 12px;
     font-size: 0.9375rem;
   }
 
@@ -803,9 +672,15 @@
   }
 
   .rows > div {
-    gap: 0 14px;
-    padding-block: 5px;
+    gap: 0 16px;
+    padding-block: 4px;
     font-size: 0.9375rem;
+  }
+
+  .sheet,
+  .work-sheet {
+    --side: 20px;
+    --foot: calc(20px + var(--safe-bottom));
   }
 
   .sheet {
@@ -814,7 +689,7 @@
     width: auto;
     max-height: calc(100dvh - 24px - var(--keyboard, 0px));
     margin: 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     opacity: 1;
     translate: 0 100%;
   }
@@ -833,46 +708,34 @@
   /* The handle to pull it down */
   .sheet .sheet-head {
     position: relative;
-    padding: 27px 10px 5px 20px;
+    padding: 24px 10px 4px var(--side);
     touch-action: none;
   }
 
   .sheet-head::before {
     content: "";
     position: absolute;
-    top: 9px;
-    left: calc(50% - 26px);
-    width: 52px;
-    height: 5px;
-    border-radius: 3px;
+    top: 10px;
+    left: calc(50% - 24px);
+    width: 48px;
+    height: 4px;
+    border-radius: 2px;
     background-color: var(--color-paper-3);
-  }
-
-  .sheet .sheet-head h2 {
-    font-size: clamp(1.5rem, 7.2vw, 1.75rem);
-  }
-
-  .sheet-head button {
-    font-size: 1.5rem;
-  }
-
-  .sheet .sheet-body {
-    padding: 4px 20px calc(18px + var(--safe-bottom));
   }
 
   .sheet .sheet-item {
     grid-template-columns: 100px minmax(0, 1fr);
-    gap: 14px;
-    padding-bottom: 14px;
+    gap: 16px;
+    padding-bottom: 16px;
   }
 
   .sheet .sheet-item img {
     aspect-ratio: 100 / 88;
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .sheet .sheet-item h3 {
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
   }
 
   .sheet-item p:not(.badge, .pill) {
@@ -880,26 +743,26 @@
   }
 
   .sheet-item .badge {
-    margin-top: 5px;
+    margin-top: 4px;
     font-size: 0.9375rem;
   }
 
   .slim-sheet .sheet-title,
   .collection-method .sheet-title {
-    margin-top: 14px;
-    font-size: 1.1875rem;
+    margin-top: 16px;
+    font-size: 1.125rem;
   }
 
   .sheet .rows > div {
-    padding-block: 5px;
+    padding-block: 4px;
     font-size: 1rem;
   }
 
   .quote-total {
     min-height: 52px;
-    margin-block: 10px 6px;
-    padding-inline: 14px;
-    border-radius: 10px;
+    margin-block: 8px;
+    padding-inline: 16px;
+    border-radius: var(--radius-soft);
     font-size: 1.0625rem;
   }
 
@@ -913,18 +776,17 @@
   }
 
   .sheet-actions {
-    gap: 10px;
-    margin-top: 12px;
+    gap: 8px;
+    margin-top: 16px;
   }
 
   .sheet .sheet-actions .btn {
-    min-height: 48px;
-    font-size: 1.0625rem;
-    padding-inline: 10px;
+    min-height: var(--control);
+    padding-inline: 8px;
   }
 
   .sheet-actions .text-button {
-    font-size: 1rem;
+    font-size: var(--text-md);
   }
 
   #collectionForm {
@@ -939,9 +801,9 @@
 
   #collectionForm .sheet-actions {
     position: sticky;
-    bottom: calc(-18px - var(--safe-bottom));
-    margin-bottom: calc(-18px - var(--safe-bottom));
-    padding-block: 8px calc(18px + var(--safe-bottom));
+    bottom: calc(-1 * var(--foot));
+    margin-bottom: calc(-1 * var(--foot));
+    padding-block: 8px var(--foot);
     background-color: var(--color-white);
   }
 
@@ -950,75 +812,40 @@
   }
 
   .collection-method .choice-cards {
-    gap: 10px;
+    gap: 8px;
   }
 
   .collection-method label {
     min-height: 50px;
-    gap: 10px;
-    padding-inline: 14px 12px;
-    border-radius: 10px;
-    font-size: 1rem;
-  }
-
-  #collectionForm .field-label {
-    margin-bottom: 4px;
-    font-size: 1rem;
-  }
-
-  #collectionForm .field {
-    height: 48px;
-    padding-inline: 14px;
-    border-radius: 10px;
+    gap: 8px;
+    padding-inline: 16px 12px;
+    border-radius: var(--radius-soft);
     font-size: 1rem;
   }
 
   #collectionForm textarea.field {
-    height: auto;
     min-height: 88px;
-    padding-block: 11px;
   }
 
   .collection-notes {
-    gap: 6px;
+    gap: 8px;
     font-size: 0.9375rem;
   }
 
   .collection-notes li {
-    gap: 10px;
+    gap: 8px;
   }
 
   .ask-dialog > div:only-child,
   .ask-dialog > form {
-    padding: 22px 20px 20px;
-  }
-
-  .work-sheet {
-    width: auto;
-  }
-
-  .work-sheet .sheet-head h2 {
-    font-size: clamp(1.25rem, 6.6vw, 1.625rem);
-  }
-
-  .work-sheet .sheet-body > p {
-    font-size: 1.0625rem;
-  }
-
-  .work-sheet .sheet-actions {
-    margin-top: 16px;
+    padding: 24px 20px 20px;
   }
 
   .work-sheet .form-field {
     margin-top: 12px;
   }
 
-  .work-sheet .field {
-    height: 48px;
-  }
-
   .work-sheet textarea.field {
-    height: auto;
     min-height: 72px;
   }
 }
@@ -1028,7 +855,7 @@
    ========================================================================== */
 @media (max-width: 359px) {
   .badge {
-    gap: 5px;
+    gap: 4px;
     padding-inline: 8px;
     font-size: 0.875rem;
   }
@@ -1039,12 +866,12 @@
   }
 
   .sheet .sheet-head h2 {
-    font-size: 1.3125rem;
+    font-size: 1.375rem;
   }
 
   .sheet .sheet-item {
     grid-template-columns: 82px minmax(0, 1fr);
-    gap: 11px;
+    gap: 12px;
   }
 
   .sheet-item .badge {
@@ -1052,8 +879,8 @@
   }
 
   .collection-method label {
-    gap: 7px;
-    padding-inline: 9px;
+    gap: 8px;
+    padding-inline: 8px;
     font-size: 0.9375rem;
   }
 

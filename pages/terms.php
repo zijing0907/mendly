@@ -19,23 +19,22 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
     <meta name="description" content="What you agree to when you join Mendly, and what happens to your details.">
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('assets/css/home-shared.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/terms.css'); ?>">
 </head>
 
 <body>
 
-<?php include __DIR__ . '/../includes/header.php'; ?>
+<?php include __DIR__ . '/../includes/home-header.php'; ?>
 
 <main>
 
-    <div class="page-head">
-        <div class="wrap">
-            <h1>Terms and Privacy</h1>
-            <p class="page-lead">
-                Mendly is a student project, so this is short: what you agree to
-                when you join, and what happens to your details.
-            </p>
-        </div>
+    <div class="wrap terms-head">
+        <h1>Terms and Privacy</h1>
+        <p>
+            Mendly is a student project, so this is short: what you agree to
+            when you join, and what happens to your details.
+        </p>
     </div>
 
     <section class="wrap terms" id="terms">
@@ -196,6 +195,6 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
 
 </main>
 
-<?php include __DIR__ . '/../includes/footer.php'; ?>
+<?php include __DIR__ . '/../includes/home-footer.php'; ?>
 </body>
 </html>

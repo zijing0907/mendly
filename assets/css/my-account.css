@@ -10,58 +10,18 @@
    1. THE TABS
    ========================================================================== */
 .account-tabs {
-  display: flex;
-  gap: 11px;
   margin-top: 12px;
   border-bottom: 1px solid var(--color-paper-3);
-}
-
-.account-tabs a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 58px;
-  padding-inline: 16px;
-  color: var(--color-ink);
-  font-size: 1.1875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: color var(--dur) var(--ease-out);
 }
 
 .account-tabs .icon {
   width: 21px;
   height: 21px;
-  margin-right: 9px;
+  margin-right: 8px;
   stroke-width: 1.75;
 }
 
 /* The stitches of the chosen one lie on the line */
-.account-tabs a::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 -2px;
-  height: 4px;
-}
-
-.account-tabs a:hover {
-  color: var(--color-accent);
-}
-
-.account-tabs a:focus-visible {
-  outline-offset: -4px;
-}
-
-.account-tabs [aria-current] {
-  color: var(--color-accent);
-  font-weight: 700;
-}
-
-.account-tabs [aria-current]::before {
-  background-color: var(--color-accent);
-  mask: var(--stitch-coarse) 0 0 / 12px 4px round no-repeat;
-}
-
 #account > .message {
   margin: 20px 0 0;
 }
@@ -75,17 +35,8 @@
   }
 
   .profile-form {
-    padding: 24px 29px 27px;
+    padding: 24px 28px 28px;
     border: 1px solid var(--color-line);
-  }
-
-  .profile-form.service-form .form-field .field {
-    height: 53px;
-  }
-
-  .profile-form.service-form .form-field textarea.field {
-    height: auto;
-    padding-block: 13px;
   }
 }
 
@@ -107,17 +58,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 14px 19px;
-}
-
-.profile-form .field-optional {
-  font-weight: 400;
-}
-
-.profile-form .field-note {
-  margin-top: 8px;
-  color: var(--color-hint);
-  font-size: 1rem;
+  gap: 16px 20px;
 }
 
 /* ==========================================================================
@@ -134,7 +75,7 @@
 .workshop .photo-add .icon {
   width: 31px;
   height: 31px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   stroke-width: 1.75;
 }
 
@@ -149,7 +90,7 @@
 }
 
 .workshop-why {
-  margin-top: 9px;
+  margin-top: 8px;
   color: var(--color-hint);
   font-size: 1.0625rem;
   line-height: 1.45;
@@ -190,7 +131,7 @@
 
 .workshop.has-photo .photo-add {
   flex-direction: row;
-  gap: 9px;
+  gap: 8px;
   padding: 0 20px;
   border-style: solid;
 }
@@ -281,8 +222,8 @@
 .preview-line {
   display: flex;
   align-items: flex-start;
-  gap: 11px;
-  margin-top: 7px;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 .preview-line:has([hidden]) {
@@ -303,7 +244,7 @@
 }
 
 .profile-preview .preview-words {
-  margin-top: 10px;
+  margin-top: 8px;
   line-height: 1.55;
   white-space: pre-line;
   overflow-wrap: break-word;
@@ -311,9 +252,6 @@
 
 .details .public-link {
   width: 100%;
-  min-height: 52px;
-  color: var(--color-accent);
-  font-weight: 700;
 }
 
 .preview-side .public-link {
@@ -356,7 +294,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 26px 34px 10px;
+  padding: 24px 32px 8px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-large);
   background-color: var(--color-white);
@@ -381,8 +319,8 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  padding: 11px;
-  border-radius: 10px;
+  padding: 12px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-light);
   color: var(--color-accent);
   stroke-width: 1.75;
@@ -398,11 +336,11 @@
   place-items: center;
   width: 99px;
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background-color: var(--color-accent);
   color: var(--color-accent-ink);
   font-family: var(--font-display);
-  font-size: 2.625rem;
+  font-size: 2.5rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -412,14 +350,14 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background-color: var(--color-paper-2);
   object-fit: cover;
 }
 
 .profile-card {
   overflow: hidden;
-  padding: 0 30px 28px;
+  padding: 0 32px 28px;
 }
 
 /* An email that waits makes the other side much higher */
@@ -448,7 +386,7 @@
 }
 
 .profile-card h2 {
-  font-size: 1.875rem;
+  font-size: 1.75rem;
   line-height: 1.25;
 }
 
@@ -475,7 +413,7 @@
   grid-row: span 2;
   width: 52px;
   height: 52px;
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--radius-soft);
   transition: background-color var(--dur) var(--ease-out);
 }
@@ -563,7 +501,7 @@
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 26px;
+  gap: 2px 24px;
   grid-column: 2 / -1;
   margin-block: 12px 4px;
   padding: 16px 20px 8px;
@@ -595,7 +533,7 @@
 .account-sheet a.text-button {
   display: inline-flex;
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   color: inherit;
   font-size: 1.0625rem;
   font-weight: 700;
@@ -621,21 +559,6 @@
 /* ==========================================================================
    9. THE DIALOGS
    ========================================================================== */
-.account-sheet .field-label {
-  display: block;
-  font-weight: 700;
-}
-
-.account-sheet .password-wrap .field {
-  padding-right: 62px;
-}
-
-.account-sheet .password-wrap button {
-  width: 60px;
-  color: inherit;
-  font-size: 1.375rem;
-}
-
 .sheet-note,
 .account-sheet .sheet-actions p {
   color: var(--color-hint);
@@ -647,7 +570,7 @@
 
 /* A rule that is met: a tick, and green words */
 .account-sheet .password-rules li {
-  padding-left: 32px;
+  padding-left: 28px;
 }
 
 .account-sheet .password-rules .is-met {
@@ -661,76 +584,36 @@
 
 @media (min-width: 641px) {
   .account-sheet {
-    width: min(615px, 100% - 48px);
-  }
-
-  .sheet.account-sheet .sheet-head {
-    padding: 31px 32px 0 40px;
-  }
-
-  .account-sheet .sheet-head h2 {
-    font-size: 2.375rem;
-  }
-
-  .sheet.account-sheet .sheet-body {
-    padding: 17px 40px 32px;
-  }
-
-  #passwordSheet .sheet-body {
-    padding-bottom: 27px;
+    --width: 560px;
+    --side: 32px;
   }
 
   .account-sheet .sheet-body > .form-field {
-    margin-top: 13px;
+    margin-top: 12px;
   }
 
   .account-sheet .sheet-body > .form-field:first-of-type {
     margin-top: 0;
   }
 
-  .account-sheet .field-label {
-    margin-bottom: 6px;
-    font-size: 1.125rem;
-    line-height: 27px;
-  }
-
-  .account-sheet .form-field .field {
-    height: 58px;
-    padding-left: 19px;
-    border-radius: var(--radius-soft);
-    font-size: 1.125rem;
-  }
-
   .account-sheet .field-error:not(:empty),
   .account-sheet .password-rules {
     margin-top: 12px;
-    font-size: 1.0625rem;
   }
 
   .account-sheet a.text-button {
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: 1.0625rem;
   }
 
   .account-sheet .sheet-note {
-    margin-top: 11px;
-    font-size: 1.0625rem;
+    margin-top: 12px;
     line-height: 1.45;
-  }
-
-  .sheet.account-sheet .sheet-actions {
-    gap: 12px;
-    margin-top: 20px;
-  }
-
-  .account-sheet .sheet-actions .btn {
-    min-height: 61px;
-    font-size: 1.1875rem;
   }
 
   .account-sheet .sheet-actions p {
     margin-top: -4px;
-    font-size: 1.0625rem;
+    font-size: var(--text-md);
     line-height: 24px;
   }
 
@@ -760,40 +643,25 @@
 
 @media (max-width: 640px) {
   .account-tabs {
-    gap: 0;
     margin-top: 2px;
-  }
-
-  .account-tabs a {
-    height: 46px;
-    padding-inline: clamp(8px, 2.6vw, 10px);
-    font-size: clamp(0.875rem, 4.1vw, 1rem);
   }
 
   .account-tabs .icon {
     width: 18px;
     height: 18px;
-    margin-right: 6px;
-  }
-
-  .account-tabs a::before {
-    height: 3px;
-  }
-
-  .account-tabs [aria-current]::before {
-    mask-size: 9px 3px;
+    margin-right: 8px;
   }
 
   #account > .message {
-    margin-top: 14px;
+    margin-top: 16px;
   }
 
   .account-tabs ~ .save-problem {
-    margin-block: 13px 0;
+    margin-block: 12px 0;
   }
 
   .account-tabs ~ :is(.service-columns, .account-cards) {
-    margin-top: 13px;
+    margin-top: 12px;
   }
 
   .profile-form h2 {
@@ -801,23 +669,18 @@
   }
 
   .profile-form .form-row {
-    gap: 12px 13px;
-  }
-
-  .profile-form .field-note {
-    margin-top: 6px;
-    font-size: 0.9375rem;
+    gap: 12px;
   }
 
   .workshop .photo-add {
     min-height: 117px;
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .workshop .photo-add .icon {
     width: 29px;
     height: 29px;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
   }
 
   .workshop .photo-add strong {
@@ -825,7 +688,7 @@
   }
 
   .workshop-why {
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: clamp(0.875rem, 3.9vw, 1rem);
   }
 
@@ -834,14 +697,14 @@
     grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     align-items: center;
-    column-gap: 15px;
+    column-gap: 16px;
     margin-bottom: 0;
     padding-bottom: 16px;
   }
 
   .workshop.has-photo img {
     aspect-ratio: 150 / 106;
-    border-radius: 10px;
+    border-radius: var(--radius-soft);
   }
 
   .workshop.has-photo .field-label {
@@ -853,7 +716,7 @@
     grid-area: 2 / 2;
     min-height: 44px;
     margin-top: 4px;
-    padding-inline: 13px;
+    padding-inline: 12px;
     font-size: 1rem;
   }
 
@@ -867,13 +730,13 @@
   }
 
   .profile-preview .preview-words {
-    margin-top: 5px;
+    margin-top: 4px;
     line-height: 1.45;
   }
 
   .account-cards,
   .account-settings {
-    gap: 14px;
+    gap: 16px;
   }
 
   .account-cards {
@@ -881,8 +744,8 @@
   }
 
   .account-card {
-    padding: 18px 16px 6px;
-    border-radius: 12px;
+    padding: 16px 16px 8px;
+    border-radius: var(--radius-soft);
   }
 
   .account-card h2 {
@@ -909,14 +772,14 @@
   }
 
   .setting {
-    column-gap: 14px;
+    column-gap: 16px;
     min-height: 76px;
   }
 
   .setting > .icon {
     width: 44px;
     height: 44px;
-    padding: 11px;
+    padding: 12px;
   }
 
   .setting h3 {
@@ -924,7 +787,7 @@
   }
 
   .setting .password-dots {
-    font-size: 1.625rem;
+    font-size: 1.5rem;
   }
 
   .account-face {
@@ -941,10 +804,10 @@
 
   .email-waiting {
     grid-column: 1 / -1;
-    gap: 0 22px;
-    margin-block: 10px 4px;
-    padding: 12px 15px 4px;
-    border-radius: 10px;
+    gap: 0 24px;
+    margin-block: 8px 4px;
+    padding: 12px 16px 4px;
+    border-radius: var(--radius-soft);
     font-size: 1rem;
     line-height: 1.4;
   }
@@ -955,47 +818,23 @@
   }
 
   /* Each of them on one line */
-  :is(.account-sheet, #blockedSheet) .sheet-head {
-    gap: 6px;
-  }
-
-  :is(.account-sheet, #blockedSheet) .sheet-head h2 {
-    font-size: clamp(1.25rem, 6.4vw, 1.625rem);
-  }
-
   #deleteText {
     font-size: 1rem;
     line-height: 1.4;
   }
 
-  .account-sheet .field-label {
-    margin-bottom: 5px;
-    font-size: 1rem;
-    line-height: 24px;
-  }
-
-  .account-sheet .form-field .field {
-    padding-left: 15px;
-    font-size: 1rem;
-  }
-
   .account-sheet .password-rules {
-    margin-top: 9px;
-    font-size: 1rem;
-  }
-
-  .account-sheet .password-rules li {
-    padding-left: 27px;
+    margin-top: 8px;
   }
 
   .account-sheet .sheet-note {
     margin-top: 8px;
-    line-height: 1.4;
+    line-height: 1.45;
   }
 
   .account-sheet .sheet-actions p {
-    margin-top: -3px;
-    font-size: 0.9375rem;
+    margin-top: -4px;
+    font-size: var(--text-sm);
   }
 }
 

@@ -1,6 +1,6 @@
 /* ==========================================================================
    "Ask Mendly" help panel. It opens under the header, below its button
-   (the button itself is styled with the header, in global.css).
+   (the button itself is styled with the header, in home-shared.css).
    ========================================================================== */
 .assistant-panel {
   position: fixed;
@@ -10,10 +10,14 @@
   display: flex;
   flex-direction: column;
   width: 380px;
-  max-height: min(620px, calc(100svh - var(--main-header-height) - var(--space-lg)));
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius-card);
+  max-height: min(
+    620px,
+    calc(100svh - var(--main-header-height) - var(--space-lg))
+  );
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
   background-color: var(--color-paper);
+  box-shadow: var(--shadow-menu);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-md);
@@ -51,10 +55,10 @@
   height: 44px;
   margin-right: calc(var(--space-xs) * -1);
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-small);
   background: none;
   color: inherit;
-  font-size: var(--text-title);
+  font-size: 1.5rem;
   cursor: pointer;
 }
 
@@ -84,7 +88,7 @@
 .assistant-msg {
   max-width: 88%;
   padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-soft);
   white-space: pre-wrap; /* keep line breaks from the reply */
   overflow-wrap: anywhere;
 }
@@ -121,9 +125,9 @@
 .assistant-suggestions button {
   min-height: 44px;
   padding: 0 var(--space-sm);
-  border: 1px solid var(--color-muted);
-  border-radius: var(--radius-card);
-  background: none;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-soft);
+  background-color: var(--color-white);
   color: var(--color-ink);
   font: inherit;
   font-size: var(--text-sm);
@@ -132,7 +136,7 @@
 }
 
 .assistant-suggestions button:hover {
-  background-color: var(--color-paper-2);
+  background-color: var(--color-blush);
 }
 
 .assistant-suggestions button:active {
@@ -141,17 +145,17 @@
 
 .assistant-form {
   display: flex;
+  gap: var(--space-xs);
   padding: 0 var(--space-md);
 }
 
 .assistant-form input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: var(--control-compact);
   padding: 0 var(--space-sm);
-  border: 2px solid var(--color-ink);
-  border-right: 0;
-  border-radius: var(--radius-card) 0 0 var(--radius-card);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-field);
   background-color: var(--color-field);
   color: var(--color-ink);
   font: inherit;
@@ -160,6 +164,12 @@
 .assistant-form input::placeholder {
   color: var(--color-muted);
   opacity: 1;
+}
+
+.assistant-form input:focus-visible {
+  border-color: var(--color-accent);
+  outline: 2px solid transparent;
+  box-shadow: var(--focus-ring);
 }
 
 .assistant-form input:disabled {
@@ -171,10 +181,10 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 48px;
-  height: 44px;
+  width: var(--control-compact);
+  height: var(--control-compact);
   border: 0;
-  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  border-radius: var(--radius-field);
   background-color: var(--color-accent);
   color: var(--color-accent-ink);
   font-size: var(--text-lg);

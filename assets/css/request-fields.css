@@ -1,101 +1,10 @@
 /* ==========================================================================
-   THE FIELDS OF REQUEST A REPAIR AND OF ARRANGE COLLECTION (after forms.css, home-shared.css
-   and details-shared.css): white, with soft corners. .soft-fields is the <form> of both.
-   1. A field   2. A date   3. A choice of cards   4. The calendar (includes/calendar.php)
+   A DATE AND A CHOICE OF CARDS, for the forms with .soft-fields (after forms.css)
+   1. A date   2. A choice of cards   3. The calendar (includes/calendar.php)
    ========================================================================== */
-:root {
-  --radius-field: 8px;
-}
 
 /* ==========================================================================
-   1. A FIELD
-   ========================================================================== */
-.soft-fields .form-field {
-  margin: 0;
-}
-
-.soft-fields .field-label {
-  margin-bottom: 4px;
-}
-
-.soft-fields .field-optional {
-  color: inherit;
-}
-
-.soft-fields .field {
-  height: 44px;
-  padding-inline: 15px;
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius-field);
-  background-color: var(--color-white);
-  font-size: 1rem;
-  transition:
-    border-color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out);
-}
-
-.soft-fields .field::placeholder {
-  color: var(--color-hint);
-}
-
-.soft-fields .form-field textarea.field {
-  height: auto;
-  min-height: 68px;
-  max-height: 340px;
-  padding: 10px 15px;
-  field-sizing: content; /* it grows with the words */
-}
-
-/* The field in use. The outline is only seen where colours are replaced (high contrast). */
-.soft-fields .field:focus-visible,
-.soft-fields [aria-expanded="true"].field {
-  border-color: var(--color-accent);
-  outline: 2px solid transparent;
-  box-shadow:
-    0 0 0 1px var(--color-accent),
-    0 0 0 4px var(--color-blush);
-}
-
-/* No ticks here: a field is right as long as nothing is said below it. The mark of a mistake
-   stays, except where the calendar's icon is. */
-.soft-fields .form-field.is-right:has(.field)::after,
-.soft-fields .form-field:has(.date-field)::after {
-  content: none;
-}
-
-.soft-fields .form-field.is-wrong:has(.field)::after {
-  margin-top: 12px;
-}
-
-.soft-fields .is-right .field {
-  border-color: var(--color-edge);
-}
-
-.soft-fields .is-right .field:focus-visible {
-  border-color: var(--color-accent);
-}
-
-.soft-fields .is-wrong .field {
-  border-color: var(--color-error);
-  box-shadow: 0 0 0 1px var(--color-error);
-}
-
-.soft-fields .field-note,
-.soft-fields .field-error {
-  margin-top: 4px;
-  font-size: 0.875rem;
-}
-
-.soft-fields .field-note {
-  color: var(--color-hint);
-}
-
-.soft-fields .field-error:empty {
-  display: none;
-}
-
-/* ==========================================================================
-   2. A DATE
+   1. A DATE
    ========================================================================== */
 .date-field {
   position: relative;
@@ -133,20 +42,20 @@
 }
 
 /* ==========================================================================
-   3. A CHOICE OF CARDS
+   2. A CHOICE OF CARDS
    ========================================================================== */
 .choice-cards {
   display: grid;
-  gap: 11px;
+  gap: 12px;
 }
 
 .choice-cards label {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 6px 13px;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 8px 12px;
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-field);
   background-color: var(--color-white);
@@ -206,7 +115,7 @@
 }
 
 /* ==========================================================================
-   4. THE CALENDAR
+   3. THE CALENDAR
    Below its field, where the script puts it. On a phone it is a sheet at the bottom.
    ========================================================================== */
 .calendar {
@@ -219,7 +128,7 @@
   max-height: calc(100dvh - 16px);
   margin: 0;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-sheet);
   background-color: var(--color-white);
   box-shadow: var(--shadow-menu);
   color: var(--color-ink);
@@ -271,7 +180,7 @@
 
 /* The days scroll where a window is too low for them; the two buttons stay */
 .calendar-body {
-  padding: 18px 17px 6px;
+  padding: 16px 16px 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -284,7 +193,7 @@
 }
 
 .calendar-month h3 {
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
   line-height: 1.2;
 }
 
@@ -322,7 +231,7 @@
 
 .calendar table {
   width: 100%;
-  margin-top: 13px;
+  margin-top: 12px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -331,7 +240,7 @@
   height: 26px;
   padding: 0;
   color: var(--color-hint);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   text-align: center;
 }
@@ -418,7 +327,7 @@
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr);
   gap: 8px;
-  padding: 16px 17px 17px;
+  padding: 16px;
 }
 
 /* Sewn between the days and the buttons */
@@ -429,13 +338,6 @@
   height: 2px;
   background-color: var(--color-paper-3);
   mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
-}
-
-.calendar-actions button {
-  min-height: 48px;
-  border-radius: var(--radius-soft);
-  font-size: 1.0625rem;
-  font-weight: 500;
 }
 
 #clearDate {
@@ -462,7 +364,7 @@
     inset: auto 0 0;
     width: auto;
     max-height: calc(100dvh - 24px);
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     opacity: 1;
     translate: 0 100%;
   }
@@ -493,7 +395,7 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
-    padding: 22px 10px 5px 20px;
+    padding: 24px 10px 4px 20px;
     border-bottom: 1px solid var(--color-line);
     touch-action: none;
   }
@@ -502,15 +404,15 @@
     content: "";
     position: absolute;
     top: 10px;
-    left: calc(50% - 20px);
-    width: 40px;
+    left: calc(50% - 24px);
+    width: 48px;
     height: 4px;
     border-radius: 2px;
     background-color: var(--color-paper-3);
   }
 
   .calendar-head h2 {
-    font-size: 1.375rem;
+    font-size: var(--text-dialog);
     line-height: 1.2;
   }
 
@@ -521,7 +423,7 @@
     height: 44px;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-field);
+    border-radius: var(--radius-small);
     background: none;
     color: inherit;
     font-size: 1.5rem;
@@ -532,11 +434,11 @@
   }
 
   .calendar-body {
-    padding: 14px calc((100% - min(100%, 420px)) / 2 + 6px) 6px;
+    padding: 16px calc((100% - min(100%, 420px)) / 2 + 8px) 8px;
   }
 
   .calendar-month {
-    padding-inline: 14px;
+    padding-inline: 16px;
   }
 
   .calendar-actions {
@@ -555,7 +457,7 @@
   }
 
   .calendar-actions {
-    padding-block: 10px calc(10px + var(--safe-bottom));
+    padding-block: 8px calc(8px + var(--safe-bottom));
   }
 }
 

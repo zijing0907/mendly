@@ -30,24 +30,13 @@
 /* Only an outline, like the fields, so the page's own button stays the main one */
 .social .btn {
   flex: 1 1 0;
-  gap: 12px;
   margin: 0;
-  border: 1.5px solid var(--color-edge);
-  border-radius: var(--radius-field);
-  background-color: var(--color-field);
+  border-color: var(--color-edge);
   color: var(--color-ink);
-  transition:
-    border-color 200ms var(--ease-out),
-    background-color 200ms var(--ease-out);
 }
 
 .social .btn:is(:hover, :focus-visible) {
   border-color: var(--color-accent);
-  background-color: var(--blush);
-}
-
-.social .btn:active {
-  background-color: oklch(92% 0.032 20);
 }
 
 .social .icon {

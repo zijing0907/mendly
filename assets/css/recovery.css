@@ -15,7 +15,7 @@
   flex-direction: column;
   max-width: calc(480px + var(--side) * 2);
   min-height: calc(100svh - var(--auth-header-height));
-  padding: clamp(16px, 13vh - 58px, 80px) var(--side) 24px;
+  padding: clamp(16px, 13vh - 56px, 80px) var(--side) 24px;
   line-height: 24px;
 }
 
@@ -44,10 +44,10 @@
 
 /* --- The words. The longest heading just fits on one line. --- */
 .recovery h1 {
-  margin-top: 22px;
+  margin-top: 24px;
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: 2.125rem;
+  font-size: 2rem;
   letter-spacing: var(--tracking-display);
   line-height: 1.15;
   text-align: center;
@@ -80,7 +80,7 @@
   grid-area: 2 / 1;
   width: 20px;
   height: 20px;
-  margin: calc((var(--field-height) - 20px) / 2) 0 0 16px;
+  margin: 14px 0 0 16px;
   pointer-events: none;
 }
 
@@ -104,7 +104,7 @@
 .recovery .field-error:not(:empty) {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .recovery .field-error:not(:empty)::before {
@@ -118,13 +118,11 @@
 
 /* Help and error take turns on lines of the same height, so nothing moves */
 .recovery .field-note {
-  min-height: 18px;
-  margin-top: 3px;
-  line-height: 18px;
+  min-height: 20px;
 }
 
 .recovery .password-rules ~ :is(.field-note, .field-error:not(:empty)) {
-  min-height: 18px;
+  min-height: 20px;
   margin-top: var(--space-xs);
 }
 
@@ -134,42 +132,17 @@
 
 /* --- The button, and the way back --- */
 .recovery .btn {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .recovery .form-fields:has(> .form-field:last-child .field-note) {
   margin-bottom: 0;
 }
 
-/* Not yet, or at work: it doesn't rise under the pointer */
-.recovery .btn:is(:disabled, [aria-disabled="true"]) {
-  box-shadow: none;
-}
-
-/* Grey as long as it can't be pressed. The words are a little darker here (4.5:1),
-   and step 2's button is really off, so that one is grey without scripts too. */
-.recovery .btn:disabled {
-  --color-off: oklch(87% 0.007 60);
-  --color-off-ink: oklch(46% 0.012 40);
-}
-
-@media not (scripting: none) {
-  .recovery .btn {
-    --color-off-ink: oklch(46% 0.012 40);
-  }
-}
-
-/* At work it is a lighter rose, with a turning ring before the words */
-.recovery .btn.is-busy {
-  flex-direction: row-reverse;
-  background-color: oklch(53% 0.085 8);
-  color: var(--color-accent-ink);
-}
-
 .recovery-back {
   display: flex;
   justify-content: center;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .recovery :is(.recovery-back, .recovery-email) a {
@@ -279,12 +252,12 @@
   }
 
   .recovery-words {
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   /* What is wrong with a password takes two lines here */
   .recovery .password-rules ~ :is(.field-note, .field-error:not(:empty)) {
-    min-height: 36px;
+    min-height: 40px;
   }
 
   .recovery .form-fields {

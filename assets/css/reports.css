@@ -8,14 +8,14 @@
    1. THE PHOTOS: the one that somebody has reported is large, and the others are beside it
    ========================================================================== */
 .report-photos {
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .report-photos.is-about-one {
   display: grid;
   grid-template-columns: minmax(0, 644fr) minmax(0, 225fr);
   align-items: start;
-  gap: 14px;
+  gap: 16px;
 }
 
 /* Without others it has the room for itself, but doesn't fill the window */
@@ -29,7 +29,7 @@
 
 .report-photos .case-shots {
   grid-template-columns: repeat(auto-fill, minmax(150px, 225px));
-  gap: 14px;
+  gap: 16px;
   margin-top: 0;
 }
 
@@ -41,17 +41,17 @@
   display: block;
   width: 100%;
   aspect-ratio: 225 / 132;
-  border-radius: 12px;
+  border-radius: var(--radius-soft);
   background-color: var(--color-paper-2);
   object-fit: cover;
 }
 
 .report-photos .case-shots a {
-  border-radius: 12px;
+  border-radius: var(--radius-soft);
 }
 
 .report-photos :is(p, figcaption) {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--color-hint);
   font-size: 1.0625rem;
   line-height: 25px;
@@ -69,7 +69,7 @@
 .report-review {
   max-width: 48em;
   margin-top: 16px;
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
   line-height: 1.5;
 }
 
@@ -78,7 +78,7 @@
 }
 
 .report-reply {
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .report-reply h3 {
@@ -95,12 +95,12 @@
    ========================================================================== */
 @media (max-width: 800px), (max-height: 520px) {
   .report-photos {
-    margin-top: 11px;
+    margin-top: 12px;
   }
 
   .report-photos.is-about-one {
     grid-template-columns: minmax(0, 259fr) minmax(0, 109fr);
-    gap: 11px;
+    gap: 12px;
   }
 
   .report-photos.is-about-one .case-photo img {
@@ -109,7 +109,7 @@
 
   .report-photos .case-shots {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 11px;
+    gap: 12px;
   }
 
   .report-photos.is-about-one .case-shots :is(img, video) {
@@ -117,7 +117,7 @@
   }
 
   .report-photos :is(p, figcaption) {
-    margin-top: 5px;
+    margin-top: 4px;
     font-size: 1rem;
     line-height: 22px;
   }
@@ -133,12 +133,12 @@
   }
 
   .report-review {
-    margin-top: 13px;
+    margin-top: 12px;
     font-size: 1.0625rem;
   }
 
   .report-reply {
-    margin-top: 14px;
+    margin-top: 16px;
   }
 
   .report-reply h3 {
