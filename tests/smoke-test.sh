@@ -540,7 +540,7 @@ expect "$G" "pages/service-details.php?id=$farah_service" 200
 checks=$((checks + 1))
 experts=$(curl -s "$BASE/pages/experts.php" | grep -c '<li class="expert"')
 services=$(curl -s "$BASE/pages/browse-services.php" | grep -oE 'id="resultCount"[^>]*>[0-9]+' | grep -oE '[0-9]+$')
-figures=$(curl -s "$BASE/pages/about.php" | grep -oE 'class="figure">[^<]+' | head -2 | sed 's/.*>//' | tr '\n' ' ')
+figures=$(curl -s "$BASE/pages/about.php" | grep -oE 'php"><strong>[0-9]+' | sed 's/.*>//' | tr '\n' ' ')
 [[ "$figures" == "$experts $services " ]] \
   || fail "the About page counts '$figures', but customers can see $experts experts and $services services"
 
