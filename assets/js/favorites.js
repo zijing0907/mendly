@@ -17,8 +17,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // It asks for what should be true afterwards, so another try does no harm
   async function toggle(serviceId, button, isUndo = false) {
     const hadFocus = document.activeElement === button;
+    const isWanted = button?.getAttribute('aria-pressed') !== 'true';
 
     if (button) {
       button.disabled = true;
@@ -30,7 +32,11 @@ document.addEventListener('DOMContentLoaded', () => {
         headers: csrfHeaders({
           'Content-Type': 'application/x-www-form-urlencoded',
         }),
-        body: 'service_id=' + encodeURIComponent(serviceId),
+        body: new URLSearchParams({
+          service_id: serviceId,
+          save: isWanted ? 1 : 0,
+          ...(isUndo && { undo: 1 }),
+        }),
       });
 
       if (response.status === 401) {
@@ -46,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       heartsOf(serviceId).forEach((heart) => showState(heart, isFavorited));
       say(
-        isFavorited ? 'Saved to favourites' : 'Removed from favourites',
+        isFavorited ? 'Saved' : 'Removed from Saved',
         isUndo ? null : serviceId
       );
     } catch (error) {
@@ -76,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       button.setAttribute(
         'aria-label',
-        isFavorited ? 'Remove from favorites' : 'Save to favorites'
+        isFavorited ? 'Remove from Saved' : 'Save'
       );
     }
   }
@@ -118,4 +124,25 @@ document.addEventListener('DOMContentLoaded', () => {
     toast?.addEventListener(type, () => clearTimeout(timer))
   );
   ['pointerleave', 'focusout'].forEach((type) => toast?.addEventListener(type, leave));
+
+  // A page that the browser has kept shows its hearts as they were. Somebody may have taken one
+  // out on Saved meanwhile. (Browse Services looks after its own list.)
+  window.addEventListener('pageshow', async ({ persisted }) => {
+    if (!persisted || document.getElementById('browseFound')) return;
+    try {
+      const response = await fetch(window.location.href, { cache: 'no-store' });
+      const now = new DOMParser().parseFromString(
+        await response.text(),
+        'text/html'
+      );
+      now.querySelectorAll(HEARTS).forEach((heart) => {
+        const isFavorited = heart.getAttribute('aria-pressed') === 'true';
+        heartsOf(heart.dataset.serviceId).forEach((old) =>
+          showState(old, isFavorited)
+        );
+      });
+    } catch {
+      // No connection: they stay as they are
+    }
+  });
 });

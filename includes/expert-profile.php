@@ -70,12 +70,12 @@ function photoOfExpert(array $expert, array $services): ?string
 }
 
 // What they repair, from the categories of their services: "Plushie and doll repair". Those
-// with the most services come first, three at most.
-function craftsInWords(array $services): string
+// with the most services come first, three ($most) at most.
+function craftsInWords(array $services, int $most = 3): string
 {
     $crafts = array_count_values(array_map(fn(array $service): string => str_replace('&', 'and', mb_strtolower($service['category_name'])), $services));
     arsort($crafts);
-    return ucfirst(implode(', ', array_slice(array_keys($crafts), 0, 3)));
+    return ucfirst(implode(', ', array_slice(array_keys($crafts), 0, $most)));
 }
 
 // How soon they usually reply, in words, or '' as long as that can't be said. For each
@@ -143,24 +143,38 @@ function similarExperts(mysqli $conn, int $expertId, array $services): string
 // "terms": "From RM 45 · 3–5 days"
 function servicesOf(mysqli $conn, int $expertId): array
 {
+    return servicesOfEach($conn, [$expertId])[$expertId] ?? [];
+}
+
+// The same for several experts with one query: the number of each => their services
+function servicesOfEach(mysqli $conn, array $expertIds): array
+{
+    if (!$expertIds) {
+        return [];
+    }
     $services = [];
-    foreach (allRows($conn, "SELECT s.service_id, s.category_id, s.title, s.starting_price, s.estimated_duration,
+    foreach (allRows($conn, "SELECT s.expert_id, s.service_id, s.category_id, s.title, s.starting_price, s.estimated_duration,
             c.category_name, c.image_path AS craft_photo, i.image_path
         FROM services s
         INNER JOIN categories c ON c.category_id = s.category_id
         LEFT JOIN service_images i ON i.service_id = s.service_id
-        WHERE s.expert_id = ? AND s.status = 'active'
-        ORDER BY s.service_id, i.display_order, i.image_id", [$expertId]) as $row) {
+        WHERE s.expert_id IN (" . marksFor($expertIds) . ") AND s.status = 'active'
+        ORDER BY s.service_id, i.display_order, i.image_id", $expertIds) as $row) {
         $services[$row['service_id']] ??= $row + ['photos' => []];
         $services[$row['service_id']]['photos'][] = (string) $row['image_path'];
     }
-    return array_map(fn(array $service): array => $service + [
-        'photo' => servicePhoto($service['photos'][0], $service['craft_photo'], $service['title']),
-        'terms' => implode(' · ', array_filter([
-            $service['starting_price'] > 0 ? 'From ' . ringgit((float) $service['starting_price']) : 'Price on request',
-            durationText($service['estimated_duration']),
-        ])),
-    ], array_values($services));
+
+    $each = [];
+    foreach ($services as $service) {
+        $each[$service['expert_id']][] = $service + [
+            'photo' => servicePhoto($service['photos'][0], $service['craft_photo'], $service['title']),
+            'terms' => implode(' · ', array_filter([
+                $service['starting_price'] > 0 ? 'From ' . ringgit((float) $service['starting_price']) : 'Price on request',
+                durationText($service['estimated_duration']),
+            ])),
+        ];
+    }
+    return $each;
 }
 
 // ---------------------------------------------------------------------

@@ -1,54 +1,26 @@
 <?php
-require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
-header('Content-Type: application/json');
+require_once __DIR__ . '/../includes/helpers.php';   // starts the session, checks the CSRF token
+require_once __DIR__ . '/../includes/favorites.php';
+/** @var mysqli $conn */
 
-if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'customer') {
-    http_response_code(401);
-    echo json_encode(['error' => 'not_logged_in']);
-    exit;
-}
+// The heart of a service, on every page that has one. save=1 saves it, and save=0 takes it out
+// again. With undo=1 it comes back in its old place on Saved. Without "save" it changes to the
+// other, as it always did.
+answerJson(function () use ($conn): array {
+    if (currentRole() !== 'customer') {
+        throw new Refusal('not_logged_in', 401);
+    }
+    $customerId = (int) $_SESSION['user_id'];
+    $serviceId  = (int) filter_var($_POST['service_id'] ?? 0, FILTER_VALIDATE_INT);
+    if ($serviceId <= 0) {
+        throw new Refusal('invalid_service', 400);
+    }
 
-require_once __DIR__ . '/../includes/db.php';
-
-$customerId = (int) $_SESSION['user_id'];
-$serviceId  = (int) ($_POST['service_id'] ?? 0);
-
-if ($serviceId <= 0) {
-    http_response_code(400);
-    echo json_encode(['error' => 'invalid_service']);
-    exit;
-}
-
-// Check whether it's already favorited
-$checkStmt = mysqli_prepare(
-    $conn,
-    "SELECT favorite_id FROM favorites WHERE customer_id = ? AND service_id = ?"
-);
-mysqli_stmt_bind_param($checkStmt, 'ii', $customerId, $serviceId);
-mysqli_stmt_execute($checkStmt);
-$existing = mysqli_fetch_assoc(mysqli_stmt_get_result($checkStmt));
-mysqli_stmt_close($checkStmt);
-
-if ($existing) {
-    // Already favorited — remove it
-    $deleteStmt = mysqli_prepare($conn, "DELETE FROM favorites WHERE favorite_id = ?");
-    mysqli_stmt_bind_param($deleteStmt, 'i', $existing['favorite_id']);
-    mysqli_stmt_execute($deleteStmt);
-    mysqli_stmt_close($deleteStmt);
-
-    mysqli_close($conn);
-    echo json_encode(['favorited' => false]);
-} else {
-    // Not favorited yet — add it
-    $insertStmt = mysqli_prepare(
-        $conn,
-        "INSERT INTO favorites (customer_id, service_id) VALUES (?, ?)"
-    );
-    mysqli_stmt_bind_param($insertStmt, 'ii', $customerId, $serviceId);
-    mysqli_stmt_execute($insertStmt);
-    mysqli_stmt_close($insertStmt);
-
-    mysqli_close($conn);
-    echo json_encode(['favorited' => true]);
-}
-?>
+    $isWanted = isset($_POST['save']) ? $_POST['save'] === '1' : !isSaved($conn, $customerId, 'service', $serviceId);
+    if ($isWanted) {
+        keepService($conn, $customerId, $serviceId, isset($_POST['undo']));
+    } else {
+        unsave($conn, $customerId, 'service', $serviceId);
+    }
+    return ['favorited' => $isWanted];
+});

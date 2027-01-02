@@ -36,7 +36,7 @@ if ($role === 'expert') {
     $accountLinks = [
         ['pages/profile.php',     'Profile'],
         ['pages/my-requests.php', 'My Requests'],
-        ['pages/wishlist.php',    'Favorites'],
+        ['pages/wishlist.php',    'Saved'],
         ['pages/my-requests.php?tab=completed', 'Write a Review'],
     ];
 }

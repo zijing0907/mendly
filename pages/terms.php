@@ -107,8 +107,8 @@ require_once __DIR__ . '/../includes/auth.php';      // REMEMBER_DAYS
                 <p>
                     Your name, email address, phone number, state and city, and a
                     photo of you if you add one. Later also your requests and their
-                    photos, your chats, reviews and favourites, and what you write
-                    to us on the Contact page. For a repair expert, also the
+                    photos, your chats and reviews, the services and experts you
+                    save, and what you write to us on the Contact page. For a repair expert, also the
                     business name, years of experience, description, services with
                     their prices and photos, and what the team decided about the
                     profile. Your password is stored scrambled, so nobody can read

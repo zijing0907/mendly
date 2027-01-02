@@ -1,107 +1,421 @@
-/* Hallmark · page: My Wishlist · shape: the count and filter in the band, the saved service cards below · redesign: full · system: design.md */
-/* Hallmark · dropped assets/js/main.js · the file is empty */
-/* Hallmark · dropped 🌿 · 30a names the emoji in the page's title */
+/* ==========================================================================
+   SAVED (pages/wishlist.php), after expert-shared.css and my-account.css, where the heading, the
+   tabs and the notes come from
+   1. The head   2. The list   3. Messages   4. Tablet   5. Phone
+   ========================================================================== */
+:root {
+  --color-star: #d4960f; /* the gold of a star that stands beside its number */
+  --color-pause: #855512; /* why something can't be requested */
+  --mark-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7.5v5M12 16.3v.1'/%3E%3C/svg%3E");
+}
 
 /* ==========================================================================
-   MY WISHLIST
-   The cards themselves are in service-card.css, shared with Browse Services.
+   1. THE HEAD
    ========================================================================== */
-/* The title on the left; how many and which kind on the right */
-.wishlist-head .wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-lg) var(--space-2xl);
+.saved {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
 
-.wishlist-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-md) var(--space-xl);
+.saved > :not(h1, .saved-more) {
+  grid-column: 1 / -1;
 }
 
-.wishlist-count {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-xs);
-  line-height: 48px; /* on one line with the field beside it */
+.saved-more {
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
-.wishlist-count strong {
-  font-size: var(--text-head);
+.saved .account-tabs a {
+  gap: 0.3em; /* before the number */
 }
 
-.wishlist-filter {
-  width: 300px;
+/* A message at the bottom of the window never has to lie on the last button */
+.expert-page:has(.saved) {
+  padding-bottom: 110px;
 }
 
-.wishlist-filter .field-label {
-  margin-bottom: var(--space-2xs);
+.saved .work-note {
+  margin-top: 20px;
 }
 
-.wishlist-filter .field {
+.work-note h2 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  outline: 0; /* the keyboard only comes here when the last heart is gone */
+}
+
+/* ==========================================================================
+   2. THE LIST
+   ========================================================================== */
+.saved-list {
+  margin-top: 20px;
+  padding-inline: 23px;
+  border-radius: var(--radius-large);
+  background-color: var(--color-white);
+}
+
+.saved-item {
+  position: relative;
+  display: grid;
+  grid-template:
+    ". . . . ." 1fr
+    "photo title terms button heart" auto
+    "photo line terms button heart" auto
+    "photo rating terms button heart" auto
+    ". . . . ." 1fr / 232px minmax(0, 1fr) 224px 208px 58px;
+  column-gap: 28px;
+  padding-block: 20px 21px;
+}
+
+/* A stitched line between two rows */
+.saved-item + .saved-item::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+.saved-photo {
+  grid-area: 1 / 1 / -1;
+  align-self: center;
+  aspect-ratio: 232 / 161;
+  border-radius: var(--radius-soft);
+  background-color: var(--color-paper-2);
+  overflow: hidden;
+}
+
+.saved-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Nobody has uploaded one: the initials */
+.saved-none {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.is-gone .saved-photo {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+
+.saved-item h2 {
+  grid-area: title;
+  font-size: 1.625rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.saved-item h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.saved-item h2 a:hover,
+.saved-photo:hover + h2 a {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+}
+
+.saved-line {
+  grid-area: line;
+  margin-top: 2px;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.saved-rating {
+  grid-area: rating;
+  margin-top: 4px;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.saved-rating .icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 2px;
+  vertical-align: -0.15em;
+}
+
+/* The price above how long it takes, or the place above the years */
+.saved-terms {
+  grid-area: terms;
+  align-self: center;
+  line-height: 1.35;
+}
+
+.saved-terms :is(b, span) {
+  display: block;
+}
+
+.saved-terms b {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.saved-terms span {
+  color: var(--color-hint);
+  font-size: 1.1875rem;
+}
+
+.saved-terms i {
+  display: none; /* the comma is for a phone, where it is one line */
+}
+
+.saved-notice {
+  color: var(--color-pause);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.saved-item .btn {
+  grid-area: button;
+  align-self: center;
+  min-height: 57px;
+  padding-inline: 12px;
+  background-color: var(--color-white);
+  color: var(--color-accent);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.saved-item .btn > span {
+  overflow: visible;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal; /* "See what Jason offers" can need two lines */
+}
+
+.saved-item .btn:hover {
+  background-color: var(--color-blush);
+}
+
+.saved-heart {
+  grid-area: heart;
+  place-self: center;
+  display: grid;
+  place-content: center;
+  width: 48px;
   height: 48px;
-  font-size: var(--text-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-soft);
+  background: none;
+  color: var(--color-accent);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
 }
 
-.wishlist {
-  padding-top: var(--space-xl);
+.saved-heart .icon {
+  width: 29px;
+  height: 29px;
 }
 
-/* Fewer and larger than on Browse Services: three across at most */
-.wishlist .service-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+.saved-heart:hover {
+  background-color: var(--color-blush);
 }
 
-/* --- Taking a card away --- */
-.service-card.removing {
-  animation: card-away var(--dur-short) var(--ease-out) forwards;
+/* ==========================================================================
+   3. MESSAGES: dark when it has worked, pink when it hasn't
+   ========================================================================== */
+.toast {
+  min-height: 60px;
+  font-weight: 600;
 }
 
-@keyframes card-away {
-  to {
-    opacity: 0;
-    transform: scale(0.97);
+.toast :is(a, button) {
+  font-weight: 700;
+}
+
+.toast:not(.toast-done) {
+  --color-focus: var(--color-accent);
+  border-color: var(--color-paper-3);
+  background-color: var(--color-blush);
+  color: var(--color-accent);
+}
+
+.toast:not(.toast-done)::before {
+  content: "";
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  mask: var(--mark-alert) center / contain no-repeat;
+}
+
+/* ==========================================================================
+   4. TABLET: the price is below the words, and the heart above the button
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .saved-item {
+    grid-template:
+      ". . . ." 1fr
+      "photo title button heart" auto
+      "photo line button heart" auto
+      "photo terms button heart" auto
+      "photo rating button heart" auto
+      ". . . ." 1fr / 190px minmax(0, 1fr) 184px 48px;
+    column-gap: 20px;
+  }
+
+  .saved-item h2 {
+    font-size: 1.375rem;
+  }
+
+  .saved-line {
+    font-size: 1.125rem;
+  }
+
+  .saved-terms,
+  .saved-terms :is(b, span) {
+    font-size: 1.0625rem;
+  }
+
+  .saved-rating {
+    margin-top: 2px;
+    font-size: 1.0625rem;
+  }
+
+  .saved-item .btn {
+    min-height: 52px;
+    font-size: 1.0625rem;
   }
 }
 
-.wishlist-toast {
-  position: fixed;
-  right: var(--gutter);
-  bottom: var(--space-lg);
-  left: var(--gutter);
-  z-index: var(--z-widget);
-  display: grid;
-  justify-items: center;
-  pointer-events: none;
+@media (min-width: 641px) and (max-width: 820px) {
+  .saved-item {
+    grid-template-columns: 150px minmax(0, 1fr) 160px 48px;
+    column-gap: 16px;
+  }
 }
 
-.wishlist-toast p {
-  padding: var(--space-sm) var(--space-lg);
-  border: 2px solid var(--color-ink); /* shows on the page and on the footer */
-  border-radius: var(--radius-card);
-  background-color: var(--color-paper);
-  font-weight: 600;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(var(--space-xs));
-  transition:
-    opacity var(--dur-short) var(--ease-out),
-    transform var(--dur-short) var(--ease-out),
-    visibility var(--dur-short);
-}
-
-.wishlist-toast .show {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-
+/* ==========================================================================
+   5. PHONE: a small photo beside the words, the heart in the corner, the button below both
+   ========================================================================== */
 @media (max-width: 640px) {
-  .wishlist-controls,
-  .wishlist-filter {
-    width: 100%;
+  .expert-page:has(.saved) {
+    padding-bottom: 104px;
+  }
+
+  .saved {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .saved-more {
+    order: 1;
+    align-self: center;
+    margin-top: 12px;
+    font-size: 1.0625rem;
+  }
+
+  .saved-list,
+  .saved .work-note {
+    margin-top: 13px;
+  }
+
+  .work-note h2 {
+    font-size: 1.4375rem;
+  }
+
+  .saved-list {
+    padding-inline: 13px;
+  }
+
+  .saved-item {
+    grid-template:
+      "photo title" auto
+      "photo line" auto
+      "photo terms" auto
+      "photo rating" auto
+      "photo ." 1fr
+      "button button" auto / 104px minmax(0, 1fr);
+    column-gap: 14px;
+    padding-block: 14px 15px;
+  }
+
+  .saved-photo {
+    grid-area: photo;
+    align-self: start;
+    aspect-ratio: 123 / 132;
+    border-radius: 10px;
+  }
+
+  .saved-item h2 {
+    padding-right: 30px; /* the heart */
+    font-size: 1.125rem;
+    line-height: 1.25;
+  }
+
+  .saved-line {
+    margin-top: 1px;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .saved-terms,
+  .saved-terms :is(b, span) {
+    display: block;
+    color: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .saved-terms.saved-notice {
+    color: var(--color-pause);
+  }
+
+  .saved-list:not(.saved-experts) .saved-terms :is(b, span, i) {
+    display: inline;
+    font-style: normal;
+  }
+
+  .saved-experts .saved-terms:not(.saved-notice) :is(b, span) {
+    font-weight: 400;
+  }
+
+  .saved-rating {
+    margin-top: 1px;
+    font-size: 1rem;
+  }
+
+  .saved-rating .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .saved-item .btn {
+    min-height: 48px;
+    margin-top: 12px;
+    font-size: 1.0625rem;
+  }
+
+  .saved-heart {
+    position: absolute;
+    top: 5px;
+    right: -10px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .saved-heart .icon {
+    width: 24px;
+    height: 24px;
   }
 }

@@ -37,7 +37,7 @@ $filters = filtersInUse($choices, $expertName);
                     <button
                         class="wishlist-heart<?php echo $service['is_favorite'] ? ' active' : ''; ?>"
                         type="button"
-                        aria-label="<?php echo $service['is_favorite'] ? 'Remove from favorites' : 'Save to favorites'; ?>"
+                        aria-label="<?php echo $service['is_favorite'] ? 'Remove from Saved' : 'Save'; ?>"
                         aria-describedby="service<?php echo $id; ?>"
                         aria-pressed="<?php echo $service['is_favorite'] ? 'true' : 'false'; ?>"
                         data-service-id="<?php echo $id; ?>"

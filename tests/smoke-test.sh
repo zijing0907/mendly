@@ -284,6 +284,26 @@ reply="$(heart "$C" "$CT" save=2)$(heart "$C" "$CT" save=2)$(heart "$C" "$CT" un
 reply+="$(heart "$C" "$CT" save=7)$(heart "$C" wrong save=2)$(heart "$G" "$(token "$G" pages/experts.php)" save=2)"
 [[ "$reply" == '{"saved":true} 200 {"saved":true} 200 {"saved":false} 200 '*' 404 '*' 403 '*' 401 ' ]] \
   || fail "an expert can't be saved, or by somebody who mustn't: $reply"
+# Saved: a heart says what should be true afterwards, so the same twice is once. Undo brings a service
+# back into its old place, and nobody can save one that customers don't see (10).
+mark() { curl -s -w ' %{http_code} ' -b "$C" -H "X-CSRF-Token: $CT" -d "$1" "$BASE/api/toggle-favorite.php"; }
+checks=$((checks + 1))
+saved() { curl -s -b "$C" "$BASE/pages/wishlist.php${1:-}" | tr -s '[:space:]' ' '; }
+order() { saved | grep -oE 'data-id="[0-9]+" data-saved="[0-9]+"' | tr '\n' ' '; }
+before=$(order)
+reply="$(mark 'service_id=1&save=1')$(mark 'service_id=1&save=0')$(mark 'service_id=1&save=0')$(saved | grep -c 'data-id="1"') "
+reply+="$(mark 'service_id=1&save=1&undo=1')$(mark 'service_id=1&save=1&undo=1')$(mark 'service_id=10&save=1&undo=1')"
+[[ "$reply" == '{"favorited":true} 200 {"favorited":false} 200 {"favorited":false} 200 0 {"favorited":true} 200 {"favorited":true} 200 '*' 404 ' \
+   && -n "$before" && "$(order)" == "$before" ]] || fail "a service can't be saved, removed and put back: $reply"
+# Both tabs, and what the buttons lead to. An expert and their services are saved apart.
+checks=$((checks + 1))
+number=$(saved | grep -oE 'data-id=' | wc -l | tr -d ' ')
+heart "$C" "$CT" save=1 > "$WORK/body"
+page=$(saved)
+[[ "$page" == *">Services <span data-count=\"services\">$number</span>"*'data-count="experts">1</span>'*'href="pages/submit-request.php?service=1"'* \
+   && "$(saved '?tab=experts')" == *'data-count="services">'"$number"'</span>'*'data-name="Alex Tan"'*'href="pages/login.php?expert=1&amp;then=message"'* ]] \
+  || fail "Saved doesn't show what a customer has saved"
+expect "$C" 'pages/login.php?expert=1&then=message' 302 'pages/messages.php?service='
 checks=$((checks + 1))
 page=$(curl -s -b "$C" "$BASE/api/chat-fetch.php?action=list")
 [[ "$page" == *'"key":"request-1","title":"Louis Vuitton Bag"'*'"preview":"You: Smoke test message"'* ]] \
@@ -330,11 +350,21 @@ checks=$((checks + 1))
 reply=$(pause pause)
 expect "$C" "pages/submit-request.php?service=1" 302 "pages/expert-profile.php?id=1"
 page=$(curl -s "$BASE/pages/expert-profile.php?id=1")
+kept=$(saved)
 reply+=$(curl -s -w ' %{http_code} ' -b "$C" -H 'Accept: application/json' -H "X-CSRF-Token: $CT" -d item_name=Bag -d repair_description=Torn \
   -d handover_method=chat "$BASE/pages/submit-request.php?service=1")
 reply+=$(pause resume)
 [[ "$reply" == *'msg=paused{"errors":{"form":"Alex isn'*' new requests right now."}} 422 '*msg=resumed \
    && "$page" == *'Not taking new requests'*'Find similar experts'* && "$page" != *profile-bar* ]] || fail "an expert gets requests during a break: $reply"
+# On Saved such a service stays, and so does one that isn't offered any more. Neither can be requested.
+checks=$((checks + 1))
+shown() { curl -s -o /dev/null -b "$E" -d "action=$1" -d service_id=1 -d "csrf_token=$ET" "$BASE/actions/service-action.php"; }
+shown deactivate
+page=$(saved)
+shown activate
+[[ "$kept$page" != *'submit-request.php?service=1"'* && "$kept" == *'Not taking new requests'*'href="pages/messages.php?service=1"'* \
+   && "$page" == *'Alex no longer offers this.'*'href="pages/expert-profile.php?id=1"><span>See Alex’s profile'* && "$(saved)" == *'submit-request.php?service=1"'* ]] \
+  || fail "Saved doesn't say that a service can't be requested"
 
 echo "== Admin"
 A="$WORK/admin"

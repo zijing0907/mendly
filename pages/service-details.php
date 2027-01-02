@@ -118,9 +118,11 @@ if ($customerId) {
 // Visitors log in first, and then get what they wanted (includes/auth.php)
 $loginThen = fn(string $then): string => "pages/login.php?service=$serviceId&amp;then=$then";
 
-// Back to the results, or to the profile of the expert for somebody who has chosen the service there
+// Back to the results, to Saved, or to the profile of the expert for somebody who has chosen the
+// service there
 [$ofExpert, $cameFrom] = profileAt($_SERVER['HTTP_REFERER'] ?? '');
 $isFromExpert          = $ofExpert === (int) $service['expert_id'] && $cameFrom !== $serviceId;
+$toSaved               = savedAt($_SERVER['HTTP_REFERER'] ?? '');
 
 // What an expert reads in the place of the buttons, above all about their own service
 $isOwn      = $expertId === (int) $service['expert_id'];
@@ -139,7 +141,7 @@ $similar = $service['accepting_requests'] || $expertId ? '' : similarExperts($co
 // The heart: beside the way back or the category, and again above the enlarged photos
 $heart = fn(string $words, string $class): string => '<button type="button" class="favorite-btn ' . $class . ($service['is_favorite'] ? ' active' : '')
     . '" data-service-id="' . $serviceId . '" data-login="' . $loginThen('save') . '" aria-pressed="' . ($service['is_favorite'] ? 'true' : 'false') . '"'
-    . ($words === '' ? ' aria-label="' . ($service['is_favorite'] ? 'Remove from' : 'Save to') . ' favorites"' : '') . '>' . icon('heart') . $words . '</button>';
+    . ($words === '' ? ' aria-label="' . ($service['is_favorite'] ? 'Remove from Saved' : 'Save') . '"' : '') . '>' . icon('heart') . $words . '</button>';
 ?>
 
 <!DOCTYPE html>
@@ -188,6 +190,8 @@ $heart = fn(string $words, string $class): string => '<button type="button" clas
             <a href="<?php echo e(profileUrl($ofExpert, $cameFrom)); ?>" class="details-link details-back"><?php echo icon('arrow-left'); ?> <span>Back to <?php echo e($firstName); ?></span></a>
         <?php elseif ($isOwn): ?>
             <a href="pages/my-services.php" class="details-link details-back"><?php echo icon('arrow-left'); ?> <span>Back to My services</span></a>
+        <?php elseif ($toSaved !== ''): ?>
+            <a href="<?php echo $toSaved; ?>" class="details-link details-back"><?php echo icon('arrow-left'); ?> <span>Back to saved</span></a>
         <?php else: ?>
             <a href="<?php echo e(browseReturnUrl($conn)); ?>" class="details-link details-back" id="backToResults"><?php echo icon('arrow-left'); ?> <span>Back to results</span></a>
         <?php endif; ?>

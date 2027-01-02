@@ -7,7 +7,7 @@
 
 Mendly connects people who want to **repair rather than replace** their belongings with independent repair
 artisans in Malaysia: tailors, cobblers, book binders, plushie "doctors" and leather workers. Customers browse
-services, save favourites, submit repair requests with photos, chat with the expert, and review the finished
+services, save services and experts, submit repair requests with photos, chat with the expert, and review the finished
 job. Experts list services and move each request through a tracked workflow that sends automatic chat updates
 to the customer.
 
@@ -22,7 +22,7 @@ licence, their size and the site's Content-Security-Policy have been checked.
 **Customers**
 - Browse and search services with filters for category, location, price and rating, plus sorting and pagination
 - Service detail pages with a photo gallery, expert profile and reviews
-- Favourites / wishlist, toggled in place with `fetch()`
+- Saved services and experts, removed in place with `fetch()` and an Undo
 - Request a repair with up to 5 photos, a preferred date and a way to hand the item over; cancel until a quote is
   accepted
 - **My requests:** tabs, search and sorting, with what needs an answer first. Each card opens to show how far the
@@ -266,7 +266,7 @@ database. CI runs the same script on every push.
 ├── index.php        home page (the site's entry point)
 ├── pages/           every other page a visitor opens: browse, service details, login, profile, ...
 ├── actions/         form handlers: validate the POST, write to the database, redirect back
-├── api/             JSON endpoints called with fetch(): chat, favourites, reviews, quotations, request status
+├── api/             JSON endpoints called with fetch(): chat, saved services, reviews, quotations, request status
 ├── includes/        shared code, never requested directly (blocked by .htaccess)
 │   ├── db.php           connection, .env loading, shared database helpers
 │   ├── helpers.php      session, security headers, url()/redirect(), escaping, role checks, CSRF check
