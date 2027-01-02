@@ -407,7 +407,7 @@ if ($isProfile) {
 
 <?php include __DIR__ . '/home-footer.php'; ?>
 
-<?php foreach (['forms', 'tools', 'sheet', ...($isProfile ? ['leave-guard', 'service-photos', 'public-profile'] : ['account-security'])] as $script): ?>
+<?php foreach ([...($isProfile ? ['place-picker'] : []), 'forms', 'tools', 'sheet', ...($isProfile ? ['leave-guard', 'service-photos', 'public-profile'] : ['account-security'])] as $script): ?>
     <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
 <?php endforeach; ?>
 

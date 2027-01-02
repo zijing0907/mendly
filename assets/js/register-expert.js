@@ -27,7 +27,7 @@ checkForm(expertForm, {
   phone: phoneMistake,
   businessName: businessNameMistake,
   experience: needed('Please select your years of experience.'),
-  state: needed('Please select your state.'),
+  state: stateMistake,
   city: cityMistake,
   description: descriptionMistake,
   password: newPasswordNeeded('Password is required.'),

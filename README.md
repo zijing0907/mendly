@@ -79,8 +79,9 @@ licence, their size and the site's Content-Security-Policy have been checked.
 - **New passwords:** while you type, a list ticks off what a password needs, a meter goes from Weak to Strong, and
   one line says what to change: "Please add 4 more characters." An eye shows what you typed. Password managers
   and pasting work.
-- **State, then city or area:** the second list only offers places in the chosen state. All 13 states and 3 federal
-  territories of Malaysia are there, and the server checks that the two belong together.
+- **State, then city or area:** type a few letters ("ipo" finds Ipoh) or open the whole list. The second one only
+  offers places in the chosen state. All 13 states and 3 federal territories of Malaysia are there, and the server
+  checks that the two belong together.
 - A short page that says in plain words what the terms are and what Mendly stores
 - Fully responsive layout using only CSS media queries, with a slide-out drawer on mobile
 

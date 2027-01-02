@@ -356,9 +356,19 @@ const needed = (message) => (field) => (field.value.trim() ? '' : message);
 // A box to tick: ticked('Please agree to the terms.')
 const ticked = (message) => (box) => (box.checked ? '' : message);
 
+// The two lists of a place. data-typed has words that aren't one of the names,
+// and that is nothing when somebody has emptied the field (place-picker.js).
+const stateMistake = (list) => {
+  const { typed = list.value } = list.dataset;
+  if (!typed.trim()) return 'Please select your state.';
+  return typed === list.value ? '' : 'Please choose a state from the list.';
+};
+
 const cityMistake = (list) => {
   if (list.disabled) return 'Please select a state first.';
-  return list.value ? '' : 'Please select your city or area.';
+  const { typed = list.value } = list.dataset;
+  if (!typed.trim()) return 'Please select your city or area.';
+  return typed === list.value ? '' : 'Please choose a place from the list.';
 };
 
 // An email needs its full ending: ".my" or ".com", not ".c"

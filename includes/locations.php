@@ -141,7 +141,9 @@ function isCityInState(string $city, string $state): bool
 
 // The two lists of a form, with the saved place chosen in My Account. The second
 // one has the cities of all states here, so the form works without JavaScript.
-// With it, only those of the chosen state are left (section 3 in forms.js).
+// With it, only those of the chosen state are left (section 3 in forms.js), and
+// each list is a field to type in (place-picker.js, which comes before forms.js).
+// data-none is what it says when nothing fits.
 function locationFields(string $state = '', string $city = '', string $cityLabel = 'City / Area'): void
 {
     ?>
@@ -149,7 +151,7 @@ function locationFields(string $state = '', string $city = '', string $cityLabel
         <div class="form-field">
             <label class="field-label" for="state">State</label>
             <span class="select-wrap">
-                <select id="state" name="state" class="field" autocomplete="address-level1" required aria-describedby="stateError">
+                <select id="state" name="state" class="field" autocomplete="address-level1" required aria-describedby="stateError" data-none="No state like that. Check the spelling.">
                     <option value="">Select state</option>
                     <optgroup label="States"><?php echo optionList(array_keys(STATES), $state); ?></optgroup>
                     <optgroup label="Federal Territories"><?php echo optionList(array_keys(FEDERAL_TERRITORIES), $state); ?></optgroup>
@@ -161,7 +163,7 @@ function locationFields(string $state = '', string $city = '', string $cityLabel
         <div class="form-field">
             <label class="field-label" for="city"><?php echo $cityLabel; ?></label>
             <span class="select-wrap">
-                <select id="city" name="city" class="field" autocomplete="address-level2" required aria-describedby="cityError">
+                <select id="city" name="city" class="field" autocomplete="address-level2" required aria-describedby="cityError" data-none="Not in our list. Try the nearest town.">
                     <option value="">Select city or area</option>
                     <?php foreach (STATES + FEDERAL_TERRITORIES as $name => $cities): ?>
                         <optgroup label="<?php echo e($name); ?>"><?php echo optionList($cities, $name === $state ? $city : ''); ?></optgroup>
