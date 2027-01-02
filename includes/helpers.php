@@ -32,7 +32,7 @@ header('Content-Security-Policy: ' . implode('; ', [
     "style-src 'self' 'unsafe-inline'",   // style="--rating: 4.5" on the stars
     "img-src 'self' data: blob:",         // profile photos, previews of chosen files
     "media-src 'self' blob:",             // the same for videos
-    "frame-src https://www.google.com",   // the map on the Contact page
+    "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

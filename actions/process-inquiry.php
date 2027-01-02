@@ -1,76 +1,28 @@
 <?php
-require_once __DIR__ . '/../includes/helpers.php';   // starts the session, url(), e(), requireRole()
+// The form of the Contact page (pages/contact.php). What it does is in includes/contact.php.
+require_once __DIR__ . '/../includes/helpers.php';   // starts the session, checks the CSRF token
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/contact.php';
+/** @var mysqli $conn */
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: ' . url('pages/contact.php'));
-    exit;
+    redirect('pages/contact.php');
 }
 
-// 1. Read and clean the submitted fields
-$fullName    = trim($_POST['full_name'] ?? '');
-$email       = filter_var(trim($_POST['email'] ?? ''), FILTER_SANITIZE_EMAIL);
-$subjectType = trim($_POST['subject_type'] ?? '');
-$message     = trim($_POST['message'] ?? '');
-
-if (empty($fullName) || empty($email) || empty($subjectType) || empty($message)) {
-    header('Location: ' . url('pages/contact.php?status=empty#inquiry'));
-    exit;
+if (wantsJson()) {
+    answerJson(fn(): array => ['success' => true] + sendInquiry($conn));
 }
 
-if (!isFullName($fullName)) {
-    header('Location: ' . url('pages/contact.php?status=invalid_name#inquiry'));
-    exit;
+// Without scripts the page loads again. It says how it went, once, and nothing typed is lost.
+$fields = ['full_name', 'email', 'subject_type', 'message'];
+$typed  = array_map('sentText', array_combine($fields, $fields));
+try {
+    $note = ['sent' => sendInquiry($conn)['email']];
+} catch (Refusal $refusal) {
+    $note = ['errors' => $refusal->more['errors'], 'typed' => $typed];
+} catch (RuntimeException $problem) {
+    error_log('Mendly: ' . $problem->getMessage());
+    $note = ['failed' => true, 'typed' => $typed];
 }
-
-// Without a real address nobody can answer
-if (!isEmailAddress($email)) {
-    header('Location: ' . url('pages/contact.php?status=invalid_email#inquiry'));
-    exit;
-}
-
-// 2. Work out who sent it (Customer / Expert / Guest) from the email
-$userType = 'Guest';
-
-// Registered customer?
-$stmtCustomer = mysqli_prepare($conn, "SELECT customer_id FROM customers WHERE email = ?");
-mysqli_stmt_bind_param($stmtCustomer, 's', $email);
-mysqli_stmt_execute($stmtCustomer);
-mysqli_stmt_store_result($stmtCustomer);
-
-if (mysqli_stmt_num_rows($stmtCustomer) > 0) {
-    $userType = 'Customer';
-}
-mysqli_stmt_close($stmtCustomer);
-
-// Otherwise, registered expert?
-if ($userType === 'Guest') {
-    $stmtExpert = mysqli_prepare($conn, "SELECT expert_id FROM experts WHERE email = ?");
-    mysqli_stmt_bind_param($stmtExpert, 's', $email);
-    mysqli_stmt_execute($stmtExpert);
-    mysqli_stmt_store_result($stmtExpert);
-
-    if (mysqli_stmt_num_rows($stmtExpert) > 0) {
-        $userType = 'Expert';
-    }
-    mysqli_stmt_close($stmtExpert);
-}
-
-// 3. Save it to the inquiries table
-$insertStmt = mysqli_prepare(
-    $conn,
-    "INSERT INTO inquiries (full_name, email, user_type, subject_type, message) VALUES (?, ?, ?, ?, ?)"
-);
-mysqli_stmt_bind_param($insertStmt, "sssss", $fullName, $email, $userType, $subjectType, $message);
-
-if (mysqli_stmt_execute($insertStmt)) {
-    mysqli_stmt_close($insertStmt);
-    mysqli_close($conn);
-    header('Location: ' . url('pages/contact.php?status=success#inquiry'));
-    exit;
-} else {
-    mysqli_stmt_close($insertStmt);
-    mysqli_close($conn);
-    header('Location: ' . url('pages/contact.php?status=error#inquiry'));
-    exit;
-}
+$_SESSION['contact_note'] = $note;
+redirect('pages/contact.php#write');
