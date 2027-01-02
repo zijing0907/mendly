@@ -459,6 +459,34 @@ CREATE TABLE inquiry_actions (
     FOREIGN KEY (reply_id)   REFERENCES inquiry_replies(reply_id) ON DELETE SET NULL
 );
 
+-- What happened to the application of an expert (admin/experts.php). An admin can ask for details,
+-- and the expert answers ('answered', with no admin). Until somebody decides, the expert stays
+-- 'pending', so nobody else sees them. The last 'asked' without an answer after it is still open.
+CREATE TABLE application_actions (
+    action_id     INT AUTO_INCREMENT PRIMARY KEY,
+    expert_id     INT NOT NULL,
+    admin_id      INT DEFAULT NULL,
+    action        ENUM('asked', 'answered', 'approved', 'rejected', 'undone') NOT NULL,
+    status_before ENUM('pending', 'approved', 'rejected') NOT NULL,
+    note          TEXT,                             -- what was asked or answered, or the reason for a no
+    is_emailed    BOOLEAN NOT NULL DEFAULT FALSE,   -- the expert has an email that says so
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_application_actions (expert_id, action_id),
+    FOREIGN KEY (expert_id) REFERENCES experts(expert_id) ON DELETE CASCADE,
+    FOREIGN KEY (admin_id)  REFERENCES admins(admin_id)   ON DELETE SET NULL
+);
+
+-- The photos that came with an answer. Only admins and the expert see them
+-- (api/application-photo.php).
+CREATE TABLE application_photos (
+    photo_id   INT AUTO_INCREMENT PRIMARY KEY,
+    action_id  INT NOT NULL,
+    image_path VARCHAR(255) NOT NULL,
+
+    FOREIGN KEY (action_id) REFERENCES application_actions(action_id) ON DELETE CASCADE
+);
+
 -- A review that somebody finds wrong. An admin decides about it (admin/reviews.php), and until
 -- then nothing changes. Somebody has one open report about a review at most: is_open is NULL
 -- once it is handled, and NULL is never the same as another NULL.

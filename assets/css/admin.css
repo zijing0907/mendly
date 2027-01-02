@@ -1,16 +1,12 @@
-/* Hallmark · page: Admin Login, Inquiries, Experts to Review, Review Reports · shape: a brown bar over plain working tables, one file per applicant with the decision beside it, and a login label sewn on brown cloth · redesign: full · system: design.md */
+/* Hallmark · page: Admin Login, Review Reports · shape: a brown bar over plain working tables, one file per report with the decision beside it, and a login label sewn on brown cloth · redesign: full · system: design.md */
 /* Hallmark · reworded "← Back to Mendly" to "Back to Mendly" · 63 names the arrow in the link */
-/* Hallmark · reworded "Admin - Inquiry Management", "Admin - Experts to Review" to "Inquiry Management | Mendly Admin", "Experts to Review | Mendly Admin" · every page title now has the same form */
-/* Hallmark · reworded "Reason (shown to the expert)" to "Reason for rejecting", "Shown to the expert" · the label and its note stay visible while typing */
-/* Hallmark · reworded "Services set up so far:" to "Services set up so far" · it is the heading of the list now */
-/* Hallmark · reworded "signed up 25 Dec 2026" to "Signed up 25 Dec 2026" · 63 names the dots between the facts about an expert; each fact now has its own line and icon */
 /* Hallmark · answered F23 · these pages are behind a login, so nobody shares them or finds them through a search */
 
 /* ==========================================================================
    ADMIN AREA (admin/*.php)
    1. Colours and sizes   2. The bar and its menu   3. The page head
-   4. Experts to review   5. Login                  6. Small screens
-   The queue of Inquiries is in workbench.css.
+   4. Review reports      5. Login                  6. Small screens
+   The queues of Inquiries and Applications are in workbench.css.
    ========================================================================== */
 
 /* ==========================================================================
@@ -285,7 +281,7 @@
 }
 
 /* ==========================================================================
-   4. EXPERTS TO REVIEW
+   4. REVIEW REPORTS: what was reported, and beside it what to decide
    ========================================================================== */
 .applicant {
   --avatar-size: 96px;
@@ -326,10 +322,6 @@
   gap: var(--space-2xs) var(--space-lg);
 }
 
-.applicant-services {
-  margin-top: calc(var(--space-sm) * -1);
-}
-
 /* The two answers, on a piece of cloth of their own */
 .applicant-decision {
   display: grid;
@@ -348,31 +340,6 @@
   margin-top: var(--space-md);
 }
 
-.decisions {
-  margin-top: var(--space-2xl);
-}
-
-.decisions h2 {
-  margin-bottom: var(--space-lg);
-  font-size: var(--text-subhead);
-  line-height: 1.2;
-}
-
-.decision-expert :is(strong, span) {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-.decision-expert strong {
-  font-weight: 600;
-}
-
-.decision-expert span {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-
-/* --- Reviews that were reported: the same without a photo of somebody --- */
 .reported {
   grid-template-columns: minmax(0, 1fr) 336px;
 }
@@ -447,17 +414,6 @@
    6. SMALL SCREENS
    ========================================================================== */
 @media (max-width: 1024px) {
-  .decision-table tr {
-    grid-template:
-      "expert decision" auto
-      "reason when" auto / minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .decision-expert { grid-area: expert; }
-  .decision-made { grid-area: decision; }
-  .decision-reason { grid-area: reason; }
-  .decision-when { grid-area: when; }
-
   .applicant {
     --avatar-size: 72px;
     grid-template-columns: var(--avatar-size) minmax(0, 1fr);

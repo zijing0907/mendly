@@ -14,13 +14,14 @@ require_once __DIR__ . '/db.php';
 
 // Every column that can point to a file
 const FILE_COLUMNS = [
-    'service_images'  => 'image_path',
-    'messages'        => 'attachment_path',
-    'request_images'  => 'image_path',
-    'review_media'    => 'media_path',
-    'reviews'         => 'before_photo',
-    'repair_requests' => 'reference_image',
-    'categories'      => 'image_path',
+    'service_images'     => 'image_path',
+    'messages'           => 'attachment_path',
+    'request_images'     => 'image_path',
+    'review_media'       => 'media_path',
+    'reviews'            => 'before_photo',
+    'repair_requests'    => 'reference_image',
+    'application_photos' => 'image_path',
+    'categories'         => 'image_path',
 ];
 
 // The photos of all services of an expert, or of only one. The result is
@@ -37,6 +38,14 @@ function serviceUploads(mysqli $conn, int $expertId, ?int $serviceId = null): ar
     mysqli_stmt_bind_param($stmt, 'ii', $expertId, $serviceId);
     mysqli_stmt_execute($stmt);
     return array_column(mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC), 'owner', 'path');
+}
+
+// The photos that an expert has sent for their application (includes/own-application.php)
+function applicationUploads(mysqli $conn, int $expertId): array
+{
+    return array_fill_keys(array_column(allRows($conn, 'SELECT p.image_path FROM application_photos p
+        INNER JOIN application_actions n ON n.action_id = p.action_id WHERE n.expert_id = ?', [$expertId]), 'image_path'),
+        "applications/expert_$expertId");
 }
 
 // Everything that both sides have sent in the conversations of a customer or an expert. The

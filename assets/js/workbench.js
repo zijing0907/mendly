@@ -1,6 +1,7 @@
 /* ==========================================================================
    THE ADMIN WORKBENCH (workbench.js): a queue, and the one of it that is open. For Inquiries
-   (inquiries.js), and for whatever else has a queue (includes/workbench-queue.php).
+   (inquiries.js) and Applications (applications.js), and for whatever else has a queue
+   (includes/workbench-queue.php).
    1. What stays in this tab   2. Questions   3. Another address   4. Links and the Back button
    5. Searching and choosing   6. Decisions   7. Leaving   8. Once the page is there
    After header.js, tools.js and sheet.js. Without scripts every link and form loads the page.
@@ -12,9 +13,7 @@ const searchField = workbench.querySelector('#queueSearch [type="search"]');
 const caseNow = () => workbench.querySelector('#case');
 
 // There is room for both sides (workbench.css). Otherwise one of them is shown.
-const isWide = window.matchMedia(
-  '(min-width: 801px) and (min-height: 521px)'
-);
+const isWide = window.matchMedia('(min-width: 801px) and (min-height: 521px)');
 
 // ----------------------------------------------------------------------
 // 1. WHAT STAYS IN THIS TAB
@@ -156,7 +155,7 @@ async function show(address, options = {}) {
     }
     // What can be seen is still from before
     window.history.replaceState(window.history.state, '', before);
-    queue.querySelector('.queue-filter').reset();
+    queue.querySelector('.queue-filter')?.reset();
     return;
   }
 
@@ -199,7 +198,8 @@ async function show(address, options = {}) {
 
   // For a screen reader: that nothing is there, or how many were found
   const told =
-    queue.querySelector('.empty-card h2') ?? queue.querySelector('.queue-found');
+    queue.querySelector('.empty-card h2') ??
+    queue.querySelector('.queue-found');
   document.getElementById('queueSaid').textContent =
     isSameQueue || !told ? '' : told.textContent;
 }
@@ -330,13 +330,15 @@ workbench.addEventListener('change', ({ target }) => {
 let isDeciding = false;
 
 // Sends what an admin has decided, and done() goes on once it is saved. Until then nothing else
-// can be pressed. If it can't be saved, it says why: late is what to do if another admin was
-// faster, as two { words, act }, and otherwise it can be tried again. unsaved are the words for
-// when there is no answer. Returns what is wrong with the fields, or null.
-async function decide(fields, { button, words, done, late, unsaved }) {
+// can be pressed. If it can't be saved, it says why: late(answer) is what to do if another admin
+// was faster, as two { words, act }, and otherwise it can be tried again. unsaved are the words
+// for when there is no answer. field is where it was written. Returns what is wrong with the
+// fields, or null.
+async function decide(fields, options) {
   if (isDeciding) return null;
   isDeciding = true;
-  const field = workbench.querySelector('#case [data-draft]');
+  const { button, words, done, late, unsaved } = options;
+  const field = options.field ?? workbench.querySelector('#case [data-draft]');
   const others = [...workbench.querySelectorAll('.case-buttons .btn')].filter(
     (one) => one !== button
   );
@@ -360,9 +362,10 @@ async function decide(fields, { button, words, done, late, unsaved }) {
 
       if (answer.isLate) {
         const { title, error: text } = answer;
-        const [{ words: yes }, { words: no }] = late;
+        const ways = late(answer);
+        const [{ words: yes }, { words: no }] = ways;
         const choice = await choose({ title, text, yes, no });
-        if (choice) await late[choice === 'yes' ? 0 : 1].act?.();
+        if (choice) await ways[choice === 'yes' ? 0 : 1].act?.();
         return null;
       }
 
@@ -382,13 +385,39 @@ async function decide(fields, { button, words, done, late, unsaved }) {
   }
 }
 
+// Ways to go on once somebody else was faster, or Mendly isn't sure
+const goToNext = (id) => ({
+  words: 'Open the next one',
+  act: () =>
+    show(addressWith({ next: id, id: '', page: '' }), {
+      step: 'replace',
+      focus: ['#caseTitle', '#queueTitle'],
+    }),
+});
+
+const goTo = (id, words) => ({
+  words,
+  act: () =>
+    show(addressWith({ id, page: '' }), {
+      step: 'replace',
+      focus: ['#caseTitle'],
+    }),
+});
+
 // After a decision the next one opens. The notice says what has happened, and how to undo it.
 async function openNext(id, said, undo = null) {
-  await show(addressWith({ next: id, id: '', page: '' }), {
-    step: 'replace',
-    focus: ['#caseTitle', '#queueTitle'],
-  });
+  await goToNext(id).act();
   say(said, true, undo && { words: 'Undo', act: undo });
+}
+
+// After taking a decision back it opens again, because somebody wants to do something about it
+async function openAgain(id, said) {
+  const isCase = workbench.classList.contains('is-case');
+  await show(addressWith({ id, show: '', page: '' }), {
+    step: isCase ? 'replace' : 'push',
+    focus: ['#caseTitle'],
+  });
+  say(said);
 }
 
 // ----------------------------------------------------------------------
@@ -422,7 +451,8 @@ document
       yes: 'Keep writing',
       no: 'Discard and log out',
     });
-    if (answer === 'yes') workbench.querySelector('#case [data-draft]')?.focus();
+    if (answer === 'yes')
+      workbench.querySelector('#case [data-draft]')?.focus();
     if (answer !== 'no') return;
     isLeaving = true;
     keepHere(DRAFTS, null);

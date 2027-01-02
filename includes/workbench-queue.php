@@ -5,7 +5,8 @@
 //   path, keep     the address of the page, and what stays the same while somebody searches
 //   search, found  the words that were searched for, and how many were found
 //   tabs           ['Waiting 3' => [address, is it this one?], ...]
-//   filter         a list to choose from beside the tabs: name, label, value, options
+//   filter         a list to choose from beside the tabs: name, label, value, options. Not every
+//                  queue has one.
 //   rows           each with id, href, isOpen, title, when, isLate, words and about. What is
 //                  done also has undo: the words of its button, the action and the fields that go
 //                  with it, and the name of the person for what the script says
@@ -40,15 +41,17 @@ $hidden = fn(array $fields): string => implode('', array_map(
             <p class="queue-found"><?php echo e($queue['found']); ?></p>
         <?php endif; ?>
 
-        <form class="queue-filter" action="<?php echo e($queue['path']); ?>">
-            <?php echo $hidden(array_diff_key($queue['keep'], [$queue['filter']['name'] => '']) + array_filter(['search' => $queue['search']])); ?>
-            <select name="<?php echo e($queue['filter']['name']); ?>" id="queueFilter" aria-label="<?php echo e($queue['filter']['label']); ?>" autocomplete="off">
-                <?php foreach ($queue['filter']['options'] as $value => $words): ?>
-                    <option value="<?php echo e($value); ?>"<?php echo $value === $queue['filter']['value'] ? ' selected' : ''; ?>><?php echo e($words); ?></option>
-                <?php endforeach; ?>
-            </select>
-            <noscript><button>Show</button></noscript>
-        </form>
+        <?php if (isset($queue['filter'])): ?>
+            <form class="queue-filter" action="<?php echo e($queue['path']); ?>">
+                <?php echo $hidden(array_diff_key($queue['keep'], [$queue['filter']['name'] => '']) + array_filter(['search' => $queue['search']])); ?>
+                <select name="<?php echo e($queue['filter']['name']); ?>" id="queueFilter" aria-label="<?php echo e($queue['filter']['label']); ?>" autocomplete="off">
+                    <?php foreach ($queue['filter']['options'] as $value => $words): ?>
+                        <option value="<?php echo e($value); ?>"<?php echo $value === $queue['filter']['value'] ? ' selected' : ''; ?>><?php echo e($words); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <noscript><button>Show</button></noscript>
+            </form>
+        <?php endif; ?>
     </div>
 
     <div class="queue-list">

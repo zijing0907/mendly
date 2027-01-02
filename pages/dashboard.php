@@ -13,7 +13,7 @@ $currentPage = 'dashboard';
 $firstName   = firstName($_SESSION['full_name']);
 
 try {
-    $account = allRows($conn, 'SELECT approval_status, rejection_reason, accepting_requests FROM experts WHERE expert_id = ?', [$expertId])[0];
+    $account = accountState($conn, $expertId);
     $work    = expertWork($conn, $expertId);
 } catch (RuntimeException $problem) {
     error_log('Mendly: ' . $problem->getMessage());

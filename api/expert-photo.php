@@ -6,11 +6,11 @@ require_once __DIR__ . '/../includes/db.php';
 
 // A photo of an expert, for Find experts and their profile: ?id=3 is the one of their business,
 // and with of=portrait the one of themselves. Everybody can see it, like the expert, as soon as
-// an admin has approved them. Before that only they can.
+// an admin has approved them. Before that only they and the admins can.
 $column = ($_GET['of'] ?? '') === 'portrait' ? 'avatar' : 'photo_path';
 try {
-    $expert = allRows($conn, "SELECT $column AS photo, {$column}_mime AS type FROM experts WHERE expert_id = ? AND (approval_status = 'approved' OR expert_id = ?)",
-        [(int) ($_GET['id'] ?? 0), currentRole() === 'expert' ? $_SESSION['user_id'] : 0])[0] ?? null;
+    $expert = allRows($conn, "SELECT $column AS photo, {$column}_mime AS type FROM experts WHERE expert_id = ? AND (approval_status = 'approved' OR expert_id = ? OR ?)",
+        [(int) ($_GET['id'] ?? 0), currentRole() === 'expert' ? $_SESSION['user_id'] : 0, (int) isset($_SESSION['admin_id'])])[0] ?? null;
 } catch (RuntimeException $problem) {
     error_log('Mendly: ' . $problem->getMessage());
     $expert = null;

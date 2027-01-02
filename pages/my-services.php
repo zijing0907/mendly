@@ -13,7 +13,7 @@ $expertId    = requireRole('expert');
 $currentPage = 'my_services';
 
 try {
-    $account  = allRows($conn, 'SELECT approval_status, rejection_reason, accepting_requests FROM experts WHERE expert_id = ?', [$expertId])[0];
+    $account  = accountState($conn, $expertId);
     $services = myServices($conn, $expertId);
 } catch (RuntimeException $problem) {
     error_log('Mendly: ' . $problem->getMessage());

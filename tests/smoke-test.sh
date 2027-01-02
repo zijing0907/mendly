@@ -447,11 +447,56 @@ checks=$((checks + 1))
 
 expect "$F" pages/my-services.php 200        # nobody has asked for her service yet, so it can be deleted
 
-# The admin approves her through the review page...
+# An admin decides about her. What is missing is asked for first, and her answer opens it again.
 expect "$A" admin/experts.php 200
-farah_id=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'name="expert_id" value="[0-9]+"' | head -1 | grep -oE '[0-9]+')
-curl -s -b "$A" -c "$A" -o /dev/null -d expert_id="$farah_id" -d decision=approve \
-  --data-urlencode "csrf_token=$(token "$A" admin/experts.php)" "$BASE/admin/experts.php"
+farah_id=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'data-id="[0-9]+"' | head -1 | grep -oE '[0-9]+')
+apply() { # <jar> <token> <field=value>...: the same as decide(), about an expert
+  local jar="$1" token="$2" fields=() field
+  shift 2
+  for field in "$@"; do fields+=(--data-urlencode "$field"); done
+  curl -s -w ' HTTP %{http_code}' -b "$jar" -H 'Accept: application/json' -H "X-CSRF-Token: $token" "${fields[@]}" "$BASE/admin/experts.php"
+}
+applications() { curl -s -b "$A" "$BASE/admin/experts.php?$1" | tr -s '[:space:]' ' '; }
+step() { applications "id=$1" | grep -oE 'name="(seen|decision)" value="[0-9]+' | head -1 | grep -oE '[0-9]+$'; }
+details() { # <jar> <field>...: what an expert sends
+  curl -s -w ' HTTP %{http_code}' -b "$1" -H 'Accept: application/json' -H "X-CSRF-Token: $(token "$1" index.php)" "${@:2}" "$BASE/actions/send-details.php"
+}
+
+checks=$((checks + 1))
+reply=$(apply "$G" "$(token "$G" index.php)" action=approve id="$farah_id"; apply "$F" "$(token "$F" index.php)" action=approve id="$farah_id"
+  apply "$A" "${AT/?????/00000}" action=approve id="$farah_id"; apply "$A" "$AT" action=reject id="$farah_id" "note=  "
+  apply "$A" "$AT" action=reject id="$farah_id" "note=$(printf 'a%.0s' {1..256})"; apply "$A" "$AT" action=approve id=1 seen=9; apply "$A" "$AT" action=approve id=999999)
+[[ "$reply" == *'HTTP 401{'*'HTTP 401{'*'HTTP 403{'*'Add a reason. Farah will see it.'*'HTTP 422{'*'Use 255 characters at most.'*'HTTP 422{'*'HTTP 404{'*'HTTP 404' ]] \
+  || fail "an application can be decided by anybody, or without a reason: $reply"
+
+checks=$((checks + 1))
+png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+base64 -d <<< "$png" > "$WORK/detail.png"
+reply=$(apply "$A" "$AT" action=ask id="$farah_id" seen=0 'note=Photos of <b>batik</b>?'; apply "$A" "$AT" action=ask id="$farah_id" seen="$(step "$farah_id")" note=Again)
+asked=$(step "$farah_id")
+page="$(curl -s -b "$F" "$BASE/pages/dashboard.php" "$BASE/pages/application.php")"
+wrong="$(details "$F" -d request="$asked" -d answer=)$(details "$E" -d request="$asked" -d answer=Mine)"
+answer=$(details "$F" -F request="$asked" -F 'answer=Here they are' -F "photos[]=@$WORK/detail.png")
+late=$(apply "$A" "$AT" action=approve id="$farah_id" seen="$asked")
+photo=$(applications "id=$farah_id" | grep -oE 'api/application-photo.php\?id=[0-9]+' | head -1)
+codes=$(for jar in "$A" "$F" "$E" "$C" "$G"; do curl -s -o /dev/null -w '%{http_code} ' -b "$jar" "$BASE/$photo"; done)
+[[ "$reply" == *'Sent to Farah'*'HTTP 200{'*'Already asked'*'HTTP 409' && "$page" == *'Photos of &lt;b&gt;batik&lt;/b&gt;?'*'Send details'*'Submit details'* \
+   && "$wrong" == *'HTTP 422{'*'HTTP 409'* && "$answer" == *'"success":true'*'HTTP 200' && "$late" == *'New details from Farah'*'HTTP 409' \
+   && "$codes" == '200 200 404 404 404 ' && "$(curl -s "$BASE/pages/experts.php")" != *Farah* ]] \
+  || fail "asking for details doesn't work: $reply $wrong $answer $late $codes"
+
+checks=$((checks + 1))
+reply=$(apply "$A" "$AT" action=reject id="$farah_id" seen="$(step "$farah_id")" 'note=No <i>photos</i>')
+page="$(curl -s -b "$F" "$BASE/pages/dashboard.php") $(applications show=done)"
+late=$(apply "$A" "$AT" action=approve id="$farah_id" seen="$(number "$reply")")
+back=$(apply "$A" "$AT" action=undo id="$farah_id" decision=1; apply "$A" "$AT" action=undo id="$farah_id" decision="$(number "$reply")")
+[[ "$reply" == *'"said":"Farah rejected"'*'HTTP 200' && "$page" == *'No &lt;i&gt;photos&lt;/i&gt;'*'Rejected: No &lt;i&gt;photos&lt;/i&gt;'* && "$late" == *'Already rejected'*'HTTP 409' \
+   && "$back" == *'HTTP 409{'*'Farah is waiting again'*'HTTP 200' && "$(applications 'search=batik+melaka')" == *'1 found'*'Farah Aziz'* \
+   && "$(applications '')" =~ applications\ \<span\>([0-9]+)\<.*Waiting\ ([0-9]+)\</a\> && "${BASH_REMATCH[1]}" == "${BASH_REMATCH[2]}" ]] \
+  || fail "an application can't be rejected and taken back: $reply $late $back"
+
+# The admin approves her...
+apply "$A" "$AT" action=approve id="$farah_id" seen="$(step "$farah_id")" > "$WORK/body"
 # ...and now customers can see her
 checks=$((checks + 1))
 page=$(curl -s "$BASE/pages/experts.php")
@@ -1024,9 +1069,9 @@ P="$WORK/photo-expert"
 login "$P" photo-expert@example.com 'first red kettle'
 photo=$(base64 < "$WORK/x.png" | tr -d '\n')
 page="$(curl -s -b "$P" "$BASE/pages/profile.php" "$BASE/pages/my-services.php")"
-queue=$(curl -s -b "$A" "$BASE/admin/experts.php")
+queue=$(applications search=photo-expert%40example.com)
 public=$(curl -s "$BASE/pages/experts.php" "$BASE/pages/browse-services.php")
-[[ "$page" == *"data:image/png;base64,$photo"*'being reviewed'* && "$queue" == *photo-expert@example.com* && "$public" != *'99 Shoe Repair'* && "$public" != *Muthu* ]] \
+[[ "$page" == *"data:image/png;base64,$photo"*'being reviewed'* && "$queue" == *'1 found'*'<dd>photo-expert@example.com</dd>'* && "$public" != *'99 Shoe Repair'* && "$public" != *Muthu* ]] \
   || fail "a new expert's photo is missing, or they don't wait for approval"
 
 # My Account of an expert takes the same answers as the sign-up form, and the year they began instead of their
@@ -1284,9 +1329,8 @@ photo="uploads/services/service_${zip}_${draft:8}"
 reply="$(files "$photo")$(for id in 1 2 "$zip"; do service actions/service-action.php -d action=delete -d "service_id=$id"; done)$(files "$photo" uploads/services/$draft)"
 [[ "$reply" == '200 {'*' 409 {'*' 404 {"success":true} 200 404 404 ' ]] || fail "the wrong services can be deleted: $reply"
 
-expert=$(curl -s -b "$A" "$BASE/admin/experts.php" | grep -oE 'name="expert_id" value="[0-9]+' | grep -oE '[0-9]+$' | sort -n | tail -1)
-curl -s -b "$A" -c "$A" -o /dev/null -d "expert_id=$expert" -d decision=approve \
-  --data-urlencode "csrf_token=$(token "$A" admin/experts.php)" "$BASE/admin/experts.php"
+expert=$(applications '' | grep -oE 'href="admin/experts.php\?id=[0-9]+' | grep -oE '[0-9]+$' | sort -n | tail -1)
+apply "$A" "$AT" action=approve id="$expert" seen="$(step "$expert")" > "$WORK/body"
 sign_up customer chat-customer@example.com 'first red kettle' > "$WORK/body"
 login "$K" chat-customer@example.com 'first red kettle'
 to_expert=$(send_photo "$first")

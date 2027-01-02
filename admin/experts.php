@@ -1,235 +1,374 @@
 <?php
-// Admin: review new repair experts before customers can see them.
-//
-// New expert sign-ups start as 'pending' (actions/save-expert.php). Their
-// services stay hidden from Browse Services, the Experts page and the AI
-// helper until an admin approves them here. Approving also gives them the
-// Verified badge; rejecting records a reason that the expert sees on their
-// My Services page. If email is configured, the expert is emailed either way.
+// Admin: experts who want to offer their repairs on Mendly. Customers don't see them until an admin
+// approves them here. What waits is on the left, and the one that is open on the right. On a small
+// window each has a page of its own. The rules are in includes/applications.php.
 require_once __DIR__ . '/../includes/helpers.php';   // starts the session
 require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/admin.php';     // requireAdmin()
-require_once __DIR__ . '/../includes/mailer.php';
-require_once __DIR__ . '/../includes/experts.php';   // yearsOfWork()
+require_once __DIR__ . '/../includes/applications.php';
+/** @var mysqli $conn */
 
-requireAdmin();
+// This page shows contact details and what isn't public yet, so only admins may see it
+$adminId = requireAdmin();
+$choices = applicationChoices($_GET);
+$wrong   = ['action' => '', 'note' => '', 'mistake' => ''];   // what an admin wrote, and what is wrong with it
 
-// --- Approve / reject --------------------------------------------------------
+// --- Approve, reject, ask for details or undo ----------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $expertId = (int) ($_POST['expert_id'] ?? 0);
-    $decision = $_POST['decision'] ?? '';
-    $reason   = mb_substr(trim($_POST['reason'] ?? ''), 0, 255);
+    $id     = (int) ($_POST['id'] ?? 0);
+    $seen   = (int) ($_POST['seen'] ?? 0);
+    $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+    $decide = fn(): array => match ($action) {
+        'approve' => decideApplication($conn, $adminId, $id, 'approved', $seen),
+        'reject'  => decideApplication($conn, $adminId, $id, 'rejected', $seen, sentText('note')),
+        'ask'     => askForDetails($conn, $adminId, $id, $seen, sentText('note')),
+        'undo'    => undoDecision($conn, $adminId, $id, (int) ($_POST['decision'] ?? 0)),
+        default   => throw new Refusal('Something is missing. Please load the page again.', 400),
+    };
 
-    if (!in_array($decision, ['approve', 'reject'], true) || $expertId <= 0) {
-        header('Location: experts.php');
-        exit;
+    // An email server can take its time. Nobody else waits for it, and nothing stops halfway.
+    session_write_close();
+    ignore_user_abort(true);
+    set_time_limit(150);
+    if (wantsJson()) {
+        answerJson($decide);
     }
 
-    $lookup = mysqli_prepare($conn, "SELECT full_name, email FROM experts WHERE expert_id = ? AND approval_status = 'pending'");
-    mysqli_stmt_bind_param($lookup, 'i', $expertId);
-    mysqli_stmt_execute($lookup);
-    $expert = mysqli_fetch_assoc(mysqli_stmt_get_result($lookup));
-
-    if ($expert) {
-        if ($decision === 'approve') {
-            $stmt = mysqli_prepare(
-                $conn,
-                "UPDATE experts SET approval_status = 'approved', verified = TRUE,
-                        rejection_reason = NULL, reviewed_at = NOW()
-                 WHERE expert_id = ? AND approval_status = 'pending'"
-            );
-            mysqli_stmt_bind_param($stmt, 'i', $expertId);
-            $subject = 'Your Mendly expert account is approved';
-            $body    = "Hi {$expert['full_name']},\n\nGood news: your Mendly expert profile has been approved. "
-                . "Your services are now visible to customers.\n\nManage them here: " . appUrl('pages/my-services.php')
-                . "\n\n- The Mendly team\n";
-        } else {
-            $stmt = mysqli_prepare(
-                $conn,
-                "UPDATE experts SET approval_status = 'rejected', verified = FALSE,
-                        rejection_reason = ?, reviewed_at = NOW()
-                 WHERE expert_id = ? AND approval_status = 'pending'"
-            );
-            $reasonOrNull = $reason !== '' ? $reason : null;
-            mysqli_stmt_bind_param($stmt, 'si', $reasonOrNull, $expertId);
-            $subject = 'About your Mendly expert application';
-            $body    = "Hi {$expert['full_name']},\n\nThank you for applying to Mendly. Unfortunately we couldn't approve "
-                . "your expert profile this time." . ($reason !== '' ? "\n\nReason: {$reason}" : '')
-                . "\n\nIf you have questions, reply through our Contact page: " . appUrl('pages/contact.php')
-                . "\n\n- The Mendly team\n";
+    // Without scripts the page loads again. If something was wrong, what was written is still there.
+    try {
+        $said = $decide()['said'];
+        session_start();
+        $_SESSION['admin_said'] = $said;
+        redirect(applicationsUrl($choices, in_array($action, ['approve', 'reject'], true) ? ['id' => 0, 'next' => $id] : ['id' => $id]));
+    } catch (RuntimeException $problem) {
+        $isRefusal = $problem instanceof Refusal;
+        if (!$isRefusal) {
+            error_log('Mendly: ' . $problem->getMessage());
         }
-        mysqli_stmt_execute($stmt);
-
-        if (mysqli_stmt_affected_rows($stmt) === 1 && mailConfigured()) {
-            sendMail($expert['email'], $subject, $body);
-        }
+        http_response_code($isRefusal ? $problem->getCode() : 500);
+        $mistake = $isRefusal ? $problem->more['errors']['note'] ?? '' : '';
+        $wrong   = ['action' => $action, 'note' => sentText('note'), 'mistake' => $mistake];
+        $notice  = $mistake ? null : ['toast', $isRefusal ? $problem->getMessage() : 'Something went wrong. Please try again.'];
+        $choices['id'] = $id;
     }
-
-    header('Location: experts.php?done=' . ($decision === 'approve' ? 'approved' : 'rejected'));
-    exit;
+} elseif (isset($_SESSION['admin_said'])) {
+    $notice = ['toast toast-done', $_SESSION['admin_said']];
+    unset($_SESSION['admin_said']);
 }
 
-// --- Lists ---------------------------------------------------------------------
-$pending = mysqli_fetch_all(mysqli_query(
-    $conn,
-    "SELECT expert_id, full_name, email, phone, state, city, business_name, repairing_since, experience, years_experience, description,
-            photo_path, photo_path_mime, created_at
-     FROM experts WHERE approval_status = 'pending' ORDER BY created_at"
-), MYSQLI_ASSOC);
+// --- What the page shows -------------------------------------------------------
+try {
+    $found = applicationsToShow($conn, $adminId, $choices);
+    ['choices' => $choices, 'case' => $case] = $found;
+} catch (RuntimeException $problem) {
+    error_log('Mendly: ' . $problem->getMessage());
+    http_response_code(500);
+    $found = null;   // never an empty queue, because that would say that nothing waits
+}
+$link = fn(array $changes = []): string => applicationsUrl($choices, $changes);
 
-// Services each pending expert has set up so far
-$servicesByExpert = [];
-if ($pending) {
-    $result = mysqli_query(
-        $conn,
-        "SELECT s.expert_id, s.title, s.starting_price, c.category_name
-         FROM services s
-         INNER JOIN categories c ON c.category_id = s.category_id
-         INNER JOIN experts e ON e.expert_id = s.expert_id
-         WHERE e.approval_status = 'pending'
-         ORDER BY s.service_id"
-    );
-    foreach (mysqli_fetch_all($result, MYSQLI_ASSOC) as $row) {
-        $servicesByExpert[$row['expert_id']][] = $row;
-    }
+if ($found) {
+    $isDone = $choices['show'] === 'done';
+    $queue  = [
+        'title'  => 'Applications',
+        'label'  => 'Search by name, business, service, place or email',
+        'path'   => 'admin/experts.php',
+        'keep'   => $isDone ? ['show' => 'done'] : [],
+        'search' => $choices['search'],
+        'found'  => $found['total'] ? number_format($found['total']) . ' found' : '',
+        'tabs'   => [
+            'Waiting ' . number_format($found['waiting']) => [$link(['show' => 'waiting', 'id' => 0, 'page' => 1]), !$isDone],
+            'Done' => [$link(['show' => 'done', 'id' => 0, 'page' => 1]), $isDone],
+        ],
+        'rows'   => array_map(fn(array $row): array => [
+            'id'     => $row['expert_id'],
+            'href'   => $link(['id' => $row['expert_id']]),
+            'isOpen' => $case && $row['expert_id'] === $case['expert_id'],
+            'title'  => $row['full_name'],
+        ] + ($row['is_done'] ? [
+            'when'   => dayInShort(malaysianTime('@' . $row['decided_time'])),
+            'isLate' => false,
+            'words'  => $row['approval_status'] === 'approved' ? 'Approved' : 'Rejected' . ($row['rejection_reason'] ? ': ' . excerpt($row['rejection_reason']) : ''),
+            'about'  => $row['admin'] ? "By {$row['admin']}" : $row['place'],
+        ] + ($row['canUndo'] ? ['undo' => [
+            'words'  => $row['approval_status'] === 'approved' ? 'Undo approval' : 'Undo rejection',
+            'action' => 'undo',
+            'fields' => ['id' => $row['expert_id'], 'decision' => $row['step']],
+            'name'   => firstName($row['full_name']),
+        ]] : []) : [
+            'when'   => waitingTime($row['sent_time']),
+            'isLate' => daysSince($row['sent_time']) > 1 && $row['details'] !== 'asked',   // then it's the expert's turn
+            'words'  => $row['about'],
+            'about'  => implode('. ', array_filter([$row['place'], ['asked' => 'Waiting for details', 'answered' => 'Details sent'][$row['details'] ?? ''] ?? ''])),
+        ]), $found['rows']),
+        'more'   => count($found['rows']) < $found['total'] ? $link(['page' => $choices['page'] + 1]) : '',
+        'empty'  => match (true) {
+            $choices['search'] !== '' => [
+                'title'  => "No applications about “{$choices['search']}”",
+                'text'   => 'Try a name or email instead.',
+                'button' => ['Clear search', $link(['search' => '', 'id' => 0, 'page' => 1])],
+            ],
+            $isDone => ['title' => 'Nothing done yet', 'text' => 'Applications you decide about will show here.', 'button' => null],
+            default => ['title' => 'Nothing waiting', 'text' => 'New applications will show here, oldest first.', 'button' => null],
+        },
+    ];
 }
 
-$recent = mysqli_fetch_all(mysqli_query(
-    $conn,
-    "SELECT full_name, business_name, approval_status, rejection_reason, reviewed_at
-     FROM experts WHERE reviewed_at IS NOT NULL ORDER BY reviewed_at DESC LIMIT 10"
-), MYSQLI_ASSOC);
+$name = '';
+if ($found && $case) {
+    $id         = $case['expert_id'];
+    $name       = firstName($case['full_name']);
+    $status     = $case['approval_status'];
+    $isAsked    = $case['details'] === 'asked';
+    $services   = $case['services'];
+    $onlyOne    = count($services) === 1 ? $services[0] : null;
+    $isHidden   = $services && !array_filter($services, fn(array $one): bool => !$one['is_hidden']);
+    $lowest     = $services ? min(array_column($services, 'starting_price')) : 0;
+    $price      = fn($amount): string => $amount > 0 ? 'From ' . ringgit((float) $amount) : 'On request';
+    $photoCount = count($case['photos']);
+    $photos     = $case['photos'] + ($case['has_photo'] ? ["api/expert-photo.php?id=$id" => 'Business photo'] : []);
+    $cover      = array_key_first($photos);
+    $points     = array_filter([
+        // label => [the value, is it a longer text, is it missing]
+        'About their work' => [trim((string) $case['description']) ?: 'Not given', true, trim((string) $case['description']) === ''],
+        'What’s included'  => $onlyOne && trim((string) $onlyOne['description']) !== '' ? [trim($onlyOne['description']), true, false] : null,
+        'Price'            => $services ? [$price($lowest), false, false] : null,
+        'Category'         => $onlyOne ? [$onlyOne['category_name'], false, false] : null,
+        'Services'         => $onlyOne ? null : [count($services) ?: 'None yet', false, !$services],
+        'Experience'       => [yearsOfWork($case) ?: 'Not given', false, yearsOfWork($case) === ''],
+        'Business'         => $case['business_name'] !== $case['about'] ? [$case['business_name'], false, false] : null,
+    ]);
+
+    // A decision from before Mendly kept who made it
+    $history = $case['history'];
+    if ($case['is_done'] && $case['admin'] === '') {
+        $history[] = ['action' => $status, 'note' => $case['rejection_reason'], 'time' => $case['decided_time'], 'username' => null, 'photos' => [], 'action_id' => 0, 'admin_id' => null];
+    }
+    $steps = ['asked' => 'Asked for details', 'answered' => "$name sent details", 'approved' => 'Approved', 'rejected' => 'Rejected', 'undone' => 'Decision undone'];
+    $by    = fn(array $step): string => $step['action'] === 'answered' || !$step['action_id'] ? '' : ($step['username'] ?? 'a former admin') . ', ';
+    $asked = lastDetails($history);
+    $hint  = match (true) {
+        (bool) $case['is_done'] => ucfirst($status) . ($case['admin'] ? " by {$case['admin']}" : '') . ', ' . dayAndTime($case['decided_time']) . '.',
+        $isAsked                => 'You can still decide. ' . "$name was asked for details " . dayInShort(malaysianTime("@{$asked['time']}")) . '.',
+        !$services              => "$name can add services after you approve, too.",
+        $isHidden               => "$name has hidden their services. They stay hidden after you approve.",
+        default                 => 'Customers see their services once you approve.',
+    };
+}
+
+// What an admin writes before these two. %s is the first name.
+$sheets = [
+    'ask'    => ['title' => 'Ask %s for details', 'text' => 'They keep their place in the queue.', 'label' => 'What do you need?', 'most' => DETAILS_LENGTH, 'yes' => 'Send to %s', 'no' => 'Cancel'],
+    'reject' => ['title' => 'Reject %s?', 'text' => '%s will see your reason.', 'label' => 'Reason', 'most' => REJECTION_LENGTH, 'yes' => 'Reject application', 'no' => 'Go back'],
+];
+$withName = fn(string $words): string => str_replace('%s', '<span data-first>' . e($name) . '</span>', e($words));
 ?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
+    <!-- All relative links on this page resolve from the project root -->
+    <base href="<?php echo e(url()); ?>">
+    <meta name="csrf-token" content="<?php echo e(csrfToken()); ?>">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Experts to Review | Mendly Admin</title>
-    <link rel="stylesheet" href="../<?php echo asset('assets/css/global.css'); ?>">
-    <link rel="stylesheet" href="../<?php echo asset('assets/css/base.css'); ?>">
-    <link rel="stylesheet" href="../<?php echo asset('assets/css/forms.css'); ?>">
-    <link rel="stylesheet" href="../<?php echo asset('assets/css/admin.css'); ?>">
+    <!-- cover: a sheet at the bottom of a phone reaches around its home line -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Expert applications | Mendly Admin</title>
+    <!-- Fetch the fonts early so the headings don't change shape while loading -->
+    <link rel="preload" href="assets/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <?php foreach (['global', 'base', 'forms', 'lightbox', 'request-dialogs', 'admin', 'workbench', 'applications'] as $style): ?>
+        <link rel="stylesheet" href="<?php echo asset("assets/css/$style.css"); ?>">
+    <?php endforeach; ?>
 </head>
 
-<body>
+<body class="workbench-page" data-login="admin/login.php">
 
-    <?php $adminPage = 'experts'; include __DIR__ . '/../includes/admin-nav.php'; ?>
+<?php $adminPage = 'experts'; include __DIR__ . '/../includes/admin-nav.php'; ?>
 
-    <main>
-        <div class="page-head page-head-app admin-head">
-            <div class="wrap">
-                <h1>Experts to Review</h1>
-                <p class="page-lead">New experts stay hidden from customers until they’re approved here.</p>
+<?php if (!$found): ?>
+    <main class="workbench">
+        <div class="empty-card" role="alert">
+            <h1>The applications didn’t load</h1>
+            <p>Please try again in a moment.</p>
+            <a class="btn btn-main" href="<?php echo e($link()); ?>">Try again</a>
+        </div>
+    </main>
+<?php else: ?>
+    <main class="workbench<?php echo $choices['id'] ? ' is-case' : ''; ?>" data-address="<?php echo e($link()); ?>" data-admin="<?php echo $adminId; ?>">
+        <?php include __DIR__ . '/../includes/workbench-queue.php'; ?>
+
+        <!-- What has just happened (say() in tools.js). It stays until the next step. -->
+        <div class="toasts" data-stays>
+            <div role="status">
+                <?php if (isset($notice)): ?>
+                    <div class="<?php echo $notice[0]; ?>"><p><?php echo e($notice[1]); ?></p></div>
+                <?php endif; ?>
             </div>
         </div>
 
-        <div class="wrap admin-body">
-            <?php if (isset($_GET['done'])): ?>
-                <div class="message" role="status">
-                    <?php echo icon('check-circle'); ?>
-                    <p>Expert <?php echo $_GET['done'] === 'approved' ? 'approved: their services are now live.' : 'rejected.'; ?></p>
-                </div>
-            <?php endif; ?>
-
-            <?php if (!$pending): ?>
-                <p class="empty-note">No experts are waiting for review.</p>
-            <?php endif; ?>
-
-            <?php foreach ($pending as $expert): ?>
-                <?php
-                $id       = (int) $expert['expert_id'];
-                $photo    = imageDataUri($expert['photo_path'], $expert['photo_path_mime']);
-                $services = $servicesByExpert[$id] ?? [];
-                ?>
-                <article class="applicant">
-                    <?php if ($photo): ?>
-                        <img class="avatar" src="<?php echo e($photo); ?>" alt="Business photo">
-                    <?php else: ?>
-                        <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(nameInitials($expert['full_name'])); ?></span>
-                    <?php endif; ?>
-
-                    <div class="applicant-words">
-                        <h2><?php echo e($expert['business_name'] ?: $expert['full_name']); ?></h2>
-
-                        <ul class="applicant-facts">
-                            <li class="with-icon"><?php echo icon('user'); ?> <?php echo e($expert['full_name']); ?></li>
-                            <li class="with-icon"><?php echo icon('mail'); ?> <?php echo e($expert['email']); ?></li>
-                            <li class="with-icon"><?php echo icon('map-pin'); ?> <?php echo e(placeName($expert)); ?></li>
-                            <li class="with-icon"><?php echo icon('phone'); ?> <?php echo e($expert['phone']); ?></li>
-                            <li class="with-icon"><?php echo icon('award'); ?> <?php echo e(yearsOfWork($expert)); ?> experience</li>
-                            <li class="with-icon"><?php echo icon('clock'); ?> Signed up <?php echo date('d M Y', strtotime($expert['created_at'])); ?></li>
-                        </ul>
-
-                        <?php if ($expert['description']): ?>
-                            <p><?php echo nl2br(e($expert['description'])); ?></p>
-                        <?php endif; ?>
-
-                        <?php if ($services): ?>
-                            <h3>Services set up so far</h3>
-                            <ul class="applicant-services">
-                                <?php foreach ($services as $service): ?>
-                                    <li><?php echo e($service['title']); ?> (<?php echo e($service['category_name']); ?>), from RM<?php echo number_format((float) $service['starting_price'], 0); ?></li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php else: ?>
-                            <p>No services set up yet.</p>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="applicant-decision">
-                        <form method="post" action="experts.php">
-                            <?php echo csrfField(); ?>
-                            <input type="hidden" name="expert_id" value="<?php echo $id; ?>">
-                            <input type="hidden" name="decision" value="approve">
-                            <button type="submit" class="btn btn-main">Approve</button>
-                        </form>
-
-                        <form method="post" action="experts.php" data-confirm="Reject this expert?">
-                            <?php echo csrfField(); ?>
-                            <input type="hidden" name="expert_id" value="<?php echo $id; ?>">
-                            <input type="hidden" name="decision" value="reject">
-                            <div class="form-field">
-                                <label class="field-label" for="reason<?php echo $id; ?>">Reason for rejecting</label>
-                                <input class="field" type="text" id="reason<?php echo $id; ?>" name="reason" maxlength="255" aria-describedby="reasonNote<?php echo $id; ?>">
-                                <span class="field-note" id="reasonNote<?php echo $id; ?>">Shown to the expert</span>
-                            </div>
-                            <button type="submit" class="btn btn-danger">Reject</button>
-                        </form>
-                    </div>
-                </article>
-            <?php endforeach; ?>
-
-            <?php if ($recent): ?>
-                <section class="decisions">
-                    <h2>Recent decisions</h2>
-                    <table class="table decision-table">
-                        <thead>
-                            <tr><th>Expert</th><th>Decision</th><th>Reason</th><th>When</th></tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($recent as $row): ?>
-                                <tr>
-                                    <td class="decision-expert">
-                                        <strong><?php echo e($row['business_name'] ?: $row['full_name']); ?></strong>
-                                        <?php if ($row['business_name'] !== ''): ?>
-                                            <span><?php echo e($row['full_name']); ?></span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td class="decision-made"><span class="status-badge status-<?php echo e($row['approval_status']); ?>"><?php echo e(ucfirst($row['approval_status'])); ?></span></td>
-                                    <td class="decision-reason" data-label="Reason"><?php echo e($row['rejection_reason'] ?: '-'); ?></td>
-                                    <td class="decision-when" data-label="When"><?php echo date('d M Y, H:i', strtotime($row['reviewed_at'])); ?></td>
-                                </tr>
+        <section class="case" id="case"<?php if ($case): ?> aria-labelledby="caseTitle" data-id="<?php echo $id; ?>"<?php else: ?> hidden<?php endif; ?>>
+            <?php if ($case): ?>
+                <?php ob_start(); // it comes first as long as it is about what an admin has asked for ?>
+                <?php if ($history): ?>
+                    <section class="case-history" aria-labelledby="historyTitle">
+                        <h3 id="historyTitle">What happened</h3>
+                        <ol>
+                            <?php foreach ($history as $step): ?>
+                                <li>
+                                    <strong><?php echo e($steps[$step['action']]); ?></strong>
+                                    <span><?php echo e($by($step)), dayAndTime($step['time']); ?></span>
+                                    <?php if ((string) $step['note'] !== ''): ?>
+                                        <p class="case-sent"><?php echo e($step['note']); ?></p>
+                                    <?php endif; ?>
+                                    <?php if ($step['photos']): ?>
+                                        <ul class="case-shots" role="list" data-photos>
+                                            <?php foreach ($step['photos'] as $at => $photo): ?>
+                                                <li><a href="api/application-photo.php?id=<?php echo $photo; ?>"><img src="api/application-photo.php?id=<?php echo $photo; ?>" alt="Photo <?php echo $at + 1; ?> from <?php echo e($name); ?>" loading="lazy"></a></li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                </li>
                             <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </section>
+                        </ol>
+                    </section>
+                <?php endif; ?>
+                <?php $happened = ob_get_clean(); ?>
+
+                <div class="case-nav">
+                    <a class="case-back" href="<?php echo e($link(['id' => 0])); ?>"><?php echo icon('chevron-left'); ?>Applications</a>
+                    <?php if ($found['place']): ?>
+                        <span><?php echo number_format($found['place']), ' of ', number_format($found['total']); ?></span>
+                    <?php endif; ?>
+                </div>
+
+                <form class="case-form" method="post" action="<?php echo e($link()); ?>" data-decide data-name="<?php echo e($name); ?>">
+                    <?php echo csrfField(); ?>
+                    <input type="hidden" name="id" value="<?php echo $id; ?>">
+                    <!-- What has happened up to now. Nobody decides without the latest. -->
+                    <input type="hidden" name="<?php echo $case['is_done'] ? 'decision' : 'seen'; ?>" value="<?php echo $case['step']; ?>">
+                    <div class="case-panel">
+                        <div class="case-body">
+                            <h2 id="caseTitle" tabindex="-1"><?php echo e($case['about']); ?></h2>
+                            <p class="case-by"><strong><?php echo e($case['full_name']); ?></strong><?php echo $case['place'] ? ', ' . e($case['place']) : ''; ?>. Applied <?php echo shortDay($case['sent_time']); ?></p>
+
+                            <?php echo !$case['is_done'] && $asked ? $happened : ''; ?>
+
+                            <div class="case-columns">
+                                <?php if ($photos): ?>
+                                    <figure class="case-photos" data-photos>
+                                        <a class="case-photo" href="<?php echo e($cover); ?>" data-caption="<?php echo e($photos[$cover]); ?>"><img src="<?php echo e($cover); ?>" alt="Photo 1: <?php echo e($photos[$cover]); ?>"></a>
+                                        <?php if (count($photos) > 1): ?>
+                                            <ul class="case-shots" role="list">
+                                                <?php foreach (array_slice($photos, 1, null, true) as $file => $caption): ?>
+                                                    <li><a href="<?php echo e($file); ?>" data-caption="<?php echo e($caption); ?>"><img src="<?php echo e($file); ?>" alt="Photo: <?php echo e($caption); ?>" loading="lazy"></a></li>
+                                                <?php endforeach; ?>
+                                            </ul>
+                                        <?php endif; ?>
+                                        <figcaption><?php echo $photoCount
+                                            ? "Their work, $photoCount photo" . ($photoCount === 1 ? '' : 's') . ($case['has_photo'] ? ', and their business photo' : '')
+                                            : 'Their business photo. None of their work yet.'; ?></figcaption>
+                                    </figure>
+                                <?php else: ?>
+                                    <p class="case-photos no-photos">No photos yet</p>
+                                <?php endif; ?>
+
+                                <dl class="case-points">
+                                    <?php foreach ($points as $label => [$value, $isLong, $isMissing]): ?>
+                                        <div<?php echo $isLong ? ' class="is-long"' : ''; ?>><dt><?php echo $label; ?></dt><dd<?php echo $isMissing ? ' class="is-missing"' : ''; ?>><?php echo e($value); ?></dd></div>
+                                    <?php endforeach; ?>
+                                </dl>
+                            </div>
+
+                            <?php if (count($services) > 1): ?>
+                                <section class="case-services" aria-labelledby="servicesTitle">
+                                    <h3 id="servicesTitle">Their services</h3>
+                                    <ul role="list">
+                                        <?php foreach ($services as $service): ?>
+                                            <li>
+                                                <strong><?php echo e($service['title']); ?></strong>
+                                                <b><?php echo e($price($service['starting_price'])); ?></b>
+                                                <span><?php echo e($service['category_name'] . ($service['is_hidden'] ? ", hidden by $name" : '')); ?></span>
+                                                <?php if (trim((string) $service['description']) !== ''): ?>
+                                                    <p><?php echo e(trim($service['description'])); ?></p>
+                                                <?php endif; ?>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </section>
+                            <?php endif; ?>
+
+                            <?php echo $case['is_done'] || !$asked ? $happened : ''; ?>
+
+                            <details class="case-contact">
+                                <summary>Contact details <?php echo icon('chevron-down'); ?></summary>
+                                <dl class="case-facts">
+                                    <div><dt>Email</dt><dd><?php echo e($case['email']); ?></dd></div>
+                                    <div><dt>Phone</dt><dd><?php echo e($case['phone']); ?></dd></div>
+                                    <div><dt>Place</dt><dd><?php echo e(placeName($case)); ?></dd></div>
+                                </dl>
+                            </details>
+                        </div>
+                    </div>
+
+                    <div class="case-decision">
+                        <p id="caseHint"><?php echo e($hint); ?></p>
+                        <div class="case-buttons">
+                            <?php if ($case['is_done']): ?>
+                                <?php if ($case['canUndo']): ?>
+                                    <button type="submit" class="btn btn-quiet" name="action" value="undo"><?php echo $status === 'approved' ? 'Undo approval' : 'Undo rejection'; ?></button>
+                                <?php endif; ?>
+                                <?php if ($status === 'approved'): ?>
+                                    <a class="btn btn-quiet" href="<?php echo e(profileUrl($id)); ?>">See <?php echo e($name); ?>’s page</a>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <button type="submit" class="btn btn-quiet" name="action" value="reject">Reject</button>
+                                <button type="submit" class="btn btn-quiet" name="action" value="ask"<?php echo $isAsked ? ' disabled' : ''; ?>><?php echo $isAsked ? 'Details asked for' : 'Ask for details'; ?></button>
+                                <button type="submit" class="btn btn-main" name="action" value="approve">Approve <?php echo e($name); ?></button>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </form>
             <?php endif; ?>
-        </div>
+        </section>
+
+        <!-- What an admin writes to the expert. The script fills in who it is about. Without scripts
+             the one that was pressed is open. -->
+        <?php foreach ($sheets as $action => $sheet): ?>
+            <?php $isOpen = $case && !$case['is_done'] && $wrong['action'] === $action; ?>
+            <dialog class="sheet work-sheet note-sheet" data-note="<?php echo $action; ?>" aria-labelledby="<?php echo $action; ?>Title" aria-describedby="<?php echo $action; ?>Text"<?php echo $isOpen ? ' open' : ''; ?>>
+                <div class="sheet-head">
+                    <h2 id="<?php echo $action; ?>Title"><?php echo $withName($sheet['title']); ?></h2>
+                    <button type="button" data-close aria-label="Close"><?php echo icon('close'); ?></button>
+                </div>
+                <form class="sheet-body" method="post" action="<?php echo e($link()); ?>" novalidate>
+                    <?php echo csrfField(); ?>
+                    <input type="hidden" name="id" value="<?php echo $case ? $id : 0; ?>">
+                    <input type="hidden" name="seen" value="<?php echo $case ? $case['step'] : 0; ?>">
+                    <input type="hidden" name="action" value="<?php echo $action; ?>">
+                    <p id="<?php echo $action; ?>Text"><?php echo $withName($sheet['text']); ?></p>
+                    <div class="case-field<?php echo $isOpen && $wrong['mistake'] ? ' is-wrong' : ''; ?>">
+                        <label for="<?php echo $action; ?>Note"><?php echo $sheet['label']; ?></label>
+                        <textarea class="field" id="<?php echo $action; ?>Note" name="note" rows="2" maxlength="<?php echo $sheet['most']; ?>" required autofocus autocomplete="off" aria-describedby="<?php echo $action; ?>Error <?php echo $action; ?>Left"><?php echo $isOpen ? e($wrong['note']) : ''; ?></textarea>
+                        <p class="field-error" id="<?php echo $action; ?>Error" aria-live="polite"><?php echo $isOpen ? e($wrong['mistake']) : ''; ?></p>
+                        <p class="field-note" id="<?php echo $action; ?>Left" hidden></p>
+                    </div>
+                    <div class="sheet-actions">
+                        <button type="submit" class="btn btn-main"><?php echo $withName($sheet['yes']); ?></button>
+                        <button type="button" class="btn btn-quiet" data-close><?php echo $sheet['no']; ?></button>
+                    </div>
+                </form>
+            </dialog>
+        <?php endforeach; ?>
     </main>
 
-    <script src="../<?php echo asset('assets/js/confirm.js'); ?>"></script>
+    <?php include __DIR__ . '/../includes/ask-sheet.php'; ?>
+    <?php echo iconTemplate(['close', 'chevron-left', 'chevron-right']); ?>
+
+    <?php foreach (['header', 'tools', 'sheet', 'lightbox', 'workbench', 'applications'] as $script): ?>
+        <script src="<?php echo asset("assets/js/$script.js"); ?>" defer></script>
+    <?php endforeach; ?>
+<?php endif; ?>
+
 </body>
 
 </html>

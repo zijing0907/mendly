@@ -105,7 +105,7 @@ if ($isProfile) {
                 <?php echo icon('alert-circle'); ?>
                 <p><strong>Your changes weren’t saved</strong> <span id="problemText"><?php echo e($note['problem'] ?? ''); ?></span></p>
             </div>
-            <?php echo accountNotice($account); ?>
+            <?php echo accountNotice(accountState($conn, $account['expert_id'])); ?>
 
             <div class="service-columns">
                 <form class="soft-fields service-form profile-form" id="profileForm" action="actions/update-profile.php" method="POST" enctype="multipart/form-data" autocomplete="off">
