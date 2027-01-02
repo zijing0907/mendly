@@ -5,8 +5,8 @@ require_once __DIR__ . '/../includes/experts.php';
 /** @var mysqli $conn */
 
 // The heart of an expert, on Find experts and on their profile: save=4 saves the expert,
-// unsave=4 takes them out again. The script of the page (assets/js/experts.js and
-// expert-profile.js) gets JSON and stays there.
+// unsave=4 takes them out again, also on Saved, where undo=1 puts them back in their old place. The
+// script of the page (assets/js/experts.js, expert-profile.js, wishlist.js) gets JSON and stays there.
 //
 // As a form it is for a visitor who has to log in first, and for browsers without scripts.
 // list is the address of the list or the profile to come back to, and join=1 asks for a new
@@ -19,7 +19,7 @@ $expertId = (int) filter_var($_POST[$isSaved ? 'save' : 'unsave'] ?? 0, FILTER_V
 
 if (wantsJson()) {
     answerJson(function () use ($conn, $expertId, $isSaved): array {
-        saveExpert($conn, sentBy('customer'), $expertId, $isSaved);
+        saveExpert($conn, sentBy('customer'), $expertId, $isSaved, isset($_POST['undo']));
         return ['saved' => $isSaved];
     });
 }

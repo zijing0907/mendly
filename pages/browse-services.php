@@ -168,7 +168,7 @@ $share = fn(float $price): float => round((max($lowest, min($highest, $price)) -
     </div>
 </dialog>
 
-<!-- Short messages: how many services there are (for screen readers), "Saved to favourites"
+<!-- Short messages: how many services there are (for screen readers), "Saved"
      (assets/js/favorites.js), and what to do without a connection -->
 <p class="visually-hidden" id="browseStatus" role="status"></p>
 <div class="toasts">

@@ -6,6 +6,7 @@ require_once __DIR__ . '/search.php';         // CRAFTS, searchTerms(), craftsFo
 require_once __DIR__ . '/reviews.php';        // REVIEWS_FROM, PUBLIC_REVIEWS
 require_once __DIR__ . '/requests.php';       // malaysianTime()
 require_once __DIR__ . '/town-centres.php';   // placeCalled(), knownPlaces(), kilometres()
+require_once __DIR__ . '/favorites.php';      // what a customer has saved
 
 // Bags and other leather goods are one craft, so only the words of a service "s" can tell them
 // apart. A leather bag is both.
@@ -315,11 +316,15 @@ function savedExperts(mysqli $conn): array
         : [];
 }
 
-// A customer saves an expert or takes them out again. The same twice changes nothing.
-function saveExpert(mysqli $conn, int $customerId, int $expertId, bool $isSaved = true): void
+// A customer saves an expert or takes them out again. The same twice changes nothing. With $isUndo
+// they are back in their old place on Saved (favorites.php).
+function saveExpert(mysqli $conn, int $customerId, int $expertId, bool $isSaved = true, bool $isUndo = false): void
 {
     if (!$isSaved) {
-        runSql($conn, 'DELETE FROM expert_favorites WHERE customer_id = ? AND expert_id = ?', [$customerId, $expertId]);
+        unsave($conn, $customerId, 'expert', $expertId);
+        return;
+    }
+    if ($isUndo && saveAgain($conn, $customerId, 'expert', $expertId)) {
         return;
     }
     if (!allRows($conn, "SELECT expert_id FROM experts WHERE expert_id = ? AND approval_status = 'approved'", [$expertId])) {

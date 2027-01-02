@@ -24,7 +24,7 @@ $typed = ($_SESSION['sign_up'] ?? []) + ['fullName' => '', 'email' => '', 'phone
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Customer Registration | Mendly</title>
-    <meta name="description" content="Join Mendly to discover trusted repair experts, save your favourite services and submit repair requests.">
+    <meta name="description" content="Join Mendly to discover trusted repair experts, save the services you like and submit repair requests.">
 
     <link rel="stylesheet" href="<?php echo asset('assets/css/global.css'); ?>">
     <link rel="stylesheet" href="<?php echo asset('assets/css/base.css'); ?>">

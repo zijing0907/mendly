@@ -43,10 +43,12 @@ if ($profile) {
     $here   = profileUrl($expertId, $from);
     $toAll  = "pages/expert-review.php?expert_id=$expertId";
     $number = reviewCount($rating['count']);
+    $saved  = savedAt($_SERVER['HTTP_REFERER'] ?? '');
     $back   = match (true) {
-        $from > 0 => ['Back to service', "pages/service-details.php?id=$from"],
-        $isOwn    => ['Back to my services', 'pages/my-services.php'],
-        default   => ['Back to experts', expertsUrl(choicesAt($_SERVER['HTTP_REFERER'] ?? ''))],
+        $from > 0     => ['Back to service', "pages/service-details.php?id=$from"],
+        $isOwn        => ['Back to my services', 'pages/my-services.php'],
+        $saved !== '' => ['Back to saved', $saved],
+        default       => ['Back to experts', expertsUrl(choicesAt($_SERVER['HTTP_REFERER'] ?? ''))],
     };
 
     // Where "Request a repair" and "Message" lead, and the dialog that they open instead where
