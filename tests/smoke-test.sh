@@ -309,6 +309,12 @@ checks=$((checks + 1))
 page=$(curl -s -b "$C" "$BASE/api/chat-fetch.php?action=list")
 [[ "$page" == *'"key":"request-1","title":"Louis Vuitton Bag"'*'"preview":"You: Smoke test message"'* ]] \
   || fail "api/chat-fetch.php doesn't list the conversations of a customer: ${page:0:300}"
+# Both headers have the question before "Log out", and only for somebody who is logged in
+checks=$((checks + 1))
+for page in index.php pages/terms.php; do
+  [[ "$(curl -s -b "$C" "$BASE/$page")" == *'id="logoutDialog"'*'<a href="actions/logout.php" class="btn btn-main">Log out</a>'* \
+     && "$(curl -s "$BASE/$page")" != *logoutDialog* ]] || fail "$page doesn't ask before somebody logs out, or asks a guest"
+done
 # The chat of a service: for customers beside it, for everybody else a way there or none
 checks=$((checks + 1))
 page=$(curl -s -b "$C" "$BASE/pages/service-details.php?id=6")
