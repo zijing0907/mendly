@@ -131,7 +131,7 @@
   display: block;
 }
 
-.browse-select select {
+.browse-select :is(select, .pick-field) {
   padding-right: 38px;
   appearance: none;
   cursor: pointer;
@@ -634,7 +634,7 @@
   white-space: nowrap;
 }
 
-.browse-sort select {
+.browse-sort :is(select, .pick-field) {
   width: 188px;
 }
 
@@ -1490,11 +1490,11 @@
   }
 
   .browse-sort .browse-select,
-  .browse-sort select {
+  .browse-sort :is(select, .pick-field) {
     width: 100%;
   }
 
-  .browse-sort select {
+  .browse-sort :is(select, .pick-field) {
     padding: 0 32px 0 12px;
   }
 

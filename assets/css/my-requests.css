@@ -193,7 +193,7 @@ html {
   mask: var(--stitch-coarse) 0 0 / 12px 4px round no-repeat;
 }
 
-/* --- The order: its words, and over them the browser's own list to choose from --- */
+/* --- The order: its words, and over them the list to choose from --- */
 .request-order {
   grid-area: order;
   position: relative;
@@ -218,7 +218,7 @@ html {
   margin-left: 1px;
 }
 
-.request-order select {
+.request-order :is(select, .pick-field) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -981,7 +981,7 @@ html {
     }
   }
 
-  /* Only its picture. A finger opens the list of the phone. */
+  /* Only its picture */
   .request-order {
     justify-content: center;
     min-width: 44px;

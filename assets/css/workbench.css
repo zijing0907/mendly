@@ -189,12 +189,13 @@
 }
 
 .queue-filter {
+  position: relative;
   min-width: 0;
   max-width: 100%;
   margin-left: auto;
 }
 
-.queue-filter select {
+.queue-filter :is(select, .pick-field) {
   max-width: 100%;
   height: 44px;
   padding: 0 21px 0 4px;
@@ -210,7 +211,7 @@
   cursor: pointer;
 }
 
-.queue-filter select:hover {
+.queue-filter :is(select, .pick-field):hover {
   color: var(--color-accent);
 }
 
@@ -881,7 +882,7 @@
     line-height: 24px;
   }
 
-  .queue-filter select {
+  .queue-filter :is(select, .pick-field) {
     font-size: 1rem;
   }
 

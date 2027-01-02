@@ -44,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const used = document.activeElement;
     const isOpen = get('ratingMore')?.getAttribute('aria-expanded') === 'true';
     body.replaceWith(fresh);
+    pickLists(fresh);
     if (isOpen) get('ratingMore')?.click();
     if (fresh.dataset.address) keepAddress(fresh);
     get('reviewsSaid').textContent = (

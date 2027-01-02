@@ -140,7 +140,7 @@ $status = $_GET['status'] ?? '';
                 <div class="form-field">
                     <label class="field-label" for="subject_type">Inquiry Category <span class="field-required">*</span></label>
                     <span class="select-wrap">
-                        <select class="field" id="subject_type" name="subject_type" required aria-describedby="subjectError">
+                        <select class="field" id="subject_type" name="subject_type" required aria-describedby="subjectError" data-pick>
                             <option value="" disabled selected>Please select…</option>
                             <option value="Suggestion">Suggestion</option>
                             <option value="Complaint">Complaint</option>
@@ -178,6 +178,7 @@ $status = $_GET['status'] ?? '';
     <!-- Footer -->
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
+    <script src="<?php echo asset('assets/js/pick-list.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/contact.js'); ?>"></script>
 

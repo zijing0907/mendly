@@ -357,7 +357,7 @@ const needed = (message) => (field) => (field.value.trim() ? '' : message);
 const ticked = (message) => (box) => (box.checked ? '' : message);
 
 // The two lists of a place. data-typed has words that aren't one of the names,
-// and that is nothing when somebody has emptied the field (place-picker.js).
+// and that is nothing when somebody has emptied the field (pick-list.js).
 const stateMistake = (list) => {
   const { typed = list.value } = list.dataset;
   if (!typed.trim()) return 'Please select your state.';

@@ -443,7 +443,7 @@
     outline: none;
   }
 
-  .hero-search:has(input:focus-visible) {
+  .hero-search:has(.search-field input:focus-visible) {
     border-color: var(--color-accent);
     outline: 3px solid rgb(118 60 72 / 0.22);
   }
@@ -489,7 +489,7 @@
   right: 12px;
 }
 
-.search-place select {
+.search-place :is(select, .pick-field) {
   width: clamp(
     190px,
     14.9vw,
@@ -508,7 +508,7 @@
   cursor: pointer;
 }
 
-.search-place select:focus-visible {
+.search-place :is(select, .pick-field):focus-visible {
   outline-offset: -2px;
 }
 
@@ -781,7 +781,7 @@
   .home-login,
   .home-header .header-right .btn,
   .search-field input,
-  .search-place select {
+  .search-place :is(select, .pick-field) {
     font-size: 1rem;
   }
 
@@ -806,7 +806,7 @@
     padding: 0 4px 0 10px;
   }
 
-  .search-place select {
+  .search-place :is(select, .pick-field) {
     width: 184px;
   }
 
@@ -978,7 +978,7 @@
   }
 
   @supports selector(:has(input)) {
-    .hero-search:has(input:focus-visible) {
+    .hero-search:has(.search-field input:focus-visible) {
       outline: none;
     }
 
@@ -1013,7 +1013,7 @@
     height: 50px;
   }
 
-  .search-place select {
+  .search-place :is(select, .pick-field) {
     width: 100%;
     padding: 0 30px 0 38px;
     border-radius: 14px;

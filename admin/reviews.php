@@ -421,7 +421,7 @@ if ($found && $case) {
     <?php include __DIR__ . '/../includes/ask-sheet.php'; ?>
     <?php echo iconTemplate(['close', 'chevron-left', 'chevron-right']); ?>
 
-    <?php foreach (['header', 'tools', 'sheet', 'lightbox', 'workbench', 'reports'] as $script): ?>
+    <?php foreach (['header', 'tools', 'pick-list', 'sheet', 'lightbox', 'workbench', 'reports'] as $script): ?>
         <script src="<?php echo asset("assets/js/$script.js"); ?>" defer></script>
     <?php endforeach; ?>
 <?php endif; ?>

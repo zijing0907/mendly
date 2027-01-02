@@ -100,14 +100,14 @@ $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
                         <a href="<?php echo $link(['show' => 'unanswered']); ?>" id="waitingReviews" data-filter<?php echo $current(!$isAll); ?>><?php echo $waiting; ?></a>
                     </nav>
                     <?php if ($rating['count'] > 1): ?>
-                        <!-- The list lies over the words, so the browser's own way to choose opens -->
+                        <!-- The list lies over the words (assets/js/pick-list.js opens it) -->
                         <form class="review-order" action="pages/my-reviews.php">
                             <?php if (!$isAll): ?>
                                 <input type="hidden" name="show" value="<?php echo $choices['show']; ?>">
                             <?php endif; ?>
                             <?php echo icon('arrow-up-down'); ?>
                             <span aria-hidden="true"><?php echo OWN_REVIEW_ORDERS[$choices['sort']]; ?></span><?php echo icon('chevron-down'); ?>
-                            <select name="sort" id="reviewOrder" aria-label="Order of the reviews" autocomplete="off">
+                            <select name="sort" id="reviewOrder" aria-label="Order of the reviews" autocomplete="off" data-pick="all">
                                 <?php foreach (OWN_REVIEW_ORDERS as $value => $name): ?>
                                     <option value="<?php echo $value; ?>"<?php echo $value === $choices['sort'] ? ' selected' : ''; ?>><?php echo $name; ?></option>
                                 <?php endforeach; ?>
@@ -224,7 +224,7 @@ $current = fn(bool $isIt): string => $isIt ? ' aria-current="true"' : '';
 
 <?php include __DIR__ . '/../includes/home-footer.php'; ?>
 
-<?php foreach (['tools', 'sheet', 'lightbox', 'report-photos', 'my-reviews'] as $script): ?>
+<?php foreach (['tools', 'pick-list', 'sheet', 'lightbox', 'report-photos', 'my-reviews'] as $script): ?>
     <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
 <?php endforeach; ?>
 

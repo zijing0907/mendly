@@ -316,7 +316,7 @@ $demoLink = $isDemo ? ($_SESSION['email_link'] ?? null) : null;
 
 <?php include __DIR__ . '/home-footer.php'; ?>
 
-<?php foreach (['place-picker', 'forms', 'tools', 'sheet', 'leave-guard', 'service-photos', 'customer-details', 'account-security'] as $script): ?>
+<?php foreach (['pick-list', 'forms', 'tools', 'sheet', 'leave-guard', 'service-photos', 'customer-details', 'account-security'] as $script): ?>
     <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
 <?php endforeach; ?>
 

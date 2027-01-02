@@ -42,7 +42,7 @@ if ($searchPlace !== '' && !in_array($searchPlace, $places, true)) {
     <div class="search-place">
         <?php echo icon('map-pin'); ?>
         <label for="heroLocation" class="visually-hidden">Location</label>
-        <select id="heroLocation" name="location">
+        <select id="heroLocation" name="location" data-pick="all">
             <option value="">All Malaysia</option>
             <?php foreach ($places as $place): ?>
                 <option value="<?php echo e($place); ?>"<?php echo $place === $searchPlace ? ' selected' : ''; ?>><?php echo e($place); ?></option>

@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
       text ||
         `${suggestions.length} ${suggestions.length === 1 ? "suggestion" : "suggestions"}. Use the arrow keys to choose one.`
     );
-    if (place.getBoundingClientRect().bottom > visibleHeight()) moveUp();
+    if (place.parentElement.getBoundingClientRect().bottom > visibleHeight()) moveUp();
   }
 
   function closePanel() {

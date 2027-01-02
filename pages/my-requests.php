@@ -141,12 +141,12 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
                 <?php endforeach; ?>
             </nav>
 
-            <!-- The list lies over the words, so the browser's own way to choose opens -->
+            <!-- The list lies over the words (assets/js/pick-list.js opens it) -->
             <div class="request-order">
                 <?php echo icon('arrow-up-down'); ?>
                 <span aria-hidden="true"><?php echo REQUEST_ORDERS[$order][1]; ?></span>
                 <?php echo icon('chevron-down'); ?>
-                <select name="sort" id="requestOrder" form="requestSearch" aria-label="Sort requests" autocomplete="off">
+                <select name="sort" id="requestOrder" form="requestSearch" aria-label="Sort requests" autocomplete="off" data-pick="all">
                     <?php foreach (REQUEST_ORDERS as $name => [$title, $short]): ?>
                         <option value="<?php echo $name; ?>" data-short="<?php echo $short; ?>"<?php echo $name === $order ? ' selected' : ''; ?>><?php echo $title; ?></option>
                     <?php endforeach; ?>
@@ -239,6 +239,7 @@ $newRequest = array_column($requests ?? [], null, 'request_id')[$newId] ?? null;
 
 <?php if ($requests): ?>
     <script src="<?php echo asset('assets/js/tools.js'); ?>"></script>
+    <script src="<?php echo asset('assets/js/pick-list.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/sheet.js'); ?>"></script>
     <script src="<?php echo asset('assets/js/date-picker.js'); ?>"></script>

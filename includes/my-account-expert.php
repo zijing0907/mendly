@@ -139,7 +139,7 @@ if ($isProfile) {
                         <div class="form-field">
                             <label class="field-label" for="repairingSince">Repairing since</label>
                             <span class="select-wrap">
-                                <select class="field" id="repairingSince" name="repairingSince" aria-describedby="repairingSince_error<?php echo $year === null && $years !== '' ? ' sinceNote' : ''; ?>">
+                                <select class="field" id="repairingSince" name="repairingSince" aria-describedby="repairingSince_error<?php echo $year === null && $years !== '' ? ' sinceNote' : ''; ?>" data-pick>
                                     <?php if ($year === null): ?>
                                         <option value="" data-years="<?php echo e($years); ?>">Choose a year</option>
                                     <?php endif; ?>
@@ -407,7 +407,7 @@ if ($isProfile) {
 
 <?php include __DIR__ . '/home-footer.php'; ?>
 
-<?php foreach ([...($isProfile ? ['place-picker'] : []), 'forms', 'tools', 'sheet', ...($isProfile ? ['leave-guard', 'service-photos', 'public-profile'] : ['account-security'])] as $script): ?>
+<?php foreach ([...($isProfile ? ['pick-list'] : []), 'forms', 'tools', 'sheet', ...($isProfile ? ['leave-guard', 'service-photos', 'public-profile'] : ['account-security'])] as $script): ?>
     <script src="<?php echo asset("assets/js/$script.js"); ?>"></script>
 <?php endforeach; ?>
 

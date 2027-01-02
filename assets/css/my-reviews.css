@@ -657,7 +657,7 @@
     mask-size: 9px 3px;
   }
 
-  /* The order is only its picture. A finger opens the list of the phone. */
+  /* The order is only its picture */
   .my-reviews .review-order {
     justify-content: center;
     min-width: 44px;
