@@ -138,7 +138,7 @@ function reportsOf(mysqli $conn, array $ids): array
     $marks   = marksFor($ids);
     $rows    = array_column(reportRows($conn, "p.report_id IN ($marks)", $ids, "-CAST(r.review_id AS SIGNED) IN ($marks)", $ids), null, 'id');
     $reports = array_column(allRows($conn, "SELECT p.report_id, p.reason, p.details, p.photo, p.status, p.closed_by, p.reporter_type, p.reporter_id,
-            COALESCE(pc.full_name, pe.full_name) AS reporter
+            IF(COALESCE(pc.deleted_at, pe.deleted_at) IS NULL, COALESCE(pc.full_name, pe.full_name), NULL) AS reporter
         FROM review_reports p
         LEFT JOIN customers pc ON p.reporter_type = 'customer' AND pc.customer_id = p.reporter_id
         LEFT JOIN experts pe ON p.reporter_type = 'expert' AND pe.expert_id = p.reporter_id

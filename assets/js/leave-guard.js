@@ -1,11 +1,13 @@
 /* ==========================================================================
-   LEAVING WITHOUT SAVING (leave-guard.js): the form for a service of an expert (add-service.js)
-   and their public profile (public-profile.js). Before something that was typed gets lost, the
-   page asks (includes/leave-sheet.php). After tools.js and sheet.js.
+   LEAVING WITHOUT SAVING (leave-guard.js): the form for a service of an expert (add-service.js),
+   their public profile (public-profile.js), and the details of a customer (customer-details.js).
+   Before something that was typed gets lost, the page asks (includes/leave-sheet.php). After
+   tools.js and sheet.js.
    ========================================================================== */
 // isChanged says whether there is something to lose, and otherwise is where Back leads when
-// there is nothing before this page. Returns goTo(), which leaves without asking: the next page
-// takes the place of this one, so Back leads to where somebody was before.
+// there is nothing before this page. Returns two functions. goTo() leaves without asking: the next
+// page takes the place of this one, so Back leads to where somebody was before. askFirst() asks
+// before something else than the page is left: a dialog, for example.
 function guardLeaving(form, isChanged, otherwise) {
   const sheet = document.getElementById('leaveSheet');
   let isLeaving = false;
@@ -15,11 +17,13 @@ function guardLeaving(form, isChanged, otherwise) {
     leave = way;
     openDialog(sheet);
   }
+  const askToGo = (way) =>
+    askFirst(() => {
+      isLeaving = true;
+      way();
+    });
 
-  document.getElementById('leaveNow').addEventListener('click', () => {
-    isLeaving = true;
-    leave();
-  });
+  document.getElementById('leaveNow').addEventListener('click', () => leave());
 
   // A link of this page, also in the menu. In a new tab it takes nothing away, and neither does
   // one to another place on this page.
@@ -34,7 +38,7 @@ function guardLeaving(form, isChanged, otherwise) {
     if (link.closest('.mobile-drawer')) {
       document.getElementById('closeDrawerBtn').click();
     }
-    askFirst(() => window.location.assign(link.href));
+    askToGo(() => window.location.assign(link.href));
   });
 
   // The Back button of the browser. After the first change it has one step more, which leads
@@ -64,7 +68,7 @@ function guardLeaving(form, isChanged, otherwise) {
       return;
     }
     addStep();
-    if (!sheet.open) askFirst(() => goBack(2));
+    if (!sheet.open) askToGo(() => goBack(2));
   });
 
   // Closing the tab, or loading it again: the browser asks in its own words
@@ -77,7 +81,7 @@ function guardLeaving(form, isChanged, otherwise) {
     if (persisted) window.location.reload();
   });
 
-  return (address) => {
+  function goTo(address) {
     isLeaving = true;
     const replace = () => window.location.replace(address);
     if (!hasStep) {
@@ -87,5 +91,6 @@ function guardLeaving(form, isChanged, otherwise) {
     window.addEventListener('popstate', replace, { once: true });
     window.history.back();
     setTimeout(replace, 600);
-  };
+  }
+  return { goTo, askFirst };
 }

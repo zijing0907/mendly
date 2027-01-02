@@ -1152,7 +1152,7 @@ for try in muthu@example.com/wrong "emily@gmail.com/$kettle" "muthu@example.com/
 done
 reply="$reply$(account "$P" update-contact -d step=again)$(account "$C" update-contact -d step=phone -d phone=0123456789)"
 page=$(curl -s -b "$P" "$BASE/pages/profile.php?tab=security")
-[[ "$reply" == *'"phone":'*' 422 {"success":true,'*' 200 '*'"emailPassword":'*' 422 '*'"newEmail":'*' 422 {"success":true,'*' 200 '*' 429 '*' 401 ' \
+[[ "$reply" == *'"phone":'*' 422 {"success":true,'*' 200 '*'"emailPassword":'*' 422 '*'"newEmail":'*' 422 {"success":true,'*' 200 '*' 429 '*' 400 ' \
   && "$page" == *'<p>photo-expert@example.com</p>'*muthu@example.com*'<p id="phoneNow">+60 3-2123 4567</p>'* ]] \
   || fail "a new phone number or email went wrong in My Account: $reply"
 link=$(grep -oE 'confirm-email\.php\?token=[a-f0-9]{64}' <<< "$page" | head -1)
@@ -1197,38 +1197,52 @@ login "$B2" new-customer@example.com 'first red kettle' 1
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 200
 
-# My Account shows what came from the sign-up form ("12 345 6789" after the +60
-# is 0123456789), and changes it by the same rules
+# My account shows what came from the sign-up form ("12 345 6789" after the +60 is 0123456789), and changes it
+# by the same rules. An email that comes along changes nothing.
 save_details() {
-  curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
-    --data-urlencode "fullName=$1" --data-urlencode "phone=$2" -d "state=$3" -d "city=$4" \
-    -d email=new-customer@example.com "$BASE/actions/update-profile.php"
+  account "$B1" update-profile --data-urlencode "fullName=$1" --data-urlencode "phone=$2" -d "state=$3" -d "city=$4" -d email=other@example.com
 }
 checks=$((checks + 1))
 page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
-[[ "$page" == *'<dd>0123456789</dd>'*'<dd>Ipoh, Perak</dd>'*'value="Muthu A/L Raman"'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
-  || fail "My Account doesn't show what the sign-up form was filled in with"
+[[ "$page" == *'<p>012-345 6789</p>'*'<p>Ipoh, Perak</p>'*'<p>new-customer@example.com</p>'*'value="Muthu A/L Raman"'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
+  || fail "My account doesn't show what the sign-up form was filled in with"
 checks=$((checks + 1))
-where="$(save_details 123 0123456789 Johor Muar) $(save_details 'Lim Mei @ May' 01234567 Johor Muar)"
-where="$where $(save_details 'Lim Mei @ May' 0123456789 Johor Ipoh) $(save_details 'Lim Mei @ May' '03-2123 4567' Johor Muar)"
+reply="$(save_details 123 0123456789 Johor Muar)$(save_details 'Lim Mei @ May' 012-345 Johor Muar)"
+reply="$reply$(save_details 'Lim Mei @ May' 0123456789 Johor Ipoh)$(save_details 'Lim Mei @ May' '03-2123 4567' Johor Muar)"
 page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
-[[ "$where" == *error=invalid_name*error=invalid_phone*error=invalid_location*updated=1 \
-  && "$page" == *'<dd>0321234567</dd>'*'<dd>Muar, Johor</dd>'*'value="Lim Mei @ May"'* ]] \
-  || fail "changing the details in My Account went wrong (went to $where)"
+[[ "$reply" == *'"fullName":'*' 422 '*'"phone":"This number is too short."'*' 422 '*'"city":'*' 422 {"success":true,'*' 200 ' \
+  && "$page" == *'<h2>Lim Mei @ May</h2>'*'<p>03-2123 4567</p>'*'<p>Muar, Johor</p>'*'<p>new-customer@example.com</p>'* ]] \
+  || fail "changing the details in My account went wrong: $reply"
+
+# A new email of a customer counts once its link is opened, and that works once. Nobody else's can be taken.
+B3="$WORK/browser3"
+sign_up customer old-email@example.com 'first red kettle' > "$WORK/body"
+login "$B3" old-email@example.com 'first red kettle'
+checks=$((checks + 1))
+reply=""
+for try in new-email@example.com/wrong "alex@mendly.com/first red kettle" "new-email@example.com/first red kettle"; do
+  reply="$reply$(account "$B3" update-contact -d step=email --data-urlencode "newEmail=${try%/*}" --data-urlencode "emailPassword=${try#*/}")"
+done
+page=$(curl -s -b "$B3" "$BASE/pages/profile.php")
+link=$(grep -oE 'confirm-email\.php\?token=[a-f0-9]{64}' <<< "$page" | head -1)
+confirmed="$(confirm_email)$(confirm_email)"
+after=$(curl -s -b "$B3" "$BASE/pages/profile.php")
+[[ "$reply" == *'"emailPassword":'*' 422 '*'"newEmail":'*' 422 {"success":true,'*' 200 ' && "$page" == *'<p>old-email@example.com</p>'* \
+  && "$confirmed" == *'Your new email is ready'*'no longer valid'* && "$after" == *'<p>new-email@example.com</p>'* ]] \
+  || fail "a new email of a customer went wrong: $reply"
 
 change_password() {
-  curl -s -o /dev/null -w '%{redirect_url}' -b "$B1" -c "$B1" -d "csrf_token=$(token "$B1" pages/profile.php)" \
-    --data-urlencode 'currentPassword=first red kettle' --data-urlencode "newPassword=$1" \
-    --data-urlencode "confirmNewPassword=${2-$1}" "$BASE/actions/update-password.php"
+  account "$B1" update-password --data-urlencode 'currentPassword=first red kettle' --data-urlencode "newPassword=$1"
 }
 checks=$((checks + 1))
-where=""
+reply=""
 for password in "${REFUSED[@]}"; do
-  where="$where $(change_password "$password")"
+  reply="$reply$(change_password "$password")"
 done
-where="$where $(change_password 'second red kettle' 'third red kettle') $(change_password 'second red kettle')"
-[[ "$where" == $ANSWERS*error=password_mismatch*password_updated=1 ]] \
-  || fail "changing a password went wrong (went to $where)"
+refused=$(grep -o '"errors":{"newPassword":' <<< "$reply" | wc -l)
+reply="$reply$(change_password 'second red kettle')"
+[[ "$refused" == "${#REFUSED[@]}" && "$reply" == *'"Use at least 15 characters."'*'{"success":true,"done":"Password changed"} 200 ' ]] \
+  || fail "changing a password went wrong: $reply"
 expect "$B1" pages/profile.php 200
 expect "$B2" pages/profile.php 302 login.php
 
@@ -1391,12 +1405,33 @@ seen="$seen$(delete_account "$K" 'first red kettle')$(files "$to_alex")"
 [[ "$seen" == '200 200 200 '*'profile.php?tab=security 200 200 '*'login.php?deleted=1 404 404 200 '*'login.php?deleted=1 404 ' ]] \
   || fail "deleting an account leaves its files, or takes the wrong ones: $seen"
 
-# With a repair request the account of a customer stays, and so do the photos. An expert has to finish what is open
+# An account can't go while something is open, of a customer or of an expert
 photo=$(curl -s -b "$E" "$BASE/pages/my-requests-expert.php" | grep -oE 'api/photo.php\?photo=request-[0-9]+' | head -1)
 checks=$((checks + 1))
-seen="$(delete_account "$C" "$PASSWORD")$(account "$E" delete-account --data-urlencode "deletePassword=$PASSWORD")$(code_of "$photo" "$E") "
-[[ "$seen" == *'error=has_requests '*'"blocked":{"title":"You have open requests","text":"Answer 1 request, then '*' 409 200 ' ]] \
-  || fail "an account with repair requests can be deleted: $seen"
+seen="$(account "$C" delete-account --data-urlencode "deletePassword=$PASSWORD")"
+seen="$seen$(account "$E" delete-account --data-urlencode "deletePassword=$PASSWORD")$(code_of "$photo" "$E") "
+[[ "$seen" == *'"blocked":{"title":"'*'open","text":"'*' 409 '*'"blocked":{"title":"You have open requests","text":"Answer 1 request, then '*' 409 200 ' ]] \
+  || fail "an account with open requests can be deleted: $seen"
+
+# Once Michael's repairs are over, Sarah keeps them without his name, and he can't log in any more
+complete() { # <condition>: the repairs for which it is true are done
+  php -r 'require $argv[1]; mysqli_query($conn, "UPDATE repair_requests SET status = \"Completed\", completed_at = NOW() WHERE " . $argv[2]);' \
+    "$ROOT/includes/db.php" "$1"
+}
+M="$WORK/michael"
+login "$M" michael@gmail.com
+checks=$((checks + 1))
+complete 'customer_id = 2 AND item_name <> "Wedding Dress"'
+seen="$(account "$M" delete-account -d check=1)"
+complete 'customer_id = 2'
+seen="$seen$(account "$M" delete-account -d deletePassword=wrong)$(account "$M" delete-account --data-urlencode "deletePassword=$PASSWORD")"
+S2="$WORK/sarah-after"
+login "$S2" sarah@mendly.com
+page=$(curl -s -b "$S2" "$BASE/pages/my-requests-expert.php?status=all")
+[[ "$seen" == '{"success":true,"blocked":{"title":"One repair is open","text":"Sarah Lim has accepted your wedding dress. Finish or cancel that repair first."'*' 200 '*'"deletePassword":'*' 422 {"success":true,"next":'*' 200 ' \
+  && "$page" == *'Wedding Dress'* && "$page" == *'Former customer'* && "$page" != *Michael* ]] \
+  || fail "deleting the account of a customer went wrong: $seen"
+expect "$M" pages/profile.php 302 login.php
 
 # Daniel has finished everything. His customers keep their requests, without his name.
 D="$WORK/daniel"
@@ -1415,19 +1450,19 @@ expect "$G" "pages/service-details.php?id=6" 302 browse-services.php
 echo "== Login protection"
 L="$WORK/lockout"
 for i in 1 2 3 4 5; do
-  curl -s -c "$L" -b "$L" -o /dev/null --data-urlencode "email=michael@gmail.com" --data-urlencode "password=wrong$i" \
+  curl -s -c "$L" -b "$L" -o /dev/null --data-urlencode "email=sarah@mendly.com" --data-urlencode "password=wrong$i" \
     --data-urlencode "csrf_token=$(token "$L" pages/login.php)" "$BASE/actions/process-login.php"
 done
 checks=$((checks + 1))
-where=$(curl -s -c "$L" -b "$L" -o /dev/null -w '%{redirect_url}' --data-urlencode "email=michael@gmail.com" \
+where=$(curl -s -c "$L" -b "$L" -o /dev/null -w '%{redirect_url}' --data-urlencode "email=sarah@mendly.com" \
   --data-urlencode "password=$PASSWORD" --data-urlencode "csrf_token=$(token "$L" pages/login.php)" "$BASE/actions/process-login.php")
 [[ "$where" == *"error=locked"* ]] || fail "6th login after 5 wrong passwords wasn't locked (went to $where)"
 
 # After a mistake the email is still in its field, never the password. Opened anew, the page is empty.
 checks=$((checks + 1))
 seen=$(curl -s -c "$L" -b "$L" "$where")
-[[ "$seen" == *'value="michael@gmail.com"'* && "$seen" != *"$PASSWORD"* \
-  && "$(curl -s -c "$L" -b "$L" "$BASE/pages/login.php")" != *michael@gmail.com* ]] || fail "the login page keeps too much or too little after a mistake"
+[[ "$seen" == *'value="sarah@mendly.com"'* && "$seen" != *"$PASSWORD"* \
+  && "$(curl -s -c "$L" -b "$L" "$BASE/pages/login.php")" != *sarah@mendly.com* ]] || fail "the login page keeps too much or too little after a mistake"
 
 # Nobody may find out who has an account: a wrong password gets the same answer
 # after about the same time (less than twice as long), whether or not the

@@ -1,8 +1,8 @@
 <?php
 // My account of an expert, in two tabs. "Public profile" is what customers see of them, with the
 // form to change it. "Account and security" is the email, phone number and password behind it, and
-// the way out. pages/profile.php includes this page, and customers have another one there. What
-// the forms do is in expert-account.php. assets/js/public-profile.js and account-security.js save
+// the way out. pages/profile.php includes this page, and for customers my-account-customer.php. What
+// the forms do is in expert-account.php and account.php. assets/js/public-profile.js and account-security.js save
 // without loading the page again, and without them the forms work too.
 require_once __DIR__ . '/expert-account.php';
 require_once __DIR__ . '/availability.php';   // accountNotice()
@@ -52,7 +52,7 @@ if ($isProfile) {
         . $line('words', trim((string) $account['description']), 'preview-words') . '
     </div>';
 } else {
-    $waiting  = waitingEmail($conn, $expertId);
+    $waiting  = waitingEmail($conn, 'expert', $expertId);
     $demoLink = mailConfigured() ? null : ($_SESSION['email_link'] ?? null);
     $phone    = phoneInWords($account['phone']);
 }
@@ -119,11 +119,11 @@ if ($isProfile) {
                         <div class="photo-add">
                             <?php echo icon('image-plus'); ?>
                             <strong id="photoWords"><?php echo $workshop === '' ? 'Add a workshop photo' : 'Change photo'; ?></strong>
-                            <input type="file" id="businessPhoto" name="businessPhoto" accept="image/jpeg,image/png" data-max="<?php echo WORKSHOP_MB; ?>" aria-labelledby="photoWords" aria-describedby="photoTypes businessPhoto_error">
+                            <input type="file" id="businessPhoto" name="businessPhoto" accept="image/jpeg,image/png" data-max="<?php echo ACCOUNT_PHOTO_MB; ?>" aria-labelledby="photoWords" aria-describedby="photoTypes businessPhoto_error">
                         </div>
                         <button type="button" class="text-button" id="removePhoto">Remove<span class="visually-hidden"> workshop photo</span></button>
                         <p class="workshop-why">Customers like to see where their item is going.</p>
-                        <p class="visually-hidden" id="photoTypes">A JPG or PNG photo of up to <?php echo WORKSHOP_MB; ?> MB</p>
+                        <p class="visually-hidden" id="photoTypes">A JPG or PNG photo of up to <?php echo ACCOUNT_PHOTO_MB; ?> MB</p>
                         <?php echo $mistake('businessPhoto'); ?>
                         <?php if ($workshop !== ''): ?>
                             <noscript><label><input type="checkbox" name="removePhoto" value="1"> Remove the photo</label></noscript>

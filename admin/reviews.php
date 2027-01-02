@@ -97,6 +97,7 @@ $question = function (array $case, string $way): array {
         ],
     };
 };
+$author   = fn(string $name): string => $name === FORMER_CUSTOMER ? 'a former customer' : publicName($name) . ', customer';
 $reporter = function (array $case): array {   // who it was, and what they have to do with it
     $report   = $case['report'];
     $isExpert = $report['reporter_type'] === 'expert';
@@ -120,7 +121,7 @@ if ($found) {
             'Waiting ' . number_format($found['waiting']) => [$link(['show' => 'waiting', 'id' => 0, 'page' => 1]), !$isDone],
             'Done' => [$link(['show' => 'done', 'id' => 0, 'page' => 1]), $isDone],
         ],
-        'rows'   => array_map(function (array $row) use ($case, $link, $question, $reporter): array {
+        'rows'   => array_map(function (array $row) use ($case, $link, $question, $reporter, $author): array {
             [$name, , $role] = $row['report'] ? $reporter($row) : ['', '', ''];
             $again  = array_values(array_intersect(['show', 'show-photo'], $row['ways']))[0] ?? '';
             $common = [
@@ -135,7 +136,7 @@ if ($found) {
                     'isLate' => daysSince((int) $row['sent_time']) > 1,
                     'words'  => $row['title'],
                     'about'  => match (true) {
-                        $row['report'] === null => 'By ' . publicName($row['review']['customer_name']) . ', customer',
+                        $row['report'] === null => 'By ' . $author($row['review']['customer_name']),
                         $name === ''            => "Reported by a former $role",
                         default                 => "Reported by $name, $role",
                     },
@@ -321,7 +322,7 @@ if ($found && $case) {
                                 <?php [$name, $tie, $role] = $reporter($case); ?>
                                 <p class="case-by">Reported by <?php echo $name === '' ? "a former $role" : '<strong>' . e($name) . "</strong>, $tie"; ?>. <?php echo shortDay((int) $case['sent_time']); ?></p>
                             <?php else: ?>
-                                <p class="case-by">Written by <strong><?php echo e($writer); ?></strong>, customer. <?php echo shortDay((int) $case['sent_time']); ?></p>
+                                <p class="case-by">Written by <?php echo $writer === FORMER_CUSTOMER ? 'a former customer' : '<strong>' . e($writer) . '</strong>, customer'; ?>. <?php echo shortDay((int) $case['sent_time']); ?></p>
                             <?php endif; ?>
                             <?php if ($case['words'] !== ''): ?>
                                 <p class="case-words">“<?php echo e($case['words']); ?>”</p>

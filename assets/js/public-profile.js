@@ -183,24 +183,6 @@ document.addEventListener('DOMContentLoaded', () => {
     problem.focus({ preventScroll: true });
   }
 
-  // The name and the small photo in the header are on every page, so also on this one
-  function showInHeader({ hasAvatar }, isNewPhoto) {
-    const name = fullName.value.trim();
-    document.querySelector('.dropdown-header strong').textContent = name;
-    const face = document.querySelector('.user-avatar');
-    if (!hasAvatar) {
-      const letter = [...name][0].toUpperCase();
-      face.replaceWith(
-        make('span', { class: 'user-avatar user-avatar-initial' }, letter)
-      );
-    } else if (isNewPhoto) {
-      const { address: src } = photo;
-      face.replaceWith(
-        make('img', { class: 'user-avatar', src, alt: 'User Avatar' })
-      );
-    }
-  }
-
   // On window, so it comes last: by now forms.js has said if this may go out, and the button
   // is busy
   window.addEventListener('submit', async (event) => {
@@ -222,7 +204,11 @@ document.addEventListener('DOMContentLoaded', () => {
     form.dispatchEvent(new Event('answered')); // see section 8 of forms.js
     if (answer.success) {
       saved = sent;
-      showInHeader(answer, isNewPhoto);
+      showInHeader(
+        fullName.value.trim(),
+        answer.hasAvatar,
+        isNewPhoto && photo.address
+      );
       if (repairingSince.value) {
         repairingSince.querySelector('[value=""]')?.remove();
       }

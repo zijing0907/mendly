@@ -4,7 +4,7 @@
    have in common:
    1. Parts of the page   2. The server   3. What has just happened   4. A photo or video that
    somebody chooses   5. Times   6. Prices   7. Asking every few seconds   8. What stays up to
-   date   9. The keyboard of a phone
+   date   9. The keyboard of a phone   10. Who is logged in
    ========================================================================== */
 
 // ----------------------------------------------------------------------
@@ -489,4 +489,24 @@ if (window.visualViewport) {
   };
   view.addEventListener('resize', measure);
   view.addEventListener('scroll', measure);
+}
+
+// ----------------------------------------------------------------------
+// 10. WHO IS LOGGED IN
+// ----------------------------------------------------------------------
+// The name and the small photo in the header (account-menu.php), after somebody has changed them in
+// My account. photo is the address of a new one.
+function showInHeader(name, hasPhoto, photo) {
+  document.querySelector('.dropdown-header strong').textContent = name;
+  const before = document.querySelector('.user-avatar');
+  if (!hasPhoto) {
+    const letter = [...name][0].toUpperCase();
+    before.replaceWith(
+      make('span', { class: 'user-avatar user-avatar-initial' }, letter)
+    );
+  } else if (photo) {
+    before.replaceWith(
+      make('img', { class: 'user-avatar', src: photo, alt: 'User Avatar' })
+    );
+  }
 }

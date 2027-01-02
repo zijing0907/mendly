@@ -1,5 +1,6 @@
 /* ==========================================================================
-   ACCOUNT AND SECURITY OF AN EXPERT (account-security.js), on My account (pages/profile.php)
+   THE ACCOUNT ITSELF (account-security.js), on My account (pages/profile.php): the email and the
+   password of everybody, the phone number of an expert, and deleting the account
    1. The page stays up to date   2. What the forms need   3. Opening and closing them
    4. Sending them   5. An email that waits   6. Deleting the account
    After forms.js, tools.js and sheet.js.
@@ -20,13 +21,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const yourPassword = passwordNeeded('Please enter your password.');
   const needs = {
     emailForm: { newEmail: emailMistake, emailPassword: yourPassword },
-    phoneForm: { phone: phoneMistake },
     passwordForm: {
       currentPassword: passwordNeeded('Please enter your current password.'),
       newPassword: newPasswordNeeded('Please enter a new password.'),
     },
     deleteForm: { deletePassword: yourPassword },
   };
+  // A customer changes it together with the other details (customer-details.js)
+  if (get('phoneForm')) needs.phoneForm = { phone: phoneMistake };
   Object.entries(needs).forEach(([id, rules]) => checkForm(get(id), rules));
 
   // Long enough? That is all the new password says while somebody types. What else can be wrong
@@ -72,8 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
     form.dispatchEvent(new Event('restart')); // see checkForm in forms.js
     showLength();
   }
-  document.querySelectorAll('.account-sheet').forEach((dialog) => {
-    dialog.addEventListener('close', () => empty(dialog.querySelector('form')));
+  Object.keys(needs).forEach((id) => {
+    const form = get(id);
+    form.closest('dialog').addEventListener('close', () => empty(form));
   });
 
   // ----------------------------------------------------------------------
@@ -170,12 +173,22 @@ document.addEventListener('DOMContentLoaded', () => {
   // ----------------------------------------------------------------------
   // The server says whether that is possible now, and looks again before it does it
   const blocked = get('blockedSheet');
-  const stop = get('stopRequests');
+  const stop = get('stopRequests'); // only for an expert
 
-  function showBlocked({ title, text, canPause }) {
+  function showBlocked({ title, text, canPause, list, see }) {
     get('blockedTitle').textContent = title;
     get('blockedText').textContent = text;
-    stop.hidden = !canPause;
+    if (stop) stop.hidden = !canPause;
+    // A customer sees which repairs it is about, and goes straight to the only one
+    if (see) {
+      const repairs = list.map(([item, expert, state]) =>
+        make('li', {}, make('strong', {}, item), `${expert}, ${state}`)
+      );
+      get('openRepairs').replaceChildren(...repairs);
+      get('openRepairs').hidden = !repairs.length;
+      get('seeRepairs').textContent = see.words;
+      get('seeRepairs').setAttribute('href', see.href);
+    }
     openDialog(blocked);
   }
 
@@ -194,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // The same as on the Dashboard: a break for the expert. Open repairs carry on.
-  stop.addEventListener('click', async () => {
+  stop?.addEventListener('click', async () => {
     if (stop.classList.contains('is-busy')) return;
     const answer = await whileBusy(stop, 'Saving…', () =>
       askWriting('actions/service-action.php', { action: 'pause' })

@@ -22,7 +22,11 @@ CREATE TABLE customers (
     password    VARCHAR(255) NOT NULL,
     avatar      MEDIUMBLOB,
     avatar_mime VARCHAR(20),
-    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    -- When they deleted their account. The row only stays for the repairs that experts have done,
+    -- without a name, and is never shown anywhere else (includes/customer-account.php).
+    deleted_at  TIMESTAMP NULL DEFAULT NULL
 );
 
 -- One row per repair expert account. Business + public profile details
@@ -85,7 +89,7 @@ CREATE TABLE experts (
 );
 
 -- A new email that waits until its owner opens the link in it. Only a hash of that link is
--- here, and until then the old email counts.
+-- here, and until then the old email counts. This one is for experts.
 CREATE TABLE email_changes (
     expert_id  INT PRIMARY KEY,
     new_email  VARCHAR(100) NOT NULL,
@@ -93,6 +97,16 @@ CREATE TABLE email_changes (
     expires_at DATETIME NOT NULL,
 
     FOREIGN KEY (expert_id) REFERENCES experts(expert_id) ON DELETE CASCADE
+);
+
+-- The same for customers
+CREATE TABLE customer_email_changes (
+    customer_id INT PRIMARY KEY,
+    new_email   VARCHAR(100) NOT NULL,
+    token_hash  CHAR(64) NOT NULL UNIQUE,
+    expires_at  DATETIME NOT NULL,
+
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
 );
 
 -- ============================================================

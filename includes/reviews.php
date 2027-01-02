@@ -132,12 +132,15 @@ function publicName(string $name): string
 {
     $given = givenName($name);
     $words = preg_split('/\s+/u', trim($name));
-    return count($words) > 1 && preg_match('/\p{L}/u', end($words), $letter) ? $given . ' ' . mb_strtoupper($letter[0]) . '.' : $given;
+    return $name !== FORMER_CUSTOMER && count($words) > 1 && preg_match('/\p{L}/u', end($words), $letter) ? $given . ' ' . mb_strtoupper($letter[0]) . '.' : $given;
 }
 
 // The same without the last letter: "Hui Min" for Hui Min Chong
 function givenName(string $name): string
 {
+    if ($name === FORMER_CUSTOMER) {
+        return $name;
+    }
     $words = preg_split('/\s+/u', trim($name));
     if (count($words) > 1) {
         array_pop($words);

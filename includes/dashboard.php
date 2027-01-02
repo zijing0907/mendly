@@ -38,7 +38,8 @@ function expertWork(mysqli $conn, int $expertId): array
 // Conversations in which the customer had the last word, the latest first, whether it has been
 // read or not. Words are what somebody has written: not the steps of a repair, but a proposal
 // for the collection, which comes with a message. The expert can also answer that one by
-// confirming it, and it needs no answer any more once the item is back.
+// confirming it, and it needs no answer any more once the item is back. Nobody can answer a
+// customer who has deleted their account.
 function unansweredCustomers(mysqli $conn, int $expertId): array
 {
     return allRows($conn, "SELECT c.conversation_id, c.request_id, c.service_id, p.full_name AS customer_name,
@@ -52,7 +53,7 @@ function unansweredCustomers(mysqli $conn, int $expertId): array
         LEFT JOIN collection_preferences w ON w.preference_id = m.preference_id
         LEFT JOIN repair_requests rq ON rq.request_id = c.request_id
         LEFT JOIN services s ON s.service_id = COALESCE(rq.service_id, c.service_id)
-        WHERE c.expert_id = ? AND m.sender_type = 'customer'
+        WHERE c.expert_id = ? AND m.sender_type = 'customer' AND p.deleted_at IS NULL
           AND (m.message_type = 'text' OR w.status = 'proposed' AND rq.status = 'Ready for Collection')
         ORDER BY m.message_id DESC", [$expertId]);
 }
