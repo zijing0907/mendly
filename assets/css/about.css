@@ -1,308 +1,700 @@
-/* Hallmark · page: About Us · shape: a four-patch opening, each half of the headline sewn to its own photo, then the story and an index of four values on brown cloth · redesign: full · system: design.md */
-/* Hallmark · dropped assets/js/about.js · it looked for a menu button the header no longer has; header.js opens the menu */
-/* Hallmark · dropped .eyebrow, .index, .label · 54 names the small label above a heading; the four names now stand beside their headings */
-/* Hallmark · dropped fonts.googleapis.com · the page now uses the site's own two fonts */
-/* Hallmark · reworded "01 / MISSION", "02 / VISION", "03 / COMMUNITY", "04 / TRUST" to "Mission", "Vision", "Community", "Trust" · 67 names the capitals, and the numbers counted nothing */
-/* Hallmark · reworded "EXPERTS JOINED", "SERVICES OFFERED", "SERVICE DISCOVERY" to "Experts joined", "Services offered", "Service discovery" · 67 names the capitals */
-/* Hallmark · reworded "Our story" to "Our story" · same words, now the section's heading */
+/* ==========================================================================
+   ABOUT US (pages/about.php, after home-shared.css)
+   1. The page   2. Some things are worth mending   3. Our story   4. The album
+   5. What you can count on   6. Are you a repairer?   7. Phone
+   ========================================================================== */
+:root {
+  --color-blush: #f7e3e4; /* the banner */
+  --color-wool: #ee9fae; /* the wool on the spool, and its two ends */
+  --color-wood: #f5bdb3;
+  --color-gingham: rgb(
+    232 160 168 / 0.42
+  ); /* one stripe of the tape: two make a dark square */
+  --color-tape: #fdf0e6;
+  --shadow-print:
+    0 1px 2px rgb(70 53 51 / 0.1), 0 6px 18px rgb(70 53 51 / 0.13);
+}
+
+/* The words of a captioned photo. The same file is used by the home page. */
+@font-face {
+  font-family: "Besley";
+  src: url("../fonts/besley-bold-italic-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
 
 /* ==========================================================================
-   ABOUT US
-   1. The opening   2. Our story   3. Mission and vision   4. Small screens
+   1. THE PAGE
    ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth; /* "Our story" */
+  }
+}
+
+.about {
+  --gap: clamp(24px, 6.7vw, 96px);
+  font-size: clamp(1.0625rem, 1.46vw, 1.3125rem);
+  line-height: 1.57;
+}
+
+/* Two columns, and the right one begins at the same place in every section */
+.about-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 48%);
+  column-gap: var(--gap);
+  width: min(100% - 2 * clamp(20px, 5vw, 72px), 1296px);
+  margin-inline: auto;
+}
+
+.about .btn {
+  min-height: 56px;
+  padding-inline: 27px;
+  border-width: 1.5px;
+  border-radius: var(--radius-soft);
+  font-size: 1.1875rem;
+  transition-duration: var(--dur);
+}
+
+.about-link,
+.story-figures a span {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.28em;
+}
+
+.about-link:hover,
+.story-figures a:hover span {
+  text-decoration-thickness: 2.5px;
+}
+
+.home-footer {
+  margin-top: 0;
+}
 
 /* ==========================================================================
-   1. THE OPENING: four patches, the seams staggered like bricks
-      The two pieces of cloth are ::before and ::after. The heading covers both
-      rows (subgrid), so its halves can lie on two pieces and still be one
-      heading.
+   2. SOME THINGS ARE WORTH MENDING
    ========================================================================== */
-.opening {
-  isolation: isolate;
-  display: grid;
-  grid-template:
-    "hands-text hands-text hands" minmax(clamp(220px, 22cqw, 380px), auto)
-    "work work-text work-text" auto
-    "work intro intro" 1fr / minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
+.about-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 52%);
+  column-gap: 24px;
+  align-items: center;
+  padding-block: 72px;
 }
 
-.opening::before,
-.opening::after {
-  content: "";
-  z-index: -1;
-}
-
-.opening::before {
-  grid-area: hands-text;
-  background-color: var(--color-paper-3);
-}
-
-.opening::after {
-  grid-area: work-text / work-text / intro / intro;
-  background-color: var(--color-paper-2);
-}
-
-.opening h1 {
-  display: grid;
-  grid-area: 1 / 1 / 3 / -1;
-  grid-template: subgrid / subgrid;
-  font-size: clamp(2rem, 5.3cqw, 5.75rem);
-  line-height: 1;
+.about h1 {
+  font-size: clamp(2rem, 4.28vw, 3.875rem);
+  line-height: 1.2;
   text-wrap: nowrap;
 }
 
-.opening h1 span:first-child {
-  display: flex;
-  align-items: flex-end;
-  grid-area: 1 / 1 / 2 / 3;
-  padding: var(--space-xl) 0 var(--space-xl) var(--edge);
+.mended {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  color: var(--color-accent);
 }
 
-.opening h1 span:last-child {
-  grid-area: 2 / 2 / 3 / 4;
-  padding: var(--space-xl) 0 var(--space-lg) var(--space-xl);
-}
-
-.opening-intro {
-  grid-area: intro;
-  padding: 0 var(--edge) var(--space-2xl) var(--space-xl);
-  font-size: var(--text-lead);
-}
-
-.opening-hands {
-  grid-area: hands;
-}
-
-.opening-work {
-  grid-area: work;
-}
-
-/* The photo fills its patch; the words decide how tall the row is */
-.opening .sewn {
-  min-height: 0;
-}
-
-.opening img {
+/* The thread runs behind the "g" */
+.mended svg {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  inset: auto 0 -0.02em -0.03em;
+  z-index: -1;
+  width: 101%;
+  height: 0.17em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-thread);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 10 9;
 }
 
-/* Only the edge that meets the words is sewn */
-.opening .sewn::before {
-  z-index: var(--z-raised);
+.mended path,
+.repairer svg * {
+  vector-effect: non-scaling-stroke;
 }
 
-.opening .sewn::after {
-  content: none;
+.about-intro p {
+  max-width: 25.5em;
+  margin-top: 30px;
+  font-size: 1.04em;
 }
 
-.opening-hands::before {
-  right: 0;
-  clip-path: inset(0 calc(100% - 16px) 0 0);
-}
-
-.opening-work::before {
-  left: 0;
-  clip-path: inset(0 0 0 calc(100% - 16px));
-}
-
-/* ==========================================================================
-   2. OUR STORY
-   ========================================================================== */
-.story {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: var(--space-xl) var(--space-2xl);
-  padding-block: calc(var(--space-3xl) + var(--space-lg));
-}
-
-.figures {
-  display: grid;
-  gap: var(--space-lg);
-  margin-top: var(--space-xl);
-}
-
-/* The figure first, what it counts below it */
-.figures div {
+.about-actions {
   display: flex;
-  flex-direction: column-reverse;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 31px;
+  margin-top: 28px;
 }
 
-.figures dd {
-  font-size: var(--text-quote);
+.about-link {
+  align-content: center;
+  min-height: 44px;
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
-.story-text {
-  display: grid;
-  gap: var(--space-lg);
-  max-width: 46em;
-  font-size: var(--text-lead);
+.about-photo {
+  --offset: 14px;
+  position: relative;
+  padding: 0 var(--offset) var(--offset) 0;
 }
 
-.story-text strong {
+.about-photo img {
+  position: relative;
   display: block;
-  margin-bottom: var(--space-lg);
-  font-family: var(--font-display);
-  font-size: var(--text-quote);
-  font-weight: 700;
-  letter-spacing: var(--tracking-display);
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-/* ==========================================================================
-   3. MISSION AND VISION: the brown cloth is sewn to the photo above it
-   ========================================================================== */
-.values-photo {
-  height: clamp(260px, 36vw, 640px);
-}
-
-.values-photo img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  border-radius: 21px;
+  background-color: var(--color-paper-2);
 }
 
-.values-photo::before {
-  content: none;
-}
-
-.values-photo::after {
-  clip-path: inset(calc(100% - 16px) 0 0 0);
-}
-
-.values {
-  --color-focus: var(--color-on-dark);
-  padding-block: var(--space-3xl);
-  background-color: var(--color-ink);
-  color: var(--color-on-dark);
-}
-
-.values h2 {
-  font-size: var(--text-statement);
-  line-height: 1.15; /* closer, and "experts" runs into "skills" */
-}
-
-.values h2 span {
-  display: block;
-}
-
-.value-list {
-  margin-top: var(--space-2xl);
-}
-
-/* The name on the left, what it means in the middle, the words on the right */
-.value-list li {
-  display: grid;
-  grid-template: "name head words" / minmax(0, 2fr) minmax(0, 5fr) minmax(0, 5fr);
-  gap: var(--space-xl);
-  align-items: baseline;
-  padding-block: var(--space-lg);
-  border-top: 1px solid var(--color-seam-dark);
-}
-
-.value-list h3 {
-  grid-area: head;
-}
-
-.value-name {
-  grid-area: name;
-  color: var(--color-on-dark-2);
+.about-photo svg {
+  position: absolute;
+  inset: var(--offset) 0 0 var(--offset);
+  width: calc(100% - var(--offset));
+  height: calc(100% - var(--offset));
+  fill: none;
+  stroke: var(--color-thread);
+  stroke-width: 2;
+  stroke-dasharray: 8.5 6.5;
+  overflow: visible;
 }
 
 /* ==========================================================================
-   4. SMALL SCREENS
+   3. OUR STORY
    ========================================================================== */
-@media (max-width: 1024px) {
-  .value-list li {
-    grid-template: "name head" "name words" / minmax(0, 3fr) minmax(0, 9fr);
-    gap: var(--space-xs) var(--space-xl);
+.about-story {
+  position: relative;
+  align-items: center;
+  padding-block: 48px 68px;
+  outline: 0; /* only the link above leads here */
+}
+
+.about-story::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background-color: var(--color-thread-light);
+  mask: var(--stitch-fine) 0 0 / 13px 2px round no-repeat;
+}
+
+/* The words come first in the page, and on a phone. Here the album is on the left. */
+.album {
+  grid-area: 1 / 1;
+}
+
+.story-words {
+  grid-area: 1 / 2;
+  max-width: 602px;
+}
+
+.about-story h2 {
+  font-size: clamp(1.75rem, 3.1vw, 2.8125rem);
+}
+
+.story-words p {
+  margin-top: 16px;
+}
+
+.story-words h2 + p {
+  margin-top: 21px;
+}
+
+.story-figures {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  margin-top: 27px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-line);
+}
+
+.story-figures li + li {
+  margin-left: clamp(16px, 2.5vw, 36px);
+  padding-left: clamp(16px, 2.5vw, 36px);
+  border-left: 1px solid var(--color-thread-light);
+}
+
+.story-figures a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 48px;
+  color: var(--color-accent);
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.story-figures strong {
+  font-family: var(--font-display);
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   4. THE ALBUM: three prints on one pile, the first one on top
+   ========================================================================== */
+.album-prints {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-block: 6% 5%;
+  touch-action: pan-y pinch-zoom;
+}
+
+.print {
+  --front: rotate(-3deg);
+  --aside: translateX(-48%) rotate(-9deg);
+  grid-area: 1 / 1;
+  width: 86%;
+  padding: 2.25% 2.25% 0;
+  border-radius: 5px;
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-print);
+  transition: transform var(--dur-long) var(--ease-out);
+}
+
+.print[data-place="1"] {
+  z-index: 3;
+  transform: var(--front);
+}
+
+.print[data-place="2"] {
+  --back: translateX(2%) rotate(2.5deg);
+  z-index: 2;
+  transform: var(--back);
+}
+
+.print[data-place="3"] {
+  --back: translateX(4%) rotate(7deg);
+  z-index: 1;
+  transform: var(--back);
+}
+
+/* Out to the side, and back under the pile. The other way round, a print comes to the top. */
+.print.is-going {
+  animation: print-going 560ms ease-in-out;
+}
+
+.print.is-coming {
+  animation: print-coming 560ms ease-in-out;
+}
+
+@keyframes print-going {
+  from {
+    z-index: 4;
+    transform: var(--front);
   }
 
-  .story {
-    column-gap: var(--space-xl);
-    padding-block: var(--space-3xl);
+  45% {
+    z-index: 4;
+    transform: var(--aside);
+  }
+
+  46% {
+    z-index: 0;
   }
 }
 
-/* One column: words, their photo, words, their photo */
-@media (max-width: 640px) {
-  .opening {
-    grid-template:
-      "hands-text" auto
-      "hands" 52cqw
-      "work-text" auto
-      "intro" auto
-      "work" 52cqw / minmax(0, 1fr);
+@keyframes print-coming {
+  from {
+    z-index: 0;
+    transform: translateX(4%) rotate(7deg);
   }
 
-  .opening h1 {
-    grid-area: 1 / 1 / 4 / 2;
-    font-size: 9.6cqw;
+  45% {
+    z-index: 0;
+    transform: var(--aside);
   }
 
-  .opening h1 span:first-child {
-    grid-area: 1 / 1;
-    padding: var(--space-lg) var(--gutter);
+  46% {
+    z-index: 4;
+  }
+}
+
+.print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 940 / 568;
+  object-fit: cover;
+  background-color: var(--color-paper-2);
+}
+
+.print figcaption {
+  padding: 0.75em 0 0.95em;
+  font-family: var(--font-display);
+  font-size: clamp(0.875rem, 1.25vw, 1.125rem);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Gingham: stripes across stripes, torn off at both ends */
+.tape {
+  position: absolute;
+  top: 2.2%;
+  left: 50%;
+  z-index: 5;
+  width: 26%;
+  aspect-ratio: 152 / 37;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--color-gingham) 0 7%,
+      transparent 7% 14%
+    ),
+    repeating-linear-gradient(transparent 0 25%, var(--color-gingham) 25% 50%),
+    var(--color-tape);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    98.8% 18%,
+    100% 34%,
+    98.6% 52%,
+    99.8% 70%,
+    98.8% 86%,
+    100% 100%,
+    0 100%,
+    1.2% 84%,
+    0 66%,
+    1.4% 48%,
+    0.2% 30%,
+    1.2% 14%
+  );
+  opacity: 0.93;
+  transform: translateX(-52%) rotate(2.5deg);
+}
+
+.album-buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  color: var(--color-hint);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.album-buttons button {
+  display: grid;
+  place-content: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 1.25px solid var(--color-thread);
+  border-radius: var(--radius-round);
+  background: none;
+  color: var(--color-accent);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.album-buttons button:hover {
+  background-color: var(--color-blush);
+}
+
+.album-buttons .icon {
+  width: 23px;
+  height: 23px;
+}
+
+/* ==========================================================================
+   5. WHAT YOU CAN COUNT ON
+   ========================================================================== */
+.about-promises {
+  padding-block: 56px 68px;
+  background-color: var(--color-white);
+}
+
+.about-promises h2 {
+  font-size: clamp(1.625rem, 2.85vw, 2.5625rem);
+  line-height: 1.3;
+}
+
+.about-promises h2 span {
+  display: block;
+}
+
+.about-promises li {
+  padding-block: 27px 28px;
+  border-top: 1px dashed var(--color-thread);
+}
+
+.about-promises li:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+
+.about-promises li:last-child {
+  padding-bottom: 0;
+}
+
+.about-promises h3 {
+  font-size: clamp(1.1875rem, 1.67vw, 1.5rem);
+  line-height: 1.3;
+}
+
+.about-promises p {
+  margin-top: 2px;
+  font-size: clamp(1rem, 1.32vw, 1.1875rem);
+}
+
+/* ==========================================================================
+   6. ARE YOU A REPAIRER? A piece of cloth, sewn on along its edge
+   ========================================================================== */
+.repairer {
+  position: relative;
+  grid-template:
+    ". title button" 1fr
+    "drawing title button" auto
+    "drawing text button" auto
+    ". text button" 1fr / auto minmax(0, 1fr) auto;
+  column-gap: clamp(20px, 3vw, 44px);
+  align-items: center;
+  min-height: 179px;
+  margin-block: 70px;
+  padding: 30px clamp(28px, 3.5vw, 50px) 30px clamp(28px, 3.7vw, 54px);
+  border-radius: 20px;
+  background-color: var(--color-blush);
+}
+
+.repairer::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border: 1.25px dashed var(--color-thread);
+  border-radius: 13px;
+  pointer-events: none;
+}
+
+.repairer svg {
+  grid-area: 1 / 1 / -1;
+  width: clamp(76px, 8.6vw, 124px);
+  height: auto;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.repairer .spool-core,
+.repairer .needle {
+  fill: var(--color-light);
+}
+
+.repairer .spool-wool {
+  fill: var(--color-wool);
+}
+
+.repairer .spool-end {
+  fill: var(--color-wood);
+}
+
+.repairer h2 {
+  grid-area: 1 / 2 / 3;
+  align-self: end;
+  font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+  line-height: 1.25;
+}
+
+.repairer p {
+  grid-area: 3 / 2 / 5;
+  align-self: start;
+  margin-top: 5px;
+  font-size: clamp(1rem, 1.32vw, 1.1875rem);
+}
+
+.repairer .btn {
+  grid-area: 1 / 3 / -1;
+}
+
+/* ==========================================================================
+   7. PHONE: one column. The story, its figures and the album follow each other.
+   ========================================================================== */
+@media (max-width: 700px) {
+  .about {
+    font-size: 1rem;
+    line-height: 1.5;
   }
 
-  .opening h1 span:last-child {
-    grid-area: 3 / 1;
-    padding: var(--space-lg) var(--gutter) var(--space-sm);
-  }
-
-  .opening-intro {
-    padding: 0 var(--gutter) var(--space-lg);
-  }
-
-  .opening .sewn::before {
-    content: none;
-  }
-
-  .opening .sewn::after {
-    content: "";
-    z-index: var(--z-raised);
-    clip-path: inset(0 0 calc(100% - 16px) 0);
-  }
-
-  .story {
+  .about-row {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: var(--space-2xl);
   }
 
-  /* The story comes first, then the figures side by side */
-  .story-side {
-    display: contents;
+  .about .btn {
+    min-height: 46px;
+    padding-inline: 18px;
+    font-size: 1rem;
   }
 
-  .figures {
-    order: 1;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-    margin-top: 0;
+  .about-hero {
+    row-gap: 28px;
+    padding-block: 28px 34px;
   }
 
-  .values {
-    padding-block: var(--space-2xl);
+  .about h1 {
+    font-size: clamp(1.75rem, 9.2vw, 2.75rem);
   }
 
-  /* Small enough to keep each sentence on one line */
-  .values h2 {
-    font-size: clamp(1.25rem, 7.2vw, 2.5rem);
+  .mended svg {
+    stroke-width: 2;
+    stroke-dasharray: 7 6;
   }
 
-  .value-list {
-    margin-top: var(--space-xl);
+  .about-intro p {
+    margin-top: 24px;
+    font-size: 1em;
+    text-wrap: balance;
   }
 
-  .value-list li {
-    grid-template: "head" "name" "words" / minmax(0, 1fr);
-    gap: var(--space-2xs);
+  .about-actions {
+    gap: 4px 24px;
+    margin-top: 18px;
   }
 
-  .value-name {
-    margin-bottom: var(--space-2xs);
+  .about-link {
+    font-size: 1rem;
+  }
+
+  .about-photo {
+    --offset: 8px;
+  }
+
+  .about-photo img {
+    border-radius: 16px;
+  }
+
+  .about-photo svg {
+    stroke-dasharray: 6.5 5;
+  }
+
+  .about-photo rect {
+    rx: 16px;
+  }
+
+  .about-story {
+    row-gap: 14px;
+    padding-block: 32px 28px;
+  }
+
+  .album,
+  .story-words {
+    grid-area: auto;
+    max-width: none;
+  }
+
+  .about-story h2 {
+    font-size: clamp(1.625rem, 6.9vw, 2rem);
+  }
+
+  .story-words p,
+  .story-words h2 + p {
+    margin-top: 12px;
+  }
+
+  .story-figures {
+    margin-top: 18px;
+    padding-top: 14px;
+  }
+
+  .story-figures li + li {
+    margin-left: clamp(12px, 5.5vw, 22px);
+    padding-left: clamp(12px, 5.5vw, 22px);
+  }
+
+  .story-figures a {
+    gap: 8px;
+  }
+
+  .story-figures strong {
+    font-size: 1.8em;
+  }
+
+  .album {
+    width: min(100%, 420px);
+    margin-inline: auto;
+  }
+
+  .print {
+    width: 82%;
+  }
+
+  .album-buttons {
+    font-size: 1rem;
+  }
+
+  .album-buttons button {
+    width: 46px;
+    height: 46px;
+  }
+
+  .about-promises {
+    padding-block: 32px 36px;
+  }
+
+  .about-promises h2 {
+    font-size: clamp(1.375rem, 6.8vw, 2rem);
+  }
+
+  .about-promises h2 span {
+    display: inline;
+  }
+
+  .about-promises ul {
+    margin-top: 12px;
+  }
+
+  .about-promises li {
+    padding-block: 15px 16px;
+  }
+
+  .repairer {
+    grid-template:
+      "drawing title" auto
+      "drawing text" auto
+      "button button" auto / auto minmax(0, 1fr);
+    gap: 0 16px;
+    min-height: 0;
+    margin-block: 27px;
+    padding: 22px 22px 23px;
+    border-radius: 16px;
+  }
+
+  .repairer::before {
+    inset: 7px;
+    border-radius: 11px;
+  }
+
+  .repairer svg {
+    grid-area: drawing;
+    width: 60px;
+    stroke-width: 1.25;
+  }
+
+  .repairer h2 {
+    grid-area: title;
+    font-size: clamp(1.1875rem, 5.1vw, 1.5rem);
+  }
+
+  .repairer p {
+    grid-area: text;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .repairer .btn {
+    grid-area: button;
+    margin-top: 16px;
   }
 }
