@@ -1234,14 +1234,14 @@ save_details() {
 }
 checks=$((checks + 1))
 page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
-[[ "$page" == *'<p>012-345 6789</p>'*'<p>Ipoh, Perak</p>'*'<p>new-customer@example.com</p>'*'value="Muthu A/L Raman"'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
+[[ "$page" == *'> 012-345 6789</span>'*'> Ipoh, Perak</span>'*'<p>new-customer@example.com</p>'*'value="Muthu A/L Raman"'*'<option selected>Perak<'*'<option selected>Ipoh<'* ]] \
   || fail "My account doesn't show what the sign-up form was filled in with"
 checks=$((checks + 1))
 reply="$(save_details 123 0123456789 Johor Muar)$(save_details 'Lim Mei @ May' 012-345 Johor Muar)"
 reply="$reply$(save_details 'Lim Mei @ May' 0123456789 Johor Ipoh)$(save_details 'Lim Mei @ May' '03-2123 4567' Johor Muar)"
 page=$(curl -s -b "$B1" "$BASE/pages/profile.php")
 [[ "$reply" == *'"fullName":'*' 422 '*'"phone":"This number is too short."'*' 422 '*'"city":'*' 422 {"success":true,'*' 200 ' \
-  && "$page" == *'<h2>Lim Mei @ May</h2>'*'<p>03-2123 4567</p>'*'<p>Muar, Johor</p>'*'<p>new-customer@example.com</p>'* ]] \
+  && "$page" == *'>Lim Mei @ May</h2>'*'> 03-2123 4567</span>'*'> Muar, Johor</span>'*'<p>new-customer@example.com</p>'* ]] \
   || fail "changing the details in My account went wrong: $reply"
 
 # A new email of a customer counts once its link is opened, and that works once. Nobody else's can be taken.

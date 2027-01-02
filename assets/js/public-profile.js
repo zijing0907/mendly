@@ -212,9 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (repairingSince.value) {
         repairingSince.querySelector('[value=""]')?.remove();
       }
-      const href = document
-        .querySelector('.account-top a')
-        .getAttribute('href');
+      const href = document.querySelector('.public-link').getAttribute('href');
       say(answer.done, true, { words: 'See it', href });
       return;
     }

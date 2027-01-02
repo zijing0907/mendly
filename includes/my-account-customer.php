@@ -1,5 +1,5 @@
 <?php
-// My account of a customer, on one card: their details, the login, and the way out.
+// My account of a customer: a card with who they are, beside the login and the way out.
 // pages/profile.php includes this page, and for experts my-account-expert.php. What the forms do is
 // in customer-account.php and account.php. assets/js/customer-details.js and account-security.js
 // save without loading the page again, and without them the forms work too.
@@ -35,7 +35,7 @@ $saved  = [
 ];
 $values = ($isWrong && $note['form'] === 'details' ? $typed : []) + $saved;
 
-// The photo, or the first letter of the name in a ring of stitches
+// The photo, or the first letter of the name
 $letter = mb_strtoupper(mb_substr($name, 0, 1));
 $face   = fn(string $more = ''): string => '<div class="account-face"' . $more . '>'
     . ($account['photo'] ? '<img src="' . e($account['photo']) . '" alt="">' : '')
@@ -77,71 +77,72 @@ $demoLink = $isDemo ? ($_SESSION['email_link'] ?? null) : null;
             <p class="message<?php echo $isWrong ? ' message-error' : ''; ?>" role="status"><?php echo e($note['done'] ?? $note['problem']); ?></p>
         <?php endif; ?>
 
-        <div class="security">
-            <div class="security-who security-row" id="detailsRow">
+        <div class="account-cards">
+            <section class="account-card profile-card" aria-labelledby="profileName">
+                <?php echo embroidery(); ?>
                 <?php echo $face(); ?>
-                <div>
-                    <h2><?php echo e($name); ?></h2>
-                    <p>Member since <?php echo malaysianTime('@' . $account['joined_time'])->format('Y'); ?></p>
-                </div>
-                <button type="button" class="text-button" id="editDetails" data-saved="<?php echo e((string) json_encode($saved)); ?>" aria-haspopup="dialog">Edit<span class="visually-hidden"> your details</span></button>
-            </div>
+                <h2 id="profileName"><?php echo e($name); ?></h2>
+                <p>Member since <?php echo malaysianTime('@' . $account['joined_time'])->format('Y'); ?></p>
+                <ul role="list">
+                    <li><?php echo icon('phone'); ?><span><span class="visually-hidden">Phone number:</span> <?php echo e($saved['phone']); ?></span></li>
+                    <li><?php echo icon('map-pin'); ?><span><span class="visually-hidden">Area:</span> <?php echo e(placeName($account)); ?></span></li>
+                </ul>
+                <button type="button" class="btn btn-main" id="editDetails" data-saved="<?php echo e((string) json_encode($saved)); ?>" aria-haspopup="dialog"><?php echo icon('pencil'); ?> Edit profile</button>
+            </section>
 
-            <div class="security-row" id="phoneRow">
-                <h3>Phone number</h3>
-                <p><?php echo e($saved['phone']); ?></p>
-            </div>
-
-            <div class="security-row" id="areaRow">
-                <h3>Area</h3>
-                <p><?php echo e(placeName($account)); ?></p>
-            </div>
-
-            <h2 class="security-title">Logging in</h2>
-
-            <div class="security-row" id="emailRow">
-                <h3>Email</h3>
-                <p><?php echo e($account['email']); ?></p>
-                <button type="button" class="text-button" data-opens="emailSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> email</span></button>
-                <?php if ($waiting): ?>
-                    <form class="email-waiting" action="actions/update-contact.php" method="POST">
-                        <?php echo csrfField(); ?>
-                        <?php if (!$waiting['is_open']): ?>
-                            <p><strong>Your link has expired</strong> <?php echo e($waiting['email']); ?> isn’t confirmed yet. Until then, log in with your old one.</p>
-                        <?php elseif ($isDemo): ?>
-                            <!-- Nothing was sent, so nobody is told that it was -->
-                            <p><strong>Confirm your new email</strong> No email is sent in demo mode.
-                                <?php if ($demoLink): ?>
-                                    <a href="<?php echo e($demoLink); ?>">Open the link for <?php echo e($waiting['email']); ?></a>.
+            <!-- A click anywhere on a row does what its button does -->
+            <div class="account-settings">
+                <section class="account-card" aria-labelledby="loginTitle">
+                    <h2 id="loginTitle">Login &amp; security</h2>
+                    <div class="setting" id="emailRow">
+                        <?php echo icon('mail'); ?>
+                        <h3>Email</h3>
+                        <p><?php echo e($account['email']); ?></p>
+                        <button type="button" class="setting-open" data-opens="emailSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> email</span><?php echo icon('chevron-right'); ?></button>
+                        <?php if ($waiting): ?>
+                            <form class="email-waiting" action="actions/update-contact.php" method="POST">
+                                <?php echo csrfField(); ?>
+                                <?php if (!$waiting['is_open']): ?>
+                                    <p><strong>Your link has expired</strong> <?php echo e($waiting['email']); ?> isn’t confirmed yet. Until then, log in with your old one.</p>
+                                <?php elseif ($isDemo): ?>
+                                    <!-- Nothing was sent, so nobody is told that it was -->
+                                    <p><strong>Confirm your new email</strong> No email is sent in demo mode.
+                                        <?php if ($demoLink): ?>
+                                            <a href="<?php echo e($demoLink); ?>">Open the link for <?php echo e($waiting['email']); ?></a>.
+                                        <?php else: ?>
+                                            Ask for another link for <?php echo e($waiting['email']); ?>, and it will be here.
+                                        <?php endif; ?>
+                                        Until then, log in with your old one.</p>
                                 <?php else: ?>
-                                    Ask for another link for <?php echo e($waiting['email']); ?>, and it will be here.
+                                    <p><strong>Confirm your new email</strong> Open the link we sent to <?php echo e($waiting['email']); ?>. Until then, log in with your old one.</p>
                                 <?php endif; ?>
-                                Until then, log in with your old one.</p>
-                        <?php else: ?>
-                            <p><strong>Confirm your new email</strong> Open the link we sent to <?php echo e($waiting['email']); ?>. Until then, log in with your old one.</p>
+                                <button name="step" value="again" class="text-button" data-wait="<?php echo $waiting['wait']; ?>">Send again</button>
+                                <button name="step" value="keep" class="text-button">Keep old email</button>
+                            </form>
                         <?php endif; ?>
-                        <button name="step" value="again" class="text-button" data-wait="<?php echo $waiting['wait']; ?>">Send again</button>
-                        <button name="step" value="keep" class="text-button">Keep old email</button>
-                    </form>
-                <?php endif; ?>
-            </div>
+                    </div>
+                    <div class="setting" id="passwordRow">
+                        <?php echo icon('lock'); ?>
+                        <h3>Password</h3>
+                        <!-- Always eight dots, whatever its length -->
+                        <p class="password-dots"><span class="visually-hidden">Hidden</span><span aria-hidden="true">••••••••</span></p>
+                        <button type="button" class="setting-open" data-opens="passwordSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> password</span><?php echo icon('chevron-right'); ?></button>
+                    </div>
+                </section>
 
-            <div class="security-row" id="passwordRow">
-                <h3>Password</h3>
-                <p class="is-soft">At least <?php echo PASSWORD_MIN_LENGTH; ?> characters</p>
-                <button type="button" class="text-button" data-opens="passwordSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> password</span></button>
-            </div>
-
-            <div class="security-row" id="logoutRow">
-                <h3>Log out</h3>
-                <p class="is-soft">On this device only</p>
-                <a class="text-button" href="actions/logout.php">Log out</a>
-            </div>
-
-            <div class="security-row" id="deleteRow">
-                <h3>Delete account</h3>
-                <p class="is-soft">Finish any open repairs first</p>
-                <button type="button" class="text-button" id="deleteAccount" aria-haspopup="dialog">Delete<span class="visually-hidden"> account</span></button>
+                <section class="account-card" aria-labelledby="actionsTitle">
+                    <h2 id="actionsTitle">Account actions</h2>
+                    <div class="setting" id="logoutRow">
+                        <?php echo icon('log-out'); ?>
+                        <h3>Log out</h3>
+                        <a class="setting-open" href="actions/logout.php"><span class="visually-hidden">Log out</span><?php echo icon('chevron-right'); ?></a>
+                    </div>
+                    <div class="setting" id="deleteRow">
+                        <?php echo icon('trash'); ?>
+                        <h3>Delete account</h3>
+                        <button type="button" class="setting-open" id="deleteAccount" aria-haspopup="dialog"><span class="visually-hidden">Delete account</span><?php echo icon('chevron-right'); ?></button>
+                    </div>
+                </section>
             </div>
         </div>
     </div>
@@ -149,7 +150,7 @@ $demoLink = $isDemo ? ($_SESSION['email_link'] ?? null) : null;
     <!-- 1. The details -->
     <dialog class="sheet work-sheet account-sheet" id="detailsSheet" aria-labelledby="detailsTitle">
         <div class="sheet-head">
-            <h2 id="detailsTitle">Edit your details</h2>
+            <h2 id="detailsTitle">Edit profile</h2>
             <?php echo $close; ?>
         </div>
         <form class="sheet-body soft-fields" id="detailsForm" action="actions/update-profile.php" method="POST" enctype="multipart/form-data" autocomplete="off">

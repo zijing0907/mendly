@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ----------------------------------------------------------------------
   // Also when the link for a new email is opened in another tab
   const page = get('account');
-  const refresh = keepFresh(page, '.security-row', 'a, button');
+  const refresh = keepFresh(page, '.setting', 'a, button');
 
   // ----------------------------------------------------------------------
   // 2. WHAT THE FORMS NEED

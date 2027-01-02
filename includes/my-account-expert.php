@@ -1,6 +1,6 @@
 <?php
 // My account of an expert, in two tabs. "Public profile" is what customers see of them, with the
-// form to change it. "Account and security" is the email, phone number and password behind it, and
+// form to change it. "Account & security" is the email, phone number and password behind it, and
 // the way out. pages/profile.php includes this page, and for customers my-account-customer.php. What
 // the forms do is in expert-account.php and account.php. assets/js/public-profile.js and account-security.js save
 // without loading the page again, and without them the forms work too.
@@ -47,10 +47,13 @@ if ($isProfile) {
         <div class="preview-photo"><span aria-hidden="true">' . e(nameInitials($name)) . '</span>' . ($workshop . $otherwise === '' ? '' : '<img src="' . e($workshop ?: $otherwise) . '" alt="">') . '</div>
         <h3>' . e($name) . '</h3>'
         . $line('business', $account['business_name'] === $name ? '' : $account['business_name'])
-        . $line('place', placeName($account))
-        . $line('years', $years === '' ? '' : "$years of experience", 'preview-terms')
+        . '<div class="preview-line">' . icon('map-pin') . $line('place', placeName($account)) . '</div>
+        <div class="preview-line">' . icon('briefcase') . $line('years', $years === '' ? '' : "$years of experience") . '</div>'
         . $line('words', trim((string) $account['description']), 'preview-words') . '
     </div>';
+    // In a new tab, so nothing that was typed gets lost
+    $seeIt = '<a class="btn btn-quiet public-link" href="' . $address . '" target="_blank" rel="noopener">View public profile '
+        . icon('arrow-up-right') . '<span class="visually-hidden">(opens in a new tab)</span></a>';
 } else {
     $waiting  = waitingEmail($conn, 'expert', $expertId);
     $demoLink = mailConfigured() ? null : ($_SESSION['email_link'] ?? null);
@@ -67,7 +70,7 @@ if ($isProfile) {
     <meta charset="UTF-8">
     <!-- cover: a sheet at the bottom of a phone reaches around its home line -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title><?php echo $isProfile ? 'My account' : 'Account and security'; ?> | Mendly</title>
+    <title><?php echo $isProfile ? 'My account' : 'Account &amp; security'; ?> | Mendly</title>
     <meta name="description" content="What customers see of you on Mendly, and the account behind it.">
     <!-- Fetch the fonts early so the headings don't change shape while loading -->
     <link rel="preload" href="assets/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -83,16 +86,11 @@ if ($isProfile) {
 
 <main class="details expert-page" id="main-content">
     <div id="account">
-        <div class="account-top">
-            <h1 tabindex="-1">My account</h1>
-            <?php if ($isProfile): ?>
-                <a class="details-link" href="<?php echo $address; ?>"><span>See my page as a customer</span></a>
-            <?php endif; ?>
-        </div>
+        <h1 tabindex="-1">My account</h1>
 
         <nav class="account-tabs" aria-label="My account">
-            <a href="pages/profile.php"<?php echo $isProfile ? ' aria-current="page"' : ''; ?>>Public profile</a>
-            <a href="pages/profile.php?tab=security"<?php echo $isProfile ? '' : ' aria-current="page"'; ?>>Account and security</a>
+            <a href="pages/profile.php"<?php echo $isProfile ? ' aria-current="page"' : ''; ?>><?php echo icon('user'); ?> Public profile</a>
+            <a href="pages/profile.php?tab=security"<?php echo $isProfile ? '' : ' aria-current="page"'; ?>><?php echo icon('shield-check'); ?> Account &amp; security</a>
         </nav>
 
         <?php if (($note['done'] ?? '') !== ''): ?>
@@ -110,6 +108,7 @@ if ($isProfile) {
             <div class="service-columns">
                 <form class="soft-fields service-form profile-form" id="profileForm" action="actions/update-profile.php" method="POST" enctype="multipart/form-data" autocomplete="off">
                     <?php echo csrfField(); ?>
+                    <h2>Profile details</h2>
 
                     <!-- One file field for both: it lies over "Change photo", or over the dashed box that
                          is there instead of a photo. What is chosen or removed only counts once it is saved. -->
@@ -117,7 +116,7 @@ if ($isProfile) {
                         <img id="workshopPhoto" alt="Your workshop"<?php echo $workshop === '' ? '' : ' src="' . $workshop . '"'; ?>>
                         <p class="field-label" id="workshopLabel">Workshop photo</p>
                         <div class="photo-add">
-                            <?php echo icon('image-plus'); ?>
+                            <?php echo icon('image-plus') . icon('camera'); ?>
                             <strong id="photoWords"><?php echo $workshop === '' ? 'Add a workshop photo' : 'Change photo'; ?></strong>
                             <input type="file" id="businessPhoto" name="businessPhoto" accept="image/jpeg,image/png" data-max="<?php echo ACCOUNT_PHOTO_MB; ?>" aria-labelledby="photoWords" aria-describedby="photoTypes businessPhoto_error">
                         </div>
@@ -150,7 +149,7 @@ if ($isProfile) {
                             </span>
                             <?php echo $mistake('repairingSince'); ?>
                             <?php if ($year === null && $years !== ''): ?>
-                                <p class="field-note" id="sinceNote">Customers see “<?php echo e($years); ?>” until you choose a year.</p>
+                                <p class="field-note" id="sinceNote">Until then, customers see “<?php echo e($years); ?>”.</p>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -177,10 +176,10 @@ if ($isProfile) {
                     </div>
                 </form>
 
-                <aside class="preview-side" aria-labelledby="previewTitle">
-                    <h2 id="previewTitle">What customers see</h2>
-                    <?php echo $preview; ?>
-                    <p>Your email and phone number stay private.</p>
+                <aside class="account-card preview-side" aria-labelledby="previewTitle">
+                    <h2 id="previewTitle"><?php echo icon('eye'); ?> Profile preview</h2>
+                    <?php echo $preview . $seeIt; ?>
+                    <p class="private-note"><?php echo icon('lock'); ?> Your email and phone number stay private.</p>
                 </aside>
             </div>
 
@@ -189,60 +188,69 @@ if ($isProfile) {
                 <p class="message message-error" role="alert"><?php echo e($note['problem']); ?></p>
             <?php endif; ?>
 
-            <p class="private-note"><?php echo icon('lock'); ?> Customers can’t see anything on this page.</p>
+            <div class="account-cards">
+                <section class="account-card profile-card" aria-labelledby="profileName">
+                    <?php echo embroidery(); ?>
+                    <div class="account-face" aria-hidden="true"><?php echo e(mb_strtoupper(mb_substr($name, 0, 1))); ?></div>
+                    <h2 id="profileName"><?php echo e($name); ?></h2>
+                    <p>Repair expert</p>
+                    <p>Member since <?php echo malaysianTime('@' . $account['joined_time'])->format('Y'); ?></p>
+                    <p class="private-note"><?php echo icon('lock'); ?> Customers can’t see your contact or login details.</p>
+                </section>
 
-            <div class="security">
-                <div class="security-who">
-                    <span class="avatar initials-avatar" aria-hidden="true"><?php echo e(mb_strtoupper(mb_substr($name, 0, 1))); ?></span>
-                    <div>
-                        <h2><?php echo e($name); ?></h2>
-                        <p>Repair expert, member since <?php echo malaysianTime('@' . $account['joined_time'])->format('Y'); ?></p>
-                    </div>
-                </div>
-
-                <div class="security-row" id="emailRow">
-                    <h3>Email</h3>
-                    <p><?php echo e($account['email']); ?></p>
-                    <button type="button" class="text-button" data-opens="emailSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> email</span></button>
-                    <?php if ($waiting): ?>
-                        <form class="email-waiting" action="actions/update-contact.php" method="POST">
-                            <?php echo csrfField(); ?>
-                            <?php if ($waiting['is_open']): ?>
-                                <p><strong>Confirm your new email</strong> Open the link we sent to <?php echo e($waiting['email']); ?>. Until then, log in with your old one.</p>
-                                <?php if ($demoLink): ?>
-                                    <p>Demo mode: no email is sent. <a href="<?php echo e($demoLink); ?>">Open the link</a></p>
-                                <?php endif; ?>
-                            <?php else: ?>
-                                <p><strong>Your link has expired</strong> You didn’t open the one we sent to <?php echo e($waiting['email']); ?> in time. Until you confirm it, log in with your old email.</p>
+                <!-- A click anywhere on a row does what its button does -->
+                <div class="account-settings">
+                    <section class="account-card" aria-labelledby="loginTitle">
+                        <h2 id="loginTitle">Login &amp; security</h2>
+                        <div class="setting" id="emailRow">
+                            <?php echo icon('mail'); ?>
+                            <h3>Email</h3>
+                            <p><?php echo e($account['email']); ?></p>
+                            <button type="button" class="setting-open" data-opens="emailSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> email</span><?php echo icon('chevron-right'); ?></button>
+                            <?php if ($waiting): ?>
+                                <form class="email-waiting" action="actions/update-contact.php" method="POST">
+                                    <?php echo csrfField(); ?>
+                                    <?php if ($waiting['is_open']): ?>
+                                        <p><strong>Confirm your new email</strong> Open the link we sent to <?php echo e($waiting['email']); ?>. Until then, log in with your old one.</p>
+                                        <?php if ($demoLink): ?>
+                                            <p>Demo mode: no email is sent. <a href="<?php echo e($demoLink); ?>">Open the link</a></p>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <p><strong>Your link has expired</strong> You didn’t open the one we sent to <?php echo e($waiting['email']); ?> in time. Until you confirm it, log in with your old email.</p>
+                                    <?php endif; ?>
+                                    <button name="step" value="again" class="text-button" data-wait="<?php echo $waiting['wait']; ?>">Send again</button>
+                                    <button name="step" value="keep" class="text-button">Keep old email</button>
+                                </form>
                             <?php endif; ?>
-                            <button name="step" value="again" class="text-button" data-wait="<?php echo $waiting['wait']; ?>">Send again</button>
-                            <button name="step" value="keep" class="text-button">Keep old email</button>
-                        </form>
-                    <?php endif; ?>
-                </div>
+                        </div>
+                        <div class="setting" id="phoneRow">
+                            <?php echo icon('phone'); ?>
+                            <h3>Phone number</h3>
+                            <p id="phoneNow"><?php echo e($phone); ?></p>
+                            <button type="button" class="setting-open" data-opens="phoneSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> phone number</span><?php echo icon('chevron-right'); ?></button>
+                        </div>
+                        <div class="setting" id="passwordRow">
+                            <?php echo icon('lock'); ?>
+                            <h3>Password</h3>
+                            <!-- Always eight dots, whatever its length -->
+                            <p class="password-dots"><span class="visually-hidden">Hidden</span><span aria-hidden="true">••••••••</span></p>
+                            <button type="button" class="setting-open" data-opens="passwordSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> password</span><?php echo icon('chevron-right'); ?></button>
+                        </div>
+                    </section>
 
-                <div class="security-row" id="phoneRow">
-                    <h3>Phone number</h3>
-                    <p id="phoneNow"><?php echo e($phone); ?></p>
-                    <button type="button" class="text-button" data-opens="phoneSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> phone number</span></button>
-                </div>
-
-                <div class="security-row" id="passwordRow">
-                    <h3>Password</h3>
-                    <p class="is-soft">Use at least <?php echo PASSWORD_MIN_LENGTH; ?> characters</p>
-                    <button type="button" class="text-button" data-opens="passwordSheet" aria-haspopup="dialog">Change<span class="visually-hidden"> password</span></button>
-                </div>
-
-                <div class="security-row is-out" id="logoutRow">
-                    <h3>Log out</h3>
-                    <p class="is-soft">On this device only</p>
-                    <a class="text-button" href="actions/logout.php">Log out</a>
-                </div>
-
-                <div class="security-row is-out" id="deleteRow">
-                    <h3>Delete account</h3>
-                    <p class="is-soft">Finish any open repairs first</p>
-                    <button type="button" class="text-button" id="deleteAccount" aria-haspopup="dialog">Delete<span class="visually-hidden"> account</span></button>
+                    <section class="account-card" aria-labelledby="actionsTitle">
+                        <h2 id="actionsTitle">Account actions</h2>
+                        <div class="setting" id="logoutRow">
+                            <?php echo icon('log-out'); ?>
+                            <h3>Log out</h3>
+                            <a class="setting-open" href="actions/logout.php"><span class="visually-hidden">Log out</span><?php echo icon('chevron-right'); ?></a>
+                        </div>
+                        <div class="setting" id="deleteRow">
+                            <?php echo icon('trash'); ?>
+                            <h3>Delete account</h3>
+                            <button type="button" class="setting-open" id="deleteAccount" aria-haspopup="dialog"><span class="visually-hidden">Delete account</span><?php echo icon('chevron-right'); ?></button>
+                        </div>
+                    </section>
                 </div>
             </div>
         <?php endif; ?>
@@ -252,13 +260,14 @@ if ($isProfile) {
         <!-- 1. What customers see, on a smaller screen -->
         <dialog class="sheet work-sheet" id="previewSheet" aria-labelledby="previewSheetTitle">
             <div class="sheet-head">
-                <h2 id="previewSheetTitle">What customers see</h2>
+                <h2 id="previewSheetTitle">Profile preview</h2>
                 <?php echo $close; ?>
             </div>
             <div class="sheet-body">
                 <?php echo $preview; ?>
                 <div class="sheet-actions">
-                    <button type="button" class="btn btn-quiet" data-close>Back to editing</button>
+                    <?php echo $seeIt; ?>
+                    <button type="button" class="text-button" data-close>Back to editing</button>
                 </div>
             </div>
         </dialog>
