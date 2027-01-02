@@ -113,6 +113,7 @@ $typed = ($_SESSION['sign_up'] ?? []) + ['fullName' => '', 'email' => '', 'phone
 
 </main>
 
+<script src="<?php echo asset('assets/js/place-picker.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/forms.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/stepper.js'); ?>"></script>
 <script src="<?php echo asset('assets/js/register-customer.js'); ?>"></script>

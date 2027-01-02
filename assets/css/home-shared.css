@@ -815,6 +815,36 @@
   }
 }
 
+/* Customers and visitors have "About us" too, and customers a number beside "Messages" */
+@media (min-width: 1201px) and (max-width: 1300px) {
+  .home-header:not(.expert-header) .home-logo img {
+    height: 52px;
+  }
+
+  .home-header:not(.expert-header) .home-nav > ul {
+    gap: 18px;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1140px) {
+  .home-header:not(.expert-header) .home-logo img {
+    height: 46px;
+  }
+
+  .home-header:not(.expert-header) .home-nav {
+    margin-left: 0;
+  }
+
+  .home-header:not(.expert-header) .home-nav > ul {
+    gap: 14px;
+  }
+
+  .home-header:not(.expert-header)
+    :is(.home-nav > ul > li > :is(a, button), .assistant-launcher) {
+    font-size: 0.9375rem;
+  }
+}
+
 /* The menu is a drawer */
 @media (max-width: 1024px) {
   :root {

@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   checkForm(form, {
     fullName: nameMistake,
     phone: phoneMistake,
-    state: needed('Please select your state.'),
+    state: stateMistake,
     city: cityMistake,
   });
 

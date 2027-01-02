@@ -7,7 +7,7 @@ checkForm(customerRegistrationForm, {
     fullName: nameMistake,
     email: newEmailMistake,
     phone: phoneMistake,
-    state: needed("Please select your state."),
+    state: stateMistake,
     city: cityMistake,
     password: newPasswordNeeded("Password is required."),
     confirmPassword: sameAs("password", "Please confirm your password."),

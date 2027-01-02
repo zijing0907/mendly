@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fullName: nameMistake,
     businessName: (field) =>
       field.value.trim() ? businessNameMistake(field) : '',
-    state: needed('Please select your state.'),
+    state: stateMistake,
     city: cityMistake,
     description: (field) =>
       field.value.trim()
